@@ -18,7 +18,7 @@ tags:
 
 ## 定义类型安全的集合 Schema
 
-在本项目中，所有本地 Markdown 文章存放在 `src/content-sources/local/posts/` 目录下，由根目录的 `src/content.config.ts` 统一声明：
+在本项目中，所有本地 Markdown 文章存放在 `content/posts/` 目录下，由根目录的 `src/content.config.ts` 统一声明：
 
 ```ts
 // src/content.config.ts
@@ -26,13 +26,17 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+import { siteConfig } from './config';
+
 const posts = defineCollection({
   loader: glob({
     pattern: '**/*.md',
-    base: './src/content-sources/local/posts',
+    base: siteConfig.markdown.postsDir,
+    generateId: ({ entry }) => entry.replace(/\.md$/i, ''),
   }),
   schema: z.object({
     title: z.string(),
+    slug: z.string().trim().min(1).optional(),
     publishedAt: z.coerce.date(),
     updatedAt: z.coerce.date().optional(),
     excerpt: z.string().optional(),
@@ -52,14 +56,16 @@ export const collections = { posts };
 
 首页、文章归档页以及单篇文章详情页都需要消费文章列表与侧边栏统计数据。如果每个 `.astro` 页面都各自调用 `getCollection('posts')` 并重复编写排序和聚合逻辑，很快就会产生难以维护的重复代码。
 
-因此我们在 `src/content-sources/index.ts` 中封装了四个职责单一的数据访问入口：
+因此我们在 `src/content-sources/index.ts` 中封装了职责单一的数据访问入口：
 
 | 导出函数 | 返回结构 | 典型使用场景 |
 | :--- | :--- | :--- |
 | `getPosts()` | `PostItem[]` | 静态路由 `getStaticPaths()`、分页与归档页 |
+| `getTaxonomyIndex(posts?)` | `TaxonomyIndexResult` | 分类与标签静态路由聚合 |
 | `getSidebarData(posts?)` | `SidebarData` | 左/右侧边栏的统计、分类、标签与近期文章 |
 | `getHomepageData()` | `HomepageData` | 首页完整数据包 |
-| `getAdjacentPosts(slug, posts?)` | `AdjacentPosts` | 单篇文章底部的“上一篇 / 下一篇”导航 |
+| `getAdjacentPostsMap(posts)` | `Map<string, AdjacentPosts>` | 详情页单次遍历构建“上一篇 / 下一篇”导航 |
+| `renderPostContent(post)` | `{ Content, headings }` | 在详情页渲染文章正文与目录标题 |
 
 ### 中英文混合字数与阅读时长估算
 
@@ -88,12 +94,12 @@ function computeReadingMetrics(markdownBody: string) {
 
 ### 在详情页渲染正文与自动目录（TOC）
 
-通过在 `PostItem` 上保留原始 `entry: CollectionEntry<'posts'>`，单篇文章路由 `src/pages/posts/[...slug].astro` 可以直接调用 Astro 内置的 `render(post.entry)`：
+通过内容门面导出的 `renderPostContent(post)`，单篇文章路由 `src/pages/[category]/[date]/[slug].astro` 可以直接渲染正文与提取标题目录，无需在页面层耦合底层 `astro:content` API：
 
 ```astro
 ---
-import { render } from 'astro:content';
-const { Content, headings } = await render(post.entry);
+import { renderPostContent } from '@/content-sources';
+const { Content, headings } = await renderPostContent(post);
 ---
 ```
 
