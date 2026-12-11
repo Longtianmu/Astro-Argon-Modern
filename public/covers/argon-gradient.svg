@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480">
+  <defs>
+    <linearGradient id="argonBase" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5e72e4" />
+      <stop offset="52%" stop-color="#6c6ce5" />
+      <stop offset="100%" stop-color="#825ee4" />
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="22%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#11cdef" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#11cdef" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowRight" cx="82%" cy="76%" r="52%">
+      <stop offset="0%" stop-color="#2dce89" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#2dce89" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="480" fill="url(#argonBase)" />
+  <rect width="1200" height="480" fill="url(#glowLeft)" />
+  <rect width="1200" height="480" fill="url(#glowRight)" />
+  <path d="M0 350 Q 320 260 640 330 T 1200 285 L 1200 480 L 0 480 Z" fill="#ffffff" opacity="0.09" />
+  <path d="M0 405 Q 380 330 740 395 T 1200 360 L 1200 480 L 0 480 Z" fill="#ffffff" opacity="0.13" />
+</svg>
