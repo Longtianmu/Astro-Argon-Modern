@@ -28,6 +28,8 @@ const posts = defineCollection({
   schema: z.object({
     /** 文章标题 */
     title: z.string(),
+    /** 自定义文章路由别名（可选，默认取文件名） */
+    slug: z.string().trim().min(1).optional(),
     /** 发布日期 */
     publishedAt: postDate,
     /** 最近更新日期（可选） */

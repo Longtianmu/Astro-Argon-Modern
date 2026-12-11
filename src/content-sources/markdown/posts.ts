@@ -1,45 +1,75 @@
 /**
- * Markdown 文章查询与上下篇导航模块。
+ * Markdown 文章查询、路由冲突校验与上下篇导航模块。
  */
 
 import { getCollection } from 'astro:content';
 
-import { buildExcerpt, computeReadingMetrics, formatDate, slugify } from '@/utils';
+import {
+  buildExcerpt,
+  computeReadingMetrics,
+  formatDate,
+  slugify,
+  stripMarkdown,
+} from '@/utils';
 
+import { buildTaxonomyIndex } from './taxonomy';
 import type { AdjacentPosts, PostItem } from './types';
 
 /**
- * 读取并标准化全部 Markdown 文章，按置顶优先、发布时间倒序排列。
+ * 校验所有文章的最终路由 `href` 是否唯一，存在碰撞时在构建期直接报错。
+ */
+function assertUniquePostUrls(posts: PostItem[]): void {
+  const seenByHref = new Map<string, PostItem>();
+
+  for (const post of posts) {
+    const existing = seenByHref.get(post.href);
+    if (existing) {
+      throw new Error(
+        `检测到重复的文章路由 "${post.href}"：文章 "${existing.id}" 与 "${post.id}" 生成了相同路径，请修改文件名或 Frontmatter 中的 slug。`,
+      );
+    }
+    seenByHref.set(post.href, post);
+  }
+}
+
+/**
+ * 读取并标准化全部 Markdown 文章，按置顶优先、发布时间倒序、ID 升序排列。
  */
 export async function getMarkdownPosts(): Promise<PostItem[]> {
   const entries = await getCollection('posts');
 
-  return entries
+  const posts: PostItem[] = entries
     .map((entry) => {
       const body = entry.body ?? '';
+      const plainText = stripMarkdown(body);
       const { wordCount, readingMinutes } = computeReadingMetrics(body);
-      const primaryCategory = entry.data.categories[0] || '未分类';
-      const categorySlug = slugify(primaryCategory) || 'uncategorized';
+      const id = entry.id.replace(/\.md$/i, '');
+      const slug = entry.data.slug
+        ? slugify(entry.data.slug)
+        : id.split('/').pop() || id;
       const dateSegment = formatDate(entry.data.publishedAt);
-      const slug = entry.id.replace(/\.md$/i, '').split('/').pop() || entry.id;
+      const primaryCategory = entry.data.categories[0] || '未分类';
 
       return {
-        id: entry.id,
+        id,
         slug,
         title: entry.data.title,
         publishedAt: entry.data.publishedAt,
         updatedAt: entry.data.updatedAt,
         excerpt: entry.data.excerpt ?? buildExcerpt(body),
+        plainText,
         cover: entry.data.cover,
         categories: entry.data.categories,
+        categoryItems: [],
         primaryCategory,
-        categorySlug,
+        categorySlug: '',
         dateSegment,
         tags: entry.data.tags,
+        tagItems: [],
         pinned: entry.data.pinned,
         wordCount,
         readingMinutes,
-        href: `/${categorySlug}/${dateSegment}/${slug}`,
+        href: '',
         entry,
       };
     })
@@ -47,23 +77,36 @@ export async function getMarkdownPosts(): Promise<PostItem[]> {
       if (a.pinned !== b.pinned) {
         return a.pinned ? -1 : 1;
       }
-      return b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug);
+      const timeDiff = b.publishedAt.getTime() - a.publishedAt.getTime();
+      if (timeDiff !== 0) {
+        return timeDiff;
+      }
+      return a.id.localeCompare(b.id);
     });
+
+  buildTaxonomyIndex(posts);
+  assertUniquePostUrls(posts);
+
+  return posts;
 }
 
 /**
- * 根据文章 `slug` 获取按发布时间排序的上一篇与下一篇文章。
+ * 根据文章唯一 `postId` 获取按发布时间排序的上一篇与下一篇文章。
  * 可传入已获取的 `existingPosts` 以避免重复读取集合。
  */
 export async function getAdjacentPosts(
-  slug: string,
+  postId: string,
   existingPosts?: PostItem[],
 ): Promise<AdjacentPosts> {
   const posts = existingPosts ?? (await getMarkdownPosts());
-  const chronological = [...posts].sort(
-    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug),
-  );
-  const index = chronological.findIndex((post) => post.slug === slug);
+  const chronological = [...posts].sort((a, b) => {
+    const timeDiff = b.publishedAt.getTime() - a.publishedAt.getTime();
+    if (timeDiff !== 0) {
+      return timeDiff;
+    }
+    return a.id.localeCompare(b.id);
+  });
+  const index = chronological.findIndex((post) => post.id === postId);
 
   if (index === -1) {
     return {};
