@@ -1,5 +1,5 @@
 /**
- * 左下角开发测试切换面板：管理 sessionStorage 临时覆盖项与全量偏好重置。
+ * 左下角开发测试切换面板：管理 sessionStorage 临时覆盖项、开发预览选项与全量偏好重置。
  */
 
 import {
@@ -10,7 +10,7 @@ import {
   setColorSwatchActive,
 } from '../core/dom';
 import {
-  isAmoledActive,
+  isAmoledRendered,
   readSessionStorage,
   removeLocalStorage,
   removeSessionStorage,
@@ -21,6 +21,7 @@ import {
   writeSessionStorage,
 } from '../core/storage';
 
+import { setDrawerOpen } from './navbar';
 import { applyPreferences } from './theme';
 
 /** 读取当前会话中的开发测试覆盖项 */
@@ -39,6 +40,7 @@ function updateTestOverrides(patch: Partial<TestOverrides>): void {
 function resetAllPreferences(): void {
   removeSessionStorage(SESSION_KEYS.testOverrides);
   Object.values(STORAGE_KEYS).forEach((key) => removeLocalStorage(key));
+  setDrawerOpen(false);
   applyPreferences();
 }
 
@@ -63,7 +65,10 @@ export function syncTestPanelUI(): void {
   const radius = Number.isNaN(radiusPx) ? 6 : radiusPx;
 
   const colorMode = root.getAttribute('data-color-mode') || 'light';
-  const effectiveColorMode = colorMode === 'dark' && isAmoledActive() ? 'amoled' : colorMode;
+  const effectiveColorMode = colorMode === 'dark' && isAmoledRendered() ? 'amoled' : colorMode;
+  const isSerif = root.classList.contains('use-serif');
+  const isBigShadow = root.classList.contains('card-shadow-big');
+  const filter = root.getAttribute('data-argon-filter') || 'off';
   const primary = root.style.getPropertyValue('--themecolor').trim().toLowerCase();
 
   queryAll<HTMLButtonElement>('[data-test-layout]').forEach((button) => {
@@ -90,6 +95,18 @@ export function syncTestPanelUI(): void {
     setButtonActive(button, button.getAttribute('data-test-colormode') === effectiveColorMode);
   });
 
+  queryAll<HTMLButtonElement>('[data-test-font]').forEach((button) => {
+    setButtonActive(button, (button.getAttribute('data-test-font') === 'serif') === isSerif);
+  });
+
+  queryAll<HTMLButtonElement>('[data-test-shadow]').forEach((button) => {
+    setButtonActive(button, (button.getAttribute('data-test-shadow') === 'big') === isBigShadow);
+  });
+
+  queryAll<HTMLButtonElement>('[data-test-filter]').forEach((button) => {
+    setButtonActive(button, button.getAttribute('data-test-filter') === filter);
+  });
+
   queryAll<HTMLButtonElement>('[data-test-color]').forEach((button) => {
     const hex = (button.getAttribute('data-test-color') || '').toLowerCase();
     setColorSwatchActive(button, hex === primary);
@@ -113,11 +130,10 @@ export function initTestPanel(): void {
   });
 }
 
-/** 处理开发测试面板内的按钮点击事件 */
-export function handleTestPanelClick(target: HTMLElement, event: MouseEvent): boolean {
+/** 处理开发测试面板内的按钮点击事件（外部点击关闭由 main.ts 统一调度） */
+export function handleTestPanelClick(target: HTMLElement): boolean {
   const testPanel = byId('argon-test-switcher-panel');
   if (target.closest('#argon-test-switcher-btn') && testPanel) {
-    event.stopPropagation();
     setTestPanelOpen(testPanel.getAttribute('data-open') !== 'true');
     return true;
   }
@@ -127,14 +143,28 @@ export function handleTestPanelClick(target: HTMLElement, event: MouseEvent): bo
     return true;
   }
 
-  if (testPanel?.getAttribute('data-open') === 'true' && !target.closest('#argon-test-switcher')) {
-    setTestPanelOpen(false);
+  if (target.closest('#argon-test-drawer-btn')) {
+    const isDesktop = window.innerWidth >= 1024;
+    if (isDesktop && document.documentElement.getAttribute('data-layout') !== 'single') {
+      updateTestOverrides({ layoutMode: 'single' });
+    }
+    const nextOpen = !document.documentElement.classList.contains('argon-drawer-open');
+    setDrawerOpen(nextOpen);
+    if (nextOpen) {
+      setTestPanelOpen(false);
+    }
+    return true;
   }
 
   const layoutBtn = target.closest<HTMLButtonElement>('[data-test-layout]');
   if (layoutBtn) {
     const value = layoutBtn.getAttribute('data-test-layout');
-    if (value) updateTestOverrides({ layoutMode: value });
+    if (value) {
+      if (value !== 'single' && window.innerWidth >= 1024) {
+        setDrawerOpen(false);
+      }
+      updateTestOverrides({ layoutMode: value });
+    }
     return true;
   }
 
@@ -174,15 +204,26 @@ export function handleTestPanelClick(target: HTMLElement, event: MouseEvent): bo
   const colorModeBtn = target.closest<HTMLButtonElement>('[data-test-colormode]');
   if (colorModeBtn) {
     const value = colorModeBtn.getAttribute('data-test-colormode');
-    if (value === 'amoled') {
-      writeLocalStorage(STORAGE_KEYS.colorMode, 'dark');
-      writeLocalStorage(STORAGE_KEYS.amoledDark, 'true');
-    } else if (value) {
-      writeLocalStorage(STORAGE_KEYS.colorMode, value);
-      writeLocalStorage(STORAGE_KEYS.amoledDark, 'false');
-    }
-    applyPreferences();
+    if (value) updateTestOverrides({ colorMode: value });
     return true;
+  }
+
+  const localBindings: Array<[string, string]> = [
+    ['data-test-font', STORAGE_KEYS.font],
+    ['data-test-shadow', STORAGE_KEYS.cardShadow],
+    ['data-test-filter', STORAGE_KEYS.filter],
+  ];
+
+  for (const [attr, storageKey] of localBindings) {
+    const button = target.closest<HTMLButtonElement>(`[${attr}]`);
+    if (button) {
+      const value = button.getAttribute(attr);
+      if (value) {
+        writeLocalStorage(storageKey, value);
+        applyPreferences();
+      }
+      return true;
+    }
   }
 
   if (target.closest('#argon-test-reset-btn')) {

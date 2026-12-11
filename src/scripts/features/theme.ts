@@ -10,7 +10,8 @@ import {
   setColorSwatchActive,
 } from '../core/dom';
 import {
-  isAmoledActive,
+  clearTestOverrideKeys,
+  isAmoledPreferred,
   STORAGE_KEYS,
   writeLocalStorage,
 } from '../core/storage';
@@ -23,15 +24,17 @@ export function applyPreferences(doc: Document = document): void {
 /** 控制右下角阅读设置弹窗的展开与收起 */
 export function setSettingsPopupOpen(open: boolean): void {
   const popup = byId('fabtn_blog_settings_popup');
+  const trigger = byId('fabtn_toggle_blog_settings_popup');
   if (!popup) return;
   popup.setAttribute('data-open', String(open));
+  trigger?.setAttribute('aria-expanded', String(open));
 }
 
 /** 将当前文档上的主题与排版状态同步到设置弹窗控件 */
 export function syncSettingsPopupUI(): void {
   const root = document.documentElement;
   const colorMode = root.getAttribute('data-color-mode') || 'light';
-  const amoled = isAmoledActive();
+  const amoledPref = isAmoledPreferred();
   const isSerif = root.classList.contains('use-serif');
   const isBigShadow = root.classList.contains('card-shadow-big');
   const filter = root.getAttribute('data-argon-filter') || 'off';
@@ -43,7 +46,7 @@ export function syncSettingsPopupUI(): void {
 
   const amoledCheckbox = byId<HTMLInputElement>('argon-amoled-toggle');
   if (amoledCheckbox) {
-    amoledCheckbox.checked = amoled;
+    amoledCheckbox.checked = amoledPref;
   }
 
   queryAll<HTMLButtonElement>('[data-setting-font]').forEach((button) => {
@@ -74,6 +77,7 @@ export function initSettingsPopup(): void {
   const amoledCheckbox = byId<HTMLInputElement>('argon-amoled-toggle');
   if (markElementBound(amoledCheckbox)) {
     amoledCheckbox.addEventListener('change', () => {
+      clearTestOverrideKeys('colorMode');
       writeLocalStorage(STORAGE_KEYS.amoledDark, String(amoledCheckbox.checked));
       if (amoledCheckbox.checked && !document.documentElement.classList.contains('darkmode')) {
         writeLocalStorage(STORAGE_KEYS.colorMode, 'dark');
@@ -86,6 +90,7 @@ export function initSettingsPopup(): void {
   if (markElementBound(colorInput)) {
     colorInput.addEventListener('input', () => {
       if (/^#[0-9a-f]{6}$/i.test(colorInput.value)) {
+        clearTestOverrideKeys('primaryColor');
         writeLocalStorage(STORAGE_KEYS.primaryColor, colorInput.value);
         applyPreferences();
       }
@@ -93,32 +98,30 @@ export function initSettingsPopup(): void {
   }
 }
 
-/** 处理设置弹窗按钮的点击事件 */
-export function handleSettingsClick(target: HTMLElement, event: MouseEvent): boolean {
+/** 处理设置弹窗开关与选项按钮的点击事件（外部点击关闭由 main.ts 统一调度） */
+export function handleSettingsClick(target: HTMLElement): boolean {
   const popup = byId('fabtn_blog_settings_popup');
   if (target.closest('#fabtn_toggle_blog_settings_popup') && popup) {
-    event.stopPropagation();
     setSettingsPopupOpen(popup.getAttribute('data-open') !== 'true');
     return true;
   }
 
-  if (popup?.getAttribute('data-open') === 'true' && !target.closest('#fabtn_blog_settings_popup')) {
-    setSettingsPopupOpen(false);
-  }
-
-  const bindings: Array<[string, string]> = [
-    ['data-setting-colormode', STORAGE_KEYS.colorMode],
-    ['data-setting-font', STORAGE_KEYS.font],
-    ['data-setting-shadow', STORAGE_KEYS.cardShadow],
-    ['data-setting-filter', STORAGE_KEYS.filter],
-    ['data-setting-color', STORAGE_KEYS.primaryColor],
+  const bindings: Array<[string, string, Array<'colorMode' | 'primaryColor'>]> = [
+    ['data-setting-colormode', STORAGE_KEYS.colorMode, ['colorMode']],
+    ['data-setting-font', STORAGE_KEYS.font, []],
+    ['data-setting-shadow', STORAGE_KEYS.cardShadow, []],
+    ['data-setting-filter', STORAGE_KEYS.filter, []],
+    ['data-setting-color', STORAGE_KEYS.primaryColor, ['primaryColor']],
   ];
 
-  for (const [attr, storageKey] of bindings) {
+  for (const [attr, storageKey, overrideKeys] of bindings) {
     const button = target.closest<HTMLButtonElement>(`[${attr}]`);
     if (button) {
       const value = button.getAttribute(attr);
       if (value) {
+        if (overrideKeys.length > 0) {
+          clearTestOverrideKeys(...overrideKeys);
+        }
         writeLocalStorage(storageKey, value);
         applyPreferences();
       }

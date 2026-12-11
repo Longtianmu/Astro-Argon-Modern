@@ -1,0 +1,96 @@
+/**
+ * 文章代码块交互控制模块：支持复制代码、切换行号、自动换行、折叠与全屏查看。
+ */
+
+import { markElementBound, queryAll } from '../core/dom';
+
+/** 退出当前处于全屏状态的代码块并恢复页面滚动 */
+export function exitFullscreenCodeblock(): void {
+  const activeBlock = document.querySelector<HTMLElement>('.argon-codeblock.is-fullscreen');
+  if (!activeBlock) return;
+
+  activeBlock.classList.remove('is-fullscreen');
+  activeBlock
+    .querySelector<HTMLButtonElement>('[data-code-action="fullscreen"]')
+    ?.classList.remove('is-active');
+  document.body.style.overflow = '';
+}
+
+/** 复制代码块纯文本内容并在按钮上展示短暂激活反馈 */
+async function copyCodeContent(block: HTMLElement, button: HTMLButtonElement): Promise<void> {
+  const codeEl = block.querySelector('pre code') ?? block.querySelector('pre');
+  const text = codeEl?.textContent ?? '';
+  if (!text) return;
+
+  try {
+    await navigator.clipboard.writeText(text);
+    const originalTitle = button.getAttribute('title') || '复制代码';
+    button.classList.add('is-active');
+    button.setAttribute('title', '已复制');
+    window.setTimeout(() => {
+      button.classList.remove('is-active');
+      button.setAttribute('title', originalTitle);
+    }, 1500);
+  } catch {
+    // 剪贴板权限受限时静默忽略
+  }
+}
+
+/** 根据按钮动作标识更新对应代码块状态 */
+function handleCodeAction(
+  block: HTMLElement,
+  button: HTMLButtonElement,
+  action: string,
+): void {
+  if (action === 'copy') {
+    void copyCodeContent(block, button);
+    return;
+  }
+
+  if (action === 'linenos') {
+    const hidden = block.classList.toggle('hide-line-numbers');
+    button.classList.toggle('is-active', !hidden);
+    return;
+  }
+
+  if (action === 'wrap') {
+    const wrapped = block.classList.toggle('wrap-lines');
+    button.classList.toggle('is-active', wrapped);
+    return;
+  }
+
+  if (action === 'fold') {
+    const folded = block.classList.toggle('is-folded');
+    button.classList.toggle('is-active', folded);
+    return;
+  }
+
+  if (action === 'fullscreen') {
+    const willFullscreen = !block.classList.contains('is-fullscreen');
+    if (willFullscreen) {
+      exitFullscreenCodeblock();
+    }
+    block.classList.toggle('is-fullscreen', willFullscreen);
+    button.classList.toggle('is-active', willFullscreen);
+    document.body.style.overflow = willFullscreen ? 'hidden' : '';
+  }
+}
+
+/** 初始化页面内所有 `.argon-codeblock` 代码块的工具栏交互 */
+export function initCodeblocks(): void {
+  const blocks = queryAll<HTMLElement>('.argon-codeblock');
+  for (const block of blocks) {
+    if (!markElementBound(block)) continue;
+
+    block.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+      const button = target?.closest<HTMLButtonElement>('[data-code-action]');
+      if (!button) return;
+
+      const action = button.getAttribute('data-code-action');
+      if (action) {
+        handleCodeAction(block, button, action);
+      }
+    });
+  }
+}
