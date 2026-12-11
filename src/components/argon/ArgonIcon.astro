@@ -1,0 +1,59 @@
+---
+import { getIconData, iconToSVG, replaceIDs } from '@iconify/utils';
+import faIcons from '@iconify-json/fa/icons.json';
+import { nucleoIcons, fallbackIconBody } from '@/icons/nucleo';
+
+export interface Props {
+  name: string;
+  class?: string;
+}
+
+const { name, class: className = 'w-4 h-4' } = Astro.props;
+
+function resolveIcon(rawName: string): { viewBox: string; body: string } {
+  const trimmed = rawName.trim();
+  const tokens = trimmed.split(/\s+/);
+
+  // 1. Check Argon Nucleo (`ni ni-<name>` or `ni-<name>`)
+  const niToken = tokens.find((t) => t.startsWith('ni-'));
+  if (niToken) {
+    const key = niToken.slice(3);
+    if (nucleoIcons[key]) {
+      return { viewBox: '0 0 24 24', body: nucleoIcons[key] };
+    }
+  }
+
+  // 2. Check Font Awesome 4 (`fa fa-<name>`, `fa-<name>`, or bare `<name>`)
+  const faToken = tokens.find((t) => t.startsWith('fa-') && t !== 'fa-fw' && t !== 'fa-lg');
+  const candidate = faToken ? faToken.slice(3) : tokens[tokens.length - 1];
+
+  if (candidate) {
+    const iconData = getIconData(faIcons, candidate);
+    if (iconData) {
+      const rendered = iconToSVG(iconData, { height: '1em' });
+      return {
+        viewBox: rendered.attributes.viewBox ?? '0 0 24 24',
+        body: replaceIDs(rendered.body),
+      };
+    }
+
+    // Also allow bare Nucleo key
+    if (nucleoIcons[candidate]) {
+      return { viewBox: '0 0 24 24', body: nucleoIcons[candidate] };
+    }
+  }
+
+  return { viewBox: '0 0 24 24', body: fallbackIconBody };
+}
+
+const { viewBox, body } = resolveIcon(name);
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox={viewBox}
+  class:list={['inline-block shrink-0 align-middle', className]}
+  fill="currentColor"
+  aria-hidden="true"
+  set:html={body}
+/>

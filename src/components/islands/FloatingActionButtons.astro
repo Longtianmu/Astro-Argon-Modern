@@ -1,0 +1,211 @@
+---
+import siteConfig from '@/config';
+import ArgonIcon from '@/components/argon/ArgonIcon.astro';
+
+export interface Props {
+  isArticle?: boolean;
+}
+
+const { isArticle = false } = Astro.props;
+
+const {
+  showSettingsButton,
+  allowUserColorPicker,
+  enableAmoledDark,
+  presetColors,
+  primaryColor,
+} = siteConfig.theme;
+
+const colorModes = [
+  { value: 'light', label: '日间' },
+  { value: 'dark', label: '夜间' },
+  { value: 'system', label: '跟随系统' },
+] as const;
+
+const filterModes = [
+  { value: 'off', label: '关闭' },
+  { value: 'sunset', label: '日落' },
+  { value: 'dark', label: '暗淡' },
+  { value: 'grayscale', label: '黑白' },
+] as const;
+---
+
+<div
+  id="float_action_buttons"
+  class="float-action-buttons fixed right-4 bottom-5 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
+>
+  {
+    showSettingsButton && (
+      <div
+        id="fabtn_blog_settings_popup"
+        data-open="false"
+        class="argon-card w-[272px] max-w-[calc(100vw-4.5rem)] p-4 shadow-xl"
+        role="dialog"
+        aria-label="博客设置"
+      >
+        <div id="blog_setting_body" class="space-y-3.5 text-xs">
+          <!-- 1. 夜间模式 + AMOLED 开关 -->
+          <div id="blog_setting_darkmode">
+            <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">夜间模式</div>
+            <div class="grid grid-cols-3 gap-1">
+              {colorModes.map((cm) => (
+                <button
+                  type="button"
+                  data-setting-colormode={cm.value}
+                  class="cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 text-center font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]"
+                >
+                  {cm.label}
+                </button>
+              ))}
+            </div>
+            {enableAmoledDark && (
+              <label class="mt-2 flex cursor-pointer items-center justify-between text-[var(--argon-text-secondary)]">
+                <span>纯黑 (AMOLED) 夜间模式</span>
+                <input
+                  type="checkbox"
+                  id="argon-amoled-toggle"
+                  class="h-3.5 w-3.5 cursor-pointer accent-[var(--themecolor)]"
+                />
+              </label>
+            )}
+          </div>
+
+          <!-- 2. 字体 (Sans-serif / Serif) -->
+          <div id="blog_setting_font" class="border-t border-[var(--argon-border)] pt-3">
+            <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">字体</div>
+            <div class="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                data-setting-font="sans"
+                class="cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 text-center font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]"
+              >
+                Sans-serif
+              </button>
+              <button
+                type="button"
+                data-setting-font="serif"
+                class="cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 text-center font-serif font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]"
+              >
+                Serif
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. 阴影 (浅阴影 / 深阴影) -->
+          <div id="blog_setting_shadow" class="border-t border-[var(--argon-border)] pt-3">
+            <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">阴影</div>
+            <div class="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                data-setting-shadow="default"
+                class="cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 text-center font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]"
+              >
+                浅阴影
+              </button>
+              <button
+                type="button"
+                data-setting-shadow="big"
+                class="cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 text-center font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]"
+              >
+                深阴影
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. 滤镜 (关闭 / 日落 / 暗淡 / 黑白) -->
+          <div id="blog_setting_filter" class="border-t border-[var(--argon-border)] pt-3">
+            <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">滤镜</div>
+            <div class="grid grid-cols-4 gap-1">
+              {filterModes.map((fm) => (
+                <button
+                  type="button"
+                  data-setting-filter={fm.value}
+                  class="cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 text-center font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]"
+                >
+                  {fm.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <!-- 5. 主题色 (ONLY when siteConfig.theme.allowUserColorPicker === true) -->
+          {allowUserColorPicker && (
+            <div id="blog_setting_color" class="border-t border-[var(--argon-border)] pt-3">
+              <div class="mb-1.5 flex items-center justify-between font-semibold text-[var(--argon-text-secondary)]">
+                <span>主题色</span>
+                <input
+                  type="color"
+                  id="argon-custom-color-input"
+                  value={primaryColor}
+                  class="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                  aria-label="自定义主题色"
+                />
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                {presetColors.map((hex) => (
+                  <button
+                    type="button"
+                    data-setting-color={hex}
+                    style={`background-color: ${hex};`}
+                    class="h-5.5 w-5.5 cursor-pointer rounded-full ring-offset-2 ring-offset-[var(--argon-surface)] transition-transform hover:scale-110"
+                    aria-label={`切换主题色 ${hex}`}
+                    title={hex}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  <!-- Bottom-Right FAB Stack: mobile sidebar (<1024px), settings popup, article reading progress, back-to-top -->
+  <div class="flex flex-col items-center gap-1.5">
+    <button
+      type="button"
+      id="fabtn_open_sidebar"
+      class="argon-card inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] transition-colors hover:text-[var(--themecolor)] lg:hidden"
+      aria-label="打开侧栏菜单"
+      title="打开侧栏"
+    >
+      <ArgonIcon name="fa fa-bars" class="h-3.5 w-3.5" />
+    </button>
+
+    {
+      showSettingsButton && (
+        <button
+          type="button"
+          id="fabtn_toggle_blog_settings_popup"
+          class="argon-card inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] transition-colors hover:text-[var(--themecolor)]"
+          aria-label="博客设置"
+          title="博客设置"
+        >
+          <ArgonIcon name="fa fa-cog" class="h-4 w-4" />
+        </button>
+      )
+    }
+
+    {
+      isArticle && (
+        <div
+          id="fabtn_reading_progress"
+          class="argon-card inline-flex h-8 w-9 items-center justify-center font-mono text-[11px] font-semibold text-[var(--argon-text-secondary)] select-none"
+          title="文章阅读进度"
+        >
+          0%
+        </div>
+      )
+    }
+
+    <button
+      type="button"
+      id="fabtn_back_to_top"
+      class="fabtn-hidden argon-card inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] hover:text-[var(--themecolor)]"
+      aria-label="回到顶部"
+      title="回到顶部"
+    >
+      <ArgonIcon name="fa fa-angle-up" class="h-4.5 w-4.5" />
+    </button>
+  </div>
+</div>

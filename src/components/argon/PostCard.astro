@@ -1,0 +1,137 @@
+---
+import type { NormalizedPost } from '@/content-sources/markdown';
+import ArgonIcon from '@/components/argon/ArgonIcon.astro';
+
+export interface Props {
+  post: NormalizedPost;
+}
+
+const { post } = Astro.props;
+
+function formatDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+const formattedDate = formatDate(post.publishedAt);
+const searchHaystack = [post.title, post.excerpt, ...post.categories, ...post.tags]
+  .join(' ')
+  .toLowerCase();
+---
+
+<article
+  id={`post-${post.slug}`}
+  class="post post-card argon-card argon-card-hover flex flex-col overflow-hidden scroll-mt-20"
+  data-post-card
+  data-post-slug={post.slug}
+  data-post-search={searchHaystack}
+  data-post-categories={post.categories.join('|')}
+  data-post-tags={post.tags.join('|')}
+>
+  <header class="post-header">
+    {
+      post.cover && (
+        <a
+          href={post.href}
+          class="post-thumbnail block max-h-[260px] w-full overflow-hidden bg-[var(--argon-surface-muted)]"
+          aria-label={post.title}
+        >
+          <img
+            src={post.cover}
+            alt={post.title}
+            loading="lazy"
+            class="h-full max-h-[260px] w-full object-cover"
+          />
+        </a>
+      )
+    }
+
+    <div class="px-6 pt-6 text-center sm:px-8 sm:pt-7">
+      <h2 class="post-title text-xl leading-snug font-bold text-[var(--argon-text)] sm:text-[1.4rem]">
+        <a
+          href={post.href}
+          class="transition-colors duration-150 hover:text-[var(--themecolor)]"
+        >
+          {post.title}
+        </a>
+      </h2>
+
+      <div class="post-meta mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-[var(--argon-text-muted)]">
+        {
+          post.pinned && (
+            <>
+              <span class="post-meta-detail post-meta-detail-sticky inline-flex items-center gap-1 font-semibold text-[#fb6340]">
+                <ArgonIcon name="fa fa-thumb-tack" class="h-3 w-3" />
+                <span>置顶</span>
+              </span>
+              <span class="post-meta-devide opacity-50" aria-hidden="true">|</span>
+            </>
+          )
+        }
+
+        <span class="post-meta-detail post-meta-detail-time inline-flex items-center gap-1">
+          <ArgonIcon name="fa fa-clock-o" class="h-3 w-3 opacity-80" />
+          <time datetime={post.publishedAt.toISOString()}>发布于 {formattedDate}</time>
+        </span>
+
+        {
+          post.categories.length > 0 && (
+            <>
+              <span class="post-meta-devide opacity-50" aria-hidden="true">|</span>
+              <span class="post-meta-detail post-meta-detail-categories inline-flex flex-wrap items-center gap-1">
+                <ArgonIcon name="fa fa-bookmark-o" class="h-3 w-3 opacity-80" />
+                {post.categories.map((cat, idx) => (
+                  <>
+                    <a
+                      href={`/?category=${encodeURIComponent(cat)}`}
+                      data-argon-filter-category={cat}
+                      class="post-meta-detail-catagory-link transition-colors hover:text-[var(--themecolor)]"
+                    >
+                      {cat}
+                    </a>
+                    {idx < post.categories.length - 1 && <span>,</span>}
+                  </>
+                ))}
+              </span>
+            </>
+          )
+        }
+
+        <span class="post-meta-devide opacity-50" aria-hidden="true">|</span>
+        <span class="post-meta-detail post-meta-detail-words inline-flex items-center gap-1">
+          <ArgonIcon name="fa fa-file-word-o" class="h-3 w-3 opacity-80" />
+          <span>{post.wordCount.toLocaleString('zh-CN')} 字</span>
+        </span>
+
+        <span class="post-meta-devide opacity-50" aria-hidden="true">|</span>
+        <span class="post-meta-detail post-meta-detail-readingtime inline-flex items-center gap-1">
+          <ArgonIcon name="fa fa-hourglass-end" class="h-3 w-3 opacity-80" />
+          <span>{post.readingMinutes} 分钟</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="post-content flex-1 px-6 pt-4 pb-5 text-sm leading-7 text-[var(--argon-text-secondary)] sm:px-8 sm:text-[15px]">
+    {post.excerpt}
+  </div>
+
+  {
+    post.tags.length > 0 && (
+      <div class="post-tags flex flex-wrap items-center gap-1.5 border-t border-[var(--argon-border)] px-6 py-3.5 sm:px-8">
+        <ArgonIcon name="fa fa-tags" class="mr-1 h-3.5 w-3.5 text-[var(--argon-text-muted)]" />
+        {post.tags.map((tag) => (
+          <a
+            href={`/?tag=${encodeURIComponent(tag)}`}
+            data-argon-filter-tag={tag}
+            class="tag badge inline-flex items-center rounded bg-[var(--argon-surface-muted)] px-2 py-0.5 text-xs text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.12)] hover:text-[var(--themecolor)]"
+          >
+            {tag}
+          </a>
+        ))}
+      </div>
+    )
+  }
+</article>
