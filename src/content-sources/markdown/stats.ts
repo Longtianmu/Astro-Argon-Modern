@@ -39,7 +39,7 @@ export async function getMarkdownSidebarData(
   const categories = buildTaxonomyList(categoryCounts);
   const tags = buildTaxonomyList(tagCounts);
   const recentPosts = [...posts]
-    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug))
     .slice(0, 5);
 
   return {

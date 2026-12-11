@@ -6,21 +6,32 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+import { siteConfig } from './config';
+
+// Markdown 日期不带时区时按 UTC 解释，带偏移的时间戳保留原本的时间点。
+const postDate = z.preprocess(
+  (value) => typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value)
+    ? `${value.replace(' ', 'T')}Z`
+    : value,
+  z.coerce.date(),
+);
+
 /**
- * 博客文章集合，从 `src/content-sources/local/posts` 加载全部 Markdown 文件。
+ * 博客文章集合，从 `siteConfig.markdown.postsDir` 加载全部 Markdown 文件。
  */
 const posts = defineCollection({
   loader: glob({
     pattern: '**/*.md',
-    base: './src/content-sources/local/posts',
+    base: siteConfig.markdown.postsDir,
   }),
   schema: z.object({
     /** 文章标题 */
     title: z.string(),
     /** 发布日期 */
-    publishedAt: z.coerce.date(),
+    publishedAt: postDate,
     /** 最近更新日期（可选） */
-    updatedAt: z.coerce.date().optional(),
+    updatedAt: postDate.optional(),
     /** 自定义文章摘要（可选，未填时自动从正文提取） */
     excerpt: z.string().optional(),
     /** 文章封面图路径或 URL（可选） */

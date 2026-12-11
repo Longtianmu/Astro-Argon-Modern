@@ -22,12 +22,17 @@ tags:
 1. 每增加一种主色，CSS 产物体积就会成倍膨胀；
 2. 无法在浏览器运行时动态调整主题色与卡片圆角。
 
-通过只定义 `--themecolor`（十六进制）与 `--themecolor-rgbstr`（RGB 三元组）两个基础变量，再利用现代浏览器原生支持的 `color-mix()` 与 `rgba()`，我们就能按需派生出悬停态、柔和高亮背景与边框色：
+将十六进制主色保存在 `--themecolor` 中，再用 CSS 的 `color-mix()` 派生悬停态、柔和高亮背景与边框色。在 sRGB 空间中，按比例 $\alpha \in [0, 1]$ 将主色 $C_{\text{primary}}$ 与纯黑或透明色混合时，输出色值满足线性插值关系：
+
+$$
+C_{\text{mix}} = \alpha \cdot C_{\text{primary}} + (1 - \alpha) \cdot C_{\text{base}}
+$$
+
+实际样式声明如下：
 
 ```css
 :root {
   --themecolor: #5e72e4;
-  --themecolor-rgbstr: 94, 114, 228;
   --themecolor-dark: color-mix(in srgb, var(--themecolor) 82%, #000000);
   --themecolor-light: color-mix(in srgb, var(--themecolor) 16%, transparent);
   --argon-card-radius: 6px;
@@ -50,7 +55,7 @@ export default defineConfig({
 });
 ```
 
-随后在 `src/styles/global.css` 顶部引入 `@import "tailwindcss";` 与 `@import "./tokens.css";` 即可生效。
+随后在 `src/styles/global.css` 顶部引入 `@import "tailwindcss";` 与 `@import "./base/tokens.css";` 即可生效。
 
 ## 三套表面色板的对比与设计原则
 

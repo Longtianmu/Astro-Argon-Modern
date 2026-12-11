@@ -24,6 +24,12 @@ export interface PostItem {
   cover?: string;
   /** 所属分类列表 */
   categories: string[];
+  /** 主分类名称（取第一个分类，默认为“未分类”） */
+  primaryCategory: string;
+  /** 主分类 URL 规范化标识 */
+  categorySlug: string;
+  /** 发布日期路径片段（`YYYY-MM-DD`） */
+  dateSegment: string;
   /** 文章标签列表 */
   tags: string[];
   /** 是否置顶 */
@@ -93,21 +99,3 @@ export interface AdjacentPosts {
   /** 时间上较新的一篇文章（对应下一篇） */
   next?: PostItem;
 }
-
-/**
- * 兼容旧引用的文章类型别名。
- * @deprecated 请改用 `PostItem`。
- */
-export type NormalizedPost = PostItem;
-
-/**
- * 兼容旧引用的分类/标签类型别名。
- * @deprecated 请改用 `TaxonomyItem`。
- */
-export type TaxonomyTerm = TaxonomyItem;
-
-/**
- * 兼容旧引用的站点统计类型别名。
- * @deprecated 请改用 `SiteStats`。
- */
-export type HomepageStats = SiteStats;

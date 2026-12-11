@@ -4,7 +4,7 @@
 
 import { getCollection } from 'astro:content';
 
-import { buildExcerpt, computeReadingMetrics } from '@/utils';
+import { buildExcerpt, computeReadingMetrics, formatDate, slugify } from '@/utils';
 
 import type { AdjacentPosts, PostItem } from './types';
 
@@ -18,7 +18,10 @@ export async function getMarkdownPosts(): Promise<PostItem[]> {
     .map((entry) => {
       const body = entry.body ?? '';
       const { wordCount, readingMinutes } = computeReadingMetrics(body);
-      const slug = entry.id.replace(/\.md$/i, '');
+      const primaryCategory = entry.data.categories[0] || '未分类';
+      const categorySlug = slugify(primaryCategory) || 'uncategorized';
+      const dateSegment = formatDate(entry.data.publishedAt);
+      const slug = entry.id.replace(/\.md$/i, '').split('/').pop() || entry.id;
 
       return {
         id: entry.id,
@@ -29,11 +32,14 @@ export async function getMarkdownPosts(): Promise<PostItem[]> {
         excerpt: entry.data.excerpt ?? buildExcerpt(body),
         cover: entry.data.cover,
         categories: entry.data.categories,
+        primaryCategory,
+        categorySlug,
+        dateSegment,
         tags: entry.data.tags,
         pinned: entry.data.pinned,
         wordCount,
         readingMinutes,
-        href: `/posts/${slug}`,
+        href: `/${categorySlug}/${dateSegment}/${slug}`,
         entry,
       };
     })
@@ -41,7 +47,7 @@ export async function getMarkdownPosts(): Promise<PostItem[]> {
       if (a.pinned !== b.pinned) {
         return a.pinned ? -1 : 1;
       }
-      return b.publishedAt.getTime() - a.publishedAt.getTime();
+      return b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug);
     });
 }
 
@@ -55,7 +61,7 @@ export async function getAdjacentPosts(
 ): Promise<AdjacentPosts> {
   const posts = existingPosts ?? (await getMarkdownPosts());
   const chronological = [...posts].sort(
-    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime(),
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug),
   );
   const index = chronological.findIndex((post) => post.slug === slug);
 
