@@ -51,3 +51,69 @@ export function formatMonthDay(date: Date): string {
   const { month, day } = getDateParts(date);
   return `${month}-${day}`;
 }
+
+/**
+ * 按指定时区（默认 `Asia/Shanghai`）与 PHP `date()` 常用格式符（`Y, m, n, d, j, H, G, i, s`）格式化日期时间。
+ */
+export function formatPhpDate(
+  dateInput: Date | string | number | undefined,
+  format = 'Y-n-d G:i:s',
+  timeZone = DEFAULT_TIME_ZONE,
+): string {
+  if (dateInput === undefined || dateInput === null || dateInput === '') {
+    return '';
+  }
+
+  const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+
+  const parts = formatter.formatToParts(date);
+  const readPart = (type: Intl.DateTimeFormatPartTypes, fallback: string): string =>
+    parts.find((part) => part.type === type)?.value ?? fallback;
+
+  const year = readPart('year', String(date.getUTCFullYear()));
+  const monthNum = Number(readPart('month', '1'));
+  const dayNum = Number(readPart('day', '1'));
+  const rawHour = Number(readPart('hour', '0'));
+  const hourNum = rawHour === 24 ? 0 : rawHour;
+  const minuteNum = Number(readPart('minute', '0'));
+  const secondNum = Number(readPart('second', '0'));
+
+  const tokens: Record<string, string> = {
+    Y: year,
+    m: String(monthNum).padStart(2, '0'),
+    n: String(monthNum),
+    d: String(dayNum).padStart(2, '0'),
+    j: String(dayNum),
+    H: String(hourNum).padStart(2, '0'),
+    G: String(hourNum),
+    i: String(minuteNum).padStart(2, '0'),
+    s: String(secondNum).padStart(2, '0'),
+  };
+
+  let output = '';
+  for (let idx = 0; idx < format.length; idx += 1) {
+    const ch = format[idx];
+    if (ch === '\\' && idx + 1 < format.length) {
+      output += format[idx + 1];
+      idx += 1;
+      continue;
+    }
+    output += tokens[ch] ?? ch;
+  }
+
+  return output;
+}

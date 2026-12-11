@@ -3,8 +3,19 @@
  */
 
 export { hexToRgb } from './color';
-export { formatDate, formatMonthDay, getDateYear } from './date';
+export {
+  formatDate,
+  formatMonthDay,
+  formatPhpDate,
+  getDateYear,
+} from './date';
 export { slugify } from './slug';
-export { buildExcerpt, computeReadingMetrics, stripMarkdown } from './text';
+export {
+  buildExcerpt,
+  buildExcerptFromPlain,
+  computeReadingMetrics,
+  computeReadingMetricsFromPlain,
+  stripMarkdown,
+} from './text';
 export type { ReadingMetrics } from './text';
 export { isPathActive, normalizePath } from './url';
