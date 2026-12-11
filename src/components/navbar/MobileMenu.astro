@@ -1,0 +1,74 @@
+---
+/**
+ * 移动端折叠导航菜单：在小屏设备上点击顶部切换按钮后展开，支持多级子菜单折叠。
+ */
+import type { NavMenuItem } from '@/config';
+
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  /** 导航菜单项列表 */
+  menus: NavMenuItem[];
+}
+
+const { menus } = Astro.props;
+---
+
+<div id="navbar-mobile-panel" class="hidden border-t border-white/15 px-4 pt-2 pb-4 lg:hidden">
+  <div class="argon-card mx-auto max-w-xl overflow-hidden p-3 text-[var(--argon-text)]">
+    <ul class="space-y-1">
+      {
+        menus.map((item) => {
+          const hasChildren = Boolean(item.children && item.children.length > 0);
+          return (
+            <li>
+              {hasChildren ? (
+                <details class="group rounded">
+                  <summary class="flex cursor-pointer list-none items-center justify-between rounded px-3 py-2 text-sm font-medium text-[var(--argon-text)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)]">
+                    <span class="flex items-center gap-2.5">
+                      {item.icon && (
+                        <Icon name={item.icon} class="h-4 w-4 text-[var(--themecolor)]" />
+                      )}
+                      <span>{item.label}</span>
+                    </span>
+                    <Icon
+                      name="fa fa-angle-down"
+                      class="h-3.5 w-3.5 text-[var(--argon-text-muted)] transition-transform group-open:rotate-180"
+                    />
+                  </summary>
+                  <ul class="mt-1 ml-4 space-y-0.5 border-l border-[var(--argon-border)] pl-3">
+                    {item.children!.map((child) => (
+                      <li>
+                        <a
+                          href={child.href}
+                          target={child.external ? '_blank' : undefined}
+                          rel={child.external ? 'noopener noreferrer' : undefined}
+                          class="flex items-center gap-2 rounded px-2.5 py-1.5 text-sm text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)] hover:text-[var(--themecolor)]"
+                        >
+                          {child.icon && <Icon name={child.icon} class="h-3.5 w-3.5" />}
+                          <span>{child.label}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : (
+                <a
+                  href={item.href}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noopener noreferrer' : undefined}
+                  class="flex items-center gap-2.5 rounded px-3 py-2 text-sm font-medium text-[var(--argon-text)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)] hover:text-[var(--themecolor)]"
+                >
+                  {item.icon && (
+                    <Icon name={item.icon} class="h-4 w-4 text-[var(--themecolor)]" />
+                  )}
+                  <span>{item.label}</span>
+                </a>
+              )}
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</div>

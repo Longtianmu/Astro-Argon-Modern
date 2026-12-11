@@ -1,0 +1,65 @@
+---
+/**
+ * 桌面端水平导航菜单：渲染顶部主导航链接与悬浮下拉子菜单。
+ */
+import type { NavMenuItem } from '@/config';
+
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  /** 顶部导航菜单项配置 */
+  menus: NavMenuItem[];
+}
+
+const { menus } = Astro.props;
+---
+
+<ul id="toolbar_menu" class="hidden items-center gap-1 lg:flex" role="menubar">
+  {
+    menus.map((item) => {
+      const hasChildren = Boolean(item.children && item.children.length > 0);
+      return (
+        <li class="argon-nav-dropdown relative" role="none">
+          <a
+            href={item.href}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener noreferrer' : undefined}
+            role="menuitem"
+            aria-haspopup={hasChildren ? 'true' : undefined}
+            class="inline-flex items-center gap-1.5 rounded px-3 py-2 text-sm font-normal text-white/95 transition-colors hover:bg-white/12 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            {item.icon && <Icon name={item.icon} class="h-3.5 w-3.5 opacity-90" />}
+            <span>{item.label}</span>
+            {hasChildren && (
+              <Icon
+                name="fa fa-angle-down"
+                class="argon-dropdown-chevron h-3.5 w-3.5 opacity-80 transition-transform duration-200"
+              />
+            )}
+          </a>
+
+          {hasChildren && (
+            <div class="argon-dropdown-panel absolute top-full left-0 pt-1.5" role="menu">
+              <div class="argon-card min-w-[176px] overflow-hidden py-1.5 text-[var(--argon-text)] shadow-lg">
+                {item.children!.map((child) => (
+                  <a
+                    href={child.href}
+                    target={child.external ? '_blank' : undefined}
+                    rel={child.external ? 'noopener noreferrer' : undefined}
+                    role="menuitem"
+                    class="flex items-center gap-2.5 px-4 py-2 text-sm text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.1)] hover:text-[var(--themecolor)]"
+                  >
+                    {child.icon && (
+                      <Icon name={child.icon} class="h-3.5 w-3.5 shrink-0 opacity-85" />
+                    )}
+                    <span>{child.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </li>
+      );
+    })
+  }
+</ul>

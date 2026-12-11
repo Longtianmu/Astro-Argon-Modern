@@ -1,0 +1,94 @@
+/* === 顶部导航栏与滚动状态过渡 === */
+#navbar-main {
+  background-color: transparent;
+  color: #ffffff;
+  transition:
+    background-color 0.28s ease,
+    box-shadow 0.28s ease,
+    -webkit-backdrop-filter 0.28s ease,
+    backdrop-filter 0.28s ease;
+}
+
+#navbar-main.navbar-scrolled,
+#navbar-main.navbar-menu-open {
+  background-color: var(--argon-navbar-bg);
+  box-shadow: var(--argon-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* === 桌面端下拉菜单 === */
+.argon-nav-dropdown > .argon-dropdown-panel {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.argon-nav-dropdown:hover > .argon-dropdown-panel,
+.argon-nav-dropdown:focus-within > .argon-dropdown-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.argon-nav-dropdown:hover .argon-dropdown-chevron,
+.argon-nav-dropdown:focus-within .argon-dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+/* === 顶部右侧展开式搜索框 === */
+#navbar_search_input_container {
+  width: 148px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.16);
+  transition:
+    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+#navbar_search_input_container:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+#navbar_search_input_container:focus-within,
+#navbar_search_input_container.has-value {
+  width: 240px;
+  background-color: rgba(255, 255, 255, 0.26);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* === 左侧边栏搜索框聚焦高亮 === */
+#leftbar_search_input {
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease;
+}
+
+#leftbar_search_container:focus-within #leftbar_search_input {
+  border-color: var(--themecolor);
+  background-color: var(--argon-surface);
+  box-shadow: 0 0 0 3px rgba(var(--themecolor-rgbstr), 0.15);
+}
+
+/* === 顶部页面切换进度条 === */
+#argon-top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  opacity: 0;
+  z-index: 100;
+  pointer-events: none;
+  background-color: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  transition: width 0.25s ease, opacity 0.2s ease;
+}

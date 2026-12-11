@@ -1,0 +1,70 @@
+---
+/**
+ * 左侧边栏文章目录面板：提供目录与站点概览标签页切换，并渲染分层级标题锚点树。
+ */
+export interface TocHeading {
+  /** 标题层级（2-4 级） */
+  depth: number;
+  /** 标题锚点标识 */
+  slug: string;
+  /** 标题文本 */
+  text: string;
+}
+
+export interface Props {
+  /** 过滤后的文章标题列表 */
+  headings: TocHeading[];
+}
+
+const { headings } = Astro.props;
+---
+
+<div
+  id="leftbar_part2_inner_nav"
+  class="mb-3.5 grid grid-cols-2 border-b border-[var(--argon-border)] text-xs font-semibold"
+  role="tablist"
+  aria-label="文章目录与站点概览切换"
+>
+  <button
+    type="button"
+    id="leftbar_tab_catalog"
+    role="tab"
+    aria-selected="true"
+    data-leftbar-tab="catalog"
+    class="cursor-pointer border-b-2 border-[var(--themecolor)] pb-2 text-[var(--themecolor)] transition-colors"
+  >
+    文章目录
+  </button>
+  <button
+    type="button"
+    id="leftbar_tab_overview"
+    role="tab"
+    aria-selected="false"
+    data-leftbar-tab="overview"
+    class="cursor-pointer border-b-2 border-transparent pb-2 text-[var(--argon-text-muted)] transition-colors hover:text-[var(--argon-text)]"
+  >
+    站点概览
+  </button>
+</div>
+
+<div
+  id="leftbar_pane_catalog"
+  data-leftbar-panel="catalog"
+  class="argon-thin-scrollbar max-h-[420px] overflow-y-auto pr-1"
+>
+  <ul id="leftbar_catalog" class="space-y-1 text-xs">
+    {
+      headings.map((h) => (
+        <li style={`padding-left: ${Math.max(0, h.depth - 2) * 0.75}rem;`}>
+          <a
+            href={`#${h.slug}`}
+            data-toc-link={h.slug}
+            class="block rounded px-2.5 py-1.5 leading-snug text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)] hover:text-[var(--themecolor)]"
+          >
+            {h.text}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>

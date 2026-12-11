@@ -1,0 +1,56 @@
+---
+/**
+ * 页面主框架布局：组合顶部导航栏、横幅、多栏主网格（左侧边栏、主内容区、右侧边栏）、页脚及悬浮工具。
+ */
+import type { SidebarData } from '@/content-sources/markdown';
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/navbar/Navbar.astro';
+import Banner from '@/components/banner/Banner.astro';
+import Footer from '@/components/footer/Footer.astro';
+import LeftSidebar, { type TocHeading } from '@/components/sidebar/left/LeftSidebar.astro';
+import RightSidebar from '@/components/sidebar/right/RightSidebar.astro';
+import FloatingButtons from '@/components/floating/FloatingButtons.astro';
+import TestPanel from '@/components/dev-panel/TestPanel.astro';
+
+export interface Props {
+  /** 页面标题 */
+  title?: string;
+  /** 页面描述 */
+  description?: string;
+  /** 侧边栏所需统计与聚合数据 */
+  data: SidebarData;
+  /** 文章页标题目录列表 */
+  tocHeadings?: TocHeading[];
+  /** 当前是否为文章详情页（控制阅读进度徽章显示） */
+  isArticle?: boolean;
+}
+
+const { title, description, data, tocHeadings, isArticle = false } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <Navbar />
+  <Banner />
+
+  {/* 多栏主体内容区 */}
+  <div id="content" class="relative z-10 -mt-14 pb-12 md:-mt-16">
+    <div class="argon-main-grid">
+      <LeftSidebar data={data} tocHeadings={tocHeadings} />
+
+      <main
+        id="argon-main-content"
+        class="argon-main-col scroll-mt-20"
+        transition:animate="fade"
+      >
+        <slot />
+        <Footer />
+      </main>
+
+      <RightSidebar data={data} />
+    </div>
+  </div>
+
+  <FloatingButtons isArticle={isArticle} />
+  <TestPanel />
+</BaseLayout>

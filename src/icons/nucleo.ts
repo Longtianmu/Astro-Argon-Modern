@@ -1,8 +1,12 @@
 /**
- * Lightweight inline SVG paths for common Argon Nucleo (`ni ni-*`) icons.
- * Rendered within a 24x24 viewBox with stroke/fill matching currentColor.
+ * Argon Nucleo (`ni ni-*`) 轻量内联 SVG 图标集。
+ * 所有图标统一基于 `0 0 24 24` viewBox 绘制，颜色继承 `currentColor`。
  */
-export const nucleoIcons: Record<string, string> = {
+
+/**
+ * 常用 Nucleo 图标名称到 SVG 内部路径片段的映射表。
+ */
+export const NUCLEO_ICONS: Record<string, string> = {
   'folder-17':
     '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.5h7a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/>',
   spaceship:
@@ -61,5 +65,20 @@ export const nucleoIcons: Record<string, string> = {
     '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
 };
 
-export const fallbackIconBody =
+/**
+ * 未命中任何图标时的默认占位圆点图标 SVG 片段。
+ */
+export const FALLBACK_ICON_BODY =
   '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>';
+
+/**
+ * 兼容旧引用的 Nucleo 图标映射别名。
+ * @deprecated 请改用 `NUCLEO_ICONS`。
+ */
+export const nucleoIcons = NUCLEO_ICONS;
+
+/**
+ * 兼容旧引用的默认占位图标别名。
+ * @deprecated 请改用 `FALLBACK_ICON_BODY`。
+ */
+export const fallbackIconBody = FALLBACK_ICON_BODY;

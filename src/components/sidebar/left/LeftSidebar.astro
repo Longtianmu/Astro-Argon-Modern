@@ -1,0 +1,38 @@
+---
+/**
+ * 左侧边栏主容器：包含移动端抽屉遮罩、顶部菜单卡片以及下半部分的目录/站点概览卡片。
+ */
+import type { SidebarData } from '@/content-sources/markdown';
+
+import MenuCard from './MenuCard.astro';
+import OverviewTab from './OverviewTab.astro';
+import TocTab, { type TocHeading } from './TocTab.astro';
+
+export type { TocHeading };
+
+export interface Props {
+  /** 侧边栏统计与聚合数据 */
+  data: SidebarData;
+  /** 文章页传入的标题目录列表 */
+  tocHeadings?: TocHeading[];
+}
+
+const { data, tocHeadings } = Astro.props;
+const filteredToc = (tocHeadings ?? []).filter((h) => h.depth >= 2 && h.depth <= 4);
+const hasToc = filteredToc.length > 0;
+---
+
+<div id="argon-drawer-backdrop" aria-hidden="true"></div>
+
+<aside
+  id="leftbar"
+  class="argon-leftbar argon-thin-scrollbar space-y-5"
+  aria-label="左侧边栏"
+>
+  <MenuCard />
+
+  <div id="leftbar_part2" class="argon-card overflow-hidden p-4">
+    {hasToc && <TocTab headings={filteredToc} />}
+    <OverviewTab stats={data.stats} hiddenByDefault={hasToc} />
+  </div>
+</aside>

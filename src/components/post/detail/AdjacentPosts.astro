@@ -1,0 +1,62 @@
+---
+/**
+ * 相邻文章导航卡片：在文章底部展示上一篇与下一篇文章的跳转链接。
+ */
+import type { AdjacentPosts as AdjacentPostsData } from '@/content-sources/markdown';
+
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  /** 上一篇与下一篇文章引用数据 */
+  adjacent: AdjacentPostsData;
+}
+
+const { adjacent } = Astro.props;
+---
+
+{
+  (adjacent.prev || adjacent.next) && (
+    <nav
+      class="post-navigation argon-card mt-6 grid grid-cols-1 divide-y divide-[var(--argon-border)] overflow-hidden sm:grid-cols-2 sm:divide-x sm:divide-y-0"
+      aria-label="相邻文章导航"
+    >
+      <div class="p-5">
+        {adjacent.prev ? (
+          <a href={adjacent.prev.href} class="group block">
+            <span class="inline-flex items-center gap-1 text-xs text-[var(--argon-text-muted)]">
+              <Icon name="fa fa-angle-left" class="h-3.5 w-3.5" />
+              <span>上一篇</span>
+            </span>
+            <p class="mt-1.5 line-clamp-2 text-sm font-semibold text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
+              {adjacent.prev.title}
+            </p>
+          </a>
+        ) : (
+          <div class="text-xs text-[var(--argon-text-muted)]">
+            <span>上一篇</span>
+            <p class="mt-1.5 text-sm opacity-60">已是第一篇文章</p>
+          </div>
+        )}
+      </div>
+
+      <div class="p-5 sm:text-right">
+        {adjacent.next ? (
+          <a href={adjacent.next.href} class="group block">
+            <span class="inline-flex items-center gap-1 text-xs text-[var(--argon-text-muted)] sm:justify-end">
+              <span>下一篇</span>
+              <Icon name="fa fa-angle-right" class="h-3.5 w-3.5" />
+            </span>
+            <p class="mt-1.5 line-clamp-2 text-sm font-semibold text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
+              {adjacent.next.title}
+            </p>
+          </a>
+        ) : (
+          <div class="text-xs text-[var(--argon-text-muted)]">
+            <span>下一篇</span>
+            <p class="mt-1.5 text-sm opacity-60">已是最新文章</p>
+          </div>
+        )}
+      </div>
+    </nav>
+  )
+}

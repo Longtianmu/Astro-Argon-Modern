@@ -1,16 +1,22 @@
 ---
+/**
+ * 文章详情页动态路由：静态生成每篇文章的详情页面、目录树及上下篇导航。
+ */
 import { render } from 'astro:content';
+
 import siteConfig from '@/config';
 import {
   getMarkdownPosts,
   getMarkdownSidebarData,
   getAdjacentPosts,
-  type NormalizedPost,
+  type PostItem,
   type SidebarData,
-  type AdjacentPosts,
+  type AdjacentPosts as AdjacentPostsData,
 } from '@/content-sources/markdown';
-import ArgonShellLayout from '@/layouts/ArgonShellLayout.astro';
-import ArgonIcon from '@/components/argon/ArgonIcon.astro';
+
+import PageLayout from '@/layouts/PageLayout.astro';
+import ArticleContent from '@/components/post/detail/ArticleContent.astro';
+import AdjacentPosts from '@/components/post/detail/AdjacentPosts.astro';
 
 export async function getStaticPaths() {
   const posts = await getMarkdownPosts();
@@ -28,183 +34,28 @@ export async function getStaticPaths() {
 }
 
 export interface Props {
-  post: NormalizedPost;
+  /** 当前文章数据 */
+  post: PostItem;
+  /** 侧边栏统计与聚合数据 */
   sidebarData: SidebarData;
-  adjacent: AdjacentPosts;
+  /** 上一篇与下一篇文章引用 */
+  adjacent: AdjacentPostsData;
 }
 
 const { post, sidebarData, adjacent } = Astro.props;
 const { Content, headings } = await render(post.entry);
-
-function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-const publishedStr = formatDate(post.publishedAt);
-const updatedStr = post.updatedAt ? formatDate(post.updatedAt) : undefined;
 ---
 
-<ArgonShellLayout
+<PageLayout
   title={`${post.title} - ${siteConfig.site.title}`}
   description={post.excerpt}
   data={sidebarData}
   tocHeadings={headings}
   isArticle={true}
 >
-  <article id="argon-article-body" class="post post-full argon-card overflow-hidden">
-    <header class="post-header border-b border-[var(--argon-border)] pb-6">
-      {
-        post.cover && (
-          <div class="post-thumbnail max-h-[300px] w-full overflow-hidden bg-[var(--argon-surface-muted)]">
-            <img
-              src={post.cover}
-              alt={post.title}
-              class="h-full max-h-[300px] w-full object-cover"
-            />
-          </div>
-        )
-      }
+  <ArticleContent post={post}>
+    <Content />
+  </ArticleContent>
 
-      <div class="px-6 pt-7 text-center sm:px-10 sm:pt-9">
-        <h1 class="post-title text-2xl leading-snug font-bold text-[var(--argon-text)] sm:text-[1.75rem]">
-          {post.title}
-        </h1>
-
-        <div class="post-meta mt-3.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs text-[var(--argon-text-muted)]">
-          {
-            post.pinned && (
-              <>
-                <span class="inline-flex items-center gap-1 font-semibold text-[#fb6340]">
-                  <ArgonIcon name="fa fa-thumb-tack" class="h-3 w-3" />
-                  <span>置顶</span>
-                </span>
-                <span class="opacity-50" aria-hidden="true">|</span>
-              </>
-            )
-          }
-
-          <span class="inline-flex items-center gap-1">
-            <ArgonIcon name="fa fa-clock-o" class="h-3 w-3 opacity-80" />
-            <time datetime={post.publishedAt.toISOString()}>发布于 {publishedStr}</time>
-          </span>
-
-          {
-            updatedStr && updatedStr !== publishedStr && (
-              <>
-                <span class="opacity-50" aria-hidden="true">|</span>
-                <span class="inline-flex items-center gap-1">
-                  <ArgonIcon name="fa fa-history" class="h-3 w-3 opacity-80" />
-                  <span>更新于 {updatedStr}</span>
-                </span>
-              </>
-            )
-          }
-
-          {
-            post.categories.length > 0 && (
-              <>
-                <span class="opacity-50" aria-hidden="true">|</span>
-                <span class="inline-flex flex-wrap items-center gap-1">
-                  <ArgonIcon name="fa fa-bookmark-o" class="h-3 w-3 opacity-80" />
-                  {post.categories.map((cat, idx) => (
-                    <>
-                      <a
-                        href={`/?category=${encodeURIComponent(cat)}`}
-                        class="transition-colors hover:text-[var(--themecolor)]"
-                      >
-                        {cat}
-                      </a>
-                      {idx < post.categories.length - 1 && <span>,</span>}
-                    </>
-                  ))}
-                </span>
-              </>
-            )
-          }
-
-          <span class="opacity-50" aria-hidden="true">|</span>
-          <span class="inline-flex items-center gap-1">
-            <ArgonIcon name="fa fa-file-word-o" class="h-3 w-3 opacity-80" />
-            <span>{post.wordCount.toLocaleString('zh-CN')} 字</span>
-          </span>
-
-          <span class="opacity-50" aria-hidden="true">|</span>
-          <span class="inline-flex items-center gap-1">
-            <ArgonIcon name="fa fa-hourglass-end" class="h-3 w-3 opacity-80" />
-            <span>阅读约 {post.readingMinutes} 分钟</span>
-          </span>
-        </div>
-      </div>
-    </header>
-
-    <div class="post-content argon-prose px-6 py-7 sm:px-10 sm:py-9">
-      <Content />
-    </div>
-
-    {
-      post.tags.length > 0 && (
-        <footer class="post-tags flex flex-wrap items-center gap-1.5 border-t border-[var(--argon-border)] px-6 py-4 sm:px-10">
-          <ArgonIcon name="fa fa-tags" class="mr-1 h-3.5 w-3.5 text-[var(--argon-text-muted)]" />
-          {post.tags.map((tag) => (
-            <a
-              href={`/?tag=${encodeURIComponent(tag)}`}
-              class="tag badge inline-flex items-center rounded bg-[var(--argon-surface-muted)] px-2.5 py-0.5 text-xs text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.12)] hover:text-[var(--themecolor)]"
-            >
-              {tag}
-            </a>
-          ))}
-        </footer>
-      )
-    }
-  </article>
-
-  {
-    (adjacent.prev || adjacent.next) && (
-      <nav
-        class="post-navigation argon-card mt-6 grid grid-cols-1 divide-y divide-[var(--argon-border)] overflow-hidden sm:grid-cols-2 sm:divide-x sm:divide-y-0"
-        aria-label="相邻文章导航"
-      >
-        <div class="p-5">
-          {adjacent.prev ? (
-            <a href={adjacent.prev.href} class="group block">
-              <span class="inline-flex items-center gap-1 text-xs text-[var(--argon-text-muted)]">
-                <ArgonIcon name="fa fa-angle-left" class="h-3.5 w-3.5" />
-                <span>上一篇</span>
-              </span>
-              <p class="mt-1.5 line-clamp-2 text-sm font-semibold text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
-                {adjacent.prev.title}
-              </p>
-            </a>
-          ) : (
-            <div class="text-xs text-[var(--argon-text-muted)]">
-              <span>上一篇</span>
-              <p class="mt-1.5 text-sm opacity-60">已是第一篇文章</p>
-            </div>
-          )}
-        </div>
-
-        <div class="p-5 sm:text-right">
-          {adjacent.next ? (
-            <a href={adjacent.next.href} class="group block">
-              <span class="inline-flex items-center gap-1 text-xs text-[var(--argon-text-muted)] sm:justify-end">
-                <span>下一篇</span>
-                <ArgonIcon name="fa fa-angle-right" class="h-3.5 w-3.5" />
-              </span>
-              <p class="mt-1.5 line-clamp-2 text-sm font-semibold text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
-                {adjacent.next.title}
-              </p>
-            </a>
-          ) : (
-            <div class="text-xs text-[var(--argon-text-muted)]">
-              <span>下一篇</span>
-              <p class="mt-1.5 text-sm opacity-60">已是最新文章</p>
-            </div>
-          )}
-        </div>
-      </nav>
-    )
-  }
-</ArgonShellLayout>
+  <AdjacentPosts adjacent={adjacent} />
+</PageLayout>
