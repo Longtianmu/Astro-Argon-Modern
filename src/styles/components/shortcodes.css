@@ -102,7 +102,7 @@ argon-collapse.argon-collapse {
   transition: transform 0.24s ease;
 }
 
-argon-collapse[data-open="true"] .argon-collapse-caret {
+argon-collapse[data-open="true"] > .argon-collapse-header > .argon-collapse-caret {
   transform: rotate(45deg);
 }
 
@@ -112,7 +112,7 @@ argon-collapse[data-open="true"] .argon-collapse-caret {
   transition: grid-template-rows 0.28s ease;
 }
 
-argon-collapse[data-open="true"] .argon-collapse-body {
+argon-collapse[data-open="true"] > .argon-collapse-body {
   grid-template-rows: 1fr;
 }
 
@@ -123,7 +123,7 @@ argon-collapse[data-open="true"] .argon-collapse-body {
   transition: padding 0.28s ease;
 }
 
-argon-collapse[data-open="true"] .argon-collapse-body-inner {
+argon-collapse[data-open="true"] > .argon-collapse-body > .argon-collapse-body-inner {
   padding: 0.85rem 1rem;
 }
 
@@ -376,9 +376,9 @@ argon-github.argon-github-mini {
   display: block;
   padding: 0.95rem 1.1rem;
   border-radius: var(--argon-card-radius);
-  border: 1px solid var(--argon-border) !important;
+  border: 1px solid var(--argon-border);
   background-color: var(--argon-surface-muted);
-  color: var(--argon-text) !important;
+  color: var(--argon-text);
   text-decoration: none;
   box-shadow: var(--argon-shadow);
   transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -387,7 +387,7 @@ argon-github.argon-github-mini {
 .argon-github-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--argon-shadow-hover);
-  border-color: rgba(var(--themecolor-rgbstr), 0.4) !important;
+  border-color: rgba(var(--themecolor-rgbstr), 0.4);
 }
 
 .argon-github-header {
@@ -407,7 +407,7 @@ argon-github.argon-github-mini {
 }
 
 .argon-github-desc {
-  margin-block: 0.45rem !important;
+  margin-block: 0.45rem;
   font-size: 0.86rem;
   color: var(--argon-text-secondary);
 }
@@ -468,7 +468,7 @@ argon-github.argon-github-mini {
 }
 
 .argon-ref-link {
-  border-bottom: 0 !important;
+  border-bottom: 0;
   font-weight: 600;
 }
 
@@ -500,7 +500,7 @@ argon-github.argon-github-mini {
 
 .argon-ref-back {
   margin-left: 0.35rem;
-  border-bottom: 0 !important;
+  border-bottom: 0;
   font-size: 0.85em;
 }
 
@@ -530,9 +530,9 @@ argon-github.argon-github-mini {
   gap: 0.75rem;
   padding: 0.8rem 0.9rem;
   border-radius: var(--argon-card-radius);
-  border: 1px solid var(--argon-border) !important;
+  border: 1px solid var(--argon-border);
   background-color: var(--argon-surface-muted);
-  color: var(--argon-text) !important;
+  color: var(--argon-text);
   text-decoration: none;
   transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
@@ -540,7 +540,7 @@ argon-github.argon-github-mini {
 .argon-friend-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--argon-shadow);
-  border-color: rgba(var(--themecolor-rgbstr), 0.35) !important;
+  border-color: rgba(var(--themecolor-rgbstr), 0.35);
 }
 
 .argon-friend-avatar {

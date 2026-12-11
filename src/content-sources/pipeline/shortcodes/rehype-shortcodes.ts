@@ -1,6 +1,7 @@
 /**
- * Argon 短代码 Rehype 插件：在 `rehypeKatex` 之后展开行内与自闭合短代码、
- * 处理 `[ref]` 参考文献编号与文末引用区，并兼容规范化原版 WordPress Argon DOM 类名。
+ * Argon 短代码 Rehype 插件：在 `rehypeKatex` 之后展开行内与自闭合短代码
+ * （支持跨 `<strong>` / `<code>` / `.katex` 等行内节点的配对标签切分）、
+ * 处理 `[ref]` 参考文献编号与文末多回链列表，并兼容规范化原版 WordPress Argon DOM 类名。
  */
 
 import { parseShortcodeAttributes } from './attributes.ts';
@@ -20,6 +21,7 @@ import {
   renderVideoHast,
   textNode,
   type HastNode,
+  type ReferenceEntry,
 } from './renderers.ts';
 
 interface VFileLike {
@@ -31,8 +33,8 @@ interface VFileLike {
 }
 
 interface ReferenceTracker {
-  byKey: Map<string, { index: number; note: string; occurrences: number }>;
-  list: Array<{ index: number; note: string }>;
+  byKey: Map<string, ReferenceEntry>;
+  list: ReferenceEntry[];
 }
 
 const SKIPPED_PARENT_TAGS = new Set(['pre', 'code', 'script', 'style']);
@@ -48,8 +50,8 @@ const BLOCK_LEVEL_TAGS = new Set([
 const SELF_CLOSING_PATTERN =
   /\[(br|hr|post_time|post_modified_time|github|video|audio)(?:\s+([^\]]*))?\]/i;
 
-const PAIRED_PATTERN =
-  /\[(label|checkbox|todo|progressbar|hidden|hide|spoiler|ref|collapse|fold|alert|admonition|warning)(?:\s+([^\]]*))?\]([\s\S]*?)\[\/\1\]/i;
+const PAIRED_OPEN_PATTERN =
+  /\[(label|checkbox|todo|progressbar|hidden|hide|spoiler|ref|collapse|fold|alert|admonition|warning)(?:\s+([^\]]*))?\]/i;
 
 /**
  * 判断 HAST 节点是否包含指定 CSS 类名。
@@ -129,6 +131,23 @@ function isBlockShortcodeElement(node: HastNode): boolean {
 }
 
 /**
+ * 递归提取 HAST 节点列表的纯文本（用于 `[progressbar]` 与 `[ref]` 文本读取）。
+ */
+function extractHastText(nodes: HastNode[]): string {
+  return nodes
+    .map((node) => {
+      if (node.type === 'text') {
+        return node.value ?? '';
+      }
+      if (Array.isArray(node.children)) {
+        return extractHastText(node.children);
+      }
+      return '';
+    })
+    .join('');
+}
+
+/**
  * 登记一条 `[ref]` 参考文献并生成行内上标跳转节点。
  */
 function registerReference(
@@ -144,15 +163,11 @@ function registerReference(
     const index = tracker.list.length + 1;
     entry = { index, note: cleanNote, occurrences: 1 };
     tracker.byKey.set(key, entry);
-    tracker.list.push({ index, note: cleanNote });
+    tracker.list.push(entry);
   } else {
     entry.occurrences += 1;
     if (!entry.note && cleanNote) {
       entry.note = cleanNote;
-      const listItem = tracker.list.find((item) => item.index === entry?.index);
-      if (listItem) {
-        listItem.note = cleanNote;
-      }
     }
   }
 
@@ -160,107 +175,235 @@ function registerReference(
 }
 
 /**
- * 展开单个文本节点内的行内与自闭合短代码。
+ * 构建自闭合短代码对应的 HAST 节点；若 `[github]` 缺少必填参数则返回 `null` 保留原文。
  */
-function expandTextNodeShortcodes(
+function buildSelfClosingShortcode(
+  tag: string,
+  attrs: Record<string, string>,
+  frontmatter: Record<string, unknown>,
+): HastNode | null {
+  if (tag === 'br') {
+    return h('br', { className: ['argon-sc-br'] }, []);
+  }
+  if (tag === 'hr') {
+    return h('hr', { className: ['argon-sc-hr'] }, []);
+  }
+  if (tag === 'post_time') {
+    const format = attrs.format || 'Y-n-d G:i:s';
+    const publishedAt = frontmatter.publishedAt as
+      | Date
+      | string
+      | number
+      | undefined;
+    return renderPostTimeHast('published', format, publishedAt);
+  }
+  if (tag === 'post_modified_time') {
+    const format = attrs.format || 'Y-n-d G:i:s';
+    const updatedAt = (frontmatter.updatedAt ?? frontmatter.publishedAt) as
+      | Date
+      | string
+      | number
+      | undefined;
+    return renderPostTimeHast('modified', format, updatedAt);
+  }
+  if (tag === 'github') {
+    return renderGithubHast(attrs);
+  }
+  if (tag === 'video') {
+    return renderVideoHast(attrs);
+  }
+  if (tag === 'audio') {
+    return renderAudioHast(attrs);
+  }
+  return null;
+}
+
+/**
+ * 构建成对行内/单行短代码对应的 HAST 节点。
+ */
+function buildPairedShortcode(
+  tag: string,
+  attrs: Record<string, string>,
+  innerNodes: HastNode[],
+  tracker: ReferenceTracker,
+): HastNode {
+  const rawInner = extractHastText(innerNodes);
+
+  if (tag === 'label') {
+    return renderLabelHast(attrs, innerNodes);
+  }
+  if (tag === 'checkbox' || tag === 'todo') {
+    return renderCheckboxHast(attrs, innerNodes);
+  }
+  if (tag === 'progressbar') {
+    return renderProgressbarHast(attrs, rawInner);
+  }
+  if (tag === 'hidden' || tag === 'hide' || tag === 'spoiler') {
+    return renderHiddenHast(attrs, innerNodes);
+  }
+  if (tag === 'ref') {
+    return registerReference(attrs, rawInner, tracker);
+  }
+  if (tag === 'collapse' || tag === 'fold') {
+    return renderCollapseHast(attrs, [h('p', {}, innerNodes)]);
+  }
+  if (tag === 'warning') {
+    return renderAlertHast(attrs, [h('p', {}, innerNodes)], true);
+  }
+  return renderAlertHast(attrs, [h('p', {}, innerNodes)], false);
+}
+
+/**
+ * 先在单个文本节点内按位置拆分所有自闭合短代码，保留成对短代码供跨节点配对展开。
+ */
+function expandSelfClosingInText(
   value: string,
   frontmatter: Record<string, unknown>,
-  tracker: ReferenceTracker,
 ): HastNode[] {
   const output: HastNode[] = [];
   let cursor = 0;
 
   while (cursor < value.length) {
     const remaining = value.slice(cursor);
-    const pairedMatch = PAIRED_PATTERN.exec(remaining);
-    const selfMatch = SELF_CLOSING_PATTERN.exec(remaining);
-
-    let nextKind: 'paired' | 'self' | null = null;
-    let nextIndex = remaining.length;
-
-    if (pairedMatch && pairedMatch.index < nextIndex) {
-      nextKind = 'paired';
-      nextIndex = pairedMatch.index;
-    }
-    if (selfMatch && selfMatch.index < nextIndex) {
-      nextKind = 'self';
-      nextIndex = selfMatch.index;
-    }
-
-    if (!nextKind) {
+    const match = SELF_CLOSING_PATTERN.exec(remaining);
+    if (!match) {
       output.push(textNode(remaining));
       break;
     }
 
-    if (nextIndex > 0) {
-      output.push(textNode(remaining.slice(0, nextIndex)));
+    if (match.index > 0) {
+      output.push(textNode(remaining.slice(0, match.index)));
     }
 
-    if (nextKind === 'self' && selfMatch) {
-      const tag = selfMatch[1].toLowerCase();
-      const attrs = parseShortcodeAttributes(selfMatch[2] ?? '');
+    const tag = match[1].toLowerCase();
+    const attrs = parseShortcodeAttributes(match[2] ?? '');
+    const built = buildSelfClosingShortcode(tag, attrs, frontmatter);
+    output.push(built ?? textNode(match[0]));
 
-      if (tag === 'br') {
-        output.push(h('br', { className: ['argon-sc-br'] }, []));
-      } else if (tag === 'hr') {
-        output.push(h('hr', { className: ['argon-sc-hr'] }, []));
-      } else if (tag === 'post_time') {
-        const format = attrs.format || 'Y-n-d G:i:s';
-        const publishedAt = frontmatter.publishedAt as
-          | Date
-          | string
-          | number
-          | undefined;
-        output.push(renderPostTimeHast('published', format, publishedAt));
-      } else if (tag === 'post_modified_time') {
-        const format = attrs.format || 'Y-n-d G:i:s';
-        const updatedAt = (frontmatter.updatedAt ?? frontmatter.publishedAt) as
-          | Date
-          | string
-          | number
-          | undefined;
-        output.push(renderPostTimeHast('modified', format, updatedAt));
-      } else if (tag === 'github') {
-        output.push(renderGithubHast(attrs));
-      } else if (tag === 'video') {
-        output.push(renderVideoHast(attrs));
-      } else if (tag === 'audio') {
-        output.push(renderAudioHast(attrs));
-      }
-
-      cursor += nextIndex + selfMatch[0].length;
-      continue;
-    }
-
-    if (nextKind === 'paired' && pairedMatch) {
-      const tag = pairedMatch[1].toLowerCase();
-      const attrs = parseShortcodeAttributes(pairedMatch[2] ?? '');
-      const rawInner = pairedMatch[3];
-      const innerNodes = expandTextNodeShortcodes(rawInner, frontmatter, tracker);
-
-      if (tag === 'label') {
-        output.push(renderLabelHast(attrs, innerNodes));
-      } else if (tag === 'checkbox' || tag === 'todo') {
-        output.push(renderCheckboxHast(attrs, innerNodes));
-      } else if (tag === 'progressbar') {
-        output.push(renderProgressbarHast(attrs, rawInner));
-      } else if (tag === 'hidden' || tag === 'hide' || tag === 'spoiler') {
-        output.push(renderHiddenHast(attrs, innerNodes));
-      } else if (tag === 'ref') {
-        output.push(registerReference(attrs, rawInner, tracker));
-      } else if (tag === 'collapse' || tag === 'fold') {
-        output.push(renderCollapseHast(attrs, [h('p', {}, innerNodes)]));
-      } else if (tag === 'alert' || tag === 'admonition') {
-        output.push(renderAlertHast(attrs, [h('p', {}, innerNodes)], false));
-      } else if (tag === 'warning') {
-        output.push(renderAlertHast(attrs, [h('p', {}, innerNodes)], true));
-      }
-
-      cursor += nextIndex + pairedMatch[0].length;
-    }
+    cursor += match.index + match[0].length;
   }
 
   return output;
+}
+
+/**
+ * 在同级 HAST 节点列表中匹配并展开成对短代码（支持内部跨越 `<strong>` / `<code>` / `.katex` 等节点）。
+ */
+function expandPairedAcrossNodes(
+  nodes: HastNode[],
+  tracker: ReferenceTracker,
+): HastNode[] {
+  const result: HastNode[] = [];
+
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i];
+    if (node.type !== 'text' || typeof node.value !== 'string') {
+      result.push(node);
+      continue;
+    }
+
+    const openMatch = PAIRED_OPEN_PATTERN.exec(node.value);
+    if (!openMatch) {
+      result.push(node);
+      continue;
+    }
+
+    const tag = openMatch[1].toLowerCase();
+    const attrs = parseShortcodeAttributes(openMatch[2] ?? '');
+    const closePattern = new RegExp(`\\[\\/${tag}\\]`, 'i');
+
+    const beforeOpen = node.value.slice(0, openMatch.index);
+    const afterOpenSameText = node.value.slice(openMatch.index + openMatch[0].length);
+
+    // 情况 1：同一文本节点内直接闭合
+    const sameCloseMatch = closePattern.exec(afterOpenSameText);
+    if (sameCloseMatch) {
+      if (beforeOpen) {
+        result.push(textNode(beforeOpen));
+      }
+      const rawInnerText = afterOpenSameText.slice(0, sameCloseMatch.index);
+      const innerExpanded = expandPairedAcrossNodes(
+        rawInnerText ? [textNode(rawInnerText)] : [],
+        tracker,
+      );
+      result.push(buildPairedShortcode(tag, attrs, innerExpanded, tracker));
+
+      const afterClose = afterOpenSameText.slice(
+        sameCloseMatch.index + sameCloseMatch[0].length,
+      );
+      if (afterClose) {
+        // 将同一文本节点剩余部分放回后续继续扫描
+        const restNodes = expandPairedAcrossNodes(
+          [textNode(afterClose), ...nodes.slice(i + 1)],
+          tracker,
+        );
+        result.push(...restNodes);
+        return result;
+      }
+      continue;
+    }
+
+    // 情况 2：跨过后续同级元素节点（如 `<strong>`、`<code>`、`.katex`）在后面的 `text` 节点中闭合
+    let closedAt = -1;
+    let closeOffset = -1;
+    let closeLength = 0;
+
+    for (let j = i + 1; j < nodes.length; j += 1) {
+      const candidate = nodes[j];
+      if (candidate.type !== 'text' || typeof candidate.value !== 'string') {
+        continue;
+      }
+      const match = closePattern.exec(candidate.value);
+      if (match) {
+        closedAt = j;
+        closeOffset = match.index;
+        closeLength = match[0].length;
+        break;
+      }
+    }
+
+    if (closedAt === -1) {
+      result.push(node);
+      continue;
+    }
+
+    if (beforeOpen) {
+      result.push(textNode(beforeOpen));
+    }
+
+    const innerNodes: HastNode[] = [];
+    if (afterOpenSameText) {
+      innerNodes.push(textNode(afterOpenSameText));
+    }
+    for (let k = i + 1; k < closedAt; k += 1) {
+      innerNodes.push(nodes[k]);
+    }
+
+    const closingNode = nodes[closedAt];
+    const closingValue = closingNode.value ?? '';
+    const beforeClose = closingValue.slice(0, closeOffset);
+    const afterClose = closingValue.slice(closeOffset + closeLength);
+
+    if (beforeClose) {
+      innerNodes.push(textNode(beforeClose));
+    }
+
+    const innerExpanded = expandPairedAcrossNodes(innerNodes, tracker);
+    result.push(buildPairedShortcode(tag, attrs, innerExpanded, tracker));
+
+    if (afterClose) {
+      const restNodes = expandPairedAcrossNodes(
+        [textNode(afterClose), ...nodes.slice(closedAt + 1)],
+        tracker,
+      );
+      result.push(...restNodes);
+      return result;
+    }
+
+    i = closedAt;
+  }
+
+  return result;
 }
 
 /**
@@ -275,13 +418,12 @@ function transformHastChildren(
     return;
   }
 
-  const nextChildren: HastNode[] = [];
+  // 第一步：递归处理子元素，并在文本节点中展开自闭合短代码
+  const afterSelfClosing: HastNode[] = [];
 
   for (const child of parent.children) {
     if (child.type === 'text' && typeof child.value === 'string') {
-      nextChildren.push(
-        ...expandTextNodeShortcodes(child.value, frontmatter, tracker),
-      );
+      afterSelfClosing.push(...expandSelfClosingInText(child.value, frontmatter));
       continue;
     }
 
@@ -292,63 +434,73 @@ function transformHastChildren(
         (child.tagName && SKIPPED_PARENT_TAGS.has(child.tagName)) ||
         hasClass(child, 'argon-noshortcode')
       ) {
-        nextChildren.push(child);
+        afterSelfClosing.push(child);
         continue;
       }
 
       transformHastChildren(child, frontmatter, tracker);
-
-      // 若 `<p>` 内包含块级短代码元素，拆分包裹避免非法 `<p><div>` 嵌套
-      if (
-        child.tagName === 'p' &&
-        Array.isArray(child.children) &&
-        child.children.some(isBlockShortcodeElement)
-      ) {
-        let inlineBuffer: HastNode[] = [];
-        const flushInline = () => {
-          const hasMeaningfulContent = inlineBuffer.some(
-            (node) => node.type !== 'text' || Boolean(node.value?.trim()),
-          );
-          if (hasMeaningfulContent) {
-            nextChildren.push(h('p', {}, inlineBuffer));
-          }
-          inlineBuffer = [];
-        };
-
-        for (const pChild of child.children) {
-          if (isBlockShortcodeElement(pChild)) {
-            flushInline();
-            nextChildren.push(pChild);
-          } else {
-            inlineBuffer.push(pChild);
-          }
-        }
-        flushInline();
-        continue;
-      }
     }
 
-    nextChildren.push(child);
+    afterSelfClosing.push(child);
   }
 
-  parent.children = nextChildren;
+  // 第二步：在同级节点间展开成对短代码，保留内部格式化与数学节点
+  const expanded = expandPairedAcrossNodes(afterSelfClosing, tracker);
+
+  // 第三步：若 `<p>` 内包含块级短代码元素，拆分包裹避免非法 `<p><div>` 嵌套
+  const finalChildren: HastNode[] = [];
+  for (const child of expanded) {
+    if (
+      child.type === 'element' &&
+      child.tagName === 'p' &&
+      Array.isArray(child.children) &&
+      child.children.some(isBlockShortcodeElement)
+    ) {
+      let inlineBuffer: HastNode[] = [];
+      const flushInline = () => {
+        const hasMeaningfulContent = inlineBuffer.some(
+          (node) => node.type !== 'text' || Boolean(node.value?.trim()),
+        );
+        if (hasMeaningfulContent) {
+          finalChildren.push(h('p', {}, inlineBuffer));
+        }
+        inlineBuffer = [];
+      };
+
+      for (const pChild of child.children) {
+        if (isBlockShortcodeElement(pChild)) {
+          flushInline();
+          finalChildren.push(pChild);
+        } else {
+          inlineBuffer.push(pChild);
+        }
+      }
+      flushInline();
+      continue;
+    }
+
+    finalChildren.push(child);
+  }
+
+  parent.children = finalChildren;
 }
 
 /**
  * 创建 Argon 短代码 Rehype 插件。
  */
 export function rehypeArgonShortcodes() {
-  return (tree: HastNode, file?: VFileLike): void => {
+  return (tree: unknown, file?: VFileLike): void => {
+    const root = tree as HastNode;
     const frontmatter = file?.data?.astro?.frontmatter ?? {};
     const tracker: ReferenceTracker = {
       byKey: new Map(),
       list: [],
     };
 
-    transformHastChildren(tree, frontmatter, tracker);
+    transformHastChildren(root, frontmatter, tracker);
 
-    if (tracker.list.length > 0 && Array.isArray(tree.children)) {
-      tree.children.push(renderReferencesSectionHast(tracker.list));
+    if (tracker.list.length > 0 && Array.isArray(root.children)) {
+      root.children.push(renderReferencesSectionHast(tracker.list));
     }
   };
 }

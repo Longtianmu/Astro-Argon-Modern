@@ -1,17 +1,15 @@
 /**
  * Argon 短代码 Remark 插件：在 `remarkMath` 之前处理 `[noshortcode]` 保护、
- * 块级 `[timeline]` / `[sfriendlinks]` 提取，以及跨段落 `[collapse]` / `[alert]` / `[warning]` 容器折叠。
+ * GFM 自动链接拆分还原、块级 `[timeline]` / `[sfriendlinks]` 提取，
+ * 以及单段/跨段 `[collapse]` / `[alert]` / `[warning]` 容器折叠。
  */
 
+import { parseShortcodeAttributes } from './attributes.ts';
 import {
-  normalizeShortcodeColor,
-  parseBooleanAttr,
-  parseShortcodeAttributes,
-} from './attributes.ts';
-import {
-  createIconRawNode,
   renderFriendLinksHast,
   renderTimelineHast,
+  resolveAlertMeta,
+  resolveCollapseMeta,
   type FriendLinkGroup,
   type HastNode,
   type TimelineEntry,
@@ -39,9 +37,38 @@ const CONTAINER_TAG_PAIRS: Record<string, 'collapse' | 'alert' | 'warning'> = {
 };
 
 /**
- * 从 MDAST 节点递归提取纯文本（用于解析被 GFM 自动链接处理过的 URL 与文本行）。
+ * 提取 MDAST 节点的可见文本（跳过 `argonNoshortcode`、`code`、`inlineCode`，避免保护内容穿透）。
  */
-function extractMdastText(node: MdastNode): string {
+function extractUnprotectedText(node: MdastNode): string {
+  if (
+    node.type === 'argonNoshortcode' ||
+    node.type === 'code' ||
+    node.type === 'inlineCode'
+  ) {
+    return '';
+  }
+  if (node.type === 'text') {
+    return node.value ?? '';
+  }
+  if (node.type === 'break') {
+    return '\n';
+  }
+  if (node.type === 'link') {
+    return node.url || (node.children ?? []).map(extractUnprotectedText).join('');
+  }
+  if (Array.isArray(node.children)) {
+    return node.children.map(extractUnprotectedText).join('');
+  }
+  return '';
+}
+
+/**
+ * 提取包含 `inlineCode` 的完整文本，仅用于解析 `[timeline]` 与 `[sfriendlinks]` 原始文本块。
+ */
+function extractBlockLinesText(node: MdastNode): string {
+  if (node.type === 'argonNoshortcode') {
+    return '';
+  }
   if (node.type === 'text' || node.type === 'inlineCode') {
     return node.value ?? '';
   }
@@ -49,11 +76,10 @@ function extractMdastText(node: MdastNode): string {
     return '\n';
   }
   if (node.type === 'link') {
-    const inner = (node.children ?? []).map(extractMdastText).join('');
-    return inner || node.url || '';
+    return node.url || (node.children ?? []).map(extractBlockLinesText).join('');
   }
   if (Array.isArray(node.children)) {
-    return node.children.map(extractMdastText).join('');
+    return node.children.map(extractBlockLinesText).join('');
   }
   return '';
 }
@@ -65,7 +91,11 @@ function protectNoshortcodeInChildren(children: MdastNode[]): MdastNode[] {
   const next: MdastNode[] = [];
 
   for (const child of children) {
-    if (child.type === 'code' || child.type === 'inlineCode') {
+    if (
+      child.type === 'code' ||
+      child.type === 'inlineCode' ||
+      child.type === 'argonNoshortcode'
+    ) {
       next.push(child);
       continue;
     }
@@ -113,6 +143,73 @@ function protectNoshortcodeInChildren(children: MdastNode[]): MdastNode[] {
   }
 
   return next;
+}
+
+/**
+ * 合并被 GFM 自动链接拆散的短代码属性标签（如 `[audio url="https://..."]`），
+ * 跳过 `code`、`inlineCode` 与 `argonNoshortcode`。
+ */
+function coalesceAutolinkedShortcodes(nodes: MdastNode[]): void {
+  for (const node of nodes) {
+    if (
+      node.type === 'code' ||
+      node.type === 'inlineCode' ||
+      node.type === 'argonNoshortcode'
+    ) {
+      continue;
+    }
+
+    if (!Array.isArray(node.children)) {
+      continue;
+    }
+
+    coalesceAutolinkedShortcodes(node.children);
+
+    const merged: MdastNode[] = [];
+    for (let i = 0; i < node.children.length; i += 1) {
+      const current = node.children[i];
+      if (current.type !== 'text' || typeof current.value !== 'string') {
+        merged.push(current);
+        continue;
+      }
+
+      const lastOpen = current.value.lastIndexOf('[');
+      const lastClose = current.value.lastIndexOf(']');
+      if (lastOpen <= lastClose) {
+        merged.push(current);
+        continue;
+      }
+
+      // 发现未闭合的 `[`，尝试向后合并相邻的 `link` 与 `text` 节点直至遇到 `]`
+      let combined = current.value;
+      let endIdx = -1;
+      for (let j = i + 1; j < node.children.length; j += 1) {
+        const nextNode = node.children[j];
+        if (nextNode.type === 'link') {
+          combined += nextNode.url ?? extractUnprotectedText(nextNode);
+          continue;
+        }
+        if (nextNode.type === 'text' && typeof nextNode.value === 'string') {
+          combined += nextNode.value;
+          if (nextNode.value.includes(']')) {
+            endIdx = j;
+            break;
+          }
+          continue;
+        }
+        break;
+      }
+
+      if (endIdx !== -1) {
+        merged.push({ type: 'text', value: combined });
+        i = endIdx;
+      } else {
+        merged.push(current);
+      }
+    }
+
+    node.children = merged;
+  }
 }
 
 /**
@@ -245,7 +342,13 @@ function extractBlockShortcodes(nodes: MdastNode[]): MdastNode[] {
       continue;
     }
 
-    const rawText = extractMdastText(node).trim();
+    const firstChild = node.children?.[0];
+    if (firstChild?.type === 'argonNoshortcode') {
+      result.push(node);
+      continue;
+    }
+
+    const rawText = extractBlockLinesText(node).trim();
     const singleMatch = rawText.match(
       /^\[(timeline|sfriendlinks|friendlinks)(?:\s+[^\]]*)?\]([\s\S]*?)\[\/\1\]$/i,
     );
@@ -270,7 +373,7 @@ function extractBlockShortcodes(nodes: MdastNode[]): MdastNode[] {
       let closedAt = -1;
 
       for (let j = i + 1; j < nodes.length; j += 1) {
-        const candidateText = extractMdastText(nodes[j]).trim();
+        const candidateText = extractBlockLinesText(nodes[j]).trim();
         const closeIdx = candidateText.toLowerCase().lastIndexOf(closeTag);
         if (closeIdx !== -1) {
           bodyChunks.push(candidateText.slice(0, closeIdx));
@@ -303,7 +406,7 @@ function extractBlockShortcodes(nodes: MdastNode[]): MdastNode[] {
 }
 
 /**
- * 构造跨段落 `[collapse]` / `[alert]` / `[warning]` MDAST 容器节点，保留内部原生 Markdown 解析能力。
+ * 复用 `renderers.ts` 的统一元数据构造 `[collapse]` / `[alert]` / `[warning]` MDAST 容器。
  */
 function buildMdastContainer(
   kind: 'collapse' | 'alert' | 'warning',
@@ -311,39 +414,7 @@ function buildMdastContainer(
   innerNodes: MdastNode[],
 ): MdastNode {
   if (kind === 'collapse') {
-    const color = normalizeShortcodeColor(attrs.color, 'indigo');
-    const isOpen =
-      attrs.open !== undefined
-        ? parseBooleanAttr(attrs.open, false)
-        : attrs.collapsed !== undefined
-          ? !parseBooleanAttr(attrs.collapsed, true)
-          : false;
-    const title = attrs.title || '点击展开';
-    const iconNode = createIconRawNode(attrs.icon);
-
-    const headerChildren: HastNode[] = [];
-    if (iconNode) {
-      headerChildren.push({
-        type: 'element',
-        tagName: 'span',
-        properties: { className: ['argon-collapse-icon'] },
-        children: [iconNode],
-      });
-    }
-    headerChildren.push(
-      {
-        type: 'element',
-        tagName: 'span',
-        properties: { className: ['argon-collapse-title'] },
-        children: [{ type: 'text', value: title }],
-      },
-      {
-        type: 'element',
-        tagName: 'span',
-        properties: { className: ['argon-collapse-caret'], ariaHidden: 'true' },
-        children: [],
-      },
-    );
+    const { color, isOpen, headerChildren } = resolveCollapseMeta(attrs);
 
     return {
       type: 'argonCollapseContainer',
@@ -388,16 +459,7 @@ function buildMdastContainer(
     };
   }
 
-  const isWarning = kind === 'warning';
-  const color = normalizeShortcodeColor(
-    attrs.color ?? attrs.type,
-    isWarning ? 'orange' : 'indigo',
-  );
-  const iconNode =
-    createIconRawNode(attrs.icon) ??
-    createIconRawNode(isWarning ? 'exclamation-triangle' : 'info-circle');
-  const title = attrs.title ?? (isWarning ? '警告' : '');
-
+  const { color, iconNode, title } = resolveAlertMeta(attrs, kind === 'warning');
   const bodyChildren: MdastNode[] = [];
   if (title) {
     bodyChildren.push({
@@ -449,93 +511,147 @@ function buildMdastContainer(
 }
 
 /**
- * 折叠跨段落的 `[collapse]` / `[fold]`、`[alert]` / `[admonition]`、`[warning]` 容器。
+ * 从段落 `children` 开头剥离开标签 `[openTag ...]`，完整保留后续行内 MDAST 节点。
+ */
+function stripOpeningTagFromChildren(
+  children: MdastNode[],
+  openTag: string,
+): MdastNode[] {
+  const cloned = children.map((child) => ({ ...child }));
+  const first = cloned[0];
+  if (first && first.type === 'text' && typeof first.value === 'string') {
+    first.value = first.value.replace(
+      new RegExp(`^\\s*\\[${openTag}(?:\\s+[^\\]]*)?\\]\\s*`, 'i'),
+      '',
+    );
+  }
+  return cloned.filter((child) => child.type !== 'text' || (child.value ?? '').length > 0);
+}
+
+/**
+ * 在段落 `children` 中定位闭合标签 `[/closeTag]`，将其拆分为容器内前导节点与容器外尾随节点。
+ */
+function splitChildrenAtClosingTag(
+  children: MdastNode[],
+  closeTag: string,
+): {
+  leading: MdastNode[];
+  trailing: MdastNode[];
+  found: boolean;
+} {
+  const closePattern = new RegExp(`\\s*\\[\\/${closeTag}\\]\\s*`, 'i');
+
+  for (let idx = 0; idx < children.length; idx += 1) {
+    const child = children[idx];
+    if (child.type !== 'text' || typeof child.value !== 'string') {
+      continue;
+    }
+
+    const match = closePattern.exec(child.value);
+    if (!match) {
+      continue;
+    }
+
+    const beforeText = child.value.slice(0, match.index);
+    const afterText = child.value.slice(match.index + match[0].length);
+
+    const leading = children.slice(0, idx).map((item) => ({ ...item }));
+    if (beforeText.length > 0) {
+      leading.push({ type: 'text', value: beforeText });
+    }
+
+    const trailing: MdastNode[] = [];
+    if (afterText.length > 0) {
+      trailing.push({ type: 'text', value: afterText });
+    }
+    trailing.push(...children.slice(idx + 1).map((item) => ({ ...item })));
+
+    return {
+      leading: leading.filter((item) => item.type !== 'text' || (item.value ?? '').length > 0),
+      trailing: trailing.filter((item) => item.type !== 'text' || (item.value ?? '').length > 0),
+      found: true,
+    };
+  }
+
+  return { leading: children, trailing: [], found: false };
+}
+
+/**
+ * 折叠单段与跨段落 `[collapse]` / `[fold]`、`[alert]` / `[admonition]`、`[warning]` 容器，
+ * 保留所有行内节点（`inlineMath`、`strong`、`inlineCode`）及闭合标签后的尾随正文。
  */
 function foldMultiBlockContainers(nodes: MdastNode[]): MdastNode[] {
   const result: MdastNode[] = [];
 
   for (let i = 0; i < nodes.length; i += 1) {
     const node = nodes[i];
-    if (node.type !== 'paragraph') {
-      if (Array.isArray(node.children) && node.type !== 'code') {
+    if (node.type !== 'paragraph' || !Array.isArray(node.children)) {
+      if (
+        Array.isArray(node.children) &&
+        node.type !== 'code' &&
+        node.type !== 'argonNoshortcode'
+      ) {
         node.children = foldMultiBlockContainers(node.children);
       }
       result.push(node);
       continue;
     }
 
-    const rawText = extractMdastText(node).trim();
-    const openMatch = rawText.match(BLOCK_OPEN_PATTERN);
+    const firstChild = node.children[0];
+    if (
+      !firstChild ||
+      firstChild.type !== 'text' ||
+      typeof firstChild.value !== 'string'
+    ) {
+      result.push(node);
+      continue;
+    }
+
+    const openMatch = firstChild.value.trimStart().match(BLOCK_OPEN_PATTERN);
     if (!openMatch) {
       result.push(node);
       continue;
     }
 
     const openTag = openMatch[1].toLowerCase();
-    const closePattern = new RegExp(`\\[\\/${openTag}\\]`, 'i');
-    // 若同一段落内已闭合，剥离首尾短代码标签并保留内部所有行内节点（inlineCode / strong / math 等）
-    if (closePattern.test(openMatch[3])) {
-      const singleBlockPattern = new RegExp(
-        `^\\[${openTag}(?:\\s+[^\\]]*)?\\]([\\s\\S]*)\\[\\/${openTag}\\]\\s*$`,
-        'i',
-      );
-      if (singleBlockPattern.test(rawText) && Array.isArray(node.children) && node.children.length > 0) {
-        const innerInline = node.children.map((child) => ({ ...child }));
-        const firstChild = innerInline[0];
-        if (firstChild.type === 'text' && typeof firstChild.value === 'string') {
-          firstChild.value = firstChild.value.replace(
-            new RegExp(`^\\s*\\[${openTag}(?:\\s+[^\\]]*)?\\]\\s*`, 'i'),
-            '',
-          );
-        }
-        const lastChild = innerInline[innerInline.length - 1];
-        if (lastChild.type === 'text' && typeof lastChild.value === 'string') {
-          lastChild.value = lastChild.value.replace(
-            new RegExp(`\\s*\\[\\/${openTag}\\]\\s*$`, 'i'),
-            '',
-          );
-        }
-        const filteredInline = innerInline.filter(
-          (child) => child.type !== 'text' || (child.value ?? '').length > 0,
-        );
-        const attrs = parseShortcodeAttributes(openMatch[2] ?? '');
-        const kind = CONTAINER_TAG_PAIRS[openTag] ?? 'alert';
-        result.push(
-          buildMdastContainer(kind, attrs, [
-            { type: 'paragraph', children: filteredInline },
-          ]),
-        );
-        continue;
+    const attrs = parseShortcodeAttributes(openMatch[2] ?? '');
+    const kind = CONTAINER_TAG_PAIRS[openTag] ?? 'alert';
+
+    // 先检查是否在同一段落内闭合（支持尾部紧跟正文，如 `[/collapse]tail`）
+    const afterOpenChildren = stripOpeningTagFromChildren(node.children, openTag);
+    const sameParagraphSplit = splitChildrenAtClosingTag(afterOpenChildren, openTag);
+    if (sameParagraphSplit.found) {
+      const innerParagraphs: MdastNode[] =
+        sameParagraphSplit.leading.length > 0
+          ? [{ type: 'paragraph', children: sameParagraphSplit.leading }]
+          : [];
+      result.push(buildMdastContainer(kind, attrs, innerParagraphs));
+
+      if (sameParagraphSplit.trailing.length > 0) {
+        result.push({ type: 'paragraph', children: sameParagraphSplit.trailing });
       }
-      result.push(node);
       continue;
     }
 
+    // 跨段落查找匹配的闭合标签（跳过 code 与 argonNoshortcode）
     const openSameTagPattern = new RegExp(`\\[${openTag}(?:\\s+[^\\]]*)?\\]`, 'gi');
     const closeSameTagPattern = new RegExp(`\\[\\/${openTag}\\]`, 'gi');
 
     let depth = 1;
     let closedAt = -1;
-    let closingLeadingText = '';
 
     for (let j = i + 1; j < nodes.length; j += 1) {
       const candidate = nodes[j];
-      if (candidate.type === 'code') {
+      if (candidate.type === 'code' || candidate.type === 'argonNoshortcode') {
         continue;
       }
 
-      const candidateText = extractMdastText(candidate);
+      const candidateText = extractUnprotectedText(candidate);
       const opens = candidateText.match(openSameTagPattern)?.length ?? 0;
       const closes = candidateText.match(closeSameTagPattern)?.length ?? 0;
 
       if (depth + opens - closes <= 0) {
         closedAt = j;
-        const closeMatch = candidateText.match(
-          new RegExp(`^([\\s\\S]*)\\[\\/${openTag}\\]\\s*$`, 'i'),
-        );
-        if (closeMatch) {
-          closingLeadingText = closeMatch[1].trim();
-        }
         break;
       }
       depth += opens - closes;
@@ -547,30 +663,31 @@ function foldMultiBlockContainers(nodes: MdastNode[]): MdastNode[] {
     }
 
     const innerNodes: MdastNode[] = [];
-    const openingTrailing = openMatch[3].trim();
-    if (openingTrailing) {
-      innerNodes.push({
-        type: 'paragraph',
-        children: [{ type: 'text', value: openingTrailing }],
-      });
+    if (afterOpenChildren.length > 0) {
+      innerNodes.push({ type: 'paragraph', children: afterOpenChildren });
     }
 
     for (let k = i + 1; k < closedAt; k += 1) {
       innerNodes.push(nodes[k]);
     }
 
-    if (closingLeadingText) {
-      innerNodes.push({
-        type: 'paragraph',
-        children: [{ type: 'text', value: closingLeadingText }],
-      });
+    const closingNode = nodes[closedAt];
+    let trailingAfterContainer: MdastNode[] = [];
+    if (closingNode.type === 'paragraph' && Array.isArray(closingNode.children)) {
+      const closingSplit = splitChildrenAtClosingTag(closingNode.children, openTag);
+      if (closingSplit.leading.length > 0) {
+        innerNodes.push({ type: 'paragraph', children: closingSplit.leading });
+      }
+      trailingAfterContainer = closingSplit.trailing;
     }
 
-    const attrs = parseShortcodeAttributes(openMatch[2] ?? '');
-    const kind = CONTAINER_TAG_PAIRS[openTag] ?? 'alert';
     const foldedInner = foldMultiBlockContainers(innerNodes);
-
     result.push(buildMdastContainer(kind, attrs, foldedInner));
+
+    if (trailingAfterContainer.length > 0) {
+      result.push({ type: 'paragraph', children: trailingAfterContainer });
+    }
+
     i = closedAt;
   }
 
@@ -581,12 +698,14 @@ function foldMultiBlockContainers(nodes: MdastNode[]): MdastNode[] {
  * 创建 Argon 短代码 Remark 插件。
  */
 export function remarkArgonShortcodes() {
-  return (tree: MdastNode): void => {
-    if (!Array.isArray(tree.children)) {
+  return (tree: unknown): void => {
+    const root = tree as MdastNode;
+    if (!Array.isArray(root.children)) {
       return;
     }
-    tree.children = protectNoshortcodeInChildren(tree.children);
-    tree.children = extractBlockShortcodes(tree.children);
-    tree.children = foldMultiBlockContainers(tree.children);
+    root.children = protectNoshortcodeInChildren(root.children);
+    coalesceAutolinkedShortcodes(root.children);
+    root.children = extractBlockShortcodes(root.children);
+    root.children = foldMultiBlockContainers(root.children);
   };
 }

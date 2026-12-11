@@ -1,5 +1,5 @@
 /**
- * Argon 短代码属性解析、颜色归一化与 PHP 风格日期格式化工具。
+ * Argon 短代码属性解析与颜色归一化工具。
  */
 
 /**
@@ -86,60 +86,21 @@ export function parseBooleanAttr(
     return fallback;
   }
   const normalized = raw.trim().toLowerCase();
-  if (normalized === 'true' || normalized === '1' || normalized === 'yes' || normalized === 'on') {
+  if (
+    normalized === 'true' ||
+    normalized === '1' ||
+    normalized === 'yes' ||
+    normalized === 'on'
+  ) {
     return true;
   }
-  if (normalized === 'false' || normalized === '0' || normalized === 'no' || normalized === 'off') {
+  if (
+    normalized === 'false' ||
+    normalized === '0' ||
+    normalized === 'no' ||
+    normalized === 'off'
+  ) {
     return false;
   }
   return fallback;
-}
-
-/**
- * 按 PHP `date()` 常用格式符（`Y, m, n, d, j, H, G, i, s`）格式化日期。
- */
-export function formatPhpDate(
-  dateInput: Date | string | number | undefined,
-  format = 'Y-n-d G:i:s',
-): string {
-  if (dateInput === undefined || dateInput === null || dateInput === '') {
-    return '';
-  }
-
-  const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-
-  const year = String(date.getFullYear());
-  const monthNum = date.getMonth() + 1;
-  const dayNum = date.getDate();
-  const hourNum = date.getHours();
-  const minuteNum = date.getMinutes();
-  const secondNum = date.getSeconds();
-
-  const tokens: Record<string, string> = {
-    Y: year,
-    m: String(monthNum).padStart(2, '0'),
-    n: String(monthNum),
-    d: String(dayNum).padStart(2, '0'),
-    j: String(dayNum),
-    H: String(hourNum).padStart(2, '0'),
-    G: String(hourNum),
-    i: String(minuteNum).padStart(2, '0'),
-    s: String(secondNum).padStart(2, '0'),
-  };
-
-  let output = '';
-  for (let idx = 0; idx < format.length; idx += 1) {
-    const ch = format[idx];
-    if (ch === '\\' && idx + 1 < format.length) {
-      output += format[idx + 1];
-      idx += 1;
-      continue;
-    }
-    output += tokens[ch] ?? ch;
-  }
-
-  return output;
 }

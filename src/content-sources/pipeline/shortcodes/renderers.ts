@@ -1,10 +1,11 @@
 /**
- * Argon 短代码 HAST 节点渲染器集合，统一输出符合共享 DOM 契约的 HTML 结构。
+ * Argon 短代码 HAST 节点渲染器集合，统一输出符合共享 DOM 契约的 HTML 结构，
+ * 并为 Remark 容器节点与 Rehype 行内节点提供单一模板来源。
  */
 
 import { resolveIconSvg } from '../../../icons/index.ts';
+import { formatPhpDate } from '../../../utils/date.ts';
 import {
-  formatPhpDate,
   normalizeShortcodeColor,
   parseBooleanAttr,
   type ShortcodeColor,
@@ -41,6 +42,15 @@ export interface TimelineEntry {
   time: string;
   title: string;
   content: string;
+}
+
+/**
+ * 参考文献条目数据结构。
+ */
+export interface ReferenceEntry {
+  index: number;
+  note: string;
+  occurrences: number;
 }
 
 /**
@@ -87,12 +97,14 @@ export function createIconRawNode(rawName?: string): HastNode | null {
 }
 
 /**
- * 渲染 `[collapse]` / `[fold]` 折叠面板 HAST 节点。
+ * 提取 `[collapse]` / `[fold]` 规范化元数据（供 Remark 与 Rehype 共享）。
  */
-export function renderCollapseHast(
-  attrs: Record<string, string>,
-  innerChildren: HastNode[],
-): HastNode {
+export function resolveCollapseMeta(attrs: Record<string, string>): {
+  color: ShortcodeColor;
+  isOpen: boolean;
+  title: string;
+  headerChildren: HastNode[];
+} {
   const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const isOpen =
     attrs.open !== undefined
@@ -111,6 +123,18 @@ export function renderCollapseHast(
     h('span', { className: ['argon-collapse-title'] }, [textNode(title)]),
     h('span', { className: ['argon-collapse-caret'], ariaHidden: 'true' }, []),
   );
+
+  return { color, isOpen, title, headerChildren };
+}
+
+/**
+ * 渲染 `[collapse]` / `[fold]` 折叠面板 HAST 节点。
+ */
+export function renderCollapseHast(
+  attrs: Record<string, string>,
+  innerChildren: HastNode[],
+): HastNode {
+  const { color, isOpen, headerChildren } = resolveCollapseMeta(attrs);
 
   return h(
     'argon-collapse',
@@ -136,6 +160,27 @@ export function renderCollapseHast(
 }
 
 /**
+ * 提取 `[alert]` / `[admonition]` / `[warning]` 规范化元数据（供 Remark 与 Rehype 共享）。
+ */
+export function resolveAlertMeta(
+  attrs: Record<string, string>,
+  isWarning = false,
+): {
+  color: ShortcodeColor;
+  iconNode: HastNode | null;
+  title: string;
+} {
+  const defaultColor: ShortcodeColor = isWarning ? 'orange' : 'indigo';
+  const color = normalizeShortcodeColor(attrs.color ?? attrs.type, defaultColor);
+  const defaultIcon = isWarning ? 'exclamation-triangle' : 'info-circle';
+  const iconNode =
+    createIconRawNode(attrs.icon) ?? createIconRawNode(defaultIcon);
+  const title = attrs.title ?? (isWarning ? '警告' : '');
+
+  return { color, iconNode, title };
+}
+
+/**
  * 渲染 `[alert]` / `[admonition]` / `[warning]` 提示框 HAST 节点。
  */
 export function renderAlertHast(
@@ -143,12 +188,7 @@ export function renderAlertHast(
   innerChildren: HastNode[],
   isWarning = false,
 ): HastNode {
-  const defaultColor: ShortcodeColor = isWarning ? 'orange' : 'indigo';
-  const color = normalizeShortcodeColor(attrs.color ?? attrs.type, defaultColor);
-  const defaultIcon = isWarning ? 'exclamation-triangle' : 'info-circle';
-  const iconNode =
-    createIconRawNode(attrs.icon) ?? createIconRawNode(defaultIcon);
-  const title = attrs.title ?? (isWarning ? '警告' : '');
+  const { color, iconNode, title } = resolveAlertMeta(attrs, isWarning);
 
   const bodyChildren: HastNode[] = [];
   if (title) {
@@ -314,11 +354,15 @@ export function renderHiddenHast(
 }
 
 /**
- * 渲染 `[github]` 仓库信息卡片 HAST 节点。
+ * 渲染 `[github]` 仓库信息卡片 HAST 节点；若缺少 `author` 或 `project`/`repo` 则返回 `null` 保留原文。
  */
-export function renderGithubHast(attrs: Record<string, string>): HastNode {
-  const author = attrs.author || 'solstice23';
-  const project = attrs.project || attrs.repo || 'argon-theme';
+export function renderGithubHast(attrs: Record<string, string>): HastNode | null {
+  const author = attrs.author?.trim();
+  const project = (attrs.project ?? attrs.repo)?.trim();
+  if (!author || !project) {
+    return null;
+  }
+
   const size = (attrs.size || '').trim().toLowerCase() === 'mini' ? 'mini' : 'full';
   const getdata =
     (attrs.getdata || '').trim().toLowerCase() === 'backend' ? 'backend' : 'frontend';
@@ -443,23 +487,24 @@ export function renderAudioHast(attrs: Record<string, string>): HastNode {
 }
 
 /**
- * 渲染 `[post_time]` / `[post_modified_time]` 时间戳 HAST 节点。
+ * 渲染 `[post_time]` / `[post_modified_time]` 时间戳 HAST 节点（统一使用 `Asia/Shanghai` 时区）。
  */
 export function renderPostTimeHast(
   kind: 'published' | 'modified',
   format: string,
   dateValue?: Date | string | number,
 ): HastNode {
-  const formatted = formatPhpDate(dateValue, format) || '--';
-  return h(
-    'time',
-    {
-      className: ['argon-post-time'],
-      dataTimeKind: kind,
-      dataFormat: format,
-    },
-    [textNode(formatted)],
-  );
+  const formatted = formatPhpDate(dateValue, format);
+  const props: Record<string, unknown> = {
+    className: ['argon-post-time'],
+    dataTimeKind: kind,
+    dataFormat: format,
+  };
+  if (!formatted) {
+    props.dataTimeEmpty = 'true';
+  }
+
+  return h('time', props, [textNode(formatted || '--')]);
 }
 
 /**
@@ -487,26 +532,40 @@ export function renderRefSupHast(index: number, occurrence: number): HastNode {
 }
 
 /**
- * 渲染文末自动汇总的参考文献列表 HAST 节点。
+ * 渲染文末自动汇总的参考文献列表 HAST 节点（多次引用同一 ID 时逐个输出对应回链）。
  */
 export function renderReferencesSectionHast(
-  references: Array<{ index: number; note: string }>,
+  references: ReferenceEntry[],
 ): HastNode {
-  const items = references.map((ref) =>
-    h('li', { className: ['argon-reference-item'], id: `argon-ref-${ref.index}` }, [
-      h('span', { className: ['argon-reference-text'] }, [textNode(ref.note)]),
-      textNode(' '),
-      h(
-        'a',
-        {
-          className: ['argon-ref-back'],
-          href: `#argon-ref-src-${ref.index}-1`,
-          ariaLabel: '返回正文引用',
-        },
-        [textNode('↩')],
-      ),
-    ]),
-  );
+  const items = references.map((ref) => {
+    const backLinks: HastNode[] = [];
+    for (let occ = 1; occ <= ref.occurrences; occ += 1) {
+      backLinks.push(textNode(' '));
+      backLinks.push(
+        h(
+          'a',
+          {
+            className: ['argon-ref-back'],
+            href: `#argon-ref-src-${ref.index}-${occ}`,
+            ariaLabel:
+              ref.occurrences > 1
+                ? `返回正文第 ${occ} 处引用`
+                : '返回正文引用',
+          },
+          [textNode(ref.occurrences > 1 ? `↩ ${occ}` : '↩')],
+        ),
+      );
+    }
+
+    return h(
+      'li',
+      { className: ['argon-reference-item'], id: `argon-ref-${ref.index}` },
+      [
+        h('span', { className: ['argon-reference-text'] }, [textNode(ref.note)]),
+        ...backLinks,
+      ],
+    );
+  });
 
   return h(
     'section',

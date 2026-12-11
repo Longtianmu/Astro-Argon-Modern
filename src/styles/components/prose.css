@@ -53,7 +53,7 @@
 }
 
 /* === 段落、链接与列表 === */
-.argon-prose p {
+:where(.argon-prose) p {
   margin-block: 0.95rem;
   color: var(--argon-text-secondary);
 }
@@ -63,14 +63,14 @@
   font-weight: 600;
 }
 
-.argon-prose a {
+:where(.argon-prose) a {
   color: var(--themecolor);
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--themecolor) 30%, transparent);
   transition: border-color 0.15s ease;
 }
 
-.argon-prose a:hover {
+:where(.argon-prose) a:hover {
   border-bottom-color: var(--themecolor);
 }
 

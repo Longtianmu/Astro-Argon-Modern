@@ -23,7 +23,7 @@
 }
 
 /* === 移动端与抽屉式左侧边栏 === */
-html.argon-drawer-open #content {
+html.argon-drawer-open #argon-page-content {
   z-index: 70;
 }
 
