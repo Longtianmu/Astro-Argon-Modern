@@ -4,6 +4,10 @@
 
 import { z } from 'astro/zod';
 
+import { colorModes } from './preference-options';
+
+export const layoutModeSchema = z.enum(['single', 'double', 'double-reverse', 'triple']);
+
 /**
  * 顶部导航栏单级菜单项校验规则。
  */
@@ -61,6 +65,20 @@ export const siteConfigSchema = z.object({
   /** 内容源类型：本地 Markdown 或远端 WordPress */
   contentSource: z.enum(['markdown', 'wordpress']).default('markdown'),
 
+  /** 本地 Markdown 内容目录配置 */
+  markdown: z
+    .object({
+      postsDir: z.string().default('./content/posts'),
+    })
+    .default({ postsDir: './content/posts' }),
+
+  /** 文章列表分页配置 */
+  pagination: z
+    .object({
+      pageSize: z.number().int().min(1).default(10),
+    })
+    .default({ pageSize: 10 }),
+
   /**
    * 主题外观与访客设置弹窗配置（对应 Argon settings.php）：
    * - 站长外观配置（primaryColor、frostedGlass、cardRadius、dayBgImage、nightBgImage）在构建/渲染时生效。
@@ -69,7 +87,7 @@ export const siteConfigSchema = z.object({
   theme: z.object({
     /** 站长预设外观选项 */
     primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#5e72e4'),
-    defaultColorMode: z.enum(['light', 'dark', 'amoled', 'system']).default('light'),
+    defaultColorMode: z.enum(colorModes.map(({ value }) => value)).default('light'),
     frostedGlass: z.boolean().default(false),
     cardRadius: z.number().int().min(0).max(24).default(6),
     dayBgImage: z.string().optional(),
@@ -86,8 +104,9 @@ export const siteConfigSchema = z.object({
    * 站长页面布局配置（仅在构建/渲染时生效，不向访客开放修改）。
    */
   layout: z.object({
-    mode: z.enum(['single', 'double', 'double-reverse', 'triple']).default('double'),
+    mode: layoutModeSchema.default('double'),
     postListColumns: z.union([z.literal(1), z.literal(2)]).default(1),
+    postsPerPage: z.number().int().min(1).max(100).default(10),
     showBannerWave: z.boolean().default(true),
   }),
 
@@ -152,8 +171,11 @@ export type LeftbarMenuItem = z.infer<typeof leftbarMenuItemSchema>;
 /** 社交链接配置项类型 */
 export type SocialLink = z.infer<typeof socialLinkSchema>;
 
-/** 完整站点配置类型 */
+/** 完整站点配置类型（经 Schema 解析与默认值补全后的结果） */
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
+
+/** 站点配置输入类型（允许省略带默认值的字段） */
+export type SiteConfigInput = z.input<typeof siteConfigSchema>;
 
 /** 页面栏位布局模式类型 */
 export type LayoutMode = SiteConfig['layout']['mode'];

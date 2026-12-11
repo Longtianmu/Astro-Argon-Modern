@@ -16,6 +16,7 @@ export interface ReadingMetrics {
 
 /**
  * 去除 Markdown 语法标记，提取可用于摘要或字数统计的纯文本。
+ * 保留英文复合词中的连字符（如 `Sans-serif`、`CSS-first`）与标识符下划线。
  */
 export function stripMarkdown(raw: string): string {
   return raw
@@ -23,8 +24,15 @@ export function stripMarkdown(raw: string): string {
     .replace(/`[^`]*`/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
     .replace(/^#{1,6}\s+/gm, '')
-    .replace(/[*_~>-]+/g, ' ')
+    .replace(/^\s*>+\s?/gm, '')
+    .replace(/^\s*(?:[-*_]\s*){3,}$/gm, ' ')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*$/gm, ' ')
+    .replace(/\|/g, ' ')
+    .replace(/(\*\*|__|~~|\*)/g, '')
+    .replace(/(^|\s)_+|_+(\s|$)/g, '$1$2')
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -2,12 +2,12 @@
  * 站点默认配置声明文件，集中管理博客元数据、主题样式、导航菜单与边栏信息。
  */
 
-import type { SiteConfig } from './schema';
+import type { SiteConfigInput } from './schema.ts';
 
 /**
  * 原始站点配置对象，导出前会经由 `siteConfigSchema` 进行校验与默认值填充。
  */
-export const rawSiteConfig: SiteConfig = {
+export const rawSiteConfig: SiteConfigInput = {
   // 站点基本元数据与作者信息
   site: {
     title: 'Argon Blog',
@@ -26,6 +26,16 @@ export const rawSiteConfig: SiteConfig = {
 
   // 内容源选择：当前默认读取本地 Markdown 文章集合
   contentSource: 'markdown',
+
+  // 本地 Markdown 文章目录配置
+  markdown: {
+    postsDir: './content/posts',
+  },
+
+  // 文章列表分页大小配置
+  pagination: {
+    pageSize: 10,
+  },
 
   // 主题视觉配置（包含站长固定外观选项与访客设置弹窗开关）
   theme: {
@@ -57,6 +67,7 @@ export const rawSiteConfig: SiteConfig = {
   layout: {
     mode: 'double',
     postListColumns: 1,
+    postsPerPage: 10,
     showBannerWave: true,
   },
 
@@ -91,22 +102,22 @@ export const rawSiteConfig: SiteConfig = {
         children: [
           {
             label: 'Astro 实践',
-            href: '/?category=Astro%20%E5%AE%9E%E8%B7%B5',
+            href: '/categories/astro-实践',
             icon: 'ni ni-spaceship',
           },
           {
             label: '前端工程',
-            href: '/?category=%E5%89%8D%E7%AB%AF%E5%B7%A5%E7%A8%8B',
+            href: '/categories/前端工程',
             icon: 'fa fa-code',
           },
           {
             label: '设计系统',
-            href: '/?category=%E8%AE%BE%E8%AE%A1%E7%B3%BB%E7%BB%9F',
+            href: '/categories/设计系统',
             icon: 'ni ni-palette',
           },
           {
             label: '运维与部署',
-            href: '/?category=%E8%BF%90%E7%BB%B4%E4%B8%8E%E9%83%A8%E7%BD%B2',
+            href: '/categories/运维与部署',
             icon: 'fa fa-server',
           },
         ],
@@ -118,7 +129,7 @@ export const rawSiteConfig: SiteConfig = {
       },
       {
         label: '主题介绍',
-        href: '/posts/welcome-to-astro-argon',
+        href: '/astro-实践/2026-04-10/welcome-to-astro-argon',
         icon: 'fa fa-book',
       },
     ],
@@ -132,17 +143,17 @@ export const rawSiteConfig: SiteConfig = {
       { label: '文章归档', href: '/archives', icon: 'fa fa-calendar' },
       {
         label: 'Astro 实践',
-        href: '/?category=Astro%20%E5%AE%9E%E8%B7%B5',
+        href: '/categories/astro-实践',
         icon: 'ni ni-spaceship',
       },
       {
         label: '设计系统',
-        href: '/?category=%E8%AE%BE%E8%AE%A1%E7%B3%BB%E7%BB%9F',
+        href: '/categories/设计系统',
         icon: 'ni ni-palette',
       },
       {
         label: '主题介绍',
-        href: '/posts/welcome-to-astro-argon',
+        href: '/astro-实践/2026-04-10/welcome-to-astro-argon',
         icon: 'fa fa-info-circle',
       },
     ],
