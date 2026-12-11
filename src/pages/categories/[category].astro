@@ -1,47 +1,38 @@
 ---
 /**
- * 分类归档列表页路由：按分类路径筛选并展示对应分类下的全部文章卡片。
+ * 分类归档列表页路由：基于单一权威分类索引直接渲染对应分类下的全部文章卡片。
  */
 import siteConfig from '@/config';
 import {
-  getMarkdownPosts,
-  getMarkdownSidebarData,
-  type PostItem,
+  getPosts,
+  getSidebarData,
   type SidebarData,
   type TaxonomyItem,
-} from '@/content-sources/markdown';
-import { slugify } from '@/utils';
+} from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import Icon from '@/components/ui/Icon.astro';
 import PostCard from '@/components/post/list/PostCard.astro';
-import FilterBanner from '@/components/post/list/FilterBanner.astro';
 
 export async function getStaticPaths() {
-  const posts = await getMarkdownPosts();
-  const sidebarData = await getMarkdownSidebarData(posts);
+  const posts = await getPosts();
+  const sidebarData = await getSidebarData(posts);
 
-  return sidebarData.categories.map((cat) => {
-    const filteredPosts = posts.filter((post) =>
-      post.categories.some((name) => slugify(name) === cat.slug),
-    );
-    return {
-      params: { category: cat.slug },
-      props: { category: cat, posts: filteredPosts, sidebarData },
-    };
-  });
+  return sidebarData.categories.map((cat) => ({
+    params: { category: cat.slug },
+    props: { category: cat, sidebarData },
+  }));
 }
 
 export interface Props {
-  /** 当前分类信息 */
+  /** 当前分类聚合项（内含关联文章列表） */
   category: TaxonomyItem;
-  /** 属于该分类的文章列表 */
-  posts: PostItem[];
   /** 侧边栏统计与聚合数据 */
   sidebarData: SidebarData;
 }
 
-const { category, posts, sidebarData } = Astro.props;
+const { category, sidebarData } = Astro.props;
+const { posts } = category;
 ---
 
 <PageLayout
@@ -74,12 +65,8 @@ const { category, posts, sidebarData } = Astro.props;
       </a>
     </header>
 
-    <FilterBanner variant="bar" />
-
     <div class="argon-post-list">
       {posts.map((post) => <PostCard post={post} />)}
     </div>
-
-    <FilterBanner variant="empty" />
   </section>
 </PageLayout>

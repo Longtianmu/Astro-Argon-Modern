@@ -2,8 +2,8 @@
 /**
  * 文章元信息行：统一渲染置顶标记、发布时间、更新时间、分类链接、字数与阅读时长。
  */
-import type { PostItem } from '@/content-sources/markdown';
-import { formatDate, slugify } from '@/utils';
+import type { PostItem } from '@/content-sources';
+import { formatDate } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
 
@@ -12,11 +12,9 @@ export interface Props {
   post: PostItem;
   /** 是否显示最后更新时间与完整阅读时长文案 */
   showUpdated?: boolean;
-  /** 是否为分类链接启用首页客户端筛选属性 */
-  enableClientFilter?: boolean;
 }
 
-const { post, showUpdated = false, enableClientFilter = false } = Astro.props;
+const { post, showUpdated = false } = Astro.props;
 
 const publishedStr = formatDate(post.publishedAt);
 const updatedStr = showUpdated && post.updatedAt ? formatDate(post.updatedAt) : undefined;
@@ -53,21 +51,20 @@ const updatedStr = showUpdated && post.updatedAt ? formatDate(post.updatedAt) : 
   }
 
   {
-    post.categories.length > 0 && (
+    post.categoryItems.length > 0 && (
       <>
         <span class="post-meta-devide opacity-50" aria-hidden="true">|</span>
         <span class="post-meta-detail post-meta-detail-categories inline-flex flex-wrap items-center gap-1">
           <Icon name="fa fa-bookmark-o" class="h-3 w-3 opacity-80" />
-          {post.categories.map((cat, idx) => (
+          {post.categoryItems.map((cat, idx) => (
             <>
               <a
-                href={`/categories/${slugify(cat)}`}
-                data-argon-filter-category={enableClientFilter ? cat : undefined}
+                href={cat.href}
                 class="post-meta-detail-catagory-link transition-colors hover:text-[var(--themecolor)]"
               >
-                {cat}
+                {cat.name}
               </a>
-              {idx < post.categories.length - 1 && <span>,</span>}
+              {idx < post.categoryItems.length - 1 && <span>,</span>}
             </>
           ))}
         </span>

@@ -1,9 +1,8 @@
 ---
 /**
- * 首页文章列表卡片：展示文章封面、标题、元信息、摘要及底部标签，并附带客户端检索索引属性。
+ * 首页与归档列表文章卡片：展示文章封面、标题、元信息、摘要及底部规范化标签链接。
  */
-import type { PostItem } from '@/content-sources/markdown';
-import { slugify } from '@/utils';
+import type { PostItem } from '@/content-sources';
 
 import Icon from '@/components/ui/Icon.astro';
 import PostMeta from '../PostMeta.astro';
@@ -14,19 +13,12 @@ export interface Props {
 }
 
 const { post } = Astro.props;
-const searchHaystack = [post.title, post.excerpt, ...post.categories, ...post.tags]
-  .join(' ')
-  .toLowerCase();
 ---
 
 <article
   id={`post-${post.slug}`}
   class="post post-card argon-card flex flex-col overflow-hidden scroll-mt-20"
   data-post-card
-  data-post-slug={post.slug}
-  data-post-search={searchHaystack}
-  data-post-categories={post.categories.join('|')}
-  data-post-tags={post.tags.join('|')}
 >
   <header class="post-header">
     {
@@ -56,7 +48,7 @@ const searchHaystack = [post.title, post.excerpt, ...post.categories, ...post.ta
         </a>
       </h2>
 
-      <PostMeta post={post} enableClientFilter={true} />
+      <PostMeta post={post} />
     </div>
   </header>
 
@@ -65,16 +57,15 @@ const searchHaystack = [post.title, post.excerpt, ...post.categories, ...post.ta
   </div>
 
   {
-    post.tags.length > 0 && (
+    post.tagItems.length > 0 && (
       <div class="post-tags flex flex-wrap items-center gap-1.5 border-t border-[var(--argon-border)] px-6 py-3.5 sm:px-8">
         <Icon name="fa fa-tags" class="mr-1 h-3.5 w-3.5 text-[var(--argon-text-muted)]" />
-        {post.tags.map((tag) => (
+        {post.tagItems.map((tag) => (
           <a
-            href={`/tags/${slugify(tag)}`}
-            data-argon-filter-tag={tag}
+            href={tag.href}
             class="tag badge argon-accent-soft inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold transition-opacity hover:opacity-85"
           >
-            {tag}
+            {tag.name}
           </a>
         ))}
       </div>

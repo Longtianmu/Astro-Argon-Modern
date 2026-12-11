@@ -1,16 +1,15 @@
 ---
 /**
- * 博客首页路由：展示筛选提示条、首页分页切片文章卡片列表、空状态占位与分页导航。
+ * 博客首页路由：展示分页切片后的文章卡片列表与分页导航。
  */
 import siteConfig from '@/config';
-import { getMarkdownHomepageData } from '@/content-sources/markdown';
+import { getHomepageData } from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import PostCard from '@/components/post/list/PostCard.astro';
-import FilterBanner from '@/components/post/list/FilterBanner.astro';
 import Pagination from '@/components/post/list/Pagination.astro';
 
-const homepageData = await getMarkdownHomepageData();
+const homepageData = await getHomepageData();
 const { posts, stats } = homepageData;
 const pageSize = siteConfig.pagination.pageSize;
 const totalPages = Math.max(1, Math.ceil(posts.length / pageSize));
@@ -19,13 +18,9 @@ const pagedPosts = posts.slice(0, pageSize);
 
 <PageLayout data={homepageData} isArticle={false}>
   <section aria-label="文章列表">
-    <FilterBanner variant="bar" />
-
     <div class="argon-post-list">
       {pagedPosts.map((post) => <PostCard post={post} />)}
     </div>
-
-    <FilterBanner variant="empty" />
 
     <Pagination
       currentPage={1}

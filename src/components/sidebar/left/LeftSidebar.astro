@@ -2,7 +2,7 @@
 /**
  * 左侧边栏主容器：包含移动端抽屉遮罩、顶部菜单卡片以及下半部分的目录/站点概览卡片。
  */
-import type { SidebarData } from '@/content-sources';
+import type { ResolvedMenuLink, SidebarData } from '@/content-sources';
 
 import MenuCard from './MenuCard.astro';
 import OverviewTab from './OverviewTab.astro';
@@ -15,9 +15,11 @@ export interface Props {
   data: SidebarData;
   /** 文章页传入的标题目录列表 */
   tocHeadings?: TocHeading[];
+  /** 解析后的左侧边栏导航菜单 */
+  menus: ResolvedMenuLink[];
 }
 
-const { data, tocHeadings } = Astro.props;
+const { data, tocHeadings, menus } = Astro.props;
 const filteredToc = (tocHeadings ?? []).filter((h) => h.depth >= 2 && h.depth <= 4);
 const hasToc = filteredToc.length > 0;
 ---
@@ -29,7 +31,7 @@ const hasToc = filteredToc.length > 0;
   class="argon-leftbar argon-thin-scrollbar space-y-5"
   aria-label="左侧边栏"
 >
-  <MenuCard />
+  <MenuCard menus={menus} />
 
   <div id="leftbar_part2" class="argon-card overflow-hidden p-4">
     {hasToc && <TocTab headings={filteredToc} />}

@@ -25,8 +25,7 @@ const { tags } = Astro.props;
     {
       tags.map((tag) => (
         <a
-          href={`/tags/${tag.slug}`}
-          data-argon-filter-tag={tag.name}
+          href={tag.href}
           class="inline-flex items-center gap-1 rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] px-2.5 py-1 text-xs text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)] hover:bg-[rgba(var(--themecolor-rgbstr),0.1)] hover:text-[var(--themecolor)]"
         >
           <span>#{tag.name}</span>

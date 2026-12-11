@@ -112,3 +112,11 @@ html.darkmode #leftbar_search_container {
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
   transition: width 0.25s ease, opacity 0.2s ease;
 }
+
+/* === 全站搜索结果关键词高亮 === */
+#argon-search-results mark {
+  background-color: color-mix(in srgb, var(--themecolor) 20%, transparent);
+  color: var(--themecolor);
+  padding: 0 2px;
+  border-radius: 2px;
+}
