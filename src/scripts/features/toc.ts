@@ -4,6 +4,8 @@
 
 import { byId, markElementBound, queryAll } from '../core/dom';
 
+import { expandAncestorCollapse } from './shortcodes';
+
 const TOC_ACTIVE_OFFSET = 108;
 
 /** 高亮指定 slug 对应的目录项 */
@@ -71,6 +73,7 @@ export function initArticleToc(): void {
       if (!heading || !slug) return;
 
       event.preventDefault();
+      expandAncestorCollapse(heading);
       heading.scrollIntoView({ behavior: 'smooth' });
       setActiveSlug(links, slug);
       window.history.replaceState(null, '', `#${encodeURIComponent(slug)}`);
