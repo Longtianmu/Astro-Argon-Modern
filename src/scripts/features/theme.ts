@@ -79,10 +79,11 @@ export function initSettingsPopup(): void {
     amoledCheckbox.addEventListener('change', () => {
       clearTestOverrideKeys('colorMode');
       writeLocalStorage(STORAGE_KEYS.amoledDark, String(amoledCheckbox.checked));
+      applyPreferences();
       if (amoledCheckbox.checked && !document.documentElement.classList.contains('darkmode')) {
         writeLocalStorage(STORAGE_KEYS.colorMode, 'dark');
+        applyPreferences();
       }
-      applyPreferences();
     });
   }
 
@@ -106,11 +107,13 @@ export function handleSettingsClick(target: HTMLElement): boolean {
     return true;
   }
 
-  const bindings: Array<[string, string, Array<'colorMode' | 'primaryColor'>]> = [
+  const bindings: Array<
+    [string, string, Array<'colorMode' | 'primaryColor' | 'font' | 'cardShadow' | 'filter'>]
+  > = [
     ['data-setting-colormode', STORAGE_KEYS.colorMode, ['colorMode']],
-    ['data-setting-font', STORAGE_KEYS.font, []],
-    ['data-setting-shadow', STORAGE_KEYS.cardShadow, []],
-    ['data-setting-filter', STORAGE_KEYS.filter, []],
+    ['data-setting-font', STORAGE_KEYS.font, ['font']],
+    ['data-setting-shadow', STORAGE_KEYS.cardShadow, ['cardShadow']],
+    ['data-setting-filter', STORAGE_KEYS.filter, ['filter']],
     ['data-setting-color', STORAGE_KEYS.primaryColor, ['primaryColor']],
   ];
 

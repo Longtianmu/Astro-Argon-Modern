@@ -1,19 +1,49 @@
 /**
- * 文章代码块交互控制模块：支持复制代码、切换行号、自动换行、折叠与全屏查看。
+ * 文章代码块交互控制模块：支持复制代码、切换行号、自动换行、折叠与脱离层叠上下文的全屏查看。
  */
 
-import { markElementBound, queryAll } from '../core/dom';
+import { markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
 
-/** 退出当前处于全屏状态的代码块并恢复页面滚动 */
+let fullscreenBlock: HTMLElement | null = null;
+let fullscreenPlaceholder: Comment | null = null;
+
+/** 退出当前处于全屏状态的代码块并精准归还至原 DOM 占位处 */
 export function exitFullscreenCodeblock(): void {
-  const activeBlock = document.querySelector<HTMLElement>('.argon-codeblock.is-fullscreen');
+  const activeBlock =
+    fullscreenBlock ?? document.querySelector<HTMLElement>('.argon-codeblock.is-fullscreen');
   if (!activeBlock) return;
 
   activeBlock.classList.remove('is-fullscreen');
   activeBlock
     .querySelector<HTMLButtonElement>('[data-code-action="fullscreen"]')
     ?.classList.remove('is-active');
-  document.body.style.overflow = '';
+
+  if (fullscreenPlaceholder && fullscreenPlaceholder.parentNode) {
+    fullscreenPlaceholder.parentNode.insertBefore(activeBlock, fullscreenPlaceholder);
+    fullscreenPlaceholder.remove();
+  }
+
+  fullscreenBlock = null;
+  fullscreenPlaceholder = null;
+  syncBodyScrollLock();
+}
+
+/** 将代码块提升至 document.body 顶层全屏展示，避免受父级层叠上下文或 backdrop-filter 约束 */
+function enterFullscreenCodeblock(block: HTMLElement): void {
+  exitFullscreenCodeblock();
+
+  const placeholder = document.createComment('argon-codeblock-placeholder');
+  block.parentNode?.insertBefore(placeholder, block);
+  document.body.appendChild(block);
+
+  block.classList.add('is-fullscreen');
+  block
+    .querySelector<HTMLButtonElement>('[data-code-action="fullscreen"]')
+    ?.classList.add('is-active');
+
+  fullscreenBlock = block;
+  fullscreenPlaceholder = placeholder;
+  syncBodyScrollLock();
 }
 
 /** 复制代码块纯文本内容并在按钮上展示短暂激活反馈 */
@@ -66,13 +96,11 @@ function handleCodeAction(
   }
 
   if (action === 'fullscreen') {
-    const willFullscreen = !block.classList.contains('is-fullscreen');
-    if (willFullscreen) {
+    if (block.classList.contains('is-fullscreen')) {
       exitFullscreenCodeblock();
+    } else {
+      enterFullscreenCodeblock(block);
     }
-    block.classList.toggle('is-fullscreen', willFullscreen);
-    button.classList.toggle('is-active', willFullscreen);
-    document.body.style.overflow = willFullscreen ? 'hidden' : '';
   }
 }
 

@@ -4,7 +4,10 @@
 
 import { navigate } from 'astro:transitions/client';
 
+import { normalizePath } from '@/utils/url';
 import { byId, markElementBound } from '../core/dom';
+
+const SEARCH_PAGE_SIZE = 30;
 
 /** `/search-index.json` 中的单篇文章索引结构 */
 interface SearchIndexEntry {
@@ -25,23 +28,37 @@ interface SearchResultItem {
   metaText?: string;
 }
 
+/** Pagefind 单条检索命中对象 */
+interface PagefindHit {
+  data: () => Promise<{
+    url: string;
+    excerpt: string;
+    meta?: { title?: string };
+  }>;
+}
+
 /** Pagefind 运行时模块最小类型定义 */
 interface PagefindModule {
   init?: () => Promise<void>;
   search: (query: string) => Promise<{
-    results: Array<{
-      data: () => Promise<{
-        url: string;
-        excerpt: string;
-        meta?: { title?: string };
-      }>;
-    }>;
+    results: PagefindHit[];
   }>;
+}
+
+/** 当前活跃搜索会话的分页状态 */
+interface SearchPaginationState {
+  query: string;
+  totalCount: number;
+  shownCount: number;
+  pagefindHits?: PagefindHit[];
+  fallbackItems?: SearchResultItem[];
 }
 
 let cachedPagefind: PagefindModule | null | undefined;
 let cachedIndex: SearchIndexEntry[] | null = null;
 let searchDebounceTimer: number | undefined;
+let activeRequestId = 0;
+let paginationState: SearchPaginationState | null = null;
 
 /** 转义 HTML 特殊字符，防止文本拼接注入 */
 function escapeHtml(text: string): string {
@@ -56,6 +73,13 @@ function escapeHtml(text: string): string {
 /** 转义正则表达式特殊字符 */
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** 清理搜索防抖定时器并使进行中的异步检索结果失效 */
+export function destroySearch(): void {
+  activeRequestId += 1;
+  window.clearTimeout(searchDebounceTimer);
+  paginationState = null;
 }
 
 /** 同步顶部搜索框容器的 has-value 展开状态 */
@@ -130,7 +154,7 @@ async function loadFallbackIndex(): Promise<SearchIndexEntry[]> {
 
   const response = await fetch('/search-index.json');
   if (!response.ok) {
-    return [];
+    throw new Error(`搜索索引加载失败（HTTP ${response.status}）`);
   }
   const data = (await response.json()) as SearchIndexEntry[];
   cachedIndex = Array.isArray(data) ? data : [];
@@ -203,8 +227,89 @@ async function searchWithFallback(query: string): Promise<SearchResultItem[]> {
   return matched;
 }
 
+/** 构建单条搜索结果卡片 HTML */
+function buildResultCardHtml(item: SearchResultItem): string {
+  const safeTitle = escapeHtml(item.title || item.url);
+  const safeUrl = escapeHtml(item.url);
+  const metaHtml = item.metaText
+    ? `<div class="mt-1 text-xs text-[var(--argon-text-muted)]">${escapeHtml(item.metaText)}</div>`
+    : '';
+
+  return `
+    <article class="argon-card p-5 transition-colors">
+      <h2 class="text-lg font-bold text-[var(--argon-text)]">
+        <a href="${safeUrl}" class="hover:text-[var(--themecolor)] transition-colors">${safeTitle}</a>
+      </h2>
+      ${metaHtml}
+      <p class="mt-2 text-sm leading-relaxed text-[var(--argon-text-secondary)]">${item.excerptHtml}</p>
+    </article>
+  `.trim();
+}
+
+/** 渲染或移除「加载更多」分页按钮 */
+function syncLoadMoreButton(resultsEl: HTMLElement): void {
+  byId('argon-search-load-more-wrap')?.remove();
+  if (!paginationState || paginationState.shownCount >= paginationState.totalCount) {
+    return;
+  }
+
+  const remaining = paginationState.totalCount - paginationState.shownCount;
+  const wrap = document.createElement('div');
+  wrap.id = 'argon-search-load-more-wrap';
+  wrap.className = 'flex justify-center pt-2';
+
+  const button = document.createElement('button');
+  button.id = 'argon-search-load-more';
+  button.type = 'button';
+  button.className =
+    'argon-card px-5 py-2 text-sm font-semibold text-[var(--themecolor)] hover:bg-[var(--argon-surface-muted)] transition-colors cursor-pointer';
+  button.textContent = `加载更多（剩余 ${remaining} 篇）`;
+  button.addEventListener('click', () => {
+    void appendNextSearchPage();
+  });
+
+  wrap.appendChild(button);
+  resultsEl.appendChild(wrap);
+}
+
+/** 追加下一页搜索结果到当前结果列表 */
+async function appendNextSearchPage(): Promise<void> {
+  const resultsEl = byId('argon-search-results');
+  if (!resultsEl || !paginationState) return;
+
+  const requestId = activeRequestId;
+  const state = paginationState;
+  const nextEnd = Math.min(state.totalCount, state.shownCount + SEARCH_PAGE_SIZE);
+  let nextItems: SearchResultItem[] = [];
+
+  if (state.pagefindHits) {
+    const resolved = await Promise.all(
+      state.pagefindHits.slice(state.shownCount, nextEnd).map((hit) => hit.data()),
+    );
+    if (requestId !== activeRequestId) return;
+    nextItems = resolved.map((data) => ({
+      title: data.meta?.title || data.url,
+      url: data.url,
+      excerptHtml: data.excerpt || '',
+    }));
+  } else if (state.fallbackItems) {
+    nextItems = state.fallbackItems.slice(state.shownCount, nextEnd);
+  }
+
+  byId('argon-search-load-more-wrap')?.remove();
+  if (nextItems.length > 0) {
+    resultsEl.insertAdjacentHTML('beforeend', nextItems.map(buildResultCardHtml).join(''));
+    state.shownCount = nextEnd;
+  }
+  syncLoadMoreButton(resultsEl);
+}
+
 /** 将搜索结果列表渲染到 `/search` 页面容器中 */
-function renderSearchResults(query: string, items: SearchResultItem[]): void {
+function renderSearchResults(
+  query: string,
+  items: SearchResultItem[],
+  totalCount: number,
+): void {
   const resultsEl = byId('argon-search-results');
   const summaryEl = byId('argon-search-summary');
   const emptyEl = byId('argon-search-empty');
@@ -221,78 +326,111 @@ function renderSearchResults(query: string, items: SearchResultItem[]): void {
   }
 
   if (summaryEl) {
-    summaryEl.textContent = `关键词“${trimmed}”共找到 ${items.length} 篇相关文章`;
+    summaryEl.textContent = `关键词“${trimmed}”共找到 ${totalCount} 篇相关文章`;
   }
 
-  if (items.length === 0) {
+  if (totalCount === 0 || items.length === 0) {
     resultsEl.innerHTML = '';
     emptyEl?.classList.remove('hidden');
     return;
   }
 
   emptyEl?.classList.add('hidden');
-  resultsEl.innerHTML = items
-    .map((item) => {
-      const safeTitle = escapeHtml(item.title || item.url);
-      const safeUrl = escapeHtml(item.url);
-      const metaHtml = item.metaText
-        ? `<div class="mt-1 text-xs text-[var(--argon-text-muted)]">${escapeHtml(item.metaText)}</div>`
-        : '';
+  resultsEl.innerHTML = items.map(buildResultCardHtml).join('');
+  syncLoadMoreButton(resultsEl);
+}
 
-      return `
-        <article class="argon-card p-5 transition-colors">
-          <h2 class="text-lg font-bold text-[var(--argon-text)]">
-            <a href="${safeUrl}" class="hover:text-[var(--themecolor)] transition-colors">${safeTitle}</a>
-          </h2>
-          ${metaHtml}
-          <p class="mt-2 text-sm leading-relaxed text-[var(--argon-text-secondary)]">${item.excerptHtml}</p>
-        </article>
-      `.trim();
-    })
-    .join('');
+/** 在搜索请求失败时显示明确错误提示 */
+function renderSearchError(): void {
+  const resultsEl = byId('argon-search-results');
+  const summaryEl = byId('argon-search-summary');
+  const emptyEl = byId('argon-search-empty');
+  paginationState = null;
+
+  if (summaryEl) {
+    summaryEl.textContent = '搜索服务暂时不可用，请刷新页面后重试';
+  }
+  emptyEl?.classList.add('hidden');
+  if (resultsEl) {
+    resultsEl.innerHTML = `
+      <div class="argon-card p-6 text-center text-sm text-[var(--argon-text-secondary)]">
+        无法加载站内搜索索引，请检查网络连接或稍后重试。
+      </div>
+    `.trim();
+  }
 }
 
 /** 在 `/search` 页面执行全站检索并同步浏览器地址栏 `?q=` 参数 */
 async function executeSearchPageQuery(query: string, updateUrl = false): Promise<void> {
+  const requestId = ++activeRequestId;
   const trimmed = query.trim();
   syncSearchInputs(query);
 
-  if (updateUrl && window.location.pathname === '/search') {
+  if (updateUrl && normalizePath(window.location.pathname) === '/search') {
     const url = new URL(window.location.href);
     if (trimmed) {
       url.searchParams.set('q', trimmed);
     } else {
       url.searchParams.delete('q');
     }
-    window.history.replaceState({}, '', url.toString());
+    window.history.replaceState(window.history.state, '', url.toString());
   }
 
   if (!trimmed) {
-    renderSearchResults('', []);
+    paginationState = null;
+    renderSearchResults('', [], 0);
     return;
   }
 
   const pagefind = await loadPagefind();
+  if (requestId !== activeRequestId) return;
+
   if (pagefind) {
     try {
       const searchResult = await pagefind.search(trimmed);
-      const resolved = await Promise.all(
-        searchResult.results.slice(0, 30).map((item) => item.data()),
-      );
+      if (requestId !== activeRequestId) return;
+
+      const hits = searchResult.results;
+      const initialSlice = hits.slice(0, SEARCH_PAGE_SIZE);
+      const resolved = await Promise.all(initialSlice.map((item) => item.data()));
+      if (requestId !== activeRequestId) return;
+
       const mapped: SearchResultItem[] = resolved.map((data) => ({
         title: data.meta?.title || data.url,
         url: data.url,
         excerptHtml: data.excerpt || '',
       }));
-      renderSearchResults(trimmed, mapped);
+
+      paginationState = {
+        query: trimmed,
+        totalCount: hits.length,
+        shownCount: mapped.length,
+        pagefindHits: hits,
+      };
+      renderSearchResults(trimmed, mapped, hits.length);
       return;
     } catch {
+      if (requestId !== activeRequestId) return;
       // Pagefind 检索异常时自动回退至 JSON 索引
     }
   }
 
-  const fallbackItems = await searchWithFallback(trimmed);
-  renderSearchResults(trimmed, fallbackItems);
+  try {
+    const fallbackItems = await searchWithFallback(trimmed);
+    if (requestId !== activeRequestId) return;
+
+    const initialItems = fallbackItems.slice(0, SEARCH_PAGE_SIZE);
+    paginationState = {
+      query: trimmed,
+      totalCount: fallbackItems.length,
+      shownCount: initialItems.length,
+      fallbackItems,
+    };
+    renderSearchResults(trimmed, initialItems, fallbackItems.length);
+  } catch {
+    if (requestId !== activeRequestId) return;
+    renderSearchError();
+  }
 }
 
 /** 初始化全站搜索框事件监听与 `/search` 页面实时检索 */
