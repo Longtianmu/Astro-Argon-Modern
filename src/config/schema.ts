@@ -87,7 +87,7 @@ export const siteConfigSchema = z.object({
     title: z.string().min(1),
     subtitle: z.string(),
     description: z.string(),
-    url: z.string().url(),
+    url: z.url(),
     lang: z.string().default('zh-CN'),
     author: z.object({
       name: z.string().min(1),

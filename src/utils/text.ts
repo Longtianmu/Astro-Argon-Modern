@@ -50,10 +50,9 @@ export function stripMarkdown(raw: string): string {
 }
 
 /**
- * 根据正文内容截取指定长度的纯文本摘要，超出部分以省略号结尾。
+ * 基于已清洗的纯文本直接截取摘要，避免重复执行 `stripMarkdown`。
  */
-export function buildExcerpt(rawBody: string, maxLength = 140): string {
-  const plain = stripMarkdown(rawBody);
+export function buildExcerptFromPlain(plain: string, maxLength = 140): string {
   if (plain.length <= maxLength) {
     return plain;
   }
@@ -61,10 +60,16 @@ export function buildExcerpt(rawBody: string, maxLength = 140): string {
 }
 
 /**
- * 计算 Markdown 正文的字数与预估阅读时长（兼容中英文混排）。
+ * 根据正文内容截取指定长度的纯文本摘要，超出部分以省略号结尾。
  */
-export function computeReadingMetrics(markdownBody: string): ReadingMetrics {
-  const plain = stripMarkdown(markdownBody);
+export function buildExcerpt(rawBody: string, maxLength = 140): string {
+  return buildExcerptFromPlain(stripMarkdown(rawBody), maxLength);
+}
+
+/**
+ * 基于已清洗的纯文本直接计算字数与预估阅读时长（兼容中英文混排）。
+ */
+export function computeReadingMetricsFromPlain(plain: string): ReadingMetrics {
   const cjkMatches = plain.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g);
   const cjkCount = cjkMatches ? cjkMatches.length : 0;
   const nonCjkText = plain.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').trim();
@@ -77,4 +82,11 @@ export function computeReadingMetrics(markdownBody: string): ReadingMetrics {
   const readingMinutes = Math.max(1, Math.ceil(cjkMinutes + latinMinutes));
 
   return { wordCount, readingMinutes };
+}
+
+/**
+ * 计算 Markdown 正文的字数与预估阅读时长（兼容中英文混排）。
+ */
+export function computeReadingMetrics(markdownBody: string): ReadingMetrics {
+  return computeReadingMetricsFromPlain(stripMarkdown(markdownBody));
 }
