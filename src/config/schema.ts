@@ -9,30 +9,65 @@ import { colorModes } from './preference-options';
 export const layoutModeSchema = z.enum(['single', 'double', 'double-reverse', 'triple']);
 
 /**
- * 顶部导航栏单级菜单项校验规则。
+ * 菜单叶子节点基础字段（标签名与可选图标）。
  */
-export const navMenuItemBaseSchema = z.object({
+const menuBaseFields = {
   label: z.string().min(1),
-  href: z.string().min(1),
   icon: z.string().optional(),
-  external: z.boolean().optional(),
-});
+};
 
 /**
- * 顶部导航栏菜单项校验规则（支持一层下拉子菜单）。
+ * 菜单叶子节点校验规则：必须且仅能指定 `href`、`post`、`category` 或 `tag` 之一。
  */
-export const navMenuItemSchema = navMenuItemBaseSchema.extend({
-  children: z.array(navMenuItemBaseSchema).optional(),
-});
+export const menuLeafSchema = z.union([
+  z
+    .object({
+      ...menuBaseFields,
+      href: z.string().min(1),
+      external: z.boolean().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      ...menuBaseFields,
+      post: z.string().min(1),
+    })
+    .strict(),
+  z
+    .object({
+      ...menuBaseFields,
+      category: z.string().min(1),
+    })
+    .strict(),
+  z
+    .object({
+      ...menuBaseFields,
+      tag: z.string().min(1),
+    })
+    .strict(),
+]);
+
+/**
+ * 顶部导航栏下拉分组菜单校验规则（`href` 可选）。
+ */
+export const navMenuGroupSchema = z
+  .object({
+    ...menuBaseFields,
+    href: z.string().min(1).optional(),
+    external: z.boolean().optional(),
+    children: z.array(menuLeafSchema).min(1),
+  })
+  .strict();
+
+/**
+ * 顶部导航栏菜单项校验规则（支持叶子菜单项或下拉分组菜单）。
+ */
+export const navMenuItemSchema = z.union([navMenuGroupSchema, menuLeafSchema]);
 
 /**
  * 左侧边栏导航菜单项校验规则。
  */
-export const leftbarMenuItemSchema = z.object({
-  label: z.string().min(1),
-  href: z.string().min(1),
-  icon: z.string().optional(),
-});
+export const leftbarMenuItemSchema = menuLeafSchema;
 
 /**
  * 左侧边栏社交链接校验规则。
@@ -106,7 +141,6 @@ export const siteConfigSchema = z.object({
   layout: z.object({
     mode: layoutModeSchema.default('double'),
     postListColumns: z.union([z.literal(1), z.literal(2)]).default(1),
-    postsPerPage: z.number().int().min(1).max(100).default(10),
     showBannerWave: z.boolean().default(true),
   }),
 
@@ -161,6 +195,9 @@ export const siteConfigSchema = z.object({
     })
     .default({ enableTestSwitcher: true }),
 });
+
+/** 菜单叶子节点类型 */
+export type MenuLeafItem = z.infer<typeof menuLeafSchema>;
 
 /** 顶部导航栏菜单项类型 */
 export type NavMenuItem = z.infer<typeof navMenuItemSchema>;
