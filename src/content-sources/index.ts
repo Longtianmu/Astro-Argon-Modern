@@ -13,18 +13,24 @@ import {
   type AdjacentPosts,
   type HomepageData,
   type PostItem,
+  type ResolvedMenuLink,
+  type ResolvedNavMenuItem,
   type SidebarData,
   type SiteStats,
   type TaxonomyItem,
+  type TaxonomyRef,
 } from './markdown';
 
 export type {
   AdjacentPosts,
   HomepageData,
   PostItem,
+  ResolvedMenuLink,
+  ResolvedNavMenuItem,
   SidebarData,
   SiteStats,
   TaxonomyItem,
+  TaxonomyRef,
 };
 
 function assertSupportedContentSource(): void {
@@ -53,11 +59,11 @@ export async function getHomepageData(): Promise<HomepageData> {
   return getMarkdownHomepageData();
 }
 
-/** 获取指定文章的上一篇与下一篇引用 */
+/** 根据文章唯一 `postId` 获取上一篇与下一篇文章引用 */
 export async function getAdjacentPosts(
-  slug: string,
+  postId: string,
   existingPosts?: PostItem[],
 ): Promise<AdjacentPosts> {
   assertSupportedContentSource();
-  return getMarkdownAdjacentPosts(slug, existingPosts);
+  return getMarkdownAdjacentPosts(postId, existingPosts);
 }
