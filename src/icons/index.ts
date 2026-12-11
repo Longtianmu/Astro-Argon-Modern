@@ -25,9 +25,36 @@ export const FALLBACK_ICON: ResolvedIconSvg = {
   body: FALLBACK_ICON_BODY,
 };
 
+/** FontAwesome 风格前缀与尺寸/动效修饰类（解析图标名时跳过） */
+const FA_MODIFIER_TOKENS = new Set([
+  'fa',
+  'fas',
+  'far',
+  'fab',
+  'fal',
+  'fad',
+  'fa-fw',
+  'fa-lg',
+  'fa-xs',
+  'fa-sm',
+  'fa-1x',
+  'fa-2x',
+  'fa-3x',
+  'fa-4x',
+  'fa-5x',
+  'fa-spin',
+  'fa-pulse',
+  'fa-border',
+  'fa-inverse',
+  'fa-pull-left',
+  'fa-pull-right',
+  'fa-ul',
+  'fa-li',
+]);
+
 /**
  * 根据传入的图标类名（如 `ni ni-spaceship`、`fa fa-home` 或简写名称）解析对应的 SVG 数据。
- * 依次尝试匹配 Nucleo 图标集与 FontAwesome 图标集，未命中时返回 `null`。
+ * 自动跳过 FontAwesome 修饰类，依次匹配 Nucleo 与 FontAwesome 图标集，未命中时返回 `null`。
  */
 export function resolveIconSvg(rawName: string): ResolvedIconSvg | null {
   const trimmed = rawName.trim();
@@ -37,20 +64,28 @@ export function resolveIconSvg(rawName: string): ResolvedIconSvg | null {
 
   const tokens = trimmed.split(/\s+/);
 
-  const niToken = tokens.find((token) => token.startsWith('ni-'));
-  if (niToken) {
-    const key = niToken.slice(3);
-    if (NUCLEO_ICONS[key]) {
-      return { viewBox: '0 0 24 24', body: NUCLEO_ICONS[key] };
+  for (const token of tokens) {
+    if (token.startsWith('ni-')) {
+      const key = token.slice(3);
+      if (NUCLEO_ICONS[key]) {
+        return { viewBox: '0 0 24 24', body: NUCLEO_ICONS[key] };
+      }
     }
   }
 
-  const faToken = tokens.find(
-    (token) => token.startsWith('fa-') && token !== 'fa-fw' && token !== 'fa-lg',
-  );
-  const candidate = faToken ? faToken.slice(3) : tokens[tokens.length - 1];
+  const candidates: string[] = [];
+  for (const token of tokens) {
+    if (FA_MODIFIER_TOKENS.has(token) || token === 'ni') {
+      continue;
+    }
+    if (token.startsWith('fa-')) {
+      candidates.push(token.slice(3));
+    } else if (!token.startsWith('ni-')) {
+      candidates.push(token);
+    }
+  }
 
-  if (candidate) {
+  for (const candidate of candidates) {
     const iconData = getIconData(faIcons, candidate);
     if (iconData) {
       const rendered = iconToSVG(iconData, { height: '1em' });
@@ -68,9 +103,4 @@ export function resolveIconSvg(rawName: string): ResolvedIconSvg | null {
   return null;
 }
 
-export {
-  FALLBACK_ICON_BODY,
-  NUCLEO_ICONS,
-  fallbackIconBody,
-  nucleoIcons,
-} from './nucleo';
+export { FALLBACK_ICON_BODY, NUCLEO_ICONS } from './nucleo';

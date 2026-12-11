@@ -1,5 +1,9 @@
-/* === 全局样式入口：按基础令牌、布局网格与组件模块顺序引入 === */
+/* === 全局样式入口：引入字体、KaTeX 数学样式与各模块局部样式 === */
 @import "tailwindcss";
+@import "@fontsource/open-sans/400.css";
+@import "@fontsource/open-sans/600.css";
+@import "@fontsource/open-sans/700.css";
+@import "katex/dist/katex.min.css";
 
 @import "./base/tokens.css";
 @import "./base/cards.css";
@@ -8,3 +12,4 @@
 @import "./components/banner.css";
 @import "./components/floating.css";
 @import "./components/prose.css";
+@import "./components/code-math.css";

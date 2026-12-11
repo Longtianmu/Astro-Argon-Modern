@@ -1,6 +1,6 @@
-/* === 移动端侧边栏悬浮开关 === */
+/* === 抽屉模式的侧边栏悬浮开关 === */
 @media (min-width: 1024px) {
-  #fabtn_open_sidebar {
+  html:not([data-layout="single"]) #fabtn_open_sidebar {
     display: none;
   }
 }
@@ -8,6 +8,14 @@
 /* === 右下角悬浮操作按钮组 === */
 #float_action_buttons {
   z-index: 40;
+}
+
+.fabtn {
+  transition: transform 0.18s ease, box-shadow 0.2s ease, color 0.15s ease;
+}
+
+.fabtn:hover {
+  transform: translateY(-1px);
 }
 
 #fabtn_back_to_top {

@@ -70,15 +70,3 @@ export const NUCLEO_ICONS: Record<string, string> = {
  */
 export const FALLBACK_ICON_BODY =
   '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>';
-
-/**
- * 兼容旧引用的 Nucleo 图标映射别名。
- * @deprecated 请改用 `NUCLEO_ICONS`。
- */
-export const nucleoIcons = NUCLEO_ICONS;
-
-/**
- * 兼容旧引用的默认占位图标别名。
- * @deprecated 请改用 `FALLBACK_ICON_BODY`。
- */
-export const fallbackIconBody = FALLBACK_ICON_BODY;

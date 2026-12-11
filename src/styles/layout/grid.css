@@ -23,6 +23,10 @@
 }
 
 /* === 移动端与抽屉式左侧边栏 === */
+html.argon-drawer-open #content {
+  z-index: 70;
+}
+
 .argon-leftbar {
   position: fixed;
   top: 0;
@@ -35,11 +39,13 @@
   padding: 1rem;
   background-color: var(--argon-bg);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  visibility: hidden;
   transform: translateX(-105%);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.argon-drawer-open .argon-leftbar {
+  visibility: visible;
   transform: translateX(0);
 }
 
@@ -75,7 +81,7 @@ html[data-layout="single"] .argon-rightbar {
     padding-inline: 1.5rem;
   }
 
-  html:not([data-layout="single"]):not(.argon-drawer-open) .argon-leftbar {
+  html:not([data-layout="single"]) .argon-leftbar {
     position: static;
     grid-area: leftbar;
     width: auto;
@@ -84,17 +90,18 @@ html[data-layout="single"] .argon-rightbar {
     padding: 0;
     background-color: transparent;
     box-shadow: none;
+    visibility: visible;
     transform: none;
     transition: none;
   }
 
-  html:not([data-layout="single"]):not(.argon-drawer-open) #leftbar_part2 {
+  html:not([data-layout="single"]) #leftbar_part2 {
     position: sticky;
     top: 5rem;
   }
 
-  html:not([data-layout="single"]):not(.argon-drawer-open) #leftbar-drawer-close,
-  html:not([data-layout="single"]):not(.argon-drawer-open) #argon-drawer-backdrop {
+  html:not([data-layout="single"]) #leftbar-drawer-close,
+  html:not([data-layout="single"]) #argon-drawer-backdrop {
     display: none;
   }
 

@@ -44,9 +44,11 @@
 
 /* === 顶部右侧展开式搜索框 === */
 #navbar_search_input_container {
-  width: 148px;
+  height: 36px;
+  width: 132px;
   border-radius: 9999px;
-  background-color: rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 1px 3px rgba(50, 50, 93, 0.15), 0 1px 0 rgba(0, 0, 0, 0.02);
   transition:
     width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     background-color 0.25s ease,
@@ -58,24 +60,42 @@
 }
 
 #navbar_search_input_container:focus-within,
+#navbar_search_input_container.is-open,
 #navbar_search_input_container.has-value {
-  width: 240px;
-  background-color: rgba(255, 255, 255, 0.26);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  width: 236px;
+  background-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-/* === 左侧边栏搜索框聚焦高亮 === */
-#leftbar_search_input {
+html.darkmode #navbar-main.navbar-scrolled #navbar_search_input_container {
+  background-color: rgba(0, 0, 0, 0.26);
+}
+
+html.darkmode #navbar-main.navbar-scrolled #navbar_search_input_container:focus-within,
+html.darkmode #navbar-main.navbar-scrolled #navbar_search_input_container.is-open,
+html.darkmode #navbar-main.navbar-scrolled #navbar_search_input_container.has-value {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+/* === 左侧边栏无边框搜索框 === */
+#leftbar_search_container {
+  border: 0;
+  border-radius: 4px;
+  background-color: rgba(244, 245, 247, 0.9);
+  box-shadow: 0 1px 3px rgba(50, 50, 93, 0.12), 0 1px 0 rgba(0, 0, 0, 0.02);
   transition:
-    border-color 0.22s ease,
-    box-shadow 0.22s ease,
-    background-color 0.22s ease;
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
 }
 
-#leftbar_search_container:focus-within #leftbar_search_input {
-  border-color: var(--themecolor);
+html.darkmode #leftbar_search_container {
+  background-color: rgba(0, 0, 0, 0.24);
+}
+
+#leftbar_search_container:hover,
+#leftbar_search_container:focus-within {
   background-color: var(--argon-surface);
-  box-shadow: 0 0 0 3px rgba(var(--themecolor-rgbstr), 0.15);
+  box-shadow: var(--argon-shadow);
 }
 
 /* === 顶部页面切换进度条 === */

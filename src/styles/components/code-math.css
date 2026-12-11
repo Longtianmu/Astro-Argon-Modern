@@ -1,0 +1,173 @@
+/* === Shiki 双主题变量绑定 === */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+
+html.darkmode .astro-code,
+html.darkmode .astro-code span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+
+/* === Argon 代码块外框与 macOS 风格顶栏 === */
+.argon-codeblock {
+  margin-block: 1.25rem;
+  border-radius: var(--argon-card-radius);
+  border: 1px solid var(--argon-border);
+  background-color: var(--argon-surface-muted);
+  overflow: hidden;
+  box-shadow: var(--argon-shadow);
+}
+
+.argon-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.85rem;
+  border-bottom: 1px solid var(--argon-border);
+  background-color: var(--argon-surface);
+  color: var(--argon-text-muted);
+  user-select: none;
+}
+
+.argon-code-header-left,
+.argon-code-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.argon-code-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: 0.25rem;
+}
+
+.argon-code-dots i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+}
+
+.argon-code-dots i:nth-child(1) {
+  background-color: #fc625d;
+}
+
+.argon-code-dots i:nth-child(2) {
+  background-color: #fdbc40;
+}
+
+.argon-code-dots i:nth-child(3) {
+  background-color: #35cd4b;
+}
+
+.argon-code-lang {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--argon-text-secondary);
+}
+
+.argon-code-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--argon-text-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.argon-code-btn:hover {
+  background-color: rgba(var(--themecolor-rgbstr), 0.1);
+  color: var(--themecolor);
+}
+
+.argon-code-btn.is-active {
+  background-color: rgba(var(--themecolor-rgbstr), 0.14);
+  color: var(--themecolor);
+}
+
+/* === 代码块正文、行号与交互状态 === */
+.argon-prose .argon-codeblock pre {
+  margin-block: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0.9rem 1rem;
+  counter-reset: code-line;
+}
+
+.argon-codeblock .astro-code code {
+  display: block;
+}
+
+.argon-codeblock .astro-code .line {
+  display: inline-block;
+  min-width: 100%;
+}
+
+.argon-codeblock .astro-code .line::before {
+  content: counter(code-line);
+  counter-increment: code-line;
+  display: inline-block;
+  width: 2rem;
+  margin-right: 0.9rem;
+  text-align: right;
+  color: var(--argon-text-muted);
+  opacity: 0.55;
+  user-select: none;
+}
+
+.argon-codeblock.hide-line-numbers .astro-code .line::before {
+  display: none;
+}
+
+.argon-codeblock.wrap-lines pre,
+.argon-codeblock.wrap-lines code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.argon-codeblock.is-folded pre {
+  display: none;
+}
+
+.argon-codeblock.is-folded [data-code-action="fold"] svg {
+  transform: rotate(-90deg);
+}
+
+.argon-codeblock.is-fullscreen {
+  position: fixed;
+  inset: 1rem;
+  z-index: 80;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+}
+
+.argon-codeblock.is-fullscreen pre {
+  flex: 1;
+  overflow: auto;
+}
+
+/* === KaTeX 数学公式排版 === */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.5rem 0;
+  margin: 1.15rem 0;
+}
+
+.argon-prose .katex {
+  font-size: 1.05em;
+}
