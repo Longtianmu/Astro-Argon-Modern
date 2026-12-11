@@ -1,12 +1,12 @@
 /**
- * Markdown 文章查询、路由冲突校验与上下篇导航模块。
+ * Markdown 文章查询、单次文本处理、路由冲突校验、正文渲染与上下篇导航模块。
  */
 
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 
 import {
-  buildExcerpt,
-  computeReadingMetrics,
+  buildExcerptFromPlain,
+  computeReadingMetricsFromPlain,
   formatDate,
   slugify,
   stripMarkdown,
@@ -14,6 +14,27 @@ import {
 
 import { buildTaxonomyIndex } from './taxonomy';
 import type { AdjacentPosts, PostItem } from './types';
+
+/**
+ * 统一文章时间排序比较器：`publishedAt` 降序，同时间按 `id` 升序。
+ */
+export function comparePostsByDateDesc(a: PostItem, b: PostItem): number {
+  const timeDiff = b.publishedAt.getTime() - a.publishedAt.getTime();
+  if (timeDiff !== 0) {
+    return timeDiff;
+  }
+  return a.id.localeCompare(b.id);
+}
+
+/**
+ * 首页与列表页排序比较器：置顶文章优先，其次按 `publishedAt` 降序、`id` 升序。
+ */
+export function comparePostsForFeed(a: PostItem, b: PostItem): number {
+  if (a.pinned !== b.pinned) {
+    return a.pinned ? -1 : 1;
+  }
+  return comparePostsByDateDesc(a, b);
+}
 
 /**
  * 校验所有文章的最终路由 `href` 是否唯一，存在碰撞时在构建期直接报错。
@@ -42,7 +63,7 @@ export async function getMarkdownPosts(): Promise<PostItem[]> {
     .map((entry) => {
       const body = entry.body ?? '';
       const plainText = stripMarkdown(body);
-      const { wordCount, readingMinutes } = computeReadingMetrics(body);
+      const { wordCount, readingMinutes } = computeReadingMetricsFromPlain(plainText);
       const id = entry.id.replace(/\.md$/i, '');
       const slug = entry.data.slug
         ? slugify(entry.data.slug)
@@ -56,7 +77,7 @@ export async function getMarkdownPosts(): Promise<PostItem[]> {
         title: entry.data.title,
         publishedAt: entry.data.publishedAt,
         updatedAt: entry.data.updatedAt,
-        excerpt: entry.data.excerpt ?? buildExcerpt(body),
+        excerpt: entry.data.excerpt ?? buildExcerptFromPlain(plainText),
         plainText,
         cover: entry.data.cover,
         categories: entry.data.categories,
@@ -73,21 +94,32 @@ export async function getMarkdownPosts(): Promise<PostItem[]> {
         entry,
       };
     })
-    .sort((a, b) => {
-      if (a.pinned !== b.pinned) {
-        return a.pinned ? -1 : 1;
-      }
-      const timeDiff = b.publishedAt.getTime() - a.publishedAt.getTime();
-      if (timeDiff !== 0) {
-        return timeDiff;
-      }
-      return a.id.localeCompare(b.id);
-    });
+    .sort(comparePostsForFeed);
 
   buildTaxonomyIndex(posts);
   assertUniquePostUrls(posts);
 
   return posts;
+}
+
+/**
+ * 通过单次按时间排序遍历，生成以 `post.id` 为键的上下篇导航映射表。
+ */
+export function getMarkdownAdjacentPostsMap(
+  posts: PostItem[],
+): Map<string, AdjacentPosts> {
+  const chronological = [...posts].sort(comparePostsByDateDesc);
+  const adjacentMap = new Map<string, AdjacentPosts>();
+
+  for (let index = 0; index < chronological.length; index += 1) {
+    const current = chronological[index];
+    adjacentMap.set(current.id, {
+      next: index > 0 ? chronological[index - 1] : undefined,
+      prev: index < chronological.length - 1 ? chronological[index + 1] : undefined,
+    });
+  }
+
+  return adjacentMap;
 }
 
 /**
@@ -99,21 +131,12 @@ export async function getAdjacentPosts(
   existingPosts?: PostItem[],
 ): Promise<AdjacentPosts> {
   const posts = existingPosts ?? (await getMarkdownPosts());
-  const chronological = [...posts].sort((a, b) => {
-    const timeDiff = b.publishedAt.getTime() - a.publishedAt.getTime();
-    if (timeDiff !== 0) {
-      return timeDiff;
-    }
-    return a.id.localeCompare(b.id);
-  });
-  const index = chronological.findIndex((post) => post.id === postId);
+  return getMarkdownAdjacentPostsMap(posts).get(postId) ?? {};
+}
 
-  if (index === -1) {
-    return {};
-  }
-
-  return {
-    next: index > 0 ? chronological[index - 1] : undefined,
-    prev: index < chronological.length - 1 ? chronological[index + 1] : undefined,
-  };
+/**
+ * 渲染单篇 Markdown 文章正文与标题目录数据。
+ */
+export async function renderMarkdownPostContent(post: PostItem) {
+  return render(post.entry);
 }

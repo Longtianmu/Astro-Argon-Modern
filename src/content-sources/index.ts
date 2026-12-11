@@ -7,9 +7,12 @@ import siteConfig from '@/config';
 
 import {
   getAdjacentPosts as getMarkdownAdjacentPosts,
+  getMarkdownAdjacentPostsMap,
   getMarkdownHomepageData,
   getMarkdownPosts,
   getMarkdownSidebarData,
+  getMarkdownTaxonomyIndex,
+  renderMarkdownPostContent,
   type AdjacentPosts,
   type HomepageData,
   type PostItem,
@@ -17,6 +20,7 @@ import {
   type ResolvedNavMenuItem,
   type SidebarData,
   type SiteStats,
+  type TaxonomyIndexResult,
   type TaxonomyItem,
   type TaxonomyRef,
 } from './markdown';
@@ -29,6 +33,7 @@ export type {
   ResolvedNavMenuItem,
   SidebarData,
   SiteStats,
+  TaxonomyIndexResult,
   TaxonomyItem,
   TaxonomyRef,
 };
@@ -47,6 +52,14 @@ export async function getPosts(): Promise<PostItem[]> {
   return getMarkdownPosts();
 }
 
+/** 获取分类与标签单源聚合索引 */
+export async function getTaxonomyIndex(
+  existingPosts?: PostItem[],
+): Promise<TaxonomyIndexResult> {
+  assertSupportedContentSource();
+  return getMarkdownTaxonomyIndex(existingPosts);
+}
+
 /** 获取侧边栏所需的站点统计、分类、标签与近期文章 */
 export async function getSidebarData(existingPosts?: PostItem[]): Promise<SidebarData> {
   assertSupportedContentSource();
@@ -59,6 +72,14 @@ export async function getHomepageData(): Promise<HomepageData> {
   return getMarkdownHomepageData();
 }
 
+/** 单次排序生成全站文章上下篇映射表（以 `post.id` 为键） */
+export function getAdjacentPostsMap(
+  posts: PostItem[],
+): Map<string, AdjacentPosts> {
+  assertSupportedContentSource();
+  return getMarkdownAdjacentPostsMap(posts);
+}
+
 /** 根据文章唯一 `postId` 获取上一篇与下一篇文章引用 */
 export async function getAdjacentPosts(
   postId: string,
@@ -66,4 +87,10 @@ export async function getAdjacentPosts(
 ): Promise<AdjacentPosts> {
   assertSupportedContentSource();
   return getMarkdownAdjacentPosts(postId, existingPosts);
+}
+
+/** 渲染单篇文章正文与标题目录数据 */
+export async function renderPostContent(post: PostItem) {
+  assertSupportedContentSource();
+  return renderMarkdownPostContent(post);
 }

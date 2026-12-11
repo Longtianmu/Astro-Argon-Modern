@@ -5,9 +5,19 @@
 import siteConfig from '@/config';
 
 import { resolveMenus } from './menus';
-import { getMarkdownPosts } from './posts';
-import { buildTaxonomyIndex } from './taxonomy';
+import { comparePostsByDateDesc, getMarkdownPosts } from './posts';
+import { buildTaxonomyIndex, type TaxonomyIndexResult } from './taxonomy';
 import type { HomepageData, PostItem, SidebarData } from './types';
+
+/**
+ * 获取全部文章的分类与标签聚合索引（供分类/标签静态路由直接消费）。
+ */
+export async function getMarkdownTaxonomyIndex(
+  existingPosts?: PostItem[],
+): Promise<TaxonomyIndexResult> {
+  const posts = existingPosts ?? (await getMarkdownPosts());
+  return buildTaxonomyIndex(posts);
+}
 
 /**
  * 聚合侧边栏所需的站点统计、分类列表、标签列表、近期文章与解析后的导航菜单。
@@ -18,15 +28,7 @@ export async function getMarkdownSidebarData(
 ): Promise<SidebarData> {
   const posts = existingPosts ?? (await getMarkdownPosts());
   const { categories, tags } = buildTaxonomyIndex(posts);
-  const recentPosts = [...posts]
-    .sort((a, b) => {
-      const timeDiff = b.publishedAt.getTime() - a.publishedAt.getTime();
-      if (timeDiff !== 0) {
-        return timeDiff;
-      }
-      return a.id.localeCompare(b.id);
-    })
-    .slice(0, 5);
+  const recentPosts = [...posts].sort(comparePostsByDateDesc).slice(0, 5);
 
   const menus = resolveMenus(siteConfig, posts, categories, tags);
 
