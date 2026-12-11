@@ -3,11 +3,12 @@
  * 左下角开发调试切换面板：用于在开发期实时预览不同栏位布局、列数、毛玻璃、圆角、色彩模式与主题色。
  */
 import siteConfig from '@/config';
+import { colorModes, filterModes, fontOptions, shadowOptions } from '@/config/preference-options';
 
 import Icon from '@/components/ui/Icon.astro';
 import OptionGroup from './OptionGroup.astro';
 
-const enabled = siteConfig.dev.enableTestSwitcher;
+const enabled = import.meta.env.DEV && siteConfig.dev.enableTestSwitcher;
 const presetColors = siteConfig.theme.presetColors;
 
 const layoutOptions = [
@@ -24,23 +25,6 @@ const radiusOptions = ['0', '6', '12', '18'].map((v) => ({
   label: v,
   className: 'font-mono text-[10px]',
 }));
-const colorModes = [
-  { value: 'light', label: '日间' },
-  { value: 'dark', label: '夜间' },
-  { value: 'amoled', label: 'AMOLED 纯黑' },
-  { value: 'system', label: '跟随系统' },
-];
-const fontOptions = [
-  { value: 'sans', label: 'Sans' },
-  { value: 'serif', label: 'Serif', className: 'font-serif' },
-];
-const shadowOptions = [{ value: 'default', label: '浅阴影' }, { value: 'big', label: '深阴影' }];
-const filterModes = [
-  { value: 'off', label: '关闭' },
-  { value: 'sunset', label: '日落' },
-  { value: 'dark', label: '暗淡' },
-  { value: 'grayscale', label: '黑白' },
-];
 ---
 
 {enabled && (
@@ -127,10 +111,10 @@ const filterModes = [
 
         <div class="space-y-2 border-t border-[var(--argon-border)] pt-2.5">
           <div class="grid grid-cols-2 gap-2">
-            <OptionGroup label="字体" dataAttr="setting-font" options={fontOptions} />
-            <OptionGroup label="阴影" dataAttr="setting-shadow" options={shadowOptions} />
+            <OptionGroup label="字体" dataAttr="test-font" options={fontOptions} />
+            <OptionGroup label="阴影" dataAttr="test-shadow" options={shadowOptions} />
           </div>
-          <OptionGroup label="滤镜" dataAttr="setting-filter" cols={4} options={filterModes} />
+          <OptionGroup label="滤镜" dataAttr="test-filter" cols={4} options={filterModes} />
         </div>
 
         <div class="border-t border-[var(--argon-border)] pt-2.5">

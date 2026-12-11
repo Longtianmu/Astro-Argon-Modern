@@ -30,6 +30,7 @@ const { headings } = Astro.props;
     id="leftbar_tab_catalog"
     role="tab"
     aria-selected="true"
+    aria-controls="leftbar_pane_catalog"
     data-leftbar-tab="catalog"
     class="cursor-pointer border-b-2 border-[var(--themecolor)] pb-2 text-[var(--themecolor)] transition-colors"
   >
@@ -40,6 +41,7 @@ const { headings } = Astro.props;
     id="leftbar_tab_overview"
     role="tab"
     aria-selected="false"
+    aria-controls="leftbar_overview"
     data-leftbar-tab="overview"
     class="cursor-pointer border-b-2 border-transparent pb-2 text-[var(--argon-text-muted)] transition-colors hover:text-[var(--argon-text)]"
   >
@@ -49,6 +51,8 @@ const { headings } = Astro.props;
 
 <div
   id="leftbar_pane_catalog"
+  role="tabpanel"
+  aria-labelledby="leftbar_tab_catalog"
   data-leftbar-panel="catalog"
   class="argon-thin-scrollbar max-h-[420px] overflow-y-auto pr-1"
 >
@@ -59,7 +63,7 @@ const { headings } = Astro.props;
           <a
             href={`#${h.slug}`}
             data-toc-link={h.slug}
-            class="block rounded px-2.5 py-1.5 leading-snug text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)] hover:text-[var(--themecolor)]"
+            class="block rounded px-2.5 py-1.5 leading-snug text-[var(--argon-text-secondary)] transition-colors hover:bg-[var(--argon-accent-hover)] hover:text-[var(--themecolor)]"
           >
             {h.text}
           </a>

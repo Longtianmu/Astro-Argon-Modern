@@ -1,6 +1,6 @@
 ---
 /**
- * 右侧边栏标签云卡片：展示文章标签及其关联文章数与筛选链接。
+ * 右侧边栏标签云卡片：展示文章标签及其关联文章数与标签归档链接。
  */
 import type { TaxonomyItem } from '@/content-sources/markdown';
 
@@ -25,7 +25,7 @@ const { tags } = Astro.props;
     {
       tags.map((tag) => (
         <a
-          href={`/?tag=${encodeURIComponent(tag.name)}`}
+          href={`/tags/${tag.slug}`}
           data-argon-filter-tag={tag.name}
           class="inline-flex items-center gap-1 rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] px-2.5 py-1 text-xs text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)] hover:bg-[rgba(var(--themecolor-rgbstr),0.1)] hover:text-[var(--themecolor)]"
         >

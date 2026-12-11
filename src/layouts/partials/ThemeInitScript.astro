@@ -1,8 +1,10 @@
 ---
 /**
  * 首屏主题与开发测试状态初始化脚本：在 `<head>` 中同步执行，防止明暗模式、主色调与布局闪烁。
+ * 存储键名统一从 `@/scripts/core/storage` 导入并注入，保证单一事实来源。
  */
 import siteConfig from '@/config';
+import { SESSION_KEYS, STORAGE_KEYS } from '@/scripts/core/storage';
 
 const runtimeConfig = {
   layoutMode: siteConfig.layout.mode,
@@ -15,11 +17,14 @@ const runtimeConfig = {
   defaultColorMode: siteConfig.theme.defaultColorMode,
   enableAmoledDark: siteConfig.theme.enableAmoledDark,
   allowUserColorPicker: siteConfig.theme.allowUserColorPicker,
-  enableTestSwitcher: siteConfig.dev.enableTestSwitcher,
+  enableTestSwitcher: import.meta.env.DEV && siteConfig.dev.enableTestSwitcher,
 };
+
+const storageKeys = STORAGE_KEYS;
+const sessionKeys = SESSION_KEYS;
 ---
 
-<script is:inline define:vars={{ runtimeConfig }}>
+<script is:inline define:vars={{ runtimeConfig, storageKeys, sessionKeys }}>
   (function () {
     window.__ARGON_CONFIG__ = runtimeConfig;
 
@@ -45,7 +50,7 @@ const runtimeConfig = {
     function readDevOverrides() {
       if (!window.__ARGON_CONFIG__.enableTestSwitcher) return {};
       try {
-        var raw = sessionStorage.getItem('argon-dev-test-overrides');
+        var raw = sessionStorage.getItem(sessionKeys.testOverrides);
         return raw ? JSON.parse(raw) || {} : {};
       } catch (_) {
         return {};
@@ -53,52 +58,94 @@ const runtimeConfig = {
     }
 
     function applyArgonPreferences(targetDoc) {
-      var root = (targetDoc || document).documentElement;
+      var doc = targetDoc || document;
+      var root = doc.documentElement;
       var cfg = window.__ARGON_CONFIG__;
       var dev = readDevOverrides();
       var layouts = ['single', 'double', 'double-reverse', 'triple'];
 
-      var layout = dev.layoutMode && layouts.indexOf(dev.layoutMode) !== -1 ? dev.layoutMode : cfg.layoutMode;
+      var layout =
+        dev.layoutMode && layouts.indexOf(dev.layoutMode) !== -1 ? dev.layoutMode : cfg.layoutMode;
       root.setAttribute('data-layout', layout);
-      root.setAttribute('data-post-columns', dev.postColumns === '1' || dev.postColumns === '2' ? dev.postColumns : cfg.postColumns);
-      root.setAttribute('data-hide-wave', (typeof dev.hideWave === 'boolean' ? dev.hideWave : !cfg.showBannerWave) ? 'true' : 'false');
-      root.classList.toggle('frosted', typeof dev.frostedGlass === 'boolean' ? dev.frostedGlass : Boolean(cfg.frostedGlass));
+      root.setAttribute(
+        'data-post-columns',
+        dev.postColumns === '1' || dev.postColumns === '2' ? dev.postColumns : cfg.postColumns,
+      );
+      root.setAttribute(
+        'data-hide-wave',
+        (typeof dev.hideWave === 'boolean' ? dev.hideWave : !cfg.showBannerWave) ? 'true' : 'false',
+      );
+      root.classList.toggle(
+        'frosted',
+        typeof dev.frostedGlass === 'boolean' ? dev.frostedGlass : Boolean(cfg.frostedGlass),
+      );
 
-      var radius = typeof dev.cardRadius === 'number' && dev.cardRadius >= 0 && dev.cardRadius <= 28 ? dev.cardRadius : cfg.cardRadius;
+      var radius =
+        typeof dev.cardRadius === 'number' && dev.cardRadius >= 0 && dev.cardRadius <= 24
+          ? dev.cardRadius
+          : cfg.cardRadius;
       root.style.setProperty('--argon-card-radius', radius + 'px');
       root.style.setProperty('--argon-banner-height', cfg.bannerHeight + 'px');
 
       var baseMode = cfg.defaultColorMode === 'amoled' ? 'dark' : cfg.defaultColorMode;
-      var storedMode = safeGet('argon-color-mode');
-      var colorMode = storedMode === 'light' || storedMode === 'dark' || storedMode === 'system' ? storedMode : baseMode;
-      root.setAttribute('data-color-mode', colorMode);
+      var storedMode = safeGet(storageKeys.colorMode);
+      var colorMode =
+        storedMode === 'light' || storedMode === 'dark' || storedMode === 'system'
+          ? storedMode
+          : baseMode;
 
-      var storedAmoled = safeGet('argon-amoled-dark');
-      var amoled = cfg.enableAmoledDark
-        ? storedAmoled === 'true' ? true : storedAmoled === 'false' ? false : cfg.defaultColorMode === 'amoled'
+      var storedAmoled = safeGet(storageKeys.amoledDark);
+      var amoledPref = cfg.enableAmoledDark
+        ? storedAmoled === 'true'
+          ? true
+          : storedAmoled === 'false'
+            ? false
+            : cfg.defaultColorMode === 'amoled'
         : false;
-      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+      if (dev.colorMode === 'amoled') {
+        colorMode = 'dark';
+        amoledPref = true;
+      } else if (
+        dev.colorMode === 'light' ||
+        dev.colorMode === 'dark' ||
+        dev.colorMode === 'system'
+      ) {
+        colorMode = dev.colorMode;
+        amoledPref = false;
+      }
+
+      root.setAttribute('data-color-mode', colorMode);
+      root.setAttribute('data-amoled-pref', amoledPref ? 'true' : 'false');
+
+      var prefersDark =
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       var isDark = colorMode === 'dark' || (colorMode === 'system' && prefersDark);
       root.classList.toggle('darkmode', isDark);
-      root.classList.toggle('amoled-dark', isDark && amoled);
+      root.classList.toggle('amoled-dark', isDark && amoledPref);
 
-      root.classList.toggle('use-serif', safeGet('argon-font') === 'serif');
-      root.classList.toggle('card-shadow-big', safeGet('argon-card-shadow') === 'big');
+      root.classList.toggle('use-serif', safeGet(storageKeys.font) === 'serif');
+      root.classList.toggle('card-shadow-big', safeGet(storageKeys.cardShadow) === 'big');
 
       var filters = ['off', 'sunset', 'dark', 'grayscale'];
-      var storedFilter = safeGet('argon-filter');
-      root.setAttribute('data-argon-filter', storedFilter && filters.indexOf(storedFilter) !== -1 ? storedFilter : 'off');
+      var storedFilter = safeGet(storageKeys.filter);
+      root.setAttribute(
+        'data-argon-filter',
+        storedFilter && filters.indexOf(storedFilter) !== -1 ? storedFilter : 'off',
+      );
 
       var primary = cfg.primaryColor;
       if (cfg.allowUserColorPicker) {
-        var storedColor = safeGet('argon-primary-color');
+        var storedColor = safeGet(storageKeys.primaryColor);
         if (storedColor && /^#[0-9a-fA-F]{6}$/.test(storedColor)) primary = storedColor;
       }
       if (dev.primaryColor && /^#[0-9a-fA-F]{6}$/.test(dev.primaryColor)) primary = dev.primaryColor;
       root.style.setProperty('--themecolor', primary);
       root.style.setProperty('--themecolor-rgbstr', hexToRgb(primary));
 
-      window.dispatchEvent(new CustomEvent('argon:state-change'));
+      if (doc === document) {
+        window.dispatchEvent(new CustomEvent('argon:state-change'));
+      }
     }
 
     window.__applyArgonPreferences = applyArgonPreferences;

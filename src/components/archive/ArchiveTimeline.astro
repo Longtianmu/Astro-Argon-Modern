@@ -2,8 +2,8 @@
 /**
  * 文章归档时间线组件：展示全站统计摘要、分类与标签索引以及按年份分组的时间线列表。
  */
-import type { HomepageData, PostItem } from '@/content-sources/markdown';
-import { formatMonthDay } from '@/utils';
+import type { HomepageData, PostItem } from '@/content-sources';
+import { formatDate, formatMonthDay, getDateYear } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
 
@@ -16,12 +16,12 @@ const { data } = Astro.props;
 const { posts, categories, tags, stats } = data;
 
 const chronologicalPosts = [...posts].sort(
-  (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime(),
+  (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug),
 );
 
 const yearMap = new Map<number, PostItem[]>();
 for (const post of chronologicalPosts) {
-  const y = post.publishedAt.getFullYear();
+  const y = getDateYear(post.publishedAt);
   const list = yearMap.get(y) ?? [];
   list.push(post);
   yearMap.set(y, list);
@@ -54,8 +54,9 @@ const yearBuckets = Array.from(yearMap.entries())
         {
           categories.map((cat) => (
             <a
-              href={`/?category=${encodeURIComponent(cat.name)}`}
-              class="inline-flex items-center gap-1.5 rounded bg-[var(--argon-surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.12)] hover:text-[var(--themecolor)]"
+              href={`/categories/${cat.slug}`}
+              data-argon-filter-category={cat.name}
+              class="inline-flex items-center gap-1.5 rounded bg-[var(--argon-surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--argon-text-secondary)] transition-colors hover:bg-[var(--argon-accent-tint)] hover:text-[var(--themecolor)]"
             >
               <span>{cat.name}</span>
               <span class="opacity-65">({cat.count})</span>
@@ -74,7 +75,8 @@ const yearBuckets = Array.from(yearMap.entries())
         {
           tags.map((tag) => (
             <a
-              href={`/?tag=${encodeURIComponent(tag.name)}`}
+              href={`/tags/${tag.slug}`}
+              data-argon-filter-tag={tag.name}
               class="inline-flex items-center gap-1 rounded border border-[var(--argon-border)] px-2 py-0.5 text-xs text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)] hover:text-[var(--themecolor)]"
             >
               <span>#{tag.name}</span>
@@ -100,32 +102,35 @@ const yearBuckets = Array.from(yearMap.entries())
           </div>
 
           <ul class="mt-3 ml-1.25 space-y-1 border-l-2 border-[var(--argon-border)] pl-5">
-            {bucket.items.map((post) => (
-              <li class="relative">
-                <a
-                  href={post.href}
-                  class="group flex flex-wrap items-baseline justify-between gap-2 rounded px-3 py-2.5 transition-colors hover:bg-[var(--argon-surface-muted)]"
-                >
-                  <div class="flex min-w-0 items-baseline gap-3">
-                    <time
-                      datetime={post.publishedAt.toISOString()}
-                      class="shrink-0 font-mono text-xs text-[var(--argon-text-muted)]"
-                    >
-                      {formatMonthDay(post.publishedAt)}
-                    </time>
-                    <span class="font-medium text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
-                      {post.title}
-                    </span>
-                  </div>
+            {bucket.items.map((post) => {
+              const publishedDate = formatDate(post.publishedAt);
+              return (
+                <li class="relative">
+                  <a
+                    href={post.href}
+                    class="group flex flex-wrap items-baseline justify-between gap-2 rounded px-3 py-2.5 transition-colors hover:bg-[var(--argon-surface-muted)]"
+                  >
+                    <div class="flex min-w-0 items-baseline gap-3">
+                      <time
+                        datetime={publishedDate}
+                        class="shrink-0 font-mono text-xs text-[var(--argon-text-muted)]"
+                      >
+                        {formatMonthDay(post.publishedAt)}
+                      </time>
+                      <span class="font-medium text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
+                        {post.title}
+                      </span>
+                    </div>
 
-                  {post.categories[0] && (
-                    <span class="shrink-0 text-xs text-[var(--argon-text-muted)]">
-                      {post.categories[0]}
-                    </span>
-                  )}
-                </a>
-              </li>
-            ))}
+                    {post.categories[0] && (
+                      <span class="shrink-0 text-xs text-[var(--argon-text-muted)]">
+                        {post.categories[0]}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))

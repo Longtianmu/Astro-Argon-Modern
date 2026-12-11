@@ -1,6 +1,7 @@
 ---
 /**
  * 横幅底部多层动态波浪分隔线：使用 SVG 平移视差动画衔接横幅与主内容背景。
+ * 动画样式与显隐控制统一定义在 `src/styles/components/banner.css`。
  */
 ---
 
@@ -28,40 +29,3 @@
     </g>
   </svg>
 </div>
-
-<style>
-  @keyframes move-forever {
-    0% {
-      transform: translate3d(-90px, 0, 0);
-    }
-    100% {
-      transform: translate3d(86px, 0, 0);
-    }
-  }
-
-  .argon-wave-parallax > use {
-    animation: move-forever 20s linear infinite;
-  }
-  .argon-wave-parallax > use:nth-child(1) {
-    animation-delay: -2s;
-    animation-duration: 7s;
-  }
-  .argon-wave-parallax > use:nth-child(2) {
-    animation-delay: -3s;
-    animation-duration: 10s;
-  }
-  .argon-wave-parallax > use:nth-child(3) {
-    animation-delay: -4s;
-    animation-duration: 13s;
-  }
-  .argon-wave-parallax > use:nth-child(4) {
-    animation-delay: -5s;
-    animation-duration: 20s;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .argon-wave-parallax > use {
-      animation: none;
-    }
-  }
-</style>

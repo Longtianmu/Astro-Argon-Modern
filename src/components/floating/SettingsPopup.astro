@@ -3,31 +3,9 @@
  * 博客外观设置弹窗：提供日间与夜间模式、AMOLED 纯黑、字体、卡片阴影、视觉滤镜与主题色切换。
  */
 import siteConfig from '@/config';
+import { filterModes, fontOptions, shadowOptions, visitorColorModes } from '@/config/preference-options';
 
 const { allowUserColorPicker, enableAmoledDark, presetColors, primaryColor } = siteConfig.theme;
-
-const colorModes = [
-  { value: 'light', label: '日间' },
-  { value: 'dark', label: '夜间' },
-  { value: 'system', label: '跟随系统' },
-] as const;
-
-const fontModes = [
-  { value: 'sans', label: 'Sans-serif', serif: false },
-  { value: 'serif', label: 'Serif', serif: true },
-] as const;
-
-const shadowModes = [
-  { value: 'default', label: '浅阴影' },
-  { value: 'big', label: '深阴影' },
-] as const;
-
-const filterModes = [
-  { value: 'off', label: '关闭' },
-  { value: 'sunset', label: '日落' },
-  { value: 'dark', label: '暗淡' },
-  { value: 'grayscale', label: '黑白' },
-] as const;
 
 const btnClass =
   'cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 text-center font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]';
@@ -45,7 +23,7 @@ const btnClass =
     <div id="blog_setting_darkmode">
       <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">夜间模式</div>
       <div class="grid grid-cols-3 gap-1">
-        {colorModes.map((cm) => (
+        {visitorColorModes.map((cm) => (
           <button type="button" data-setting-colormode={cm.value} class={btnClass}>{cm.label}</button>
         ))}
       </div>
@@ -65,8 +43,8 @@ const btnClass =
     <div id="blog_setting_font" class="border-t border-[var(--argon-border)] pt-3">
       <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">字体</div>
       <div class="grid grid-cols-2 gap-1">
-        {fontModes.map((fm) => (
-          <button type="button" data-setting-font={fm.value} class:list={[btnClass, { 'font-serif': fm.serif }]}>
+        {fontOptions.map((fm) => (
+          <button type="button" data-setting-font={fm.value} class:list={[btnClass, fm.className]}>
             {fm.label}
           </button>
         ))}
@@ -77,7 +55,7 @@ const btnClass =
     <div id="blog_setting_shadow" class="border-t border-[var(--argon-border)] pt-3">
       <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">阴影</div>
       <div class="grid grid-cols-2 gap-1">
-        {shadowModes.map((sm) => (
+        {shadowOptions.map((sm) => (
           <button type="button" data-setting-shadow={sm.value} class={btnClass}>{sm.label}</button>
         ))}
       </div>

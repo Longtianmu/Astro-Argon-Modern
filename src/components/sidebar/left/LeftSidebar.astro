@@ -2,7 +2,7 @@
 /**
  * 左侧边栏主容器：包含移动端抽屉遮罩、顶部菜单卡片以及下半部分的目录/站点概览卡片。
  */
-import type { SidebarData } from '@/content-sources/markdown';
+import type { SidebarData } from '@/content-sources';
 
 import MenuCard from './MenuCard.astro';
 import OverviewTab from './OverviewTab.astro';
@@ -33,6 +33,6 @@ const hasToc = filteredToc.length > 0;
 
   <div id="leftbar_part2" class="argon-card overflow-hidden p-4">
     {hasToc && <TocTab headings={filteredToc} />}
-    <OverviewTab stats={data.stats} hiddenByDefault={hasToc} />
+    <OverviewTab stats={data.stats} hiddenByDefault={hasToc} asTabPanel={hasToc} />
   </div>
 </aside>
