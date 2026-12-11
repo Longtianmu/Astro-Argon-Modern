@@ -1,7 +1,8 @@
 ---
 /**
- * 移动端折叠导航菜单：在小屏设备上点击顶部切换按钮后展开，顶部内置搜索框并支持多级子菜单折叠。
+ * 移动端折叠导航菜单：在小屏设备上点击顶部切换按钮后展开，按配置渲染搜索框并支持多级子菜单折叠。
  */
+import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 import { isPathActive } from '@/utils';
 
@@ -13,29 +14,34 @@ export interface Props {
 }
 
 const { menus } = Astro.props;
+const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 const currentPath = Astro.url.pathname;
 ---
 
 <div id="navbar-mobile-panel" class="hidden border-t border-white/15 px-4 pt-2 pb-4 lg:hidden">
   <div class="argon-card mx-auto max-w-xl overflow-hidden p-3 text-[var(--argon-text)]">
     {/* 移动端搜索框 */}
-    <form
-      id="navbar_mobile_search_form"
-      action="/search"
-      method="get"
-      role="search"
-      class="mb-2.5 flex items-center gap-2 rounded bg-[var(--argon-surface-muted)] px-3 py-1.5"
-    >
-      <Icon name="fa fa-search" class="h-3.5 w-3.5 shrink-0 text-[var(--argon-text-muted)]" />
-      <input
-        name="q"
-        type="search"
-        placeholder="搜索文章..."
-        aria-label="搜索文章"
-        autocomplete="off"
-        class="w-full min-w-0 border-0 bg-transparent text-xs text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] focus:outline-none"
-      />
-    </form>
+    {
+      enableSearch && (
+        <form
+          id="navbar_mobile_search_form"
+          action="/search"
+          method="get"
+          role="search"
+          class="mb-2.5 flex items-center gap-2 rounded bg-[var(--argon-surface-muted)] px-3 py-1.5"
+        >
+          <Icon name="fa fa-search" class="h-3.5 w-3.5 shrink-0 text-[var(--argon-text-muted)]" />
+          <input
+            name="q"
+            type="search"
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            autocomplete="off"
+            class="w-full min-w-0 border-0 bg-transparent text-xs text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] focus:outline-none"
+          />
+        </form>
+      )
+    }
 
     <ul class="space-y-1">
       {
@@ -55,12 +61,27 @@ const currentPath = Astro.url.pathname;
                       isActive ? 'text-[var(--themecolor)]' : 'text-[var(--argon-text)]',
                     ]}
                   >
-                    <span class="flex items-center gap-2.5">
-                      {item.icon && (
-                        <Icon name={item.icon} class="h-4 w-4 text-[var(--themecolor)]" />
-                      )}
-                      <span>{item.label}</span>
-                    </span>
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        target={item.external ? '_blank' : undefined}
+                        rel={item.external ? 'noopener noreferrer' : undefined}
+                        aria-current={isPathActive(currentPath, item.href) ? 'page' : undefined}
+                        class="flex items-center gap-2.5 hover:underline"
+                      >
+                        {item.icon && (
+                          <Icon name={item.icon} class="h-4 w-4 text-[var(--themecolor)]" />
+                        )}
+                        <span>{item.label}</span>
+                      </a>
+                    ) : (
+                      <span class="flex items-center gap-2.5">
+                        {item.icon && (
+                          <Icon name={item.icon} class="h-4 w-4 text-[var(--themecolor)]" />
+                        )}
+                        <span>{item.label}</span>
+                      </span>
+                    )}
                     <Icon
                       name="fa fa-angle-down"
                       class="h-3.5 w-3.5 text-[var(--argon-text-muted)] transition-transform group-open:rotate-180"

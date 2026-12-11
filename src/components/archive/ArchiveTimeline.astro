@@ -45,7 +45,7 @@ const yearBuckets = Array.from(yearMap.entries())
 
   {/* 分类目录与标签索引 */}
   <div class="mt-6 grid grid-cols-1 gap-5 border-b border-[var(--argon-border)] pb-6 md:grid-cols-2">
-    <div>
+    <div id="archive-categories" class="scroll-mt-20">
       <h2 class="flex items-center gap-2 text-sm font-bold text-[var(--argon-text)]">
         <Icon name="ni ni-folder-17" class="h-4 w-4 text-[var(--themecolor)]" />
         <span>分类目录</span>
@@ -65,7 +65,7 @@ const yearBuckets = Array.from(yearMap.entries())
       </div>
     </div>
 
-    <div>
+    <div id="archive-tags" class="scroll-mt-20">
       <h2 class="flex items-center gap-2 text-sm font-bold text-[var(--argon-text)]">
         <Icon name="fa fa-tags" class="h-3.5 w-3.5 text-[var(--themecolor)]" />
         <span>标签索引</span>
@@ -87,7 +87,7 @@ const yearBuckets = Array.from(yearMap.entries())
   </div>
 
   {/* 按年份分组的文章时间线 */}
-  <div class="mt-8 space-y-8">
+  <div id="archive-timeline" class="mt-8 space-y-8 scroll-mt-20">
     {
       yearBuckets.map((bucket) => (
         <section>

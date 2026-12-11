@@ -20,7 +20,10 @@ const publishedStr = formatDate(post.publishedAt);
 const updatedStr = showUpdated && post.updatedAt ? formatDate(post.updatedAt) : undefined;
 ---
 
-<div class="post-meta mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-[var(--argon-text-muted)]">
+<div
+  class="post-meta mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-[var(--argon-text-muted)]"
+  data-pagefind-ignore
+>
   {
     post.pinned && (
       <>
