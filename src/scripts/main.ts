@@ -13,7 +13,8 @@ import {
   updateNavbarScroll,
 } from './features/navbar';
 import { handleBackToTopClick, updateScrollProgress } from './features/scroll-progress';
-import { handleFilterClick, initSearchAndFilter } from './features/search';
+import { initSearchAndFilter } from './features/search';
+import { initShortcodes } from './features/shortcodes';
 import {
   handleTestPanelClick,
   initTestPanel,
@@ -59,6 +60,7 @@ function initPageFeatures(): void {
   initBannerTyping();
   initArticleToc();
   initCodeblocks();
+  initShortcodes();
   initSearchAndFilter();
   initNavbar();
   initSidebarTabs();
@@ -91,8 +93,7 @@ export function bootstrapClient(): void {
     if (handleSettingsClick(target, event)) return;
     if (handleTestPanelClick(target, event)) return;
     if (handleDrawerClick(target)) return;
-    if (handleBackToTopClick(target)) return;
-    handleFilterClick(target, event);
+    handleBackToTopClick(target);
   });
 
   document.addEventListener('keydown', (event) => {
