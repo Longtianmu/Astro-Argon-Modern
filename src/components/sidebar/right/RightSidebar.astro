@@ -1,0 +1,35 @@
+---
+/**
+ * 右侧边栏容器：按配置组合公告、分类目录、标签云与近期文章卡片。
+ */
+import siteConfig from '@/config';
+import type { SidebarData } from '@/content-sources/markdown';
+
+import AnnouncementCard from './AnnouncementCard.astro';
+import CategoryCard from './CategoryCard.astro';
+import TagCloudCard from './TagCloudCard.astro';
+import RecentPostsCard from './RecentPostsCard.astro';
+
+export interface Props {
+  /** 侧边栏所需的聚合数据 */
+  data: SidebarData;
+}
+
+const { data } = Astro.props;
+const { rightbar } = siteConfig;
+const { categories, tags, recentPosts } = data;
+---
+
+<aside id="rightbar" class="argon-rightbar space-y-5" aria-label="右侧信息栏">
+  <AnnouncementCard
+    title={rightbar.announcement.title}
+    content={rightbar.announcement.content}
+    icon={rightbar.announcement.icon}
+  />
+
+  {rightbar.showCategories && categories.length > 0 && <CategoryCard categories={categories} />}
+
+  {rightbar.showTags && tags.length > 0 && <TagCloudCard tags={tags} />}
+
+  {rightbar.showRecentPosts && recentPosts.length > 0 && <RecentPostsCard posts={recentPosts} />}
+</aside>

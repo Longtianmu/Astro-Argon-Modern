@@ -1,0 +1,60 @@
+/**
+ * 文本处理与阅读统计工具模块，负责 Markdown 清洗、摘要截取与阅读时长估算。
+ */
+
+import readingTime from 'reading-time';
+
+/**
+ * 阅读统计指标结果。
+ */
+export interface ReadingMetrics {
+  /** 文章总字数（含中文字符与英文单词） */
+  wordCount: number;
+  /** 预估阅读分钟数（最少 1 分钟） */
+  readingMinutes: number;
+}
+
+/**
+ * 去除 Markdown 语法标记，提取可用于摘要或字数统计的纯文本。
+ */
+export function stripMarkdown(raw: string): string {
+  return raw
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/[*_~>-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * 根据正文内容截取指定长度的纯文本摘要，超出部分以省略号结尾。
+ */
+export function buildExcerpt(rawBody: string, maxLength = 140): string {
+  const plain = stripMarkdown(rawBody);
+  if (plain.length <= maxLength) {
+    return plain;
+  }
+  return `${plain.slice(0, maxLength).trim()}...`;
+}
+
+/**
+ * 计算 Markdown 正文的字数与预估阅读时长（兼容中英文混排）。
+ */
+export function computeReadingMetrics(markdownBody: string): ReadingMetrics {
+  const plain = stripMarkdown(markdownBody);
+  const cjkMatches = plain.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g);
+  const cjkCount = cjkMatches ? cjkMatches.length : 0;
+  const nonCjkText = plain.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').trim();
+  const latinStats = readingTime(nonCjkText);
+  const latinWords = nonCjkText.length > 0 ? latinStats.words : 0;
+
+  const wordCount = cjkCount + latinWords;
+  const cjkMinutes = cjkCount / 300;
+  const latinMinutes = nonCjkText.length > 0 ? latinStats.minutes : 0;
+  const readingMinutes = Math.max(1, Math.ceil(cjkMinutes + latinMinutes));
+
+  return { wordCount, readingMinutes };
+}

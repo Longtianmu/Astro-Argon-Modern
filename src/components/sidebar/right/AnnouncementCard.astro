@@ -1,0 +1,29 @@
+---
+/**
+ * 右侧边栏公告卡片：展示站点公告标题与正文内容。
+ */
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  /** 公告标题 */
+  title: string;
+  /** 公告正文 */
+  content: string;
+  /** 公告图标名称 */
+  icon?: string;
+}
+
+const { title, content, icon = 'ni ni-bell-55' } = Astro.props;
+---
+
+<section class="argon-card p-5">
+  <h3 class="flex items-center gap-2 text-sm font-bold text-[var(--argon-text)]">
+    <span class="argon-accent-soft inline-flex h-7 w-7 items-center justify-center rounded-lg">
+      <Icon name={icon} class="h-4 w-4" />
+    </span>
+    <span>{title}</span>
+  </h3>
+  <p class="mt-3 text-xs leading-6 text-[var(--argon-text-secondary)]">
+    {content}
+  </p>
+</section>

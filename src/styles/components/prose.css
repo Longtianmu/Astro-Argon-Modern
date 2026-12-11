@@ -1,0 +1,174 @@
+/* === 文章正文基础排版 === */
+.argon-prose {
+  color: var(--argon-text);
+  font-size: 0.96875rem;
+  line-height: 1.85;
+  word-break: break-word;
+}
+
+.argon-prose > :first-child {
+  margin-top: 0;
+}
+
+/* === 标题层级样式 === */
+.argon-prose h2,
+.argon-prose h3,
+.argon-prose h4 {
+  color: var(--argon-text);
+  font-weight: 700;
+  line-height: 1.4;
+  scroll-margin-top: 5.25rem;
+}
+
+.argon-prose h2 {
+  font-size: 1.35rem;
+  margin-top: 2.25rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--argon-border);
+  position: relative;
+}
+
+.argon-prose h2::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 1.05em;
+  margin-right: 0.55rem;
+  vertical-align: -0.14em;
+  border-radius: 2px;
+  background-color: var(--themecolor);
+}
+
+.argon-prose h3 {
+  font-size: 1.15rem;
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.argon-prose h4 {
+  font-size: 1.02rem;
+  margin-top: 1.4rem;
+  margin-bottom: 0.5rem;
+}
+
+/* === 段落、链接与列表 === */
+.argon-prose p {
+  margin-block: 0.95rem;
+  color: var(--argon-text-secondary);
+}
+
+.argon-prose strong {
+  color: var(--argon-text);
+  font-weight: 600;
+}
+
+.argon-prose a {
+  color: var(--themecolor);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(var(--themecolor-rgbstr), 0.3);
+  transition: border-color 0.15s ease;
+}
+
+.argon-prose a:hover {
+  border-bottom-color: var(--themecolor);
+}
+
+.argon-prose ul,
+.argon-prose ol {
+  margin-block: 0.95rem;
+  padding-left: 1.5rem;
+  color: var(--argon-text-secondary);
+}
+
+.argon-prose ul {
+  list-style-type: disc;
+}
+
+.argon-prose ol {
+  list-style-type: decimal;
+}
+
+.argon-prose li {
+  margin-block: 0.35rem;
+}
+
+.argon-prose li > ul,
+.argon-prose li > ol {
+  margin-block: 0.35rem;
+}
+
+/* === 引用块 === */
+.argon-prose blockquote {
+  margin-block: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--themecolor);
+  background-color: rgba(var(--themecolor-rgbstr), 0.06);
+  border-radius: 0 var(--argon-card-radius) var(--argon-card-radius) 0;
+  color: var(--argon-text-secondary);
+}
+
+.argon-prose blockquote p {
+  margin-block: 0.25rem;
+}
+
+/* === 行内代码与代码块 === */
+.argon-prose :not(pre) > code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em;
+  padding: 0.16rem 0.4rem;
+  border-radius: 4px;
+  background-color: rgba(var(--themecolor-rgbstr), 0.1);
+  color: var(--themecolor);
+}
+
+.argon-prose pre {
+  margin-block: 1.25rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--argon-card-radius);
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  border: 1px solid var(--argon-border);
+}
+
+.argon-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* === 表格与分隔线 === */
+.argon-prose table {
+  width: 100%;
+  margin-block: 1.35rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  overflow: hidden;
+  border-radius: var(--argon-card-radius);
+  border: 1px solid var(--argon-border);
+}
+
+.argon-prose th,
+.argon-prose td {
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+  border-bottom: 1px solid var(--argon-border);
+}
+
+.argon-prose th {
+  background-color: var(--argon-surface-muted);
+  color: var(--argon-text);
+  font-weight: 600;
+}
+
+.argon-prose td {
+  color: var(--argon-text-secondary);
+}
+
+.argon-prose hr {
+  margin-block: 2rem;
+  border: 0;
+  border-top: 1px solid var(--argon-border);
+}

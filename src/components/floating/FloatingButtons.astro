@@ -1,0 +1,72 @@
+---
+/**
+ * 右下角悬浮功能按钮组：集成移动端侧边栏开关、博客设置弹窗开关、文章阅读进度与回到顶部按钮。
+ */
+import siteConfig from '@/config';
+
+import Icon from '@/components/ui/Icon.astro';
+import SettingsPopup from './SettingsPopup.astro';
+
+export interface Props {
+  /** 是否为文章详情页（控制阅读进度徽章显示） */
+  isArticle?: boolean;
+}
+
+const { isArticle = false } = Astro.props;
+const { showSettingsButton } = siteConfig.theme;
+---
+
+<div
+  id="float_action_buttons"
+  class="float-action-buttons fixed right-4 bottom-5 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
+>
+  {showSettingsButton && <SettingsPopup />}
+
+  <div class="flex flex-col items-center gap-1.5">
+    <button
+      type="button"
+      id="fabtn_open_sidebar"
+      class="argon-card inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] transition-colors hover:text-[var(--themecolor)] lg:hidden"
+      aria-label="打开侧栏菜单"
+      title="打开侧栏"
+    >
+      <Icon name="fa fa-bars" class="h-3.5 w-3.5" />
+    </button>
+
+    {
+      showSettingsButton && (
+        <button
+          type="button"
+          id="fabtn_toggle_blog_settings_popup"
+          class="argon-card inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] transition-colors hover:text-[var(--themecolor)]"
+          aria-label="博客设置"
+          title="博客设置"
+        >
+          <Icon name="fa fa-cog" class="h-4 w-4" />
+        </button>
+      )
+    }
+
+    {
+      isArticle && (
+        <div
+          id="fabtn_reading_progress"
+          class="argon-card inline-flex h-8 w-9 items-center justify-center font-mono text-[11px] font-semibold text-[var(--argon-text-secondary)] select-none"
+          title="文章阅读进度"
+        >
+          0%
+        </div>
+      )
+    }
+
+    <button
+      type="button"
+      id="fabtn_back_to_top"
+      class="fabtn-hidden argon-card inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] hover:text-[var(--themecolor)]"
+      aria-label="回到顶部"
+      title="回到顶部"
+    >
+      <Icon name="fa fa-angle-up" class="h-4.5 w-4.5" />
+    </button>
+  </div>
+</div>

@@ -1,0 +1,55 @@
+---
+/**
+ * 开发测试面板选项组：渲染带标题栏和网格按钮组的通用选项块，并自动绑定指定 `data-*` 属性。
+ */
+export interface TestOptionItem {
+  /** 选项值（写入对应 `data-*` 属性） */
+  value: string;
+  /** 按钮展示文本 */
+  label: string;
+  /** 附加样式类 */
+  className?: string;
+}
+
+export interface Props {
+  /** 分组标题 */
+  label: string;
+  /** 绑定到按钮的 `data-*` 属性后缀名 */
+  dataAttr: string;
+  /** 网格列数（2、3 或 4 列） */
+  cols?: 2 | 3 | 4;
+  /** 选项列表 */
+  options: readonly TestOptionItem[];
+}
+
+const { label, dataAttr, cols = 2, options } = Astro.props;
+
+const gridColsClass =
+  cols === 4 ? 'grid-cols-4' : cols === 3 ? 'grid-cols-3' : 'grid-cols-2';
+---
+
+<div>
+  <div class="mb-1.5 flex items-center justify-between font-semibold text-[var(--argon-text-secondary)]">
+    <span>{label}</span>
+    <slot name="action" />
+  </div>
+  <div class:list={['grid gap-1', gridColsClass]}>
+    {
+      options.map((opt) => {
+        const dynamicAttrs = { [`data-${dataAttr}`]: opt.value };
+        return (
+          <button
+            type="button"
+            {...dynamicAttrs}
+            class:list={[
+              'cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1 text-center text-[11px] font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]',
+              opt.className,
+            ]}
+          >
+            {opt.label}
+          </button>
+        );
+      })
+    }
+  </div>
+</div>

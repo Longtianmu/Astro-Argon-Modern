@@ -1,0 +1,75 @@
+/* === 移动端侧边栏悬浮开关 === */
+@media (min-width: 1024px) {
+  #fabtn_open_sidebar {
+    display: none;
+  }
+}
+
+/* === 右下角悬浮操作按钮组 === */
+#float_action_buttons {
+  z-index: 40;
+}
+
+#fabtn_back_to_top {
+  overflow: hidden;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    height 0.2s ease,
+    margin-top 0.2s ease,
+    color 0.15s ease;
+}
+
+#fabtn_back_to_top.fabtn-hidden {
+  opacity: 0;
+  pointer-events: none;
+  height: 0 !important;
+  margin-top: -0.375rem;
+  transform: scale(0.85);
+}
+
+/* === 访客阅读设置弹出面板 === */
+#fabtn_blog_settings_popup {
+  position: absolute;
+  right: calc(100% + 0.75rem);
+  bottom: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.95) translateY(8px);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease,
+    visibility 0.22s ease;
+}
+
+#fabtn_blog_settings_popup[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+}
+
+/* === 左下角开发测试切换面板 === */
+#argon-test-switcher-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.65rem);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.95) translateY(8px);
+  transform-origin: bottom left;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0.2s ease;
+}
+
+#argon-test-switcher-panel[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+}

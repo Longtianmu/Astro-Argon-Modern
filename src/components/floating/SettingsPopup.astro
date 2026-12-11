@@ -1,0 +1,124 @@
+---
+/**
+ * 博客外观设置弹窗：提供日间与夜间模式、AMOLED 纯黑、字体、卡片阴影、视觉滤镜与主题色切换。
+ */
+import siteConfig from '@/config';
+
+const { allowUserColorPicker, enableAmoledDark, presetColors, primaryColor } = siteConfig.theme;
+
+const colorModes = [
+  { value: 'light', label: '日间' },
+  { value: 'dark', label: '夜间' },
+  { value: 'system', label: '跟随系统' },
+] as const;
+
+const fontModes = [
+  { value: 'sans', label: 'Sans-serif', serif: false },
+  { value: 'serif', label: 'Serif', serif: true },
+] as const;
+
+const shadowModes = [
+  { value: 'default', label: '浅阴影' },
+  { value: 'big', label: '深阴影' },
+] as const;
+
+const filterModes = [
+  { value: 'off', label: '关闭' },
+  { value: 'sunset', label: '日落' },
+  { value: 'dark', label: '暗淡' },
+  { value: 'grayscale', label: '黑白' },
+] as const;
+
+const btnClass =
+  'cursor-pointer rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 text-center font-medium text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)]';
+---
+
+<div
+  id="fabtn_blog_settings_popup"
+  data-open="false"
+  class="argon-card w-[272px] max-w-[calc(100vw-4.5rem)] p-4 shadow-xl"
+  role="dialog"
+  aria-label="博客设置"
+>
+  <div id="blog_setting_body" class="space-y-3.5 text-xs">
+    {/* 色彩模式与 AMOLED 开关 */}
+    <div id="blog_setting_darkmode">
+      <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">夜间模式</div>
+      <div class="grid grid-cols-3 gap-1">
+        {colorModes.map((cm) => (
+          <button type="button" data-setting-colormode={cm.value} class={btnClass}>{cm.label}</button>
+        ))}
+      </div>
+      {enableAmoledDark && (
+        <label class="mt-2 flex cursor-pointer items-center justify-between text-[var(--argon-text-secondary)]">
+          <span>纯黑 (AMOLED) 夜间模式</span>
+          <input
+            type="checkbox"
+            id="argon-amoled-toggle"
+            class="h-3.5 w-3.5 cursor-pointer accent-[var(--themecolor)]"
+          />
+        </label>
+      )}
+    </div>
+
+    {/* 字体切换 */}
+    <div id="blog_setting_font" class="border-t border-[var(--argon-border)] pt-3">
+      <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">字体</div>
+      <div class="grid grid-cols-2 gap-1">
+        {fontModes.map((fm) => (
+          <button type="button" data-setting-font={fm.value} class:list={[btnClass, { 'font-serif': fm.serif }]}>
+            {fm.label}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    {/* 卡片阴影强度 */}
+    <div id="blog_setting_shadow" class="border-t border-[var(--argon-border)] pt-3">
+      <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">阴影</div>
+      <div class="grid grid-cols-2 gap-1">
+        {shadowModes.map((sm) => (
+          <button type="button" data-setting-shadow={sm.value} class={btnClass}>{sm.label}</button>
+        ))}
+      </div>
+    </div>
+
+    {/* 全屏视觉滤镜 */}
+    <div id="blog_setting_filter" class="border-t border-[var(--argon-border)] pt-3">
+      <div class="mb-1.5 font-semibold text-[var(--argon-text-secondary)]">滤镜</div>
+      <div class="grid grid-cols-4 gap-1">
+        {filterModes.map((fm) => (
+          <button type="button" data-setting-filter={fm.value} class={btnClass}>{fm.label}</button>
+        ))}
+      </div>
+    </div>
+
+    {/* 主题色预设与自定义取色器 */}
+    {allowUserColorPicker && (
+      <div id="blog_setting_color" class="border-t border-[var(--argon-border)] pt-3">
+        <div class="mb-1.5 flex items-center justify-between font-semibold text-[var(--argon-text-secondary)]">
+          <span>主题色</span>
+          <input
+            type="color"
+            id="argon-custom-color-input"
+            value={primaryColor}
+            class="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+            aria-label="自定义主题色"
+          />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          {presetColors.map((hex) => (
+            <button
+              type="button"
+              data-setting-color={hex}
+              style={`background-color: ${hex};`}
+              class="h-5.5 w-5.5 cursor-pointer rounded-full ring-offset-2 ring-offset-[var(--argon-surface)] transition-transform hover:scale-110"
+              aria-label={`切换主题色 ${hex}`}
+              title={hex}
+            />
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</div>

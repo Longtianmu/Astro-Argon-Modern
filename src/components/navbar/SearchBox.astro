@@ -1,0 +1,37 @@
+---
+/**
+ * 顶部导航栏搜索框：支持聚焦平滑展开及与侧边栏搜索框的双向同步过滤。
+ */
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  /** 搜索输入框占位提示文本 */
+  placeholder: string;
+}
+
+const { placeholder } = Astro.props;
+---
+
+<form
+  id="navbar_search_form"
+  action="/"
+  method="get"
+  role="search"
+  class="navbar-search hidden md:flex"
+>
+  <div
+    id="navbar_search_input_container"
+    class="flex h-8.5 items-center gap-2 px-3 text-white"
+  >
+    <Icon name="fa fa-search" class="h-3.5 w-3.5 shrink-0 text-white/85" />
+    <input
+      id="navbar_search_input"
+      name="q"
+      type="search"
+      placeholder={placeholder}
+      aria-label={placeholder}
+      autocomplete="off"
+      class="w-full min-w-0 bg-transparent text-xs text-white placeholder:text-white/75 focus:outline-none"
+    />
+  </div>
+</form>

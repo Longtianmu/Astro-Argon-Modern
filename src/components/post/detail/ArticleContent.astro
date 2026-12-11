@@ -1,0 +1,63 @@
+---
+/**
+ * 文章详情主体卡片：渲染头图、文章标题、元信息、Markdown 正文插槽与底部标签栏。
+ */
+import type { PostItem } from '@/content-sources/markdown';
+
+import Icon from '@/components/ui/Icon.astro';
+import PostMeta from '../PostMeta.astro';
+
+export interface Props {
+  /** 文章数据对象 */
+  post: PostItem;
+}
+
+const { post } = Astro.props;
+---
+
+<article id="argon-article-body" class="post post-full argon-card overflow-hidden">
+  {/* 文章头图、标题与元信息 */}
+  <header class="post-header border-b border-[var(--argon-border)] pb-6">
+    {
+      post.cover && (
+        <div class="post-thumbnail max-h-[300px] w-full overflow-hidden bg-[var(--argon-surface-muted)]">
+          <img
+            src={post.cover}
+            alt={post.title}
+            class="h-full max-h-[300px] w-full object-cover"
+          />
+        </div>
+      )
+    }
+
+    <div class="px-6 pt-7 text-center sm:px-10 sm:pt-9">
+      <h1 class="post-title text-2xl leading-snug font-bold text-[var(--argon-text)] sm:text-[1.75rem]">
+        {post.title}
+      </h1>
+
+      <PostMeta post={post} showUpdated={true} />
+    </div>
+  </header>
+
+  {/* Markdown 渲染正文 */}
+  <div class="post-content argon-prose px-6 py-7 sm:px-10 sm:py-9">
+    <slot />
+  </div>
+
+  {/* 文章标签页脚 */}
+  {
+    post.tags.length > 0 && (
+      <footer class="post-tags flex flex-wrap items-center gap-1.5 border-t border-[var(--argon-border)] px-6 py-4 sm:px-10">
+        <Icon name="fa fa-tags" class="mr-1 h-3.5 w-3.5 text-[var(--argon-text-muted)]" />
+        {post.tags.map((tag) => (
+          <a
+            href={`/?tag=${encodeURIComponent(tag)}`}
+            class="tag badge inline-flex items-center rounded bg-[var(--argon-surface-muted)] px-2.5 py-0.5 text-xs text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.12)] hover:text-[var(--themecolor)]"
+          >
+            {tag}
+          </a>
+        ))}
+      </footer>
+    )
+  }
+</article>

@@ -1,0 +1,114 @@
+/* === 基础排版与页面背景 === */
+@layer base {
+  html {
+    background-color: var(--argon-bg);
+    color: var(--argon-text);
+    font-family:
+      "Open Sans",
+      -apple-system,
+      BlinkMacSystemFont,
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.use-serif {
+    font-family:
+      "Georgia",
+      "Noto Serif SC",
+      "Source Han Serif SC",
+      "Songti SC",
+      "STSong",
+      "Times New Roman",
+      serif;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--argon-bg);
+    color: var(--argon-text);
+  }
+
+  ::selection {
+    background-color: rgba(var(--themecolor-rgbstr), 0.22);
+    color: inherit;
+  }
+}
+
+/* === 视口全局滤镜遮罩 === */
+#argon-filter-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+html[data-argon-filter="sunset"] #argon-filter-overlay {
+  opacity: 1;
+  -webkit-backdrop-filter: sepia(0.32) saturate(1.06);
+  backdrop-filter: sepia(0.32) saturate(1.06);
+}
+
+html[data-argon-filter="dark"] #argon-filter-overlay {
+  opacity: 1;
+  -webkit-backdrop-filter: brightness(0.82);
+  backdrop-filter: brightness(0.82);
+}
+
+html[data-argon-filter="grayscale"] #argon-filter-overlay {
+  opacity: 1;
+  -webkit-backdrop-filter: grayscale(1);
+  backdrop-filter: grayscale(1);
+}
+
+/* === 卡片表面、阴影与主题强调色 === */
+.argon-card {
+  background-color: var(--argon-surface);
+  border: 0;
+  border-radius: var(--argon-card-radius);
+  box-shadow: var(--argon-shadow);
+  transition: box-shadow 0.2s ease;
+}
+
+html.card-shadow-big .argon-card,
+.argon-card-hover:hover {
+  box-shadow: var(--argon-shadow-hover);
+}
+
+html.frosted .argon-card {
+  background-color: var(--argon-surface-frosted);
+  -webkit-backdrop-filter: blur(var(--argon-frosted-blur, 12px));
+  backdrop-filter: blur(var(--argon-frosted-blur, 12px));
+}
+
+.argon-accent-bg {
+  background-color: var(--themecolor);
+}
+
+.argon-accent-text {
+  color: var(--themecolor);
+}
+
+.argon-accent-soft {
+  background-color: rgba(var(--themecolor-rgbstr), 0.12);
+  color: var(--themecolor);
+}
+
+/* === 细滚动条样式 === */
+.argon-thin-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.argon-thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(136, 152, 170, 0.35);
+  border-radius: 9999px;
+}

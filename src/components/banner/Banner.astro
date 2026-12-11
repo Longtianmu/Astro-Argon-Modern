@@ -1,0 +1,84 @@
+---
+/**
+ * 顶部主视觉横幅：展示站点标题、打字机副标题动画、可选背景封面图及底部波浪分隔。
+ */
+import siteConfig from '@/config';
+
+import WaveDivider from './WaveDivider.astro';
+
+export interface Props {
+  /** 横幅主标题 */
+  title?: string;
+  /** 副标题文本列表（启用打字机效果时轮播展示） */
+  subtitles?: string[];
+  /** 是否启用打字机动态效果 */
+  enableTyping?: boolean;
+  /** 横幅最小高度（单位 px） */
+  height?: number;
+  /** 横幅背景图片地址 */
+  coverImage?: string;
+  /** 是否显示底部动态波浪 */
+  showWave?: boolean;
+}
+
+const {
+  title = siteConfig.banner.title,
+  subtitles = siteConfig.banner.subtitles,
+  enableTyping = siteConfig.banner.enableTyping,
+  height = siteConfig.banner.height,
+  coverImage = siteConfig.banner.coverImage,
+  showWave = siteConfig.layout.showBannerWave,
+} = Astro.props;
+
+const firstSubtitle = subtitles[0] ?? siteConfig.site.subtitle;
+---
+
+<section
+  id="banner"
+  class="banner relative flex w-full items-center justify-center overflow-hidden select-none"
+  style={`min-height: ${height}px;`}
+>
+  {/* 主题渐变底色层 */}
+  <div
+    class="shape shape-style-1 shape-primary absolute inset-0"
+    style="background: linear-gradient(150deg, color-mix(in srgb, var(--themecolor) 90%, #281483) 15%, var(--themecolor) 70%, color-mix(in srgb, var(--themecolor) 80%, #8f6ed5) 94%);"
+    aria-hidden="true"
+  >
+  </div>
+
+  {/* 可选封面图与遮罩 */}
+  {
+    coverImage && (
+      <>
+        <div
+          class="banner-cover absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={`background-image: url('${coverImage}');`}
+          aria-hidden="true"
+        />
+        <div class="absolute inset-0 bg-black/25" aria-hidden="true" />
+      </>
+    )
+  }
+
+  {/* 居中文案内容 */}
+  <div class="banner-inner relative z-10 mx-auto max-w-4xl px-6 pt-12 pb-16 text-center text-white">
+    <h1 class="banner-title text-3xl font-bold tracking-normal text-white sm:text-4xl md:text-[2.5rem]">
+      {title}
+    </h1>
+
+    <p class="banner-subtitle mx-auto mt-3 max-w-2xl min-h-[1.75rem] text-base font-normal text-white/90 sm:text-lg">
+      {
+        enableTyping ? (
+          <>
+            <span id="argon-banner-typed" data-typed-strings={JSON.stringify(subtitles)} />
+            <noscript>{firstSubtitle}</noscript>
+          </>
+        ) : (
+          <span>{firstSubtitle}</span>
+        )
+      }
+    </p>
+  </div>
+
+  {showWave && <WaveDivider />}
+</section>
