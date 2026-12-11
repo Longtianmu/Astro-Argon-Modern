@@ -7,5 +7,4 @@ export { formatDate, formatMonthDay, getDateYear } from './date';
 export { slugify } from './slug';
 export { buildExcerpt, computeReadingMetrics, stripMarkdown } from './text';
 export type { ReadingMetrics } from './text';
-export { extractHomeFilter, isPathActive, normalizePath } from './url';
-export type { HomeFilterParams } from './url';
+export { isPathActive, normalizePath } from './url';

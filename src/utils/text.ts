@@ -22,6 +22,18 @@ export function stripMarkdown(raw: string): string {
   return raw
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`[^`]*`/g, ' ')
+    .replace(
+      /\[(sfriendlinks|friendlinks|timeline|ref)(?:\s+[^\]]*)?\][\s\S]*?\[\/\1\]/gi,
+      ' ',
+    )
+    .replace(
+      /\[(github|video|audio|post_time|post_modified_time|br|hr)(?:\s+[^\]]*)?\]/gi,
+      ' ',
+    )
+    .replace(
+      /\[\/?(?:noshortcode|collapse|fold|alert|admonition|warning|label|checkbox|todo|progressbar|hidden|hide|spoiler)(?:\s+[^\]]*)?\]/gi,
+      ' ',
+    )
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]+>/g, ' ')
