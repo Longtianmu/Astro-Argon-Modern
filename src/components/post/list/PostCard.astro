@@ -3,6 +3,7 @@
  * 首页文章列表卡片：展示文章封面、标题、元信息、摘要及底部标签，并附带客户端检索索引属性。
  */
 import type { PostItem } from '@/content-sources/markdown';
+import { slugify } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
 import PostMeta from '../PostMeta.astro';
@@ -20,7 +21,7 @@ const searchHaystack = [post.title, post.excerpt, ...post.categories, ...post.ta
 
 <article
   id={`post-${post.slug}`}
-  class="post post-card argon-card argon-card-hover flex flex-col overflow-hidden scroll-mt-20"
+  class="post post-card argon-card flex flex-col overflow-hidden scroll-mt-20"
   data-post-card
   data-post-slug={post.slug}
   data-post-search={searchHaystack}
@@ -69,9 +70,9 @@ const searchHaystack = [post.title, post.excerpt, ...post.categories, ...post.ta
         <Icon name="fa fa-tags" class="mr-1 h-3.5 w-3.5 text-[var(--argon-text-muted)]" />
         {post.tags.map((tag) => (
           <a
-            href={`/?tag=${encodeURIComponent(tag)}`}
+            href={`/tags/${slugify(tag)}`}
             data-argon-filter-tag={tag}
-            class="tag badge inline-flex items-center rounded bg-[var(--argon-surface-muted)] px-2 py-0.5 text-xs text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.12)] hover:text-[var(--themecolor)]"
+            class="tag badge argon-accent-soft inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold transition-opacity hover:opacity-85"
           >
             {tag}
           </a>

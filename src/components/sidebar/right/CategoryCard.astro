@@ -1,6 +1,6 @@
 ---
 /**
- * 右侧边栏分类列表卡片：展示文章分类名称、文章数量及筛选链接。
+ * 右侧边栏分类列表卡片：展示文章分类名称、文章数量及分类归档链接。
  */
 import type { TaxonomyItem } from '@/content-sources/markdown';
 
@@ -26,7 +26,7 @@ const { categories } = Astro.props;
       categories.map((cat) => (
         <li>
           <a
-            href={`/?category=${encodeURIComponent(cat.name)}`}
+            href={`/categories/${cat.slug}`}
             data-argon-filter-category={cat.name}
             class="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs font-medium text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)] hover:text-[var(--themecolor)]"
           >

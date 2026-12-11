@@ -1,6 +1,6 @@
 ---
 /**
- * 左侧边栏顶部菜单卡片：包含站点横幅标题、侧边栏搜索框与主菜单导航链接。
+ * 左侧边栏顶部菜单卡片：包含站点横幅标题、无边框拟物风搜索框与主菜单导航链接。
  */
 import siteConfig from '@/config';
 
@@ -11,7 +11,7 @@ const currentPath = Astro.url.pathname;
 ---
 
 <div id="leftbar_part1" class="argon-card overflow-hidden">
-  {/* 侧边栏顶部渐变横幅与移动端抽屉关闭按钮 */}
+  {/* 侧栏顶部渐变横幅与移动端抽屉关闭按钮 */}
   <div
     id="leftbar_banner"
     class="relative px-5 py-6 text-center text-white"
@@ -40,21 +40,30 @@ const currentPath = Astro.url.pathname;
 
   {/* 搜索框与垂直菜单列表 */}
   <div class="p-3.5">
-    <div id="leftbar_search_container" class="relative">
-      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--argon-text-muted)]">
+    <div
+      id="leftbar_search_container"
+      class="input-group-alternative flex items-center gap-2 px-2.5 py-1.5"
+    >
+      <button
+        type="button"
+        id="leftbar_search_trigger"
+        class="inline-flex shrink-0 cursor-pointer items-center justify-center text-[var(--argon-text-muted)] transition-colors hover:text-[var(--themecolor)] focus:outline-none"
+        aria-label="搜索"
+      >
         <Icon name="fa fa-search" class="h-3.5 w-3.5" />
-      </span>
+      </button>
       <input
         type="search"
         id="leftbar_search_input"
         placeholder={leftbar.searchPlaceholder}
         aria-label={leftbar.searchPlaceholder}
-        class="w-full rounded border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] py-1.5 pr-7 pl-8 text-xs text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] transition-colors focus:border-[var(--themecolor)] focus:outline-none"
+        autocomplete="off"
+        class="w-full min-w-0 border-0 bg-transparent text-xs text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] focus:outline-none"
       />
       <button
         type="button"
         id="leftbar_search_clear"
-        class="hidden absolute inset-y-0 right-2 cursor-pointer items-center text-[var(--argon-text-muted)] hover:text-[var(--themecolor)]"
+        class="hidden shrink-0 cursor-pointer items-center text-[var(--argon-text-muted)] hover:text-[var(--themecolor)]"
         aria-label="清空搜索"
         title="清空筛选"
       >

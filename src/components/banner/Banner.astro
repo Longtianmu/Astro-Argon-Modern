@@ -13,30 +13,31 @@ export interface Props {
   subtitles?: string[];
   /** 是否启用打字机动态效果 */
   enableTyping?: boolean;
-  /** 横幅最小高度（单位 px） */
+  /** 横幅最小高度（单位 px，未传时继承全局 `--argon-banner-height`） */
   height?: number;
   /** 横幅背景图片地址 */
   coverImage?: string;
-  /** 是否显示底部动态波浪 */
-  showWave?: boolean;
 }
 
 const {
   title = siteConfig.banner.title,
   subtitles = siteConfig.banner.subtitles,
   enableTyping = siteConfig.banner.enableTyping,
-  height = siteConfig.banner.height,
+  height,
   coverImage = siteConfig.banner.coverImage,
-  showWave = siteConfig.layout.showBannerWave,
 } = Astro.props;
 
 const firstSubtitle = subtitles[0] ?? siteConfig.site.subtitle;
+const customHeightStyle =
+  height !== undefined && height !== siteConfig.banner.height
+    ? `--argon-banner-height: ${height}px;`
+    : undefined;
 ---
 
 <section
   id="banner"
   class="banner relative flex w-full items-center justify-center overflow-hidden select-none"
-  style={`min-height: ${height}px;`}
+  style={customHeightStyle}
 >
   {/* 主题渐变底色层 */}
   <div
@@ -80,5 +81,5 @@ const firstSubtitle = subtitles[0] ?? siteConfig.site.subtitle;
     </p>
   </div>
 
-  {showWave && <WaveDivider />}
+  <WaveDivider />
 </section>

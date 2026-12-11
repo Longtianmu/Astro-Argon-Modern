@@ -3,7 +3,7 @@
  * 文章元信息行：统一渲染置顶标记、发布时间、更新时间、分类链接、字数与阅读时长。
  */
 import type { PostItem } from '@/content-sources/markdown';
-import { formatDate } from '@/utils';
+import { formatDate, slugify } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
 
@@ -61,7 +61,7 @@ const updatedStr = showUpdated && post.updatedAt ? formatDate(post.updatedAt) : 
           {post.categories.map((cat, idx) => (
             <>
               <a
-                href={`/?category=${encodeURIComponent(cat)}`}
+                href={`/categories/${slugify(cat)}`}
                 data-argon-filter-category={enableClientFilter ? cat : undefined}
                 class="post-meta-detail-catagory-link transition-colors hover:text-[var(--themecolor)]"
               >

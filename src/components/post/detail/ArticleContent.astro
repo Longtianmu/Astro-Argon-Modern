@@ -3,6 +3,7 @@
  * 文章详情主体卡片：渲染头图、文章标题、元信息、Markdown 正文插槽与底部标签栏。
  */
 import type { PostItem } from '@/content-sources/markdown';
+import { slugify } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
 import PostMeta from '../PostMeta.astro';
@@ -51,8 +52,8 @@ const { post } = Astro.props;
         <Icon name="fa fa-tags" class="mr-1 h-3.5 w-3.5 text-[var(--argon-text-muted)]" />
         {post.tags.map((tag) => (
           <a
-            href={`/?tag=${encodeURIComponent(tag)}`}
-            class="tag badge inline-flex items-center rounded bg-[var(--argon-surface-muted)] px-2.5 py-0.5 text-xs text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.12)] hover:text-[var(--themecolor)]"
+            href={`/tags/${slugify(tag)}`}
+            class="tag badge argon-accent-soft inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold transition-opacity hover:opacity-85"
           >
             {tag}
           </a>

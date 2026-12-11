@@ -3,7 +3,7 @@
  * 左侧边栏站点概览面板：展示作者头像、简介、文章/分类/标签统计以及社交链接图标。
  */
 import siteConfig from '@/config';
-import type { SiteStats } from '@/content-sources/markdown';
+import type { SiteStats } from '@/content-sources';
 
 import Icon from '@/components/ui/Icon.astro';
 
@@ -12,14 +12,18 @@ export interface Props {
   stats: SiteStats;
   /** 当存在文章目录时默认隐藏概览面板 */
   hiddenByDefault?: boolean;
+  /** 是否作为标签页面板渲染（存在文章目录标签切换时启用） */
+  asTabPanel?: boolean;
 }
 
-const { stats, hiddenByDefault = false } = Astro.props;
+const { stats, hiddenByDefault = false, asTabPanel = false } = Astro.props;
 const { site, leftbar } = siteConfig;
 ---
 
 <div
   id="leftbar_overview"
+  role={asTabPanel ? 'tabpanel' : undefined}
+  aria-labelledby={asTabPanel ? 'leftbar_tab_overview' : undefined}
   data-leftbar-panel="overview"
   class:list={['text-center', { hidden: hiddenByDefault }]}
 >
@@ -81,7 +85,7 @@ const { site, leftbar } = siteConfig;
             rel={social.href.startsWith('http') ? 'noopener noreferrer' : undefined}
             title={social.label}
             aria-label={social.label}
-            class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--argon-text-secondary)] transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.12)] hover:text-[var(--themecolor)]"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--argon-text-secondary)] transition-colors hover:bg-[var(--argon-accent-tint)] hover:text-[var(--themecolor)]"
           >
             <Icon name={social.icon} class="h-4 w-4" />
           </a>

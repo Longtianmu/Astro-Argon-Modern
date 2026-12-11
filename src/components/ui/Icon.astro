@@ -2,7 +2,7 @@
 /**
  * 统一矢量图标组件：基于 `@/icons` 提供的纯 SVG 解析器在构建期渲染图标，零客户端运行时开销。
  */
-import { resolveIconSvg } from '@/icons';
+import { FALLBACK_ICON, resolveIconSvg } from '@/icons';
 
 export interface Props {
   /** 图标名称（支持 `ni ni-*`、`fa fa-*` 或短名称） */
@@ -12,9 +12,9 @@ export interface Props {
 }
 
 const { name, class: className = 'w-4 h-4' } = Astro.props;
-const resolved = resolveIconSvg(name);
-const viewBox = resolved?.viewBox ?? '0 0 24 24';
-const body = resolved?.body ?? '';
+const resolved = resolveIconSvg(name) ?? FALLBACK_ICON;
+const viewBox = resolved.viewBox;
+const body = resolved.body;
 ---
 
 <svg
