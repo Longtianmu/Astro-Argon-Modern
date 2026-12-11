@@ -24,6 +24,7 @@ const posts = defineCollection({
   loader: glob({
     pattern: '**/*.md',
     base: siteConfig.markdown.postsDir,
+    generateId: ({ entry }) => entry.replace(/\.md$/i, ''),
   }),
   schema: z.object({
     /** 文章标题 */

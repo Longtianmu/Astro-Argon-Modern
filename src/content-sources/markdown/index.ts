@@ -3,9 +3,20 @@
  */
 
 export { resolveMenus } from './menus';
-export { getAdjacentPosts, getMarkdownPosts } from './posts';
-export { getMarkdownHomepageData, getMarkdownSidebarData } from './stats';
-export { buildTaxonomyIndex } from './taxonomy';
+export {
+  comparePostsByDateDesc,
+  comparePostsForFeed,
+  getAdjacentPosts,
+  getMarkdownAdjacentPostsMap,
+  getMarkdownPosts,
+  renderMarkdownPostContent,
+} from './posts';
+export {
+  getMarkdownHomepageData,
+  getMarkdownSidebarData,
+  getMarkdownTaxonomyIndex,
+} from './stats';
+export { buildTaxonomyIndex, type TaxonomyIndexResult } from './taxonomy';
 export type {
   AdjacentPosts,
   HomepageData,

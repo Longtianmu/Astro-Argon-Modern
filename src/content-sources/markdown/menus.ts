@@ -38,7 +38,7 @@ function resolvePostTarget(target: string, posts: PostItem[]): PostItem {
 }
 
 /**
- * 按规范化名称或 Slug 查找目标分类/标签；找不到时抛出明确错误。
+ * 先按规范名称精确匹配目标分类/标签；未命中时再按 `slug` 唯一匹配（存在多条歧义时直接抛错）。
  */
 function resolveTaxonomyTarget(
   target: string,
@@ -46,16 +46,25 @@ function resolveTaxonomyTarget(
   kindLabel: '分类' | '标签',
 ): TaxonomyItem {
   const normalized = target.trim().toLowerCase();
-  const targetSlug = slugify(target);
-
-  const matched = items.find(
-    (item) => item.name.toLowerCase() === normalized || item.slug === targetSlug,
-  );
-  if (!matched) {
-    throw new Error(`菜单引用${kindLabel} "${target}" 不存在，请检查 src/config/site.config.ts。`);
+  const exactByName = items.find((item) => item.name.toLowerCase() === normalized);
+  if (exactByName) {
+    return exactByName;
   }
 
-  return matched;
+  const targetSlug = slugify(target);
+  const matchesBySlug = items.filter((item) => item.slug === targetSlug);
+  if (matchesBySlug.length === 1) {
+    return matchesBySlug[0];
+  }
+
+  if (matchesBySlug.length > 1) {
+    const matchedNames = matchesBySlug.map((item) => item.name).join(', ');
+    throw new Error(
+      `菜单引用${kindLabel} "${target}" 存在歧义，匹配到多个词条: ${matchedNames}。请改用精确展示名称。`,
+    );
+  }
+
+  throw new Error(`菜单引用${kindLabel} "${target}" 不存在，请检查 src/config/site.config.ts。`);
 }
 
 /**
