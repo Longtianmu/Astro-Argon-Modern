@@ -34,7 +34,9 @@ export function pagefindIntegration(): AstroIntegration {
             throw new Error(`Pagefind 索引文件写入失败: ${writeResult.errors.join('; ')}`);
           }
 
-          logger.info(`Pagefind 索引已生成（共索引 ${addResult.page_count} 个页面）`);
+          logger.info(
+            `Pagefind 索引已生成（共扫描 ${addResult.page_count} 个 HTML 页面，含文章详情、归档及分类/标签页）`,
+          );
         } finally {
           await close();
         }

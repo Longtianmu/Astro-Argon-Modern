@@ -48,6 +48,14 @@ const { post } = Astro.props;
     </div>
   </header>
 
+  {/* 供 Pagefind 索引的分类与摘要隐藏文本 */}
+  {(post.categories.length > 0 || post.excerpt) && (
+    <div class="sr-only">
+      {post.categories.length > 0 && <p>{post.categories.join(' ')}</p>}
+      {post.excerpt && <p>{post.excerpt}</p>}
+    </div>
+  )}
+
   {/* Markdown 渲染正文 */}
   <div class="post-content argon-prose px-6 py-7 sm:px-10 sm:py-9">
     <slot />
@@ -56,10 +64,7 @@ const { post } = Astro.props;
   {/* 文章标签页脚（不计入 Pagefind 正文摘要） */}
   {
     post.tagItems.length > 0 && (
-      <footer
-        class="post-tags flex flex-wrap items-center gap-1.5 border-t border-[var(--argon-border)] px-6 py-4 sm:px-10"
-        data-pagefind-ignore
-      >
+      <footer class="post-tags flex flex-wrap items-center gap-1.5 border-t border-[var(--argon-border)] px-6 py-4 sm:px-10">
         <Icon name="fa fa-tags" class="mr-1 h-3.5 w-3.5 text-[var(--argon-text-muted)]" />
         {post.tagItems.map((tag) => (
           <a

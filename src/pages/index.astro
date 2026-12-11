@@ -10,7 +10,7 @@ import PostCard from '@/components/post/list/PostCard.astro';
 import Pagination from '@/components/post/list/Pagination.astro';
 
 const homepageData = await getHomepageData();
-const { posts, stats } = homepageData;
+const { posts } = homepageData;
 const pageSize = siteConfig.pagination.pageSize;
 const totalPages = Math.max(1, Math.ceil(posts.length / pageSize));
 const pagedPosts = posts.slice(0, pageSize);
@@ -25,7 +25,6 @@ const pagedPosts = posts.slice(0, pageSize);
     <Pagination
       currentPage={1}
       totalPages={totalPages}
-      totalPosts={stats.postCount}
       baseUrl="/"
     />
   </section>

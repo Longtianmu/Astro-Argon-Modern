@@ -2,13 +2,12 @@
 /**
  * 文章详情页动态路由（`分类名/日期/文章名`）：静态生成每篇文章的详情页面、目录树及上下篇导航。
  */
-import { render } from 'astro:content';
-
 import siteConfig from '@/config';
 import {
-  getAdjacentPosts,
+  getAdjacentPostsMap,
   getPosts,
   getSidebarData,
+  renderPostContent,
   type AdjacentPosts as AdjacentPostsData,
   type PostItem,
   type SidebarData,
@@ -20,21 +19,23 @@ import AdjacentPosts from '@/components/post/detail/AdjacentPosts.astro';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
-  const sidebarData = await getSidebarData(posts);
+  const [sidebarData, adjacentMap] = await Promise.all([
+    getSidebarData(posts),
+    Promise.resolve(getAdjacentPostsMap(posts)),
+  ]);
 
-  return Promise.all(
-    posts.map(async (post) => {
-      const adjacent = await getAdjacentPosts(post.id, posts);
-      return {
-        params: {
-          category: post.categorySlug,
-          date: post.dateSegment,
-          slug: post.slug,
-        },
-        props: { post, sidebarData, adjacent },
-      };
-    }),
-  );
+  return posts.map((post) => ({
+    params: {
+      category: post.categorySlug,
+      date: post.dateSegment,
+      slug: post.slug,
+    },
+    props: {
+      post,
+      sidebarData,
+      adjacent: adjacentMap.get(post.id) ?? {},
+    },
+  }));
 }
 
 export interface Props {
@@ -47,7 +48,7 @@ export interface Props {
 }
 
 const { post, sidebarData, adjacent } = Astro.props;
-const { Content, headings } = await render(post.entry);
+const { Content, headings } = await renderPostContent(post);
 ---
 
 <PageLayout

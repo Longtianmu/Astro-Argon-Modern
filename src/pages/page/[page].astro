@@ -23,7 +23,6 @@ export async function getStaticPaths() {
       props: {
         currentPage: page,
         totalPages,
-        totalPosts: posts.length,
         posts: posts.slice(start, start + pageSize),
         homepageData,
       },
@@ -37,15 +36,13 @@ export interface Props {
   currentPage: number;
   /** 总页数 */
   totalPages: number;
-  /** 文章总数 */
-  totalPosts: number;
   /** 当前页切片文章列表 */
   posts: PostItem[];
   /** 首页聚合数据（用于侧边栏） */
   homepageData: HomepageData;
 }
 
-const { currentPage, totalPages, totalPosts, posts, homepageData } = Astro.props;
+const { currentPage, totalPages, posts, homepageData } = Astro.props;
 ---
 
 <PageLayout
@@ -62,7 +59,6 @@ const { currentPage, totalPages, totalPosts, posts, homepageData } = Astro.props
     <Pagination
       currentPage={currentPage}
       totalPages={totalPages}
-      totalPosts={totalPosts}
       baseUrl="/"
     />
   </section>

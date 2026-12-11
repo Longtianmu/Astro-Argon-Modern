@@ -1,11 +1,12 @@
 ---
 /**
- * 分类归档列表页路由：基于单一权威分类索引直接渲染对应分类下的全部文章卡片。
+ * 分类归档列表页路由：基于统一分类索引直接生成各分类列表页与对应文章集合。
  */
 import siteConfig from '@/config';
 import {
   getPosts,
   getSidebarData,
+  getTaxonomyIndex,
   type SidebarData,
   type TaxonomyItem,
 } from '@/content-sources';
@@ -16,9 +17,12 @@ import PostCard from '@/components/post/list/PostCard.astro';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
-  const sidebarData = await getSidebarData(posts);
+  const [{ categories }, sidebarData] = await Promise.all([
+    Promise.resolve(getTaxonomyIndex(posts)),
+    getSidebarData(posts),
+  ]);
 
-  return sidebarData.categories.map((cat) => ({
+  return categories.map((cat) => ({
     params: { category: cat.slug },
     props: { category: cat, sidebarData },
   }));
