@@ -52,14 +52,14 @@ export const collections = { posts };
 
 首页、文章归档页以及单篇文章详情页都需要消费文章列表与侧边栏统计数据。如果每个 `.astro` 页面都各自调用 `getCollection('posts')` 并重复编写排序和聚合逻辑，很快就会产生难以维护的重复代码。
 
-因此我们在 `src/content-sources/markdown.ts` 中封装了四个职责单一的纯函数：
+因此我们在 `src/content-sources/index.ts` 中封装了四个职责单一的数据访问入口：
 
 | 导出函数 | 返回结构 | 典型使用场景 |
 | :--- | :--- | :--- |
-| `getMarkdownPosts()` | `NormalizedPost[]` | 静态路由 `getStaticPaths()`、归档页 |
-| `getMarkdownSidebarData(posts?)` | `SidebarData` | 左/右侧边栏的统计、分类、标签与近期文章 |
-| `getMarkdownHomepageData()` | `HomepageData` | 首页完整数据包 |
-| `getAdjacentPosts(slug, posts?)` | `{ prev?, next? }` | 单篇文章底部的“上一篇 / 下一篇”导航 |
+| `getPosts()` | `PostItem[]` | 静态路由 `getStaticPaths()`、分页与归档页 |
+| `getSidebarData(posts?)` | `SidebarData` | 左/右侧边栏的统计、分类、标签与近期文章 |
+| `getHomepageData()` | `HomepageData` | 首页完整数据包 |
+| `getAdjacentPosts(slug, posts?)` | `AdjacentPosts` | 单篇文章底部的“上一篇 / 下一篇”导航 |
 
 ### 中英文混合字数与阅读时长估算
 
@@ -88,7 +88,7 @@ function computeReadingMetrics(markdownBody: string) {
 
 ### 在详情页渲染正文与自动目录（TOC）
 
-通过在 `NormalizedPost` 上保留原始 `entry: CollectionEntry<'posts'>`，单篇文章路由 `src/pages/posts/[...slug].astro` 可以直接调用 Astro 内置的 `render(post.entry)`：
+通过在 `PostItem` 上保留原始 `entry: CollectionEntry<'posts'>`，单篇文章路由 `src/pages/posts/[...slug].astro` 可以直接调用 Astro 内置的 `render(post.entry)`：
 
 ```astro
 ---
@@ -101,4 +101,4 @@ const { Content, headings } = await render(post.entry);
 
 ## 为未来扩展预留空间
 
-由于所有页面组件都只依赖 `NormalizedPost` 与 `SidebarData` 接口，未来如果想新增一个 WordPress REST API 或 Notion 数据源，只需要在 `src/content-sources/` 下补充一个新的适配器模块并输出相同的数据结构，完全无需改动任何 UI 组件。
+由于所有页面组件都只依赖统一门面 `@/content-sources` 导出的 `PostItem` 与 `SidebarData` 接口，未来如果想新增一个 WordPress REST API 或 Notion 数据源，只需要在 `src/content-sources/` 下补充一个新的适配器模块并在门面中接入，完全无需改动任何 UI 组件。

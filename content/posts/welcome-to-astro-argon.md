@@ -77,7 +77,7 @@ export const rawSiteConfig: SiteConfig = {
 
 ## 开始你的第一篇文章
 
-只需在 `src/content-sources/local/posts/` 目录下新建 Markdown 文件并填写标准 Frontmatter，Astro Content Layer 便会自动完成类型推导、目录提取、中英文混合阅读时长计算以及首页与归档页的数据聚合：
+只需在 `content/posts/` 目录下新建 Markdown 文件并填写标准 Frontmatter，Astro Content Layer 便会自动完成类型推导、目录提取、中英文混合阅读时长计算以及首页与归档页的数据聚合：
 
 ```yaml
 ---
@@ -89,6 +89,34 @@ tags:
   - "Markdown"
   - "静态博客"
 ---
+```
+
+## 数学公式与多语言代码块支持
+
+技术写作经常需要表达算法复杂度或静态构建性能模型。例如，在中英文混排场景下，文章预估阅读时长 $T_{\text{read}}$ 可以按中文字符数 $N_{\text{cjk}}$ 与英文词数 $N_{\text{latin}}$ 联合估算：
+
+$$
+T_{\text{read}} = \max\left(1, \left\lceil \frac{N_{\text{cjk}}}{300} + \frac{N_{\text{latin}}}{200} \right\rceil\right)
+$$
+
+在页面构建阶段，Astro 组件与静态部署配置同样享有完整的语法高亮与 macOS 风格工具栏：
+
+```astro
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+const { title } = Astro.props;
+---
+
+<BaseLayout title={title}>
+  <slot />
+</BaseLayout>
+```
+
+```nginx
+location / {
+  try_files $uri $uri/ $uri/index.html =404;
+  add_header Cache-Control "public, max-age=3600";
+}
 ```
 
 祝写作愉快！如果你对页面布局、配色或正文排版有任何想法，欢迎直接修改 `src/config/site.config.ts` 进行体验。

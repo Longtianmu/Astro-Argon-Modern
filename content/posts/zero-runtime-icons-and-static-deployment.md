@@ -18,7 +18,7 @@ tags:
 
 ## 构建期图标解析器的实现原理
 
-我们封装了一个纯服务端组件 `src/components/argon/ArgonIcon.astro`，它只在 `astro build` 或开发服务器渲染时执行，**不会向浏览器发送一行 JavaScript**：
+我们封装了一个纯服务端组件 `src/components/ui/Icon.astro`，它只在 `astro build` 或开发服务器渲染时执行，**不会向浏览器发送一行 JavaScript**：
 
 1. 解析传入的 `name` 属性，兼容 `fa fa-home`、`fa-home`、裸名称 `home` 以及 Argon 经典的 `ni ni-folder-17` 语法；
 2. 遇到 `ni-*` 前缀时，从本地精简映射表 `src/icons/nucleo.ts` 读取矢量路径；
@@ -27,9 +27,7 @@ tags:
 
 ```astro
 ---
-import { getIconData, iconToSVG, replaceIDs } from '@iconify/utils';
-import faIcons from '@iconify-json/fa/icons.json';
-import { nucleoIcons, fallbackIconBody } from '@/icons/nucleo';
+import { FALLBACK_ICON, resolveIconSvg } from '@/icons';
 
 export interface Props {
   name: string;

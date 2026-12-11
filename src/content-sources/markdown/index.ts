@@ -7,11 +7,8 @@ export { getMarkdownHomepageData, getMarkdownSidebarData } from './stats';
 export type {
   AdjacentPosts,
   HomepageData,
-  HomepageStats,
-  NormalizedPost,
   PostItem,
   SidebarData,
   SiteStats,
   TaxonomyItem,
-  TaxonomyTerm,
 } from './types';
