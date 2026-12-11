@@ -67,7 +67,6 @@ export const rawSiteConfig: SiteConfigInput = {
   layout: {
     mode: 'double',
     postListColumns: 1,
-    postsPerPage: 10,
     showBannerWave: true,
   },
 
@@ -97,27 +96,26 @@ export const rawSiteConfig: SiteConfigInput = {
       },
       {
         label: '分类浏览',
-        href: '/archives',
         icon: 'ni ni-folder-17',
         children: [
           {
             label: 'Astro 实践',
-            href: '/categories/astro-实践',
+            category: 'Astro 实践',
             icon: 'ni ni-spaceship',
           },
           {
             label: '前端工程',
-            href: '/categories/前端工程',
+            category: '前端工程',
             icon: 'fa fa-code',
           },
           {
             label: '设计系统',
-            href: '/categories/设计系统',
+            category: '设计系统',
             icon: 'ni ni-palette',
           },
           {
             label: '运维与部署',
-            href: '/categories/运维与部署',
+            category: '运维与部署',
             icon: 'fa fa-server',
           },
         ],
@@ -129,7 +127,7 @@ export const rawSiteConfig: SiteConfigInput = {
       },
       {
         label: '主题介绍',
-        href: '/astro-实践/2026-04-10/welcome-to-astro-argon',
+        post: 'welcome-to-astro-argon',
         icon: 'fa fa-book',
       },
     ],
@@ -143,17 +141,17 @@ export const rawSiteConfig: SiteConfigInput = {
       { label: '文章归档', href: '/archives', icon: 'fa fa-calendar' },
       {
         label: 'Astro 实践',
-        href: '/categories/astro-实践',
+        category: 'Astro 实践',
         icon: 'ni ni-spaceship',
       },
       {
         label: '设计系统',
-        href: '/categories/设计系统',
+        category: '设计系统',
         icon: 'ni ni-palette',
       },
       {
         label: '主题介绍',
-        href: '/astro-实践/2026-04-10/welcome-to-astro-argon',
+        post: 'welcome-to-astro-argon',
         icon: 'fa fa-info-circle',
       },
     ],

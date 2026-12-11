@@ -9,6 +9,7 @@ export type {
   ColorMode,
   LayoutMode,
   LeftbarMenuItem,
+  MenuLeafItem,
   NavMenuItem,
   SiteConfig,
   SiteConfigInput,
