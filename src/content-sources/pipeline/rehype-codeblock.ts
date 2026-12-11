@@ -257,26 +257,21 @@ export function rehypeArgonCodeblock() {
 }
 
 /**
- * 创建 Argon 代码块装饰 Shiki Transformer，在 Shiki 生成 `<pre class="astro-code">` 后包裹顶栏与操作按钮。
+ * 创建 Argon 代码块装饰 Shiki Transformer，在 Shiki 生成 `<pre class="astro-code">` 后原地包裹顶栏与操作按钮。
  */
 export function argonCodeblockTransformer() {
   return {
     name: 'argon-codeblock',
-    root(
-      this: { options?: { lang?: string } },
-      tree: HastNode,
-    ): HastNode | void {
+    root(tree: HastNode): void {
       if (!Array.isArray(tree.children)) {
         return;
       }
-      const lang = this.options?.lang;
       for (let index = 0; index < tree.children.length; index += 1) {
         const child = tree.children[index];
         if (child.type === 'element' && child.tagName === 'pre') {
-          tree.children[index] = wrapCodeblock(child, lang);
+          tree.children[index] = wrapCodeblock(child);
         }
       }
-      return tree;
     },
   };
 }

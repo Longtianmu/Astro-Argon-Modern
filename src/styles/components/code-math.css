@@ -148,7 +148,7 @@ html.darkmode .astro-code span {
 .argon-codeblock.is-fullscreen {
   position: fixed;
   inset: 1rem;
-  z-index: 80;
+  z-index: 1200;
   margin: 0;
   display: flex;
   flex-direction: column;
