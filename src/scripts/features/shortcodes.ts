@@ -13,6 +13,16 @@ interface GithubRepoCache {
   language: string;
 }
 
+/** 同步单个 `<argon-collapse>` 直属折叠体 `.argon-collapse-body` 的 `inert` 属性 */
+function syncCollapseInert(collapseEl: HTMLElement, isOpen: boolean): void {
+  const bodyEl = Array.from(collapseEl.children).find((child): child is HTMLElement =>
+    child.classList.contains('argon-collapse-body'),
+  );
+  if (bodyEl) {
+    bodyEl.inert = !isOpen;
+  }
+}
+
 /** 若目标元素位于折叠面板内部，先自动展开祖先 `<argon-collapse>` */
 export function expandAncestorCollapse(target: HTMLElement | null): void {
   let current: HTMLElement | null = target;
@@ -20,9 +30,12 @@ export function expandAncestorCollapse(target: HTMLElement | null): void {
     if (current.tagName.toLowerCase() === 'argon-collapse') {
       if (current.getAttribute('data-open') !== 'true') {
         current.setAttribute('data-open', 'true');
-        current
-          .querySelector<HTMLButtonElement>('.argon-collapse-header')
+        Array.from(current.children)
+          .find((child): child is HTMLButtonElement =>
+            child.classList.contains('argon-collapse-header'),
+          )
           ?.setAttribute('aria-expanded', 'true');
+        syncCollapseInert(current, true);
       }
     }
     current = current.parentElement;
@@ -53,13 +66,18 @@ function registerShortcodeElements(): void {
   if (!customElements.get('argon-collapse')) {
     class ArgonCollapseElement extends HTMLElement {
       connectedCallback(): void {
-        const header = this.querySelector<HTMLButtonElement>('.argon-collapse-header');
-        if (!markElementBound(header) || !header) return;
+        syncCollapseInert(this, this.getAttribute('data-open') === 'true');
+
+        const header = Array.from(this.children).find((child): child is HTMLButtonElement =>
+          child.classList.contains('argon-collapse-header'),
+        );
+        if (!markElementBound(header ?? null) || !header) return;
 
         header.addEventListener('click', () => {
           const nextOpen = this.getAttribute('data-open') !== 'true';
           this.setAttribute('data-open', String(nextOpen));
           header.setAttribute('aria-expanded', String(nextOpen));
+          syncCollapseInert(this, nextOpen);
         });
       }
     }
@@ -176,7 +194,9 @@ function hydratePostTimes(): void {
   const updatedRaw = articleBody.getAttribute('data-updated-at') || publishedRaw;
 
   queryAll<HTMLElement>('.argon-post-time').forEach((timeEl) => {
-    if (timeEl.textContent && timeEl.textContent.trim().length > 0) return;
+    const isEmpty =
+      timeEl.hasAttribute('data-time-empty') || !timeEl.textContent || !timeEl.textContent.trim();
+    if (!isEmpty) return;
 
     const kind = timeEl.getAttribute('data-time-kind') || 'published';
     const format = timeEl.getAttribute('data-format') || 'Y-n-d G:i:s';
@@ -186,6 +206,7 @@ function hydratePostTimes(): void {
     const date = new Date(iso);
     if (!Number.isNaN(date.getTime())) {
       timeEl.textContent = formatPhpDate(date, format);
+      timeEl.removeAttribute('data-time-empty');
     }
   });
 }
@@ -205,7 +226,7 @@ function initReferenceJumps(): void {
       event.preventDefault();
       expandAncestorCollapse(targetEl);
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      window.history.replaceState(null, '', href);
+      window.history.replaceState(window.history.state, '', href);
     });
   });
 }

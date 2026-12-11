@@ -1,5 +1,5 @@
 /**
- * 通用 DOM 查询、去重绑定与按钮状态切换工具模块。
+ * 通用 DOM 查询、去重绑定、按钮状态切换与全局滚动锁工具模块。
  */
 
 /** 根据 ID 获取指定类型的 DOM 元素 */
@@ -35,4 +35,11 @@ export function setButtonActive(button: HTMLButtonElement, active: boolean): voi
 export function setColorSwatchActive(button: HTMLButtonElement, active: boolean): void {
   button.classList.toggle('ring-2', active);
   button.classList.toggle('ring-[var(--argon-text)]', active);
+}
+
+/** 根据侧边栏抽屉或代码块全屏状态统一控制 body 滚动锁 */
+export function syncBodyScrollLock(): void {
+  const drawerOpen = document.documentElement.classList.contains('argon-drawer-open');
+  const codeFullscreen = Boolean(document.querySelector('.argon-codeblock.is-fullscreen'));
+  document.body.style.overflow = drawerOpen || codeFullscreen ? 'hidden' : '';
 }

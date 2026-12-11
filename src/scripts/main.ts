@@ -2,18 +2,21 @@
  * 客户端交互生命周期总入口：统一管理 Astro 视图过渡钩子、全局事件委派与各功能模块初始化。
  */
 
+import { byId } from './core/dom';
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
 import {
   finishTopProgress,
   handleDrawerClick,
   initNavbar,
+  initNavbarBreakpointWatcher,
   setDrawerOpen,
+  setMobileMenuOpen,
   startTopProgress,
   updateNavbarScroll,
 } from './features/navbar';
 import { handleBackToTopClick, updateScrollProgress } from './features/scroll-progress';
-import { initSearchAndFilter } from './features/search';
+import { destroySearch, initSearchAndFilter } from './features/search';
 import { initShortcodes } from './features/shortcodes';
 import {
   handleTestPanelClick,
@@ -68,18 +71,42 @@ function initPageFeatures(): void {
   initTestPanel();
 }
 
+/** 点击弹窗外部区域时关闭已打开的设置弹窗或开发测试面板 */
+function closePopupsOnOutsideClick(target: HTMLElement): void {
+  const settingsPopup = byId('fabtn_blog_settings_popup');
+  if (
+    settingsPopup?.getAttribute('data-open') === 'true' &&
+    !target.closest('#fabtn_blog_settings_popup') &&
+    !target.closest('#fabtn_toggle_blog_settings_popup')
+  ) {
+    setSettingsPopupOpen(false);
+  }
+
+  const testPanel = byId('argon-test-switcher-panel');
+  if (
+    testPanel?.getAttribute('data-open') === 'true' &&
+    !target.closest('#argon-test-switcher-panel') &&
+    !target.closest('#argon-test-switcher-btn')
+  ) {
+    setTestPanelOpen(false);
+  }
+}
+
 /** 绑定全局单例事件监听与 Astro View Transitions 生命周期钩子 */
 export function bootstrapClient(): void {
   if (window.__argonClientInitialized) return;
   window.__argonClientInitialized = true;
 
+  initNavbarBreakpointWatcher();
   window.addEventListener('scroll', syncScrollUI, { passive: true });
   window.addEventListener('argon:state-change', syncAllPreferenceUI);
 
   document.addEventListener('astro:before-preparation', startTopProgress);
   document.addEventListener('astro:before-swap', () => {
     destroyBannerTyping();
+    destroySearch();
     exitFullscreenCodeblock();
+    setMobileMenuOpen(false);
     setDrawerOpen(false);
     setSettingsPopupOpen(false);
     setTestPanelOpen(false);
@@ -90,8 +117,10 @@ export function bootstrapClient(): void {
     const target = event.target as HTMLElement | null;
     if (!target) return;
 
-    if (handleSettingsClick(target, event)) return;
-    if (handleTestPanelClick(target, event)) return;
+    closePopupsOnOutsideClick(target);
+
+    if (handleSettingsClick(target)) return;
+    if (handleTestPanelClick(target)) return;
     if (handleDrawerClick(target)) return;
     handleBackToTopClick(target);
   });
@@ -99,6 +128,7 @@ export function bootstrapClient(): void {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       exitFullscreenCodeblock();
+      setMobileMenuOpen(false);
       setDrawerOpen(false);
       setSettingsPopupOpen(false);
       setTestPanelOpen(false);

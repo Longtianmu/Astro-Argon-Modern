@@ -12,12 +12,9 @@ import {
 import {
   isAmoledRendered,
   readSessionStorage,
-  removeLocalStorage,
   removeSessionStorage,
   SESSION_KEYS,
-  STORAGE_KEYS,
   type TestOverrides,
-  writeLocalStorage,
   writeSessionStorage,
 } from '../core/storage';
 
@@ -36,10 +33,9 @@ function updateTestOverrides(patch: Partial<TestOverrides>): void {
   applyPreferences();
 }
 
-/** 清除全部开发测试覆盖项与访客本地偏好设置 */
-function resetAllPreferences(): void {
+/** 仅清除 sessionStorage 中的开发测试预览覆盖，不影响访客 localStorage 偏好 */
+function resetTestOverrides(): void {
   removeSessionStorage(SESSION_KEYS.testOverrides);
-  Object.values(STORAGE_KEYS).forEach((key) => removeLocalStorage(key));
   setDrawerOpen(false);
   applyPreferences();
 }
@@ -56,6 +52,8 @@ export function setTestPanelOpen(open: boolean): void {
 
 /** 将当前文档布局与主题状态同步到开发测试面板控件 */
 export function syncTestPanelUI(): void {
+  if (!byId('argon-test-switcher-panel')) return;
+
   const root = document.documentElement;
   const layoutMode = root.getAttribute('data-layout') || 'double';
   const postCols = root.getAttribute('data-post-columns') || '1';
@@ -120,6 +118,8 @@ export function syncTestPanelUI(): void {
 
 /** 绑定开发测试面板中的自定义主题色输入控件 */
 export function initTestPanel(): void {
+  if (!byId('argon-test-switcher-panel')) return;
+
   const testColorInput = byId<HTMLInputElement>('argon-test-color-input');
   if (!markElementBound(testColorInput) || !testColorInput) return;
 
@@ -133,7 +133,9 @@ export function initTestPanel(): void {
 /** 处理开发测试面板内的按钮点击事件（外部点击关闭由 main.ts 统一调度） */
 export function handleTestPanelClick(target: HTMLElement): boolean {
   const testPanel = byId('argon-test-switcher-panel');
-  if (target.closest('#argon-test-switcher-btn') && testPanel) {
+  if (!testPanel) return false;
+
+  if (target.closest('#argon-test-switcher-btn')) {
     setTestPanelOpen(testPanel.getAttribute('data-open') !== 'true');
     return true;
   }
@@ -208,26 +210,35 @@ export function handleTestPanelClick(target: HTMLElement): boolean {
     return true;
   }
 
-  const localBindings: Array<[string, string]> = [
-    ['data-test-font', STORAGE_KEYS.font],
-    ['data-test-shadow', STORAGE_KEYS.cardShadow],
-    ['data-test-filter', STORAGE_KEYS.filter],
-  ];
-
-  for (const [attr, storageKey] of localBindings) {
-    const button = target.closest<HTMLButtonElement>(`[${attr}]`);
-    if (button) {
-      const value = button.getAttribute(attr);
-      if (value) {
-        writeLocalStorage(storageKey, value);
-        applyPreferences();
-      }
-      return true;
+  const fontBtn = target.closest<HTMLButtonElement>('[data-test-font]');
+  if (fontBtn) {
+    const value = fontBtn.getAttribute('data-test-font');
+    if (value === 'sans' || value === 'serif') {
+      updateTestOverrides({ font: value });
     }
+    return true;
+  }
+
+  const shadowBtn = target.closest<HTMLButtonElement>('[data-test-shadow]');
+  if (shadowBtn) {
+    const value = shadowBtn.getAttribute('data-test-shadow');
+    if (value === 'default' || value === 'big') {
+      updateTestOverrides({ cardShadow: value });
+    }
+    return true;
+  }
+
+  const filterBtn = target.closest<HTMLButtonElement>('[data-test-filter]');
+  if (filterBtn) {
+    const value = filterBtn.getAttribute('data-test-filter');
+    if (value === 'off' || value === 'sunset' || value === 'dark' || value === 'grayscale') {
+      updateTestOverrides({ filter: value });
+    }
+    return true;
   }
 
   if (target.closest('#argon-test-reset-btn')) {
-    resetAllPreferences();
+    resetTestOverrides();
     return true;
   }
 

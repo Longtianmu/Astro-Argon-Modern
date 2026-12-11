@@ -2,7 +2,7 @@
  * 顶部导航栏滚动状态、页面切换进度条、移动端菜单与侧边栏抽屉控制模块。
  */
 
-import { byId, markElementBound } from '../core/dom';
+import { byId, markElementBound, syncBodyScrollLock } from '../core/dom';
 
 let progressTimer: number | undefined;
 let progressSafetyTimer: number | undefined;
@@ -59,7 +59,7 @@ function isDrawerModeActive(): boolean {
 export function setDrawerOpen(open: boolean): void {
   const effectiveOpen = open && isDrawerModeActive();
   document.documentElement.classList.toggle('argon-drawer-open', effectiveOpen);
-  document.body.style.overflow = effectiveOpen ? 'hidden' : '';
+  syncBodyScrollLock();
   byId('fabtn_open_sidebar')?.setAttribute('aria-expanded', String(effectiveOpen));
 }
 

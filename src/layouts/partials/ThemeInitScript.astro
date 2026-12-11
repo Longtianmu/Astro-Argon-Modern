@@ -124,15 +124,25 @@ const sessionKeys = SESSION_KEYS;
       root.classList.toggle('darkmode', isDark);
       root.classList.toggle('amoled-dark', isDark && amoledPref);
 
-      root.classList.toggle('use-serif', safeGet(storageKeys.font) === 'serif');
-      root.classList.toggle('card-shadow-big', safeGet(storageKeys.cardShadow) === 'big');
+      var fontMode =
+        dev.font === 'sans' || dev.font === 'serif' ? dev.font : safeGet(storageKeys.font);
+      root.classList.toggle('use-serif', fontMode === 'serif');
+
+      var cardShadow =
+        dev.cardShadow === 'default' || dev.cardShadow === 'big'
+          ? dev.cardShadow
+          : safeGet(storageKeys.cardShadow);
+      root.classList.toggle('card-shadow-big', cardShadow === 'big');
 
       var filters = ['off', 'sunset', 'dark', 'grayscale'];
       var storedFilter = safeGet(storageKeys.filter);
-      root.setAttribute(
-        'data-argon-filter',
-        storedFilter && filters.indexOf(storedFilter) !== -1 ? storedFilter : 'off',
-      );
+      var activeFilter =
+        dev.filter && filters.indexOf(dev.filter) !== -1
+          ? dev.filter
+          : storedFilter && filters.indexOf(storedFilter) !== -1
+            ? storedFilter
+            : 'off';
+      root.setAttribute('data-argon-filter', activeFilter);
 
       var primary = cfg.primaryColor;
       if (cfg.allowUserColorPicker) {

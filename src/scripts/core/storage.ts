@@ -26,6 +26,9 @@ export interface TestOverrides {
   cardRadius?: number;
   primaryColor?: string;
   colorMode?: string;
+  font?: 'sans' | 'serif';
+  cardShadow?: 'default' | 'big';
+  filter?: 'off' | 'sunset' | 'dark' | 'grayscale';
 }
 
 /** 安全读取 localStorage 字符串值 */
