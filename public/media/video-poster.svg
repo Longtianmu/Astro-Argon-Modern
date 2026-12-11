@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="argonBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5e72e4" />
+      <stop offset="50%" stop-color="#825ee4" />
+      <stop offset="100%" stop-color="#11cdef" />
+    </linearGradient>
+    <linearGradient id="glassCard" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.08" />
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#argonBg)" />
+  <circle cx="220" cy="140" r="180" fill="#ffffff" fill-opacity="0.08" />
+  <circle cx="1080" cy="580" r="240" fill="#ffffff" fill-opacity="0.06" />
+  <rect x="240" y="150" width="800" height="420" rx="24" fill="url(#glassCard)" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" />
+  <circle cx="640" cy="330" r="56" fill="#ffffff" fill-opacity="0.92" />
+  <polygon points="625,302 670,330 625,358" fill="#5e72e4" />
+  <text x="640" y="440" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="600">Argon Media Player</text>
+  <text x="640" y="482" text-anchor="middle" fill="#ffffff" fill-opacity="0.82" font-family="system-ui, -apple-system, sans-serif" font-size="18">Astro 7 Static Blog · Native HTML5 Video Poster</text>
+</svg>
