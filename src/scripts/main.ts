@@ -3,6 +3,7 @@
  */
 
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
+import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
 import {
   finishTopProgress,
   handleDrawerClick,
@@ -25,7 +26,7 @@ import {
   setSettingsPopupOpen,
   syncSettingsPopupUI,
 } from './features/theme';
-import { destroyArticleToc, initArticleToc, initSidebarTabs } from './features/toc';
+import { initArticleToc, initSidebarTabs, updateActiveTocHeading } from './features/toc';
 
 declare global {
   interface Window {
@@ -39,6 +40,7 @@ function syncScrollUI(): void {
   const scrollTop = window.scrollY || document.documentElement.scrollTop;
   updateNavbarScroll(scrollTop);
   updateScrollProgress(scrollTop);
+  updateActiveTocHeading();
 }
 
 /** 同步访客阅读设置弹窗与开发测试面板的激活状态 */
@@ -56,6 +58,7 @@ function initPageFeatures(): void {
   syncAllPreferenceUI();
   initBannerTyping();
   initArticleToc();
+  initCodeblocks();
   initSearchAndFilter();
   initNavbar();
   initSidebarTabs();
@@ -74,7 +77,7 @@ export function bootstrapClient(): void {
   document.addEventListener('astro:before-preparation', startTopProgress);
   document.addEventListener('astro:before-swap', () => {
     destroyBannerTyping();
-    destroyArticleToc();
+    exitFullscreenCodeblock();
     setDrawerOpen(false);
     setSettingsPopupOpen(false);
     setTestPanelOpen(false);
@@ -94,6 +97,7 @@ export function bootstrapClient(): void {
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      exitFullscreenCodeblock();
       setDrawerOpen(false);
       setSettingsPopupOpen(false);
       setTestPanelOpen(false);

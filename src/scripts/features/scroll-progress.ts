@@ -15,20 +15,23 @@ export function updateScrollProgress(scrollTop: number): void {
   if (!progressEl) return;
 
   const articleEl = byId('argon-article-body');
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
   let pct = 0;
 
   if (articleEl) {
     const rect = articleEl.getBoundingClientRect();
-    const articleTop = rect.top + scrollTop;
-    const readableDistance = Math.max(1, articleEl.offsetHeight - window.innerHeight * 0.65);
-    pct = Math.min(
-      100,
-      Math.max(0, Math.round(((scrollTop - articleTop + 120) / readableDistance) * 100)),
-    );
+    const articleBottom = rect.top + scrollTop + articleEl.offsetHeight;
+    const targetScroll = articleBottom - window.innerHeight;
+
+    if (targetScroll > 0) {
+      pct = Math.min(100, Math.max(0, Math.round((scrollTop / targetScroll) * 100)));
+    } else {
+      pct =
+        docHeight > 0 ? Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))) : 100;
+    }
   } else {
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
     pct =
-      docHeight > 0 ? Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))) : 0;
+      docHeight > 0 ? Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))) : 100;
   }
 
   progressEl.textContent = `${pct}%`;

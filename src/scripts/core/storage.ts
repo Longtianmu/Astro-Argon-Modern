@@ -1,8 +1,8 @@
 /**
- * 本地存储键名、默认阅读偏好与安全的存储读写工具模块。
+ * 本地存储键名、开发覆盖项接口与安全的存储读写工具模块。
  */
 
-/** 访客阅读偏好在 localStorage 中使用的键名集合 */
+/** 访客阅读偏好在 localStorage 中使用的键名集合（供 ThemeInitScript 与客户端模块共享） */
 export const STORAGE_KEYS = {
   colorMode: 'argon-color-mode',
   amoledDark: 'argon-amoled-dark',
@@ -25,43 +25,7 @@ export interface TestOverrides {
   frostedGlass?: boolean;
   cardRadius?: number;
   primaryColor?: string;
-}
-
-/** 站点默认阅读偏好 */
-export interface DefaultPreferences {
-  layoutMode: string;
-  postColumns: string;
-  showBannerWave: boolean;
-  frostedGlass: boolean;
-  cardRadius: number;
-  primaryColor: string;
-  defaultColorMode: string;
-  enableAmoledDark: boolean;
-}
-
-/** 获取默认阅读偏好配置 */
-export function getDefaultPreferences(): DefaultPreferences {
-  return {
-    layoutMode: 'double',
-    postColumns: '1',
-    showBannerWave: true,
-    frostedGlass: false,
-    cardRadius: 6,
-    primaryColor: '#5e72e4',
-    defaultColorMode: 'light',
-    enableAmoledDark: true,
-  };
-}
-
-/** 将六位十六进制颜色值转换为逗号分隔的 RGB 字符串 */
-export function hexToRgb(hex: string): string {
-  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) {
-    return '94, 114, 228';
-  }
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `${r}, ${g}, ${b}`;
+  colorMode?: string;
 }
 
 /** 安全读取 localStorage 字符串值 */
@@ -119,10 +83,31 @@ export function removeSessionStorage(key: string): void {
   }
 }
 
-/** 判断当前是否启用了 AMOLED 纯黑模式 */
-export function isAmoledActive(): boolean {
-  return (
-    document.documentElement.classList.contains('amoled-dark') ||
-    readLocalStorage(STORAGE_KEYS.amoledDark) === 'true'
-  );
+/** 清除开发测试覆盖项中的指定字段，确保访客在设置弹窗中的操作不被会话覆盖项锁死 */
+export function clearTestOverrideKeys(...keys: Array<keyof TestOverrides>): void {
+  const current = readSessionStorage<TestOverrides>(SESSION_KEYS.testOverrides, {});
+  let changed = false;
+  for (const key of keys) {
+    if (key in current) {
+      delete current[key];
+      changed = true;
+    }
+  }
+  if (!changed) return;
+
+  if (Object.keys(current).length === 0) {
+    removeSessionStorage(SESSION_KEYS.testOverrides);
+  } else {
+    writeSessionStorage(SESSION_KEYS.testOverrides, current);
+  }
+}
+
+/** 判断当前文档是否实际处于 AMOLED 纯黑渲染态 */
+export function isAmoledRendered(): boolean {
+  return document.documentElement.classList.contains('amoled-dark');
+}
+
+/** 判断当前生效的 AMOLED 偏好是否为开启（与当前是否处于日间/夜间解耦） */
+export function isAmoledPreferred(): boolean {
+  return document.documentElement.getAttribute('data-amoled-pref') === 'true';
 }

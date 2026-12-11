@@ -1,5 +1,5 @@
 /**
- * 顶部导航栏与左侧边栏搜索框双向同步、子页搜索跳转及首页卡片过滤模块。
+ * 顶部导航栏、移动端菜单与左侧边栏搜索框双向同步、子页跳转及首页卡片过滤模块。
  */
 
 import { byId, markElementBound, queryAll } from '../core/dom';
@@ -103,12 +103,30 @@ export function applyHomepageFilters(
   }
 }
 
+/** 执行搜索提交：在列表页直接过滤，在非列表页跳转至首页查询 */
+function executeSearchSubmit(rawQuery: string, event?: Event): void {
+  const q = rawQuery.trim();
+  if (document.querySelector('[data-post-card]')) {
+    event?.preventDefault();
+    applyHomepageFilters({ query: q }, true);
+    byId('argon-main-content')?.scrollIntoView({ behavior: 'smooth' });
+  } else if (q) {
+    if (event) {
+      // 允许表单或手动跳转携带查询参数
+      event.preventDefault();
+    }
+    window.location.href = `/?q=${encodeURIComponent(q)}`;
+  } else {
+    event?.preventDefault();
+  }
+}
+
 /** 初始化页面搜索框事件监听与 URL 查询参数恢复 */
 export function initSearchAndFilter(): void {
-  const isHomepage = Boolean(document.querySelector('[data-post-card]'));
+  const isFeedPage = Boolean(document.querySelector('[data-post-card]'));
   const params = new URLSearchParams(window.location.search);
 
-  if (isHomepage) {
+  if (isFeedPage) {
     applyHomepageFilters(
       {
         category: params.get('category') || undefined,
@@ -121,10 +139,18 @@ export function initSearchAndFilter(): void {
     syncNavbarSearchState('');
   }
 
+  const navContainer = byId('navbar_search_input_container');
   const navForm = byId<HTMLFormElement>('navbar_search_form');
   const navInput = byId<HTMLInputElement>('navbar_search_input');
+  const navSearchBtn = byId<HTMLButtonElement>('navbar_search_btn');
 
   if (markElementBound(navInput) && navInput) {
+    navInput.addEventListener('focus', () => {
+      navContainer?.classList.add('is-open');
+    });
+    navInput.addEventListener('blur', () => {
+      navContainer?.classList.remove('is-open');
+    });
     navInput.addEventListener('input', () => {
       syncNavbarSearchState(navInput.value);
       if (document.querySelector('[data-post-card]')) {
@@ -133,16 +159,30 @@ export function initSearchAndFilter(): void {
     });
   }
 
+  if (markElementBound(navSearchBtn) && navSearchBtn) {
+    navSearchBtn.addEventListener('click', (event) => {
+      const value = (navInput?.value || '').trim();
+      if (!value || document.activeElement !== navInput) {
+        if (!value) {
+          event.preventDefault();
+          navContainer?.classList.add('is-open');
+          navInput?.focus();
+        }
+      }
+    });
+  }
+
   if (markElementBound(navForm) && navForm) {
     navForm.addEventListener('submit', (event) => {
-      const q = (navInput?.value || '').trim();
-      if (document.querySelector('[data-post-card]')) {
-        event.preventDefault();
-        applyHomepageFilters({ query: q }, true);
-        byId('argon-main-content')?.scrollIntoView({ behavior: 'smooth' });
-      } else if (!q) {
-        event.preventDefault();
-      }
+      executeSearchSubmit(navInput?.value || '', event);
+    });
+  }
+
+  const mobileSearchForm = byId<HTMLFormElement>('navbar_mobile_search_form');
+  if (markElementBound(mobileSearchForm) && mobileSearchForm) {
+    mobileSearchForm.addEventListener('submit', (event) => {
+      const mobileInput = mobileSearchForm.querySelector<HTMLInputElement>('input');
+      executeSearchSubmit(mobileInput?.value || '', event);
     });
   }
 
@@ -160,6 +200,18 @@ export function initSearchAndFilter(): void {
           window.location.href = `/?q=${encodeURIComponent(q)}`;
         }
       }
+    });
+  }
+
+  const leftTrigger = byId<HTMLButtonElement>('leftbar_search_trigger');
+  if (markElementBound(leftTrigger) && leftTrigger) {
+    leftTrigger.addEventListener('click', () => {
+      const q = (leftInput?.value || '').trim();
+      if (!q) {
+        leftInput?.focus();
+        return;
+      }
+      executeSearchSubmit(q);
     });
   }
 
