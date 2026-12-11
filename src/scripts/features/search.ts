@@ -1,14 +1,61 @@
 /**
- * 顶部导航栏、移动端菜单与左侧边栏搜索框双向同步、子页跳转及首页卡片过滤模块。
+ * 全站搜索导航与 `/search` 页面检索模块：优先使用 Pagefind 全文索引，开发环境回退至 `/search-index.json`。
  */
 
-import { byId, markElementBound, queryAll } from '../core/dom';
+import { navigate } from 'astro:transitions/client';
 
-/** 首页文章筛选条件 */
-export interface SearchFilterCriteria {
-  query?: string;
-  category?: string;
-  tag?: string;
+import { byId, markElementBound } from '../core/dom';
+
+/** `/search-index.json` 中的单篇文章索引结构 */
+interface SearchIndexEntry {
+  title: string;
+  href: string;
+  excerpt: string;
+  date: string;
+  categories: string[];
+  tags: string[];
+  plainText: string;
+}
+
+/** 统一渲染用的搜索结果条目 */
+interface SearchResultItem {
+  title: string;
+  url: string;
+  excerptHtml: string;
+  metaText?: string;
+}
+
+/** Pagefind 运行时模块最小类型定义 */
+interface PagefindModule {
+  init?: () => Promise<void>;
+  search: (query: string) => Promise<{
+    results: Array<{
+      data: () => Promise<{
+        url: string;
+        excerpt: string;
+        meta?: { title?: string };
+      }>;
+    }>;
+  }>;
+}
+
+let cachedPagefind: PagefindModule | null | undefined;
+let cachedIndex: SearchIndexEntry[] | null = null;
+let searchDebounceTimer: number | undefined;
+
+/** 转义 HTML 特殊字符，防止文本拼接注入 */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** 转义正则表达式特殊字符 */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /** 同步顶部搜索框容器的 has-value 展开状态 */
@@ -17,7 +64,7 @@ export function syncNavbarSearchState(value: string): void {
   container?.classList.toggle('has-value', value.trim().length > 0);
 }
 
-/** 同步顶部与侧边栏两个搜索输入框的值 */
+/** 同步顶部、侧边栏与搜索页输入框的值 */
 export function syncSearchInputs(value: string): void {
   const navInput = byId<HTMLInputElement>('navbar_search_input');
   if (navInput && navInput.value !== value) {
@@ -29,114 +76,235 @@ export function syncSearchInputs(value: string): void {
   if (leftInput && leftInput.value !== value) {
     leftInput.value = value;
   }
-}
 
-/** 根据关键词、分类或标签过滤首页文章卡片并更新提示栏与 URL 参数 */
-export function applyHomepageFilters(
-  criteria: SearchFilterCriteria,
-  updateUrl = false,
-): void {
-  const rawQuery = criteria.query || '';
-  const query = rawQuery.trim().toLowerCase();
-  const category = (criteria.category || '').trim();
-  const tag = (criteria.tag || '').trim();
-
-  syncSearchInputs(rawQuery);
+  const pageInput = byId<HTMLInputElement>('search_page_input');
+  if (pageInput && pageInput.value !== value) {
+    pageInput.value = value;
+  }
 
   const clearBtn = byId('leftbar_search_clear');
   if (clearBtn) {
-    const hasSearch = query.length > 0;
+    const hasSearch = value.trim().length > 0;
     clearBtn.classList.toggle('hidden', !hasSearch);
     clearBtn.classList.toggle('flex', hasSearch);
   }
+}
 
-  const cards = queryAll<HTMLElement>('[data-post-card]');
-  if (cards.length === 0) return;
+/** 导航至全站搜索页 `/search?q=...` */
+function navigateToSearchPage(rawQuery: string): void {
+  const q = rawQuery.trim();
+  const targetUrl = q ? `/search?q=${encodeURIComponent(q)}` : '/search';
 
-  let visibleCount = 0;
-  for (const card of cards) {
-    const haystack = (card.getAttribute('data-post-search') || '').toLowerCase();
-    const categories = (card.getAttribute('data-post-categories') || '')
-      .split('|')
-      .filter(Boolean);
-    const tags = (card.getAttribute('data-post-tags') || '')
-      .split('|')
-      .filter(Boolean);
+  try {
+    void navigate(targetUrl);
+  } catch {
+    window.location.href = targetUrl;
+  }
+}
 
-    const matched =
-      (!query || haystack.includes(query)) &&
-      (!category || categories.includes(category)) &&
-      (!tag || tags.includes(tag));
-
-    card.classList.toggle('hidden', !matched);
-    if (matched) visibleCount++;
+/** 尝试动态加载生产构建生成的 Pagefind 运行时模块 */
+async function loadPagefind(): Promise<PagefindModule | null> {
+  if (cachedPagefind !== undefined) {
+    return cachedPagefind;
   }
 
-  const activeBanner = byId('argon-active-filter-bar');
-  const activeLabel = byId('argon-active-filter-label');
-  if (activeBanner && activeLabel) {
-    const parts: string[] = [];
-    if (category) parts.push(`分类：${category}`);
-    if (tag) parts.push(`标签：#${tag}`);
-    if (query) parts.push(`搜索：“${rawQuery.trim()}”`);
+  try {
+    const pfUrl = '/pagefind/pagefind.js';
+    const mod = (await import(/* @vite-ignore */ pfUrl)) as PagefindModule;
+    if (typeof mod.init === 'function') {
+      await mod.init();
+    }
+    cachedPagefind = mod;
+    return mod;
+  } catch {
+    cachedPagefind = null;
+    return null;
+  }
+}
 
-    const hasFilter = parts.length > 0;
-    activeBanner.classList.toggle('hidden', !hasFilter);
-    activeBanner.classList.toggle('flex', hasFilter);
-    if (hasFilter) {
-      activeLabel.textContent = `${parts.join(' · ')}（共 ${visibleCount} 篇）`;
+/** 获取并缓存回退全站搜索索引 `/search-index.json` */
+async function loadFallbackIndex(): Promise<SearchIndexEntry[]> {
+  if (cachedIndex) {
+    return cachedIndex;
+  }
+
+  const response = await fetch('/search-index.json');
+  if (!response.ok) {
+    return [];
+  }
+  const data = (await response.json()) as SearchIndexEntry[];
+  cachedIndex = Array.isArray(data) ? data : [];
+  return cachedIndex;
+}
+
+/** 在纯文本中截取命中片段并为匹配词包裹 `<mark>` 高亮标签 */
+function buildHighlightedSnippet(entry: SearchIndexEntry, tokens: string[]): string {
+  const source = entry.plainText || entry.excerpt || '';
+  if (!source) return '';
+
+  const lower = source.toLowerCase();
+  let firstMatch = -1;
+  for (const token of tokens) {
+    const idx = lower.indexOf(token);
+    if (idx !== -1 && (firstMatch === -1 || idx < firstMatch)) {
+      firstMatch = idx;
     }
   }
 
-  const emptyEl = byId('argon-search-empty');
-  if (emptyEl) {
-    emptyEl.classList.toggle('hidden', visibleCount > 0);
+  const start = firstMatch > 48 ? firstMatch - 48 : 0;
+  const end = Math.min(source.length, start + 180);
+  const slice = `${start > 0 ? '...' : ''}${source.slice(start, end)}${end < source.length ? '...' : ''}`;
+  const escaped = escapeHtml(slice);
+
+  if (tokens.length === 0) return escaped;
+  const pattern = new RegExp(`(${tokens.map(escapeRegExp).join('|')})`, 'gi');
+  return escaped.replace(pattern, '<mark>$1</mark>');
+}
+
+/** 使用回退 JSON 索引执行多关键词全文检索 */
+async function searchWithFallback(query: string): Promise<SearchResultItem[]> {
+  const index = await loadFallbackIndex();
+  const tokens = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (tokens.length === 0) return [];
+
+  const matched: SearchResultItem[] = [];
+  for (const entry of index) {
+    const haystack = [
+      entry.title,
+      entry.categories.join(' '),
+      entry.tags.join(' '),
+      entry.excerpt,
+      entry.plainText,
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    if (!tokens.every((token) => haystack.includes(token))) {
+      continue;
+    }
+
+    const metaParts: string[] = [];
+    if (entry.date) metaParts.push(entry.date);
+    if (entry.categories.length > 0) metaParts.push(entry.categories.join(' / '));
+
+    matched.push({
+      title: entry.title,
+      url: entry.href,
+      excerptHtml: buildHighlightedSnippet(entry, tokens),
+      metaText: metaParts.join(' · '),
+    });
   }
 
-  if (updateUrl && window.location.pathname === '/') {
+  return matched;
+}
+
+/** 将搜索结果列表渲染到 `/search` 页面容器中 */
+function renderSearchResults(query: string, items: SearchResultItem[]): void {
+  const resultsEl = byId('argon-search-results');
+  const summaryEl = byId('argon-search-summary');
+  const emptyEl = byId('argon-search-empty');
+  if (!resultsEl) return;
+
+  const trimmed = query.trim();
+  if (!trimmed) {
+    resultsEl.innerHTML = '';
+    if (summaryEl) {
+      summaryEl.textContent = '请输入关键词检索全站文章标题、分类、标签与正文内容';
+    }
+    emptyEl?.classList.add('hidden');
+    return;
+  }
+
+  if (summaryEl) {
+    summaryEl.textContent = `关键词“${trimmed}”共找到 ${items.length} 篇相关文章`;
+  }
+
+  if (items.length === 0) {
+    resultsEl.innerHTML = '';
+    emptyEl?.classList.remove('hidden');
+    return;
+  }
+
+  emptyEl?.classList.add('hidden');
+  resultsEl.innerHTML = items
+    .map((item) => {
+      const safeTitle = escapeHtml(item.title || item.url);
+      const safeUrl = escapeHtml(item.url);
+      const metaHtml = item.metaText
+        ? `<div class="mt-1 text-xs text-[var(--argon-text-muted)]">${escapeHtml(item.metaText)}</div>`
+        : '';
+
+      return `
+        <article class="argon-card p-5 transition-colors">
+          <h2 class="text-lg font-bold text-[var(--argon-text)]">
+            <a href="${safeUrl}" class="hover:text-[var(--themecolor)] transition-colors">${safeTitle}</a>
+          </h2>
+          ${metaHtml}
+          <p class="mt-2 text-sm leading-relaxed text-[var(--argon-text-secondary)]">${item.excerptHtml}</p>
+        </article>
+      `.trim();
+    })
+    .join('');
+}
+
+/** 在 `/search` 页面执行全站检索并同步浏览器地址栏 `?q=` 参数 */
+async function executeSearchPageQuery(query: string, updateUrl = false): Promise<void> {
+  const trimmed = query.trim();
+  syncSearchInputs(query);
+
+  if (updateUrl && window.location.pathname === '/search') {
     const url = new URL(window.location.href);
-    url.search = '';
-    if (category) url.searchParams.set('category', category);
-    if (tag) url.searchParams.set('tag', tag);
-    if (query) url.searchParams.set('q', rawQuery.trim());
+    if (trimmed) {
+      url.searchParams.set('q', trimmed);
+    } else {
+      url.searchParams.delete('q');
+    }
     window.history.replaceState({}, '', url.toString());
   }
-}
 
-/** 执行搜索提交：在列表页直接过滤，在非列表页跳转至首页查询 */
-function executeSearchSubmit(rawQuery: string, event?: Event): void {
-  const q = rawQuery.trim();
-  if (document.querySelector('[data-post-card]')) {
-    event?.preventDefault();
-    applyHomepageFilters({ query: q }, true);
-    byId('argon-main-content')?.scrollIntoView({ behavior: 'smooth' });
-  } else if (q) {
-    if (event) {
-      // 允许表单或手动跳转携带查询参数
-      event.preventDefault();
-    }
-    window.location.href = `/?q=${encodeURIComponent(q)}`;
-  } else {
-    event?.preventDefault();
+  if (!trimmed) {
+    renderSearchResults('', []);
+    return;
   }
+
+  const pagefind = await loadPagefind();
+  if (pagefind) {
+    try {
+      const searchResult = await pagefind.search(trimmed);
+      const resolved = await Promise.all(
+        searchResult.results.slice(0, 30).map((item) => item.data()),
+      );
+      const mapped: SearchResultItem[] = resolved.map((data) => ({
+        title: data.meta?.title || data.url,
+        url: data.url,
+        excerptHtml: data.excerpt || '',
+      }));
+      renderSearchResults(trimmed, mapped);
+      return;
+    } catch {
+      // Pagefind 检索异常时自动回退至 JSON 索引
+    }
+  }
+
+  const fallbackItems = await searchWithFallback(trimmed);
+  renderSearchResults(trimmed, fallbackItems);
 }
 
-/** 初始化页面搜索框事件监听与 URL 查询参数恢复 */
+/** 初始化全站搜索框事件监听与 `/search` 页面实时检索 */
 export function initSearchAndFilter(): void {
-  const isFeedPage = Boolean(document.querySelector('[data-post-card]'));
   const params = new URLSearchParams(window.location.search);
+  const initialQuery = params.get('q') || '';
+  const searchPageEl = byId('argon-search-page');
 
-  if (isFeedPage) {
-    applyHomepageFilters(
-      {
-        category: params.get('category') || undefined,
-        tag: params.get('tag') || undefined,
-        query: params.get('q') || undefined,
-      },
-      false,
-    );
+  if (searchPageEl) {
+    void executeSearchPageQuery(initialQuery, false);
   } else {
-    syncNavbarSearchState('');
+    syncSearchInputs(initialQuery);
   }
 
   const navContainer = byId('navbar_search_input_container');
@@ -153,51 +321,63 @@ export function initSearchAndFilter(): void {
     });
     navInput.addEventListener('input', () => {
       syncNavbarSearchState(navInput.value);
-      if (document.querySelector('[data-post-card]')) {
-        applyHomepageFilters({ query: navInput.value }, true);
-      }
     });
   }
 
   if (markElementBound(navSearchBtn) && navSearchBtn) {
     navSearchBtn.addEventListener('click', (event) => {
       const value = (navInput?.value || '').trim();
-      if (!value || document.activeElement !== navInput) {
-        if (!value) {
-          event.preventDefault();
-          navContainer?.classList.add('is-open');
-          navInput?.focus();
-        }
+      if (!value) {
+        event.preventDefault();
+        navContainer?.classList.add('is-open');
+        navInput?.focus();
       }
     });
   }
 
   if (markElementBound(navForm) && navForm) {
     navForm.addEventListener('submit', (event) => {
-      executeSearchSubmit(navInput?.value || '', event);
+      event.preventDefault();
+      const q = (navInput?.value || '').trim();
+      if (!q) {
+        navContainer?.classList.add('is-open');
+        navInput?.focus();
+        return;
+      }
+      navigateToSearchPage(q);
     });
   }
 
   const mobileSearchForm = byId<HTMLFormElement>('navbar_mobile_search_form');
   if (markElementBound(mobileSearchForm) && mobileSearchForm) {
     mobileSearchForm.addEventListener('submit', (event) => {
+      event.preventDefault();
       const mobileInput = mobileSearchForm.querySelector<HTMLInputElement>('input');
-      executeSearchSubmit(mobileInput?.value || '', event);
+      const q = (mobileInput?.value || '').trim();
+      if (q) {
+        navigateToSearchPage(q);
+      } else {
+        mobileInput?.focus();
+      }
     });
   }
 
   const leftInput = byId<HTMLInputElement>('leftbar_search_input');
   if (markElementBound(leftInput) && leftInput) {
     leftInput.addEventListener('input', () => {
-      if (document.querySelector('[data-post-card]')) {
-        applyHomepageFilters({ query: leftInput.value }, true);
+      const clearBtn = byId('leftbar_search_clear');
+      if (clearBtn) {
+        const hasSearch = leftInput.value.trim().length > 0;
+        clearBtn.classList.toggle('hidden', !hasSearch);
+        clearBtn.classList.toggle('flex', hasSearch);
       }
     });
     leftInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !document.querySelector('[data-post-card]')) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
         const q = leftInput.value.trim();
         if (q) {
-          window.location.href = `/?q=${encodeURIComponent(q)}`;
+          navigateToSearchPage(q);
         }
       }
     });
@@ -211,44 +391,27 @@ export function initSearchAndFilter(): void {
         leftInput?.focus();
         return;
       }
-      executeSearchSubmit(q);
+      navigateToSearchPage(q);
     });
   }
 
   const clearBtn = byId('leftbar_search_clear');
   if (markElementBound(clearBtn) && clearBtn) {
-    clearBtn.addEventListener('click', () => applyHomepageFilters({}, true));
-  }
-}
-
-/** 处理分类、标签与重置筛选按钮的点击事件 */
-export function handleFilterClick(target: HTMLElement, event: MouseEvent): boolean {
-  if (target.closest('[data-argon-reset-filter]')) {
-    applyHomepageFilters({}, true);
-    return true;
+    clearBtn.addEventListener('click', () => {
+      syncSearchInputs('');
+      if (byId('argon-search-page')) {
+        void executeSearchPageQuery('', true);
+      }
+    });
   }
 
-  const categoryBtn = target.closest<HTMLElement>('[data-argon-filter-category]');
-  if (categoryBtn) {
-    const category = categoryBtn.getAttribute('data-argon-filter-category') || '';
-    if (document.querySelector('[data-post-card]')) {
-      event.preventDefault();
-      applyHomepageFilters({ category }, true);
-      byId('argon-main-content')?.scrollIntoView({ behavior: 'smooth' });
-    }
-    return true;
+  const pageInput = byId<HTMLInputElement>('search_page_input');
+  if (markElementBound(pageInput) && pageInput) {
+    pageInput.addEventListener('input', () => {
+      window.clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = window.setTimeout(() => {
+        void executeSearchPageQuery(pageInput.value, true);
+      }, 180);
+    });
   }
-
-  const tagBtn = target.closest<HTMLElement>('[data-argon-filter-tag]');
-  if (tagBtn) {
-    const tag = tagBtn.getAttribute('data-argon-filter-tag') || '';
-    if (document.querySelector('[data-post-card]')) {
-      event.preventDefault();
-      applyHomepageFilters({ tag }, true);
-      byId('argon-main-content')?.scrollIntoView({ behavior: 'smooth' });
-    }
-    return true;
-  }
-
-  return false;
 }
