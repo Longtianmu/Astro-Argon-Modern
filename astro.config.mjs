@@ -9,16 +9,23 @@ import { defineConfig } from 'astro/config';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 
+import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig } from './src/config/index.ts';
 import { argonCodeblockTransformer } from './src/content-sources/pipeline/rehype-codeblock.ts';
+import {
+  rehypeArgonShortcodes,
+  remarkArgonShortcodes,
+} from './src/content-sources/pipeline/shortcodes/index.ts';
 
 // https://astro.build/config
 export default defineConfig({
   site: siteConfig.site.url,
+  integrations: [pagefindIntegration()],
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkMath],
-      rehypePlugins: [rehypeKatex],
+      smartypants: false,
+      remarkPlugins: [remarkArgonShortcodes, remarkMath],
+      rehypePlugins: [rehypeKatex, rehypeArgonShortcodes],
     }),
     shikiConfig: {
       themes: {

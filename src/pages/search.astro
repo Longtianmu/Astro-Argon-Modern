@@ -1,0 +1,75 @@
+---
+/**
+ * 全站搜索页路由：提供独立的站内检索输入框、匹配摘要统计、结果列表容器与空状态提示。
+ */
+import siteConfig from '@/config';
+import { getHomepageData } from '@/content-sources';
+
+import PageLayout from '@/layouts/PageLayout.astro';
+import Icon from '@/components/ui/Icon.astro';
+
+const homepageData = await getHomepageData();
+---
+
+<PageLayout
+  title={`站内搜索 - ${siteConfig.site.title}`}
+  description={`搜索「${siteConfig.site.title}」的全部文章标题、正文、分类与标签。`}
+  data={homepageData}
+  isArticle={false}
+>
+  <section id="argon-search-page" aria-label="站内搜索" class="space-y-5">
+    {/* 搜索输入与统计摘要卡片 */}
+    <header class="argon-card p-6 sm:p-8">
+      <div class="flex items-center gap-3">
+        <span class="argon-accent-soft inline-flex h-9 w-9 items-center justify-center rounded-lg">
+          <Icon name="fa fa-search" class="h-4.5 w-4.5" />
+        </span>
+        <div>
+          <h1 class="text-lg font-bold text-[var(--argon-text)] sm:text-xl">站内搜索</h1>
+          <p id="argon-search-summary" class="mt-0.5 text-xs text-[var(--argon-text-muted)]">
+            输入关键词检索全站文章标题、正文与标签
+          </p>
+        </div>
+      </div>
+
+      <form
+        id="argon-search-page-form"
+        action="/search"
+        method="get"
+        role="search"
+        class="mt-5 flex items-center gap-2.5 rounded-lg border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] px-3.5 py-2.5 transition-colors focus-within:border-[var(--themecolor)] focus-within:bg-[var(--argon-surface)]"
+      >
+        <Icon name="fa fa-search" class="h-4 w-4 shrink-0 text-[var(--argon-text-muted)]" />
+        <input
+          id="search_page_input"
+          name="q"
+          type="search"
+          placeholder="请输入搜索关键词..."
+          aria-label="站内搜索关键词"
+          autocomplete="off"
+          class="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] focus:outline-none"
+        />
+      </form>
+    </header>
+
+    {/* 搜索结果卡片容器（由客户端脚本填充） */}
+    <div id="argon-search-results" class="space-y-4"></div>
+
+    {/* 无匹配结果提示卡片 */}
+    <div id="argon-search-empty" class="argon-card hidden p-10 text-center">
+      <div class="argon-accent-soft mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full">
+        <Icon name="fa fa-search" class="h-4.5 w-4.5" />
+      </div>
+      <h2 class="mt-3 text-base font-bold text-[var(--argon-text)]">未找到匹配的文章</h2>
+      <p class="mt-1 text-xs text-[var(--argon-text-muted)]">
+        请尝试更换搜索关键词，或返回首页浏览全部文章。
+      </p>
+      <a
+        href="/"
+        class="argon-accent-bg mt-4 inline-flex items-center gap-1.5 rounded px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+      >
+        <span>返回首页</span>
+      </a>
+    </div>
+  </section>
+</PageLayout>
