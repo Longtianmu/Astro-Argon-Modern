@@ -3,13 +3,20 @@
  * 顶部主导航栏容器：集成站点品牌、桌面端水平菜单、搜索框与移动端折叠菜单切换按钮。
  */
 import siteConfig from '@/config';
+import type { ResolvedNavMenuItem } from '@/content-sources';
 
 import Icon from '@/components/ui/Icon.astro';
 import DesktopMenu from './DesktopMenu.astro';
 import MobileMenu from './MobileMenu.astro';
 import SearchBox from './SearchBox.astro';
 
-const { brandText, enableSearch, searchPlaceholder, menus } = siteConfig.navbar;
+export interface Props {
+  /** 解析后的顶部导航菜单列表 */
+  menus: ResolvedNavMenuItem[];
+}
+
+const { menus } = Astro.props;
+const { brandText, enableSearch, searchPlaceholder } = siteConfig.navbar;
 ---
 
 <header id="navbar-main" class="navbar-main ontop fixed inset-x-0 top-0 z-40">

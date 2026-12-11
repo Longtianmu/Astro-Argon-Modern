@@ -1,47 +1,38 @@
 ---
 /**
- * 标签归档列表页路由：按标签路径筛选并展示包含该标签的全部文章卡片。
+ * 标签归档列表页路由：基于单一权威标签索引直接渲染包含该标签的全部文章卡片。
  */
 import siteConfig from '@/config';
 import {
-  getMarkdownPosts,
-  getMarkdownSidebarData,
-  type PostItem,
+  getPosts,
+  getSidebarData,
   type SidebarData,
   type TaxonomyItem,
-} from '@/content-sources/markdown';
-import { slugify } from '@/utils';
+} from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import Icon from '@/components/ui/Icon.astro';
 import PostCard from '@/components/post/list/PostCard.astro';
-import FilterBanner from '@/components/post/list/FilterBanner.astro';
 
 export async function getStaticPaths() {
-  const posts = await getMarkdownPosts();
-  const sidebarData = await getMarkdownSidebarData(posts);
+  const posts = await getPosts();
+  const sidebarData = await getSidebarData(posts);
 
-  return sidebarData.tags.map((tag) => {
-    const filteredPosts = posts.filter((post) =>
-      post.tags.some((name) => slugify(name) === tag.slug),
-    );
-    return {
-      params: { tag: tag.slug },
-      props: { tag, posts: filteredPosts, sidebarData },
-    };
-  });
+  return sidebarData.tags.map((tag) => ({
+    params: { tag: tag.slug },
+    props: { tag, sidebarData },
+  }));
 }
 
 export interface Props {
-  /** 当前标签信息 */
+  /** 当前标签聚合项（内含关联文章列表） */
   tag: TaxonomyItem;
-  /** 包含该标签的文章列表 */
-  posts: PostItem[];
   /** 侧边栏统计与聚合数据 */
   sidebarData: SidebarData;
 }
 
-const { tag, posts, sidebarData } = Astro.props;
+const { tag, sidebarData } = Astro.props;
+const { posts } = tag;
 ---
 
 <PageLayout
@@ -74,12 +65,8 @@ const { tag, posts, sidebarData } = Astro.props;
       </a>
     </header>
 
-    <FilterBanner variant="bar" />
-
     <div class="argon-post-list">
       {posts.map((post) => <PostCard post={post} />)}
     </div>
-
-    <FilterBanner variant="empty" />
   </section>
 </PageLayout>

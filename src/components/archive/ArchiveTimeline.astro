@@ -54,8 +54,7 @@ const yearBuckets = Array.from(yearMap.entries())
         {
           categories.map((cat) => (
             <a
-              href={`/categories/${cat.slug}`}
-              data-argon-filter-category={cat.name}
+              href={cat.href}
               class="inline-flex items-center gap-1.5 rounded bg-[var(--argon-surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--argon-text-secondary)] transition-colors hover:bg-[var(--argon-accent-tint)] hover:text-[var(--themecolor)]"
             >
               <span>{cat.name}</span>
@@ -75,8 +74,7 @@ const yearBuckets = Array.from(yearMap.entries())
         {
           tags.map((tag) => (
             <a
-              href={`/tags/${tag.slug}`}
-              data-argon-filter-tag={tag.name}
+              href={tag.href}
               class="inline-flex items-center gap-1 rounded border border-[var(--argon-border)] px-2 py-0.5 text-xs text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)] hover:text-[var(--themecolor)]"
             >
               <span>#{tag.name}</span>

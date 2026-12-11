@@ -3,15 +3,14 @@
  * 博客首页分页路由：静态生成第 2 页及后续分页的文章列表视图。
  */
 import siteConfig from '@/config';
-import { getMarkdownHomepageData, type HomepageData, type PostItem } from '@/content-sources/markdown';
+import { getHomepageData, type HomepageData, type PostItem } from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import PostCard from '@/components/post/list/PostCard.astro';
-import FilterBanner from '@/components/post/list/FilterBanner.astro';
 import Pagination from '@/components/post/list/Pagination.astro';
 
 export async function getStaticPaths() {
-  const homepageData = await getMarkdownHomepageData();
+  const homepageData = await getHomepageData();
   const { posts } = homepageData;
   const pageSize = siteConfig.pagination.pageSize;
   const totalPages = Math.max(1, Math.ceil(posts.length / pageSize));
@@ -56,13 +55,9 @@ const { currentPage, totalPages, totalPosts, posts, homepageData } = Astro.props
   isArticle={false}
 >
   <section aria-label={`第 ${currentPage} 页文章列表`}>
-    <FilterBanner variant="bar" />
-
     <div class="argon-post-list">
       {posts.map((post) => <PostCard post={post} />)}
     </div>
-
-    <FilterBanner variant="empty" />
 
     <Pagination
       currentPage={currentPage}

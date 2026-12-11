@@ -6,25 +6,25 @@ import { render } from 'astro:content';
 
 import siteConfig from '@/config';
 import {
-  getMarkdownPosts,
-  getMarkdownSidebarData,
   getAdjacentPosts,
+  getPosts,
+  getSidebarData,
+  type AdjacentPosts as AdjacentPostsData,
   type PostItem,
   type SidebarData,
-  type AdjacentPosts as AdjacentPostsData,
-} from '@/content-sources/markdown';
+} from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import ArticleContent from '@/components/post/detail/ArticleContent.astro';
 import AdjacentPosts from '@/components/post/detail/AdjacentPosts.astro';
 
 export async function getStaticPaths() {
-  const posts = await getMarkdownPosts();
-  const sidebarData = await getMarkdownSidebarData(posts);
+  const posts = await getPosts();
+  const sidebarData = await getSidebarData(posts);
 
   return Promise.all(
     posts.map(async (post) => {
-      const adjacent = await getAdjacentPosts(post.slug, posts);
+      const adjacent = await getAdjacentPosts(post.id, posts);
       return {
         params: {
           category: post.categorySlug,
