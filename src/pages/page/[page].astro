@@ -1,0 +1,74 @@
+---
+/**
+ * 博客首页分页路由：静态生成第 2 页及后续分页的文章列表视图。
+ */
+import siteConfig from '@/config';
+import { getMarkdownHomepageData, type HomepageData, type PostItem } from '@/content-sources/markdown';
+
+import PageLayout from '@/layouts/PageLayout.astro';
+import PostCard from '@/components/post/list/PostCard.astro';
+import FilterBanner from '@/components/post/list/FilterBanner.astro';
+import Pagination from '@/components/post/list/Pagination.astro';
+
+export async function getStaticPaths() {
+  const homepageData = await getMarkdownHomepageData();
+  const { posts } = homepageData;
+  const pageSize = siteConfig.pagination.pageSize;
+  const totalPages = Math.max(1, Math.ceil(posts.length / pageSize));
+
+  const paths = [];
+  for (let page = 2; page <= totalPages; page += 1) {
+    const start = (page - 1) * pageSize;
+    paths.push({
+      params: { page: String(page) },
+      props: {
+        currentPage: page,
+        totalPages,
+        totalPosts: posts.length,
+        posts: posts.slice(start, start + pageSize),
+        homepageData,
+      },
+    });
+  }
+  return paths;
+}
+
+export interface Props {
+  /** 当前页码 */
+  currentPage: number;
+  /** 总页数 */
+  totalPages: number;
+  /** 文章总数 */
+  totalPosts: number;
+  /** 当前页切片文章列表 */
+  posts: PostItem[];
+  /** 首页聚合数据（用于侧边栏） */
+  homepageData: HomepageData;
+}
+
+const { currentPage, totalPages, totalPosts, posts, homepageData } = Astro.props;
+---
+
+<PageLayout
+  title={`第 ${currentPage} 页 - ${siteConfig.site.title}`}
+  description={siteConfig.site.description}
+  data={homepageData}
+  isArticle={false}
+>
+  <section aria-label={`第 ${currentPage} 页文章列表`}>
+    <FilterBanner variant="bar" />
+
+    <div class="argon-post-list">
+      {posts.map((post) => <PostCard post={post} />)}
+    </div>
+
+    <FilterBanner variant="empty" />
+
+    <Pagination
+      currentPage={currentPage}
+      totalPages={totalPages}
+      totalPosts={totalPosts}
+      baseUrl="/"
+    />
+  </section>
+</PageLayout>

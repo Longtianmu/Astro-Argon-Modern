@@ -1,0 +1,85 @@
+---
+/**
+ * 分类归档列表页路由：按分类路径筛选并展示对应分类下的全部文章卡片。
+ */
+import siteConfig from '@/config';
+import {
+  getMarkdownPosts,
+  getMarkdownSidebarData,
+  type PostItem,
+  type SidebarData,
+  type TaxonomyItem,
+} from '@/content-sources/markdown';
+import { slugify } from '@/utils';
+
+import PageLayout from '@/layouts/PageLayout.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PostCard from '@/components/post/list/PostCard.astro';
+import FilterBanner from '@/components/post/list/FilterBanner.astro';
+
+export async function getStaticPaths() {
+  const posts = await getMarkdownPosts();
+  const sidebarData = await getMarkdownSidebarData(posts);
+
+  return sidebarData.categories.map((cat) => {
+    const filteredPosts = posts.filter((post) =>
+      post.categories.some((name) => slugify(name) === cat.slug),
+    );
+    return {
+      params: { category: cat.slug },
+      props: { category: cat, posts: filteredPosts, sidebarData },
+    };
+  });
+}
+
+export interface Props {
+  /** 当前分类信息 */
+  category: TaxonomyItem;
+  /** 属于该分类的文章列表 */
+  posts: PostItem[];
+  /** 侧边栏统计与聚合数据 */
+  sidebarData: SidebarData;
+}
+
+const { category, posts, sidebarData } = Astro.props;
+---
+
+<PageLayout
+  title={`分类：${category.name} - ${siteConfig.site.title}`}
+  description={`查看「${category.name}」分类下的 ${posts.length} 篇文章。`}
+  data={sidebarData}
+  isArticle={false}
+>
+  <section aria-label={`分类：${category.name}`}>
+    <header class="argon-card mb-5 flex items-center justify-between gap-4 px-6 py-4">
+      <div class="flex items-center gap-3">
+        <span class="argon-accent-soft inline-flex h-9 w-9 items-center justify-center rounded-lg">
+          <Icon name="ni ni-folder-17" class="h-4.5 w-4.5" />
+        </span>
+        <div>
+          <h1 class="text-base font-bold text-[var(--argon-text)] sm:text-lg">
+            分类：{category.name}
+          </h1>
+          <p class="text-xs text-[var(--argon-text-muted)]">
+            共收录 {posts.length} 篇文章
+          </p>
+        </div>
+      </div>
+
+      <a
+        href="/"
+        class="text-xs font-medium text-[var(--themecolor)] transition-opacity hover:opacity-80"
+      >
+        返回首页
+      </a>
+    </header>
+
+    <FilterBanner variant="bar" />
+
+    <div class="argon-post-list">
+      {posts.map((post) => <PostCard post={post} />)}
+    </div>
+
+    <FilterBanner variant="empty" />
+  </section>
+</PageLayout>
