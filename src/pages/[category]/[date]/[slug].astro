@@ -1,6 +1,6 @@
 ---
 /**
- * 文章详情页动态路由：静态生成每篇文章的详情页面、目录树及上下篇导航。
+ * 文章详情页动态路由（`分类名/日期/文章名`）：静态生成每篇文章的详情页面、目录树及上下篇导航。
  */
 import { render } from 'astro:content';
 
@@ -26,7 +26,11 @@ export async function getStaticPaths() {
     posts.map(async (post) => {
       const adjacent = await getAdjacentPosts(post.slug, posts);
       return {
-        params: { slug: post.slug },
+        params: {
+          category: post.categorySlug,
+          date: post.dateSegment,
+          slug: post.slug,
+        },
         props: { post, sidebarData, adjacent },
       };
     }),

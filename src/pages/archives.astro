@@ -3,12 +3,12 @@
  * 文章归档页路由：展示全站分类、标签索引及按年份分组的文章时间线。
  */
 import siteConfig from '@/config';
-import { getMarkdownHomepageData } from '@/content-sources/markdown';
+import { getHomepageData } from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import ArchiveTimeline from '@/components/archive/ArchiveTimeline.astro';
 
-const homepageData = await getMarkdownHomepageData();
+const homepageData = await getHomepageData();
 const { stats } = homepageData;
 ---
 
