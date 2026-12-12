@@ -31,26 +31,29 @@ export function mediaUrl(src: string, base: URL, proxy?: MediaProxy) {
 function routeMap(posts: PostItem[], pages: PageItem[], base: URL, proxy?: MediaProxy) {
   const links = new Map<string, string>();
   const seen = new Set<string>();
-  function add({ sourceUrl, href }: { sourceUrl?: string; href: string }) {
-    if (!sourceUrl || seen.has(sourceUrl)) return;
+  // 切换固定链接后，旧菜单和正文还会使用普通查询地址。
+  function add({ sourceUrl, href }: { sourceUrl?: string; href: string }, name: string, value?: string | number) {
+    if (sourceUrl && seen.has(sourceUrl)) return;
+    const alias = value && '/?' + new URLSearchParams({ [name]: String(value) });
+    if (alias) links.set(alias, href);
+    if (!sourceUrl) return;
     seen.add(sourceUrl);
     const url = new URL(sourceUrl);
     const path = normalizePath(url.pathname) + (url.search ? '?' + url.searchParams.toString() : '');
     links.set(path, href);
     // REST 与公开站点可能使用两个域名，仅映射索引里已知的外域地址。
-    if (!isLocal(url, base, proxy)) links.set(url.origin + path, href);
+    if (!isLocal(url, base, proxy)) {
+      links.set(url.origin + path, href);
+      if (alias) links.set(url.origin + alias, href);
+    }
   }
 
   for (const post of posts) {
-    add(post);
-    links.set('/?p=' + post.id, post.href);
-    post.categories.forEach(add);
-    post.tags.forEach(add);
+    add(post, 'p', post.id);
+    for (const category of post.categories) add(category, 'cat', category.sourceId);
+    for (const tag of post.tags) add(tag, 'tag', tag.slug);
   }
-  for (const page of pages) {
-    add(page);
-    links.set('/?page_id=' + page.id, page.href);
-  }
+  for (const page of pages) add(page, 'page_id', page.id);
   links.set('/', '/');
   return links;
 }
@@ -74,6 +77,7 @@ export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, 
     if (target) return target + fragment;
     const paged = params.get('paged');
     const pageNumber = paged && /^[1-9]\d*$/.test(paged) ? Number(paged) : undefined;
+    let page = links.get(key);
     if (path === '/') {
       // 普通固定链接中，先确定文章或归档，再拼接分页和其余参数。
       for (const name of ['p', 'page_id', 'cat', 'tag']) {
@@ -82,21 +86,17 @@ export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, 
         const item = links.get(key + '?' + new URLSearchParams({ [name]: value }));
         if (!item) continue;
         params.delete(name);
-        if (pageNumber && (name === 'cat' || name === 'tag')) {
-          params.delete('paged');
-          return archiveHref(item, pageNumber) + url.search + fragment;
-        }
-        return item + url.search + fragment;
+        page = item;
+        break;
       }
-      const query = local ? params.get('s') : null;
+      const query = page === '/' ? params.get('s') : null;
       if (query !== null) return '/search?q=' + encodeURIComponent(query) + fragment;
     }
-    const page = links.get(key);
     if (page && pageNumber && (page === '/' || /^\/(categories|tags)\//.test(page))) {
       params.delete('paged');
       return archiveHref(page, pageNumber) + url.search + fragment;
     }
-    if (page && path !== '/') return page + url.search + fragment;
+    if (page && page !== '/') return page + url.search + fragment;
     if (!local) return url.href;
     const pagination = /^(.*)\/page\/([1-9]\d*)$/.exec(path);
     if (pagination) {

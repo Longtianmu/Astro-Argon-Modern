@@ -16,6 +16,7 @@ import { mediaProxy } from './proxy';
 import { parsePreview, plainText, searchText } from './text';
 
 interface WordPressTerm {
+  id: number;
   name: string;
   slug: string;
   link: string;
@@ -53,6 +54,7 @@ function toPost(post: WordPressPost) {
     .map((term) => ({
       name: plainText(term.name),
       slug: decodeSegment(term.slug),
+      sourceId: term.id,
       sourceUrl: term.link,
     }));
   const cover = post._embedded?.['wp:featuredmedia']?.[0];

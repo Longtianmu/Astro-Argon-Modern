@@ -5,6 +5,7 @@ import type { ReadingMetrics } from '@/utils/text';
 export interface Term {
   name: string;
   slug?: string;
+  sourceId?: number;
   sourceUrl?: string;
 }
 
