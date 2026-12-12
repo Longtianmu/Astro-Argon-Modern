@@ -21,13 +21,15 @@ export function checkPublicFiles(dir: URL) {
 }
 
 export function checkWorkerOutput(client: string, server: string) {
-  const { assets } = JSON.parse(readFileSync(join(server, 'wrangler.json'), 'utf8'));
+  const wrangler = JSON.parse(readFileSync(join(server, 'wrangler.json'), 'utf8'));
+  const { assets } = wrangler;
   if (!assets?.directory || resolve(server, assets.directory) !== resolve(client)) {
     throw new Error('Worker 的静态资源目录必须指向 Astro 客户端产物。');
   }
   if (readdirSync(server).some((name) => localOnly.test(name))) {
     throw new Error('Worker 产物中存在本地配置或预览状态。');
   }
+  return wrangler;
 }
 
 export function buildOutputIntegration(): AstroIntegration {

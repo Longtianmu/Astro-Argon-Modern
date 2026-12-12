@@ -4,7 +4,7 @@ import { rawSiteConfig } from './site.config.ts';
 
 type Variables = typeof import('cloudflare:workers').env;
 
-export function readWordPressEnv(env: Variables, { development = false } = {}) {
+export function readWordPressEnv(env: Variables, { development = false, hasVpc = Boolean(env.WP_VPC) } = {}) {
   const origin = parseHttpUrl(env.WP_ORIGIN);
   if (!origin || origin.href !== origin.origin + '/' || origin.username || origin.password) {
     throw new Error('请配置 WP_ORIGIN，填写 WordPress 源站地址（仅协议、域名及可选端口）。');
@@ -41,7 +41,7 @@ export function readWordPressEnv(env: Variables, { development = false } = {}) {
 
   // 私网媒体必须代理。公开源站仅在配置了签名密钥时自动代理。
   const mediaSecret = settings.media === 'direct' ? undefined : secret('WP_MEDIA_SECRET') || access?.secret;
-  if (!mediaSecret && (settings.media === 'proxy' || (settings.media === 'auto' && env.WP_VPC))) {
+  if (!mediaSecret && (settings.media === 'proxy' || (settings.media === 'auto' && hasVpc))) {
     throw new Error('使用 WordPress 媒体代理需要配置 WP_MEDIA_SECRET 或 Cloudflare Access 服务凭据。');
   }
 
