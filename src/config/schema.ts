@@ -22,10 +22,11 @@ function validTimeZone(value: string) {
   }
 }
 
-// 全站菜单在任意文章下都从站点根目录解析，保留当前页的锚点和查询链接。
+// 全站菜单和图片从站点根目录解析，保留完整外链、当前页锚点和查询链接。
 const siteLink = z.string().trim().min(1).transform((value) =>
   /^(?:[/#?]|[a-z][\w+.-]*:)/i.test(value) ? value : '/' + value,
 );
+const optionalImage = siteLink.or(z.literal('')).optional();
 
 const navigationLink = siteLink.refine((value) => {
   const url = tryParseUrl(value, 'https://example.invalid/');
@@ -83,7 +84,7 @@ export const siteConfigSchema = z.strictObject({
     timeZone: z.string().min(1).refine(validTimeZone, '请填写有效的时区，例如 Asia/Taipei。'),
     author: z.strictObject({
       name: z.string().min(1),
-      avatar: z.string().min(1),
+      avatar: siteLink,
       bio: z.string(),
       location: z.string().optional(),
     }),
@@ -132,8 +133,8 @@ export const siteConfigSchema = z.strictObject({
     immersionColor: z.boolean(),
     frostedGlass: z.boolean(),
     cardRadius: z.number().min(0).max(maxCardRadius).multipleOf(0.5),
-    dayBgImage: z.string().optional(),
-    nightBgImage: z.string().optional(),
+    dayBgImage: optionalImage,
+    nightBgImage: optionalImage,
 
     showSettingsButton: z.boolean(),
     allowUserColorPicker: z.boolean(),
@@ -155,7 +156,7 @@ export const siteConfigSchema = z.strictObject({
     subtitles: z.array(z.string().min(1)),
     enableTyping: z.boolean(),
     height: z.number().int().min(200).max(800).optional(),
-    coverImage: z.string().optional(),
+    coverImage: optionalImage,
   }),
 
   navbar: z.strictObject({

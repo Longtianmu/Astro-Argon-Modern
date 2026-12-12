@@ -216,6 +216,8 @@ async function main([command, ...args]) {
   } });
   const dryRun = values['dry-run'] || process.env.npm_config_dry_run === 'true';
   process.env.CONTENT_SOURCE = source;
+  // Vite 通过 NODE_ENV 决定是否保留开发工具，发布和试跑使用相同的生产构建。
+  process.env.NODE_ENV = 'production';
   if (pages) return deployPages(values, dryRun);
   deployWordPress(dryRun);
 }

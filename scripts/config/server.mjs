@@ -3,10 +3,10 @@ import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { parseArgs } from 'node:util';
+import { parseArgs, parseEnv } from 'node:util';
 import { loadEnv } from 'vite';
 import { siteConfigSchema } from '../../src/config/schema.ts';
-import { readSiteFile, settingsFile } from '../../src/config/site-files.ts';
+import { devVarsFile, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
 import { colorModes, layoutOptions, maxCardRadius } from '../../src/config/preferences.ts';
 
 const assets = new Map([
@@ -122,7 +122,13 @@ if (import.meta.main) {
     port: { type: 'string', default: '0' },
   } });
   const server = createConfigServer({
-    readEnv: () => loadEnv('development', process.cwd(), ['CONTENT_SOURCE', 'WP_CACHE_TTL']),
+    readEnv() {
+      const env = loadEnv('development', process.cwd(), ['CONTENT_SOURCE', 'CLOUDFLARE_ENV', 'WP_CACHE_TTL']);
+      // 内容源始终由 Vite 选择，有 .dev.vars 时 Worker 的缓存覆盖只取自该文件。
+      const file = devVarsFile(env.CLOUDFLARE_ENV);
+      const vars = file ? parseEnv(readFileSync(file, 'utf8')) : env;
+      return { CONTENT_SOURCE: env.CONTENT_SOURCE, WP_CACHE_TTL: vars.WP_CACHE_TTL };
+    },
   });
   server.listen(Number(values.port), '127.0.0.1', () => {
     const url = 'http://127.0.0.1:' + server.address().port + '/';

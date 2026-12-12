@@ -22,8 +22,14 @@ function markdownFiles(base: string) {
   return {
     ...files,
     async load(context) {
-      // 开发时交给 glob 监听尚未创建的目录，构建时跳过不存在的目录。
-      if (!context.watcher && !existsSync(base)) return;
+      const directory = new URL(base, context.config.root);
+      // 开发时仍由 glob 监听目录创建，构建时清掉已移除目录的旧条目。
+      if (!context.watcher && !existsSync(directory)) return context.store.clear();
+      // glob 的 ID 相对于集合目录。切换目录后，同名文件属于新集合。
+      if (context.meta.get('base') !== directory.href) {
+        context.store.clear();
+        context.meta.set('base', directory.href);
+      }
       // 短代码在集合加载阶段就已渲染，因此切换时区时也需要让未修改的 Markdown 重新失效。
       return files.load({
         ...context,

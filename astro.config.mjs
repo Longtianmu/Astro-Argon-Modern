@@ -3,7 +3,6 @@
  */
 
 // @ts-check
-import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import cloudflare from '@astrojs/cloudflare';
@@ -18,6 +17,7 @@ import { loadEnv } from 'vite';
 import { buildOutputIntegration } from './integrations/build-output.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig, siteConfigSchema } from './src/config/index.ts';
+import { devVarsFile } from './src/config/site-files.ts';
 import { siteInputPath } from './src/config/site-input.ts';
 import { argonCodeblockTransformer, codeThemes } from './src/content-sources/pipeline/rehype-codeblock.ts';
 import { rehypeHeadingOutline, rehypeRestoreArticle } from './src/content-sources/pipeline/rehype-headings.ts';
@@ -51,8 +51,7 @@ export default defineConfig({
         if (command === 'dev' || command === 'build') process.env.CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV = 'false';
         if (command === 'dev') {
           // .dev.vars 由 Wrangler 独占读取，只向 Vite 传递来源标记。
-          const devVars = existsSync('.dev.vars') || (CLOUDFLARE_ENV && existsSync(`.dev.vars.${CLOUDFLARE_ENV}`));
-          const source = devVars ? 'wrangler' : 'vite';
+          const source = devVarsFile(CLOUDFLARE_ENV) ? 'wrangler' : 'vite';
           updateConfig({ vite: { define: { 'import.meta.env.WORDPRESS_DEV_SOURCE': JSON.stringify(source) } } });
         }
         injectScript('page-ssr', 'import "@/styles/components/wordpress.css";');
