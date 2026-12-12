@@ -15,9 +15,9 @@ let cachedHeadings: HTMLElement[] = [];
 function setActiveSlug(tocLinks: HTMLAnchorElement[], slug: string): void {
   tocLinks.forEach((link) => {
     const active = link.getAttribute('data-toc-link') === slug;
-    link.classList.toggle('argon-accent-soft', active);
-    link.classList.toggle('font-semibold', active);
-    link.classList.toggle('text-[var(--themecolor)]', active);
+    if (active === link.hasAttribute('aria-current')) return;
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
   });
 }
 
@@ -129,10 +129,6 @@ export function initSidebarTabs(): void {
       tabs.forEach((item) => {
         const selected = item.getAttribute('data-leftbar-tab') === target;
         item.setAttribute('aria-selected', String(selected));
-        item.classList.toggle('border-[var(--themecolor)]', selected);
-        item.classList.toggle('text-[var(--themecolor)]', selected);
-        item.classList.toggle('border-transparent', !selected);
-        item.classList.toggle('text-[var(--argon-text-muted)]', !selected);
       });
 
       panels.forEach((panel) => {

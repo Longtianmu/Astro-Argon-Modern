@@ -1,5 +1,5 @@
 /**
- * 全站搜索导航与 `/search` 页面检索模块：优先使用 Pagefind 全文索引，开发环境回退至 `/search-index.json`。
+ * 全站搜索导航与 `/search` 页面检索模块：静态构建用 Pagefind，开发和 WordPress 模式用 `/search-index.json`。
  */
 
 import { navigate } from 'astro:transitions/client';
@@ -78,6 +78,7 @@ function escapeRegExp(text: string): string {
 /** 清理搜索防抖定时器并使进行中的异步检索结果失效 */
 export function destroySearch(): void {
   activeRequestId += 1;
+  if (import.meta.env.WORDPRESS) cachedIndex = null;
   window.clearTimeout(searchDebounceTimer);
   paginationState = null;
 }
@@ -128,6 +129,7 @@ function navigateToSearchPage(rawQuery: string): void {
 
 /** 尝试动态加载生产构建生成的 Pagefind 运行时模块 */
 async function loadPagefind(): Promise<PagefindModule | null> {
+  if (import.meta.env.WORDPRESS || import.meta.env.DEV) return null;
   if (cachedPagefind !== undefined) {
     return cachedPagefind;
   }
@@ -265,7 +267,11 @@ function syncLoadMoreButton(resultsEl: HTMLElement): void {
     'argon-card px-5 py-2 text-sm font-semibold text-[var(--themecolor)] hover:bg-[var(--argon-surface-muted)] transition-colors cursor-pointer';
   button.textContent = `加载更多（剩余 ${remaining} 篇）`;
   button.addEventListener('click', () => {
-    void appendNextSearchPage();
+    button.disabled = true;
+    void appendNextSearchPage().catch(() => {
+      button.disabled = false;
+      button.textContent = '加载失败，点击重试';
+    });
   });
 
   wrap.appendChild(button);

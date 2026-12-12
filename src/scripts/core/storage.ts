@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   amoledDark: 'argon-amoled-dark',
   font: 'argon-font',
   cardShadow: 'argon-card-shadow',
+  cardRadius: 'argon-card-radius',
   filter: 'argon-filter',
   primaryColor: 'argon-primary-color',
 } as const;

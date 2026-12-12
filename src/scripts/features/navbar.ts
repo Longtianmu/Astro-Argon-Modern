@@ -4,6 +4,8 @@
 
 import { byId, markElementBound, syncBodyScrollLock } from '../core/dom';
 
+export const desktopQuery = '(min-width: 901px)';
+
 let progressTimer: number | undefined;
 let progressSafetyTimer: number | undefined;
 let isNavigating = false;
@@ -51,7 +53,7 @@ export function finishTopProgress(): void {
 /** 判断当前视口与布局是否处于侧边栏抽屉模式 */
 function isDrawerModeActive(): boolean {
   return (
-    window.innerWidth < 1024 || document.documentElement.getAttribute('data-layout') === 'single'
+    !window.matchMedia(desktopQuery).matches || document.documentElement.getAttribute('data-layout') === 'single'
   );
 }
 
@@ -77,21 +79,25 @@ export function setMobileMenuOpen(open: boolean): void {
   mobileBtn.querySelector('.mobile-icon-close')?.classList.toggle('hidden', !open);
 }
 
-/** 根据页面滚动高度更新顶部导航栏透明/磨砂状态 */
+/** 从横幅标题区到首张卡片逐渐加深顶栏，越过前三成后开启模糊。 */
 export function updateNavbarScroll(scrollTop: number): void {
   const header = byId('navbar-main');
-  if (!header) return;
+  const banner = byId('banner_container');
+  const content = byId('argon-page-content');
+  if (!header || !banner || !content) return;
 
-  const onTop = scrollTop <= 24;
-  header.classList.toggle('ontop', onTop);
-  header.classList.toggle('headroom--not-top', !onTop);
-  header.classList.toggle('navbar-scrolled', !onTop);
+  const start = banner.offsetTop - 75;
+  const end = content.offsetTop - 75;
+  const progress = Math.min(1, Math.max(0, (scrollTop - start) / Math.max(1, end - start)));
+  header.style.setProperty('--navbar-opacity', String(progress * 0.65));
+  header.classList.toggle('navbar-scrolled', progress > 0);
+  header.classList.toggle('navbar-blurred', progress > 0.3);
 }
 
-/** 监听桌面断点切换：窗口拉宽至 >=1024px 时清理移动端菜单状态与非单栏模式下的抽屉锁死 */
+/** 监听桌面断点切换：窗口拉宽至 >900px 时清理移动端菜单状态与非单栏模式下的抽屉锁死 */
 export function initNavbarBreakpointWatcher(): void {
   if (!window.matchMedia) return;
-  const mq = window.matchMedia('(min-width: 1024px)');
+  const mq = window.matchMedia(desktopQuery);
   mq.addEventListener('change', (event) => {
     if (event.matches) {
       setMobileMenuOpen(false);
@@ -121,8 +127,22 @@ export function initNavbar(): void {
   });
 }
 
-/** 处理侧边栏抽屉开关按钮、遮罩层与抽屉内链接点击 */
+/** 关闭分类或标签弹窗时保留抽屉，选择词条跳转时一并收起。 */
 export function handleDrawerClick(target: HTMLElement): boolean {
+  const trigger = target.closest('.site-state button')?.getAttribute('aria-controls');
+  if (trigger) {
+    byId<HTMLDialogElement>(trigger)?.showModal();
+    return true;
+  }
+
+  const dialog = target.closest<HTMLDialogElement>('.taxonomy-dialog');
+  if (dialog) {
+    const link = target.closest('a');
+    if (link || target === dialog || target.closest('button')) dialog.close();
+    if (link) setDrawerOpen(false);
+    return true;
+  }
+
   if (target.closest('#fabtn_open_sidebar')) {
     setDrawerOpen(!document.documentElement.classList.contains('argon-drawer-open'));
     return true;
