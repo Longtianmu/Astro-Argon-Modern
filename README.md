@@ -20,8 +20,9 @@ npm install
 # 在后台启动本地预览
 npm run dev -- --background
 
-# 检查代码有没有写错
+# 检查类型和回归测试
 npm run check
+npm test
 
 # 打包成正式网页并本地看效果
 npm run build
@@ -32,13 +33,21 @@ npm run preview
 
 ### 改网站的基本信息
 
-平时要改的设置都放在 [src/config/site.config.ts](src/config/site.config.ts) 里。不管你用本地文档还是连 WordPress，站名、作者介绍、时区、配色、横幅、页面排法、菜单、页脚和每页显示几篇文章都在这里改。
+站点设置集中在 [src/config/](src/config/)。按用途选择入口。
+
+| 要改的内容 | 入口 |
+| --- | --- |
+| 站名、域名、作者、时区、主题、布局、菜单、分页、文章目录和 WordPress 行为 | [src/config/site.config.ts](src/config/site.config.ts) |
+| 运行环境、内容源覆盖、CMS 地址、认证和可选缓存时间 | 根目录 `.env`，参考 [.env.example](.env.example) |
+| Worker 名称、兼容日期和平台绑定 | [wrangler.jsonc](wrangler.jsonc) |
+
+`src/config/schema.ts` 校验站点设置，`preferences.ts` 定义访客选项，`wordpress-env.ts` 由部署脚本和 Worker 共用。Astro、内容集合和 TypeScript 的框架入口沿用各自的默认位置。
 
 搬家或换域名时，记得把 `site.url` 和作者信息改成你自己的。这个网址会用来告诉搜索引擎哪个是你的正式地址；如果你连的是 WordPress，原网站的地址则要去环境变量 `WP_ORIGIN` 里填。
 
-- 默认从本地读文章（`contentSource` 为 `markdown`）。如果在启动或打包命令前面加上 `CONTENT_SOURCE`，会优先听命令行的。改完设置后记得重启预览或重新打包。
-- 用本地文档时，在 `markdown` 下面指定文章和独立页面放在哪个文件夹；连 WordPress 时，在 `wordpress` 下面决定菜单从哪来、图片怎么发给访客、数据缓存多久。需要保密的账号密码放在本地的 `.dev.vars` 里，线上部署时填到后台的机密设置里。
-- 左边和顶部的导航默认只放了“首页”和“归档”。想加别的链接，可以用 `href` 指向自己建的页面，也可以用 `post`、`category`、`tag` 直接指向某篇文章、某个分类或标签。
+- 新项目默认读本地 Markdown。想固定使用 WordPress，在项目根目录的 `.env` 里写 `CONTENT_SOURCE=wordpress`。命令行的 `CONTENT_SOURCE` 优先级最高，接着是 `.env`，最后才是配置里的 `contentSource`。改完内容源后重启开发服务或重新构建。
+- `markdown` 指定文章和独立页面的目录。`wordpress` 决定菜单来源、媒体访问方式和缓存时间。连接地址与凭据放在本地 `.env`，可填写的变量见 [.env.example](.env.example)。
+- 顶栏和侧栏共用菜单格式。用 `children` 嵌套分组，分组可带 `href`。每个末级菜单选 `href`、`post`、`category` 或 `tag` 之一。文章可填短名或 ID，重名时用 Markdown 相对路径（省略 .md）或 WordPress 数字 ID 字符串。
 
 ### 在本地写文章
 
@@ -59,38 +68,32 @@ pinned: false                     # 不写也行，填 true 会把文章置顶
 ---
 ```
 
+文章网址默认使用文件名。文件名含 `#`、`?` 或 `%` 时会生成适合网址的短名，例如 `C# 笔记.md` 对应 `c-sharp-笔记`。你也可以在文章开头用 `slug` 指定短名。
+
 封面图如果写 `./cover.jpg` 或 `../images/cover.jpg` 这种相对路径，打包时会自动帮你把本地图片压好并生成不同大小的版本；如果写 `/covers/example.jpg` 或网络图片网址，可以用 `coverSrcset` 自己提供几种尺寸。正文里的配图按平时的 Markdown 写法插进去就行。
 
 像“关于我”这样的独立页面放在 `content/pages/` 下面，开头只要写 `title` 就够了，想改网址或简介可以再补上 `slug` 和 `excerpt`。比如 `about.md` 打开就是 `/about`，放进子文件夹的 `notes/intro.md` 会变成 `/pages/notes/intro`。因为“归档”和“搜索”已经占用了固定网址，如果你建了同名的页面，它们会自动挪到 `/pages/archives` 和 `/pages/search`。独立页面不算在文章总数里，也不会出现在归档中。第一次新建这些文件夹时，记得重启一下本地预览。
 
 ### 连上已有的 WordPress 博客
 
-如果你想直接读取现有的 WordPress 网站，启动或打包时加上 `CONTENT_SOURCE=wordpress`。它会通过 Cloudflare Workers 去读取已经公开、且没有设密码的文章、页面、分类、标签、导航菜单和图片附件。首页、分类和标签页会按 `pagination.pageSize` 设定的数量来分页。
+Cloudflare Workers 会读取已公开且没有设密码的文章、页面、分类、标签、导航菜单和图片附件。首页、分类和标签页会按 `pagination.pageSize` 分页。
 
-1. 在项目根目录新建一个 `.dev.vars` 文件（它已经被忽略了，不用担心传到网上），写上原网站的地址和需要的钥匙；真正部署到线上时，在 Cloudflare Workers 后台填上同名的变量或机密信息：
+首次配置时把 `.env.example` 复制为 `.env`，至少填写下面两项。旧项目可以把原来的 `.dev.vars` 改名为 `.env`，再加上内容源设置。Wrangler 会优先读取 `.dev.vars`，请只保留一份。
 
 ```dotenv
-WP_ORIGIN=https://your-wordpress-site.example
-# 不填也行，用来覆盖配置文件里的 wordpress.cacheTtl
-# WP_CACHE_TTL=60
-
-# 不填也行，给中转图片链接加密用的随机字符串；如果原网站只能通过内网通道访问，请务必填上
-WP_MEDIA_SECRET=
-
-# 如果原网站前面挡了一层 Cloudflare Access，把服务令牌填在这里
-CF_ACCESS_CLIENT_ID=
-CF_ACCESS_CLIENT_SECRET=
-
-# 如果读取 WordPress 接口需要登录，可以填上应用密码
-WP_USERNAME=
-WP_APP_PASSWORD=
+CONTENT_SOURCE=wordpress
+WP_ORIGIN=https://example.invalid
 ```
 
-> `WP_ORIGIN` 必须填，用 `https://` 开头的网址（后面可以带端口号；只有在本机调试时才允许用 `http://`）。如果你在 Cloudflare 里配了 `WP_VPC` 通道，程序会优先走那条通道去连原网站。
+源站地址使用 HTTPS，只填域名和可选的端口号。本机开发允许用 HTTP 访问 localhost。已绑定 `WP_VPC` 时，Worker 优先通过该通道连接源站。
+
+如果源站启用了 Cloudflare Access，填入 `CF_ACCESS_CLIENT_ID` 和 `CF_ACCESS_CLIENT_SECRET`。如果 REST 接口另外要求 WordPress 登录，再成对填写 `WP_USERNAME` 和 `WP_APP_PASSWORD`。两组认证独立生效。每组只在两个值都齐全时启用，部署时会提示跳过的组。
 
 `wordpress.navigation` 默认是 `source`，意思是直接去抓你原网站首页上访客看得到的菜单（不管是 Argon 主题自带的、旧版还是新版区块菜单都能认）。如果原网站没抓到，顶部菜单和左侧菜单会各自退回使用本地配置。不想让它每次去抓首页，可以改成 `local`。菜单旁边显示的标题优先用 `navbar.brandText`，没填就用原网站菜单上的名字，再没有就用本地设置的站名。
 
-`wordpress.cacheTtl` 决定把文章信息、页面网址、导航和搜索用的文字记住多少秒，默认是 60 秒，填 `0` 就不记。点进文章或翻到那一页时才会按需去取正文内容；搜索时每次都会确认文章是不是依然公开，没改过的文章就直接复用之前记下的文字。
+`wordpress.cacheTtl` 决定文章信息、页面网址、导航和搜索文字缓存多少秒，默认是 60 秒，填 `0` 关闭缓存。菜单或独立页接口短暂故障时，已取得的文章列表仍可使用。开启缓存时，失败的接口会在 5 秒或缓存到期后重试，以较早者为准。
+
+打开列表或详情才会读取对应正文，鼠标悬停不会预取动态页面。每次向服务器请求搜索索引时会重新核对公开状态。在同一个搜索页内输入和按回车会复用已加载的索引，刷新页面可重新获取。Worker 发现文章撤下或加密后，会让当前缓存中的归档和导航失效。在发现变化之前，标题可能保留到缓存到期。
 
 文章、页面和菜单里原本指向原网站的链接，会自动换成新博客里的地址。图片和附件怎么发给访客，通过 `wordpress.media` 来选：
 
@@ -100,17 +103,47 @@ WP_APP_PASSWORD=
 
 你的 WordPress 应用密码只会在请求后台接口时带上，不会泄露出去；引用了第三方网站的图片也会保持原样。
 
-2. 用 WordPress 模式做本地预览、检查和打包：
+构建后，`npm run preview` 预览最近一次构建。Markdown 使用 Astro 静态预览。WordPress 通过本地 Wrangler 依次读取根目录的 `.env`、`.env.local`、`.env.production` 和 `.env.production.local`，后面的文件覆盖前面的同名变量。普通部署仅需 `.env`。
 
 ```bash
-CONTENT_SOURCE=wordpress npm run dev -- --background
+npm run dev -- --background
 npx astro dev stop
-CONTENT_SOURCE=wordpress npm run check
-CONTENT_SOURCE=wordpress npm run build
-
-# 用 Wrangler 在本地试跑打包好的 Worker
-npx wrangler dev --config dist/server/wrangler.json --local --env-file "$PWD/.dev.vars"
+npm run check
+npm run build
+npm run preview
 ```
+
+## 部署到 Cloudflare
+
+两种模式共用 `dist/`，请分别构建和预览。`site.url` 用于生成网页的规范网址。
+
+### Markdown 静态站使用 Pages
+
+在 Pages 项目中设置环境变量 `CONTENT_SOURCE=markdown`、构建命令 `npm run build` 和输出目录 `dist`。本地验证时执行以下命令，检查首页、文章和 Pagefind 搜索。
+
+```bash
+CONTENT_SOURCE=markdown npm run check
+CONTENT_SOURCE=markdown npm run build
+npm run preview
+```
+
+### WordPress 动态站使用 Workers
+
+在 [wrangler.jsonc](wrangler.jsonc) 里确认 Worker 的 `name`。首次部署可以用 `npx wrangler login` 登录，自动化部署可通过 CI 的机密设置提供 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。访问 CMS 的 Access 服务令牌只用于读取源站。
+
+```bash
+# 重新构建并在本地试跑
+CONTENT_SOURCE=wordpress npm run deploy:check
+
+# 登录后重新构建并正式发布
+CONTENT_SOURCE=wordpress npm run deploy
+```
+
+[部署脚本](scripts/cloudflare.mjs) 使用 Astro 生成的 `dist/server/wrangler.json` 发布 Worker，公开目录为 `dist/client/`。脚本传递 `WP_ORIGIN` 和本次生效的 `WP_CACHE_TTL`，并将启用的 Access 凭据、WordPress 登录凭据和媒体签名密钥写入 Workers Secrets。脚本自动生成 `WP_ACTIVE_SECRETS`，Worker 只启用本次发布的机密。Cloudflare 会保留省略的旧机密，彻底停用时可以在后台删除。
+
+切换 `WP_ORIGIN` 时，请同步更新本地或 CI 中的源站凭据。预览状态默认保存在项目根目录的 `.wrangler/state`。请勿把整个 WordPress 构建目录作为公开资源上传。
+
+正式域名在 Cloudflare 的 Worker 域名设置中绑定。
 
 ## 开源协议
 
