@@ -1,4 +1,5 @@
 /** 文章目录、滚动高亮和侧栏标签页。 */
+import { decodeSegment } from '@/utils/url';
 import { byId, markElementBound, queryAll } from '../core/dom';
 import { expandAncestorCollapse } from './shortcodes';
 
@@ -79,7 +80,7 @@ function revealHeading(heading: HTMLElement): void {
   updateActiveTocHeading(heading.id);
 }
 
-export function initArticleToc(): void {
+export function initArticleToc(restoringHistory: boolean): void {
   const { links, headings } = collectTocTargets();
   cachedLinks = links;
   cachedHeadings = headings;
@@ -97,13 +98,9 @@ export function initArticleToc(): void {
     });
   });
 
-  if (window.location.hash.length > 1) {
-    let slug = window.location.hash.slice(1);
-    try {
-      slug = decodeURIComponent(slug);
-    } catch {
-      // 锚点可能包含未转义的百分号，此时保留原值。
-    }
+  // 前进、后退由 Astro 恢复离开前的阅读位置，可能已经远离原锚点。
+  if (!restoringHistory && window.location.hash.length > 1) {
+    const slug = decodeSegment(window.location.hash.slice(1));
     const matched = headings.find((heading) => heading.id === slug);
     if (matched) revealHeading(matched);
   }
@@ -117,12 +114,26 @@ export function initSidebarTabs(): void {
   const tabs = queryAll<HTMLButtonElement>('[data-leftbar-tab]', leftbarTabs);
   const panels = queryAll<HTMLElement>('#leftbar_part2 [data-leftbar-panel]');
 
-  tabs.forEach((tab) => {
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('keydown', (event) => {
+      const targets: Record<string, number> = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      };
+      const next = tabs[targets[event.key]];
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
+      next.click();
+    });
     tab.addEventListener('click', () => {
       const target = tab.getAttribute('data-leftbar-tab');
       tabs.forEach((item) => {
         const selected = item.getAttribute('data-leftbar-tab') === target;
         item.setAttribute('aria-selected', String(selected));
+        item.tabIndex = selected ? 0 : -1;
       });
 
       panels.forEach((panel) => {

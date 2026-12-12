@@ -47,6 +47,7 @@ declare global {
     __applyArgonPreferences?: (doc?: Document) => void;
     __argonClientInitialized?: boolean;
     __argonPreferences?: EffectivePreferences;
+    __argonLocalOverrides?: Record<string, string | null>;
   }
   interface WindowEventMap {
     'argon:state-change': CustomEvent<EffectivePreferences>;
@@ -54,6 +55,7 @@ declare global {
 }
 
 let scrollFrame: number | undefined;
+let restoringHistory = false;
 
 /** 同一帧先读完所有几何信息，再更新导航栏、阅读进度和目录。 */
 function scheduleScrollUI(): void {
@@ -83,7 +85,7 @@ function initPageFeatures(): void {
   setSettingsPopupOpen(false);
   syncAllPreferenceUI();
   void initBannerTyping();
-  initArticleToc();
+  initArticleToc(restoringHistory);
   initCodeblocks();
   initShortcodes();
   initImageViewer();
@@ -132,7 +134,8 @@ function bootstrapClient(): void {
   });
 
   document.addEventListener('astro:before-preparation', startTopProgress);
-  document.addEventListener('astro:before-swap', () => {
+  document.addEventListener('astro:before-swap', (event) => {
+    restoringHistory = event.navigationType === 'traverse';
     if (scrollFrame !== undefined) window.cancelAnimationFrame(scrollFrame);
     scrollFrame = undefined;
     destroyBannerTyping();

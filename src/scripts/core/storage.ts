@@ -14,22 +14,21 @@ export interface TestOverrides {
   filter?: EffectivePreferences['filter'];
 }
 
-/** 安全写入 localStorage 字符串值 */
-export function writeLocalStorage(key: string, value: string): void {
+/** 写入受限时在当前标签页保留偏好，null 表示已恢复默认值。 */
+export function writeLocalStorage(key: string, value: string | null): void {
   try {
-    localStorage.setItem(key, value);
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+    delete window.__argonLocalOverrides?.[key];
   } catch {
-    // 隐私模式或存储受限时静默忽略
+    window.__argonLocalOverrides ??= {};
+    window.__argonLocalOverrides[key] = value;
   }
 }
 
 /** 安全移除 localStorage 中的指定键 */
 export function removeLocalStorage(key: string): void {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    // 隐私模式或存储受限时静默忽略
-  }
+  writeLocalStorage(key, null);
 }
 
 /** 安全读取 sessionStorage 中的 JSON 对象 */

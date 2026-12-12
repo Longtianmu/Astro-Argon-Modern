@@ -47,6 +47,8 @@ const sessionKeys = SESSION_KEYS;
     }
 
     function safeGet(key) {
+      var overrides = window.__argonLocalOverrides;
+      if (overrides && key in overrides) return overrides[key];
       try {
         return localStorage.getItem(key);
       } catch (_) {

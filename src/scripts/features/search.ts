@@ -280,7 +280,6 @@ async function appendNextSearchPage(): Promise<void> {
   const resultsEl = byId('argon-search-results');
   if (!resultsEl || !paginationState) return;
 
-  const requestId = activeRequestId;
   const state = paginationState;
   const nextEnd = Math.min(state.totalCount, state.shownCount + SEARCH_PAGE_SIZE);
   let nextItems: SearchResultItem[] = [];
@@ -289,7 +288,7 @@ async function appendNextSearchPage(): Promise<void> {
     const resolved = await Promise.all(
       state.pagefindHits.slice(state.shownCount, nextEnd).map((hit) => hit.data()),
     );
-    if (requestId !== activeRequestId) return;
+    if (state !== paginationState) return;
     nextItems = resolved.map((data) => ({
       title: data.meta?.title || data.url,
       url: data.url,
@@ -372,6 +371,8 @@ async function executeSearchPageQuery(query: string, updateUrl = false): Promise
   if (trimmed === currentQuery) return;
   currentQuery = trimmed;
   const requestId = ++activeRequestId;
+  paginationState = null;
+  byId('argon-search-load-more-wrap')?.remove();
 
   if (updateUrl && normalizePath(window.location.pathname) === '/search') {
     const url = new URL(window.location.href);
@@ -384,7 +385,6 @@ async function executeSearchPageQuery(query: string, updateUrl = false): Promise
   }
 
   if (!trimmed) {
-    paginationState = null;
     renderSearchResults('', [], 0);
     return;
   }
