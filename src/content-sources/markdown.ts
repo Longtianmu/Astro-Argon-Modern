@@ -46,9 +46,10 @@ async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
 
 export async function loadIndex(): Promise<ContentIndex> {
   const { postsDir, pagesDir } = siteConfig.markdown;
+  const visible = ({ data }: CollectionEntry<'posts' | 'pages'>) => import.meta.env.DEV || !data.draft;
   const [entries, pages] = await Promise.all([
-    existsSync(postsDir) ? getCollection('posts') : [],
-    existsSync(pagesDir) ? getCollection('pages') : [],
+    existsSync(postsDir) ? getCollection('posts', visible) : [],
+    existsSync(pagesDir) ? getCollection('pages', visible) : [],
   ]);
   const posts = resolvePosts(await Promise.all(entries.map(toPost)));
   const paths = new Map<string, string>();

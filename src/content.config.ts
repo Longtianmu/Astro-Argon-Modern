@@ -1,5 +1,5 @@
 /** Astro Content Collections 定义：本地 Markdown 文章与独立页面的校验规则。 */
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 
 import { defineCollection } from 'astro:content';
 import { glob, type Loader } from 'astro/loaders';
@@ -24,8 +24,11 @@ function markdownFiles(base: string) {
     ...files,
     async load(context) {
       const directory = new URL(base, context.config.root);
-      // 开发时仍由 glob 监听目录创建，构建时清掉已移除目录的旧条目。
-      if (!context.watcher && !existsSync(directory)) return context.store.clear();
+      // 开发时允许创建目录。构建时文章目录必须存在，独立页面仍然可选。
+      if (!context.watcher && !statSync(directory, { throwIfNoEntry: false })?.isDirectory()) {
+        if (context.collection === 'posts') throw new Error(`找不到 Markdown 文章目录，请检查 markdown.postsDir：${base}`);
+        return context.store.clear();
+      }
       // glob 的 ID 相对于集合目录。切换目录后，同名文件属于新集合。
       if (context.meta.get('base') !== directory.href) {
         context.store.clear();
@@ -42,6 +45,7 @@ function markdownFiles(base: string) {
 
 const pageFields = {
   title: z.string(),
+  draft: z.boolean().default(false),
   // 显式定义 slug，避免触发 Astro 对旧版自动 slug 的兼容警告。
   slug: z.string().trim().min(1).nullable().default(null),
   excerpt: z.string().nullish().transform((value) => value?.trim() || undefined),

@@ -82,6 +82,7 @@ npm run dev -- --background
 
 - **文章**：默认放在 `content/posts/`，Frontmatter 字段定义见 [src/content.config.ts](src/content.config.ts)。
 - **独立页面**：放在 `content/pages/`，顶层文件（如 `about.md`）映射为 `/about`，子目录页面及与 `archives`、`search` 重名的页面映射至 `/pages/...`。独立页面不计入文章统计与归档。
+- **草稿**：文章和独立页面均可设置 `draft: true`，仅在 `npm run dev` 时可见。构建时文章目录必须存在，可以为空。
 
 ```markdown
 ---
