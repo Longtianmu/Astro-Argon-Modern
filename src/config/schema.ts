@@ -123,8 +123,9 @@ export const siteConfigSchema = z.object({
     /** 站长预设外观选项 */
     primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#5e72e4'),
     defaultColorMode: z.enum(colorModes.map(({ value }) => value)).default('light'),
+    immersionColor: z.boolean().default(false),
     frostedGlass: z.boolean().default(false),
-    cardRadius: z.number().int().min(0).max(24).default(6),
+    cardRadius: z.number().int().min(0).max(24).default(4),
     dayBgImage: z.string().optional(),
     nightBgImage: z.string().optional(),
 
@@ -141,15 +142,15 @@ export const siteConfigSchema = z.object({
   layout: z.object({
     mode: layoutModeSchema.default('double'),
     postListColumns: z.union([z.literal(1), z.literal(2)]).default(1),
-    showBannerWave: z.boolean().default(true),
+    showBannerWave: z.boolean().default(false),
   }),
 
   /** 顶部横幅（Banner）标题、打字机副标题与背景图配置 */
   banner: z.object({
     title: z.string().min(1),
-    subtitles: z.array(z.string().min(1)).min(1),
+    subtitles: z.array(z.string().min(1)),
     enableTyping: z.boolean().default(true),
-    height: z.number().int().min(200).max(800).default(420),
+    height: z.number().int().min(200).max(800).optional(),
     coverImage: z.string().optional(),
   }),
 
@@ -164,6 +165,8 @@ export const siteConfigSchema = z.object({
   /** 左侧边栏搜索提示、快捷导航与社交链接配置 */
   leftbar: z.object({
     searchPlaceholder: z.string().default('搜索文章...'),
+    /** 配置归档时间轴后，站点概览中的文章数才可点击。 */
+    archiveUrl: z.string().min(1).optional(),
     menus: z.array(leftbarMenuItemSchema),
     socialLinks: z.array(socialLinkSchema),
   }),

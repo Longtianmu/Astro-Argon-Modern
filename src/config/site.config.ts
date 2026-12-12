@@ -4,28 +4,39 @@
 
 import type { SiteConfigInput } from './schema.ts';
 
+// 内容源在启动或构建时选定，WordPress 的连接凭据由 Worker 在运行时读取。
+const contentSource = (process.env.CONTENT_SOURCE ?? 'markdown') as SiteConfigInput['contentSource'];
+const wordpress = contentSource === 'wordpress';
+
+const site = wordpress ? {
+  title: "Longtianmu's BLOG",
+  subtitle: 'Just BLOG.',
+  description: "Longtianmu's BLOG – Just BLOG.",
+  url: 'https://ltm.ink',
+  author: {
+    name: "Longtianmu's BLOG",
+    avatar: 'https://gravatar.com/avatar/953884ca91aa5db87f622a291524f7c913a263d64919787f77321d8a5600e680?size=256',
+    bio: '',
+  },
+} : {
+  title: 'Argon Blog',
+  subtitle: '轻盈、优雅、现代化的静态博客主题',
+  description: '基于 Astro 与 Argon 设计语言打造的现代化个人技术博客，支持多栏布局、暗黑模式与静态内容管线。',
+  url: 'https://blog.example.com',
+  author: {
+    name: 'Alex Chen',
+    avatar: '/avatar.svg',
+    bio: '全栈开发者 / 开源爱好者，专注 Web 架构、静态站点生成与前端工程化。',
+    location: '上海 · 中国',
+  },
+};
+
 /**
  * 原始站点配置对象，导出前会经由 `siteConfigSchema` 进行校验与默认值填充。
  */
 export const rawSiteConfig: SiteConfigInput = {
-  // 站点基本元数据与作者信息
-  site: {
-    title: 'Argon Blog',
-    subtitle: '轻盈、优雅、现代化的静态博客主题',
-    description:
-      '基于 Astro 与 Argon 设计语言打造的现代化个人技术博客，支持多栏布局、暗黑模式与静态内容管线。',
-    url: 'https://blog.example.com',
-    lang: 'zh-CN',
-    author: {
-      name: 'Alex Chen',
-      avatar: '/avatar.svg',
-      bio: '全栈开发者 / 开源爱好者，专注 Web 架构、静态站点生成与前端工程化。',
-      location: '上海 · 中国',
-    },
-  },
-
-  // 内容源选择：当前默认读取本地 Markdown 文章集合
-  contentSource: 'markdown',
+  site,
+  contentSource,
 
   // 本地 Markdown 文章目录配置
   markdown: {
@@ -40,26 +51,31 @@ export const rawSiteConfig: SiteConfigInput = {
   // 主题视觉配置（包含站长固定外观选项与访客设置弹窗开关）
   theme: {
     // 站长固定外观选项
-    primaryColor: '#5e72e4',
+    primaryColor: wordpress ? '#ff8112' : '#5e72e4',
+    immersionColor: wordpress,
     defaultColorMode: 'light',
     frostedGlass: false,
-    cardRadius: 6,
+    cardRadius: 4,
     dayBgImage: undefined,
     nightBgImage: undefined,
 
     // 访客设置弹窗交互开关（对应 #fabtn_blog_settings_popup）
     showSettingsButton: true,
-    allowUserColorPicker: false,
+    allowUserColorPicker: wordpress,
     enableAmoledDark: true,
     presetColors: [
       '#5e72e4',
-      '#2dce89',
-      '#11cdef',
-      '#fb6340',
-      '#f5365c',
-      '#8965e0',
-      '#f3a4b5',
-      '#172b4d',
+      '#fa7298',
+      '#009688',
+      '#607d8b',
+      '#2196f3',
+      '#3f51b5',
+      '#ff9700',
+      '#109d58',
+      '#dc4437',
+      '#673bb7',
+      '#212121',
+      '#795547',
     ],
   },
 
@@ -67,28 +83,27 @@ export const rawSiteConfig: SiteConfigInput = {
   layout: {
     mode: 'double',
     postListColumns: 1,
-    showBannerWave: true,
+    showBannerWave: false,
   },
 
   // 顶部横幅（Banner）展示与打字机动画配置
   banner: {
-    title: 'Argon Blog',
-    subtitles: [
+    title: site.title,
+    subtitles: wordpress ? [] : [
       '轻盈、优雅、现代化的 Astro 静态博客',
       '记录代码、架构思考与数字花园',
       '专注阅读体验与简洁清晰的层次感',
     ],
-    enableTyping: true,
-    height: 420,
+    enableTyping: false,
     coverImage: undefined,
   },
 
   // 顶部导航栏品牌名称、站内搜索与多级菜单
   navbar: {
-    brandText: 'Argon Blog',
+    brandText: site.title,
     enableSearch: true,
     searchPlaceholder: '搜索什么...',
-    menus: [
+    menus: wordpress ? [] : [
       {
         label: '首页',
         href: '/',
@@ -135,8 +150,9 @@ export const rawSiteConfig: SiteConfigInput = {
 
   // 左侧边栏搜索框、快捷导航与社交图标链接
   leftbar: {
-    searchPlaceholder: '搜索文章标题、标签或摘要...',
-    menus: [
+    searchPlaceholder: '搜索什么...',
+    archiveUrl: wordpress ? undefined : '/archives#archive-timeline',
+    menus: wordpress ? [] : [
       { label: '首页', href: '/', icon: 'fa fa-home' },
       { label: '文章归档', href: '/archives', icon: 'fa fa-calendar' },
       {
@@ -155,7 +171,7 @@ export const rawSiteConfig: SiteConfigInput = {
         icon: 'fa fa-info-circle',
       },
     ],
-    socialLinks: [
+    socialLinks: wordpress ? [] : [
       {
         label: 'GitHub',
         href: 'https://github.com/solstice23/argon-theme',
@@ -170,7 +186,7 @@ export const rawSiteConfig: SiteConfigInput = {
   rightbar: {
     announcement: {
       title: '站点公告',
-      content:
+      content: wordpress ? site.description :
         '欢迎来到 Argon Blog！本站基于 Astro 7 与 Argon 设计语言构建，记录前端工程、静态架构与日常技术随笔。',
       icon: 'ni ni-bell-55',
     },
@@ -181,7 +197,7 @@ export const rawSiteConfig: SiteConfigInput = {
 
   // 页脚版权信息与主题署名开关
   footer: {
-    customHtml: '© 2024 - 2026 Alex Chen · Powered by Astro',
+    customHtml: wordpress ? '' : '© 2024 - 2026 Alex Chen · Powered by Astro',
     hideThemeAuthor: false,
   },
 
