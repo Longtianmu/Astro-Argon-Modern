@@ -174,16 +174,9 @@ function appendSnippet(parent: HTMLElement, { excerpt, highlight }: SearchResult
 
 async function searchWithFallback(query: string): Promise<SearchResultItem[]> {
   const index = await loadFallbackIndex();
-  const tokens = query
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  if (tokens.length === 0) return [];
-
+  const tokens = new Set(query.toLowerCase().split(/\s+/));
   // 短英文词按完整单词匹配，避免把代码里的 build 匹配到 UI；中文和长词保留子串匹配。
-  const patterns = [...new Set(tokens)]
+  const patterns = [...tokens]
     .sort((a, b) => b.length - a.length)
     .map((term) => /^[a-z]{1,2}$/.test(term) ? `\\b${term}\\b` : escapeRegExp(term));
   const terms = patterns.map((pattern) => new RegExp(pattern, 'i'));
@@ -391,29 +384,33 @@ async function executeSearchPageQuery(
     return;
   }
 
+  const summary = byId('argon-search-summary');
+  if (summary) summary.textContent = '正在搜索…';
+  byId('argon-search-empty')?.classList.add('hidden');
   const savedCount = window.history.state?.argonSearchCount;
   const initialCount = restoredScrollY !== undefined && Number.isSafeInteger(savedCount)
     ? Math.max(SEARCH_PAGE_SIZE, savedCount)
     : SEARCH_PAGE_SIZE;
-  const pagefind = await loadPagefind();
+  // Pagefind 会拆分词组、忽略部分符号。多词、数字和技术标识符复用两种内容源的逐词匹配。
+  const pagefind = /^[\p{L}\p{M}]+$/u.test(trimmed) ? await loadPagefind() : null;
   if (requestId !== activeRequestId) return;
 
   if (pagefind) {
     try {
-      const searchResult = await pagefind.search(trimmed);
+      const { results: hits } = await pagefind.search(`"${trimmed}"`);
       if (requestId !== activeRequestId) return;
-
-      const hits = searchResult.results;
-      const mapped = await resolvePagefindItems(hits.slice(0, initialCount));
-      if (requestId !== activeRequestId) return;
-
-      paginationState = {
-        totalCount: hits.length,
-        shownCount: mapped.length,
-        pagefindHits: hits,
-      };
-      renderSearchResults(trimmed, mapped, hits.length, restoredScrollY);
-      return;
+      // Pagefind 在分片加载失败时也可能返回空数组。用会话内复用的 JSON 索引核实空结果。
+      if (hits.length) {
+        const mapped = await resolvePagefindItems(hits.slice(0, initialCount));
+        if (requestId !== activeRequestId) return;
+        paginationState = {
+          totalCount: hits.length,
+          shownCount: mapped.length,
+          pagefindHits: hits,
+        };
+        renderSearchResults(trimmed, mapped, hits.length, restoredScrollY);
+        return;
+      }
     } catch {
       if (requestId !== activeRequestId) return;
       // Pagefind 异常时自动回退到 JSON 索引

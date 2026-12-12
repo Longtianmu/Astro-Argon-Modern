@@ -21,12 +21,12 @@ const homepageData = await getHomepageData();
     {/* 搜索输入与统计摘要卡片 */}
     <header class="argon-card p-6 sm:p-8">
       <div class="flex items-center gap-3">
-        <span class="argon-accent-soft inline-flex h-9 w-9 items-center justify-center rounded-lg">
+        <span class="argon-accent-soft inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
           <Icon name="fa fa-search" class="h-4.5 w-4.5" />
         </span>
-        <div>
+        <div class="min-w-0 wrap-anywhere">
           <h1 class="text-lg font-bold text-[var(--argon-text)] sm:text-xl">站内搜索</h1>
-          <p id="argon-search-summary" class="mt-0.5 text-xs text-[var(--argon-text-muted)]">
+          <p id="argon-search-summary" role="status" class="mt-0.5 text-xs text-[var(--argon-text-muted)]">
             输入关键词检索全站文章标题、正文与标签
           </p>
           <noscript>
@@ -58,7 +58,7 @@ const homepageData = await getHomepageData();
     </header>
 
     {/* 搜索结果卡片容器（由客户端脚本填充） */}
-    <div id="argon-search-results" class="space-y-4"></div>
+    <div id="argon-search-results" class="space-y-4 wrap-anywhere"></div>
 
     {/* 无匹配结果提示卡片 */}
     <div id="argon-search-empty" class="argon-card hidden p-10 text-center">
