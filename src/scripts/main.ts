@@ -30,6 +30,7 @@ import {
   syncTestPanelUI,
 } from './features/test-panel';
 import {
+  closeColorPicker,
   destroyColorPicker,
   handleSettingsClick,
   initSettingsPopup,
@@ -173,12 +174,11 @@ function bootstrapClient(): void {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !document.querySelector('dialog[open], .theme-color-picker-box.visible')) {
-      closeDesktopMenu();
-      setDrawerOpen(false);
-      setSettingsPopupOpen(false);
-      if (import.meta.env.DEV) setTestPanelOpen(false);
-    }
+    if (event.key !== 'Escape' || document.querySelector('dialog[open]') || closeColorPicker()) return;
+    closeDesktopMenu();
+    setDrawerOpen(false);
+    setSettingsPopupOpen(false);
+    if (import.meta.env.DEV) setTestPanelOpen(false);
   });
 }
 

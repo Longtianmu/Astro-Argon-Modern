@@ -2,6 +2,7 @@
 import type Pickr from '@simonwep/pickr';
 
 import { preferenceIds, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
+import { hexToRgb } from '@/utils/color';
 import { byId, markElementBound, queryAll, setButtonActive } from '../core/dom';
 import {
   clearTestOverrideKeys,
@@ -17,7 +18,7 @@ let colorPicker: Pickr | undefined;
 
 function syncPickerColor(color = window.__argonPreferences?.primaryColor): void {
   if (!colorPicker || colorPicker.isOpen() || !color) return;
-  if (colorPicker.getColor().toHEXA().toString() === color.toUpperCase()) return;
+  if (colorPicker.getSelectedColor() && colorPicker.getColor().toHEXA().toString() === color.toUpperCase()) return;
   colorPicker.setColor(color, true);
   colorPicker.applyColor(true);
 }
@@ -42,7 +43,6 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
     position: 'top-end',
     sliders: 'h',
     lockOpacity: true,
-    comparison: false,
     adjustableNumbers: false,
     default: primary,
     swatches: el.dataset.swatches?.split(','),
@@ -50,16 +50,16 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
       palette: true,
       preview: true,
       hue: true,
-      interaction: { hex: true, rgba: true, input: true, cancel: true, save: true },
+      interaction: { hex: true, rgba: true, input: true, clear: true, save: true },
     },
     i18n: {
       'ui:dialog': '主题色',
       'btn:toggle': '自定义主题色',
       'btn:swatch': '预设主题色',
       'btn:save': '确定',
-      'btn:cancel': '恢复博客默认',
+      'btn:clear': '恢复博客默认',
       'aria:btn:save': '确定',
-      'aria:btn:cancel': '恢复博客默认',
+      'aria:btn:clear': '恢复博客默认',
       'aria:input': '颜色值',
       'aria:palette': '饱和度和亮度',
       'aria:hue': '色相',
@@ -67,16 +67,30 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
   });
   picker.on('change', (color: Pickr.HSVaColor) => {
     if (!picker.isOpen()) return;
-    setPrimaryColor(color.toHEXA().toString());
+    // 拖动时只预览，确认后再写入访客偏好。
+    const hex = color.toHEXA().toString();
+    document.documentElement.style.setProperty('--themecolor', hex);
+    document.documentElement.style.setProperty('--themecolor-rgbstr', hexToRgb(hex));
   });
-  // 编辑时保留输入，关闭后再同步其他标签页的选色。
-  picker.on('hide', () => syncPickerColor());
-  picker.on('save', () => picker.hide());
-  picker.on('cancel', () => {
+  // Pickr 点击旧色时触发 cancel，清除颜色时触发 save(null)。
+  picker.on('cancel', () => picker.hide());
+  picker.on('save', (color: Pickr.HSVaColor | null) => {
+    setPrimaryColor(color?.toHEXA().toString());
     picker.hide();
-    setPrimaryColor();
+  });
+  picker.on('hide', () => {
+    applyPreferences();
+    if (document.activeElement?.closest('.theme-color-picker-box')) {
+      document.querySelector<HTMLButtonElement>('.setting-color .pcr-button')?.focus({ preventScroll: true });
+    }
   });
   colorPicker = picker;
+}
+
+export function closeColorPicker(): boolean {
+  if (!colorPicker?.isOpen()) return false;
+  colorPicker.hide();
+  return true;
 }
 
 export function destroyColorPicker(): void {
