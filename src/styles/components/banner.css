@@ -82,10 +82,23 @@ html.darkmode .banner-shapes {
   display: none;
 }
 
-.typed-cursor {
-  opacity: 1;
-  font-weight: 300;
-  margin-left: 2px;
+.typed-cursor:not([hidden]) {
+  display: inline-block;
+  height: 30px;
+  outline: 1px solid currentColor;
+  transform: translate(5px, 5px);
+  animation: argon-cursor-flash 1s infinite;
+}
+
+.banner-subtitle .typed-cursor {
+  height: 16px;
+  outline-width: 0.5px;
+  transform: translate(5px, 2px);
+}
+
+@keyframes argon-cursor-flash {
+  0%, 65%, 100% { opacity: 0; }
+  15%, 50% { opacity: 1; }
 }
 
 /* === 底部波浪显隐控制 === */
@@ -128,6 +141,7 @@ html[data-hide-wave="true"] .shape-wave {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .typed-cursor:not([hidden]),
   .waves .argon-wave-parallax > use {
     animation: none;
   }

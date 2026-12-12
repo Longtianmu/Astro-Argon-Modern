@@ -1,5 +1,9 @@
 /* === 基础设计令牌与亮色模式变量 === */
 :root {
+  --argon-expand-ease: cubic-bezier(0.4, 0, 0, 1);
+  /* 折叠块沿用 Argon 的 easeOutCirc 曲线。 */
+  --argon-fold: 0.3s linear(0, 0.199 2%, 0.436 10%, 0.6 20%, 0.8 40%, 0.917 60%, 0.98 80%, 1);
+
   --themecolor-dark: color-mix(in srgb, var(--themecolor) 82%, #000000);
   --themecolor-light: hsl(from var(--themecolor) h s calc(l + 10));
   --argon-accent-hover: color-mix(in srgb, var(--themecolor) 8%, transparent);

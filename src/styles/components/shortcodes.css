@@ -52,10 +52,6 @@ html.amoled-dark .argon-sc-black {
 /* === 折叠面板 [collapse] / [fold] === */
 argon-collapse.argon-collapse {
   display: block;
-  margin-block: 1.25rem;
-  border-radius: var(--argon-card-radius);
-  border: 1px solid var(--sc-border, var(--argon-border));
-  background-color: var(--argon-surface-muted);
   overflow: hidden;
 }
 
@@ -64,19 +60,10 @@ argon-collapse.argon-collapse {
   align-items: center;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.75rem 1rem;
   border: 0;
-  background-color: var(--sc-bg, rgba(var(--themecolor-rgbstr), 0.08));
-  color: var(--argon-text);
-  font-size: 0.95rem;
-  font-weight: 600;
+  color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.argon-collapse-header:hover {
-  background-color: rgba(var(--sc-color-rgb, var(--themecolor-rgbstr)), 0.16);
 }
 
 .argon-collapse-icon {
@@ -96,35 +83,35 @@ argon-collapse.argon-collapse {
   width: 0.55rem;
   height: 0.55rem;
   flex-shrink: 0;
-  border-right: 2px solid var(--argon-text-muted);
-  border-bottom: 2px solid var(--argon-text-muted);
-  transform: rotate(-45deg);
-  transition: transform 0.24s ease;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
 }
 
 argon-collapse[data-open="true"] > .argon-collapse-header > .argon-collapse-caret {
-  transform: rotate(45deg);
+  transform: rotate(225deg);
 }
 
 .argon-collapse-body {
   display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.28s ease;
+  grid-template-rows: minmax(0, 0fr);
+  align-items: start;
+  overflow: clip;
+  transition: grid-template-rows var(--argon-fold);
 }
 
 argon-collapse[data-open="true"] > .argon-collapse-body {
-  grid-template-rows: 1fr;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .argon-collapse-body-inner {
-  min-height: 0;
-  overflow: hidden;
-  padding: 0 1rem;
-  transition: padding 0.28s ease;
+  padding: 0 15px;
+  transition: padding-block var(--argon-fold);
 }
 
 argon-collapse[data-open="true"] > .argon-collapse-body > .argon-collapse-body-inner {
-  padding: 0.85rem 1rem;
+  padding-block: 20px;
 }
 
 .argon-collapse-body-inner > :first-child {

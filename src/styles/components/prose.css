@@ -183,24 +183,40 @@
   vertical-align: -0.1em;
 }
 
-.argon-prose :is(details, .admonition) {
+.argon-prose :is(details, .admonition, .argon-collapse) {
   margin-bottom: 20px;
   border-radius: 3px;
   background: var(--argon-widget);
-  border-left: 3px solid var(--themecolor);
+  border-left: 3px solid var(--block-color, var(--themecolor));
   box-shadow: var(--argon-shadow);
   color: var(--argon-text-secondary);
 }
 
-.argon-prose .hide-border-left {
+.argon-prose .hide-border-left,
+.argon-prose .argon-collapse {
   border-left: 0;
 }
 
 .argon-prose summary,
+.argon-prose .argon-collapse-header,
 .argon-prose .admonition-title {
   position: relative;
   padding: 10px 15px;
   font-weight: 700;
+}
+
+/* 已渲染的 Argon 区块和本地短代码共用标题色。 */
+.collapse-block-primary, .admonition-primary, .argon-collapse.argon-sc-indigo { --block-color: #7889e8; }
+.collapse-block-success, .admonition-success, .argon-collapse.argon-sc-green { --block-color: #4fd69c; }
+.collapse-block-danger, .admonition-danger, .argon-collapse.argon-sc-red { --block-color: #f75676; }
+.collapse-block-info, .admonition-info, .argon-collapse.argon-sc-blue { --block-color: #37d5f2; }
+.collapse-block-warning, .admonition-warning, .argon-collapse.argon-sc-orange { --block-color: #fc7c5f; }
+.collapse-block-default, .admonition-default, .argon-collapse.argon-sc-black { --block-color: #3c4d69; }
+.collapse-block-grey, .admonition-grey { --block-color: #888; }
+.collapse-block-transparent { --block-color: transparent; }
+
+.argon-prose :is(.collapse-block-title, .argon-collapse-header, .admonition-title) {
+  background-color: color-mix(in srgb, var(--block-color, transparent) 20%, transparent);
 }
 
 .argon-prose summary {
@@ -219,6 +235,8 @@
 .collapse-icon {
   position: absolute;
   right: 15px;
+  bottom: 15px;
+  display: inline-flex;
   transition: transform 0.2s;
 }
 
@@ -228,6 +246,16 @@ details[open] > summary .collapse-icon {
 
 .argon-prose :is(.collapse-block-body, .admonition-body) {
   padding: 20px 15px;
+}
+
+@supports selector(details::details-content) {
+  .argon-prose .collapse-block-body {
+    transition: padding-block var(--argon-fold);
+  }
+
+  .argon-prose details:not([open]) > .collapse-block-body {
+    padding-block: 0;
+  }
 }
 
 .argon-prose .alert {

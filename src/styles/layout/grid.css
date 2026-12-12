@@ -4,6 +4,8 @@
   max-width: 1200px;
   margin-inline: auto;
   padding-inline: 10px;
+  /* 等抽屉收回再把侧栏降到顶栏下方。 */
+  transition: z-index 0s 0.3s;
 }
 
 .page-information-card {
@@ -35,6 +37,7 @@
 /* === 移动端与抽屉式左侧边栏 === */
 html.argon-drawer-open #argon-page-content {
   z-index: 70;
+  transition-delay: 0s;
 }
 
 .argon-leftbar {
@@ -49,8 +52,8 @@ html.argon-drawer-open #argon-page-content {
   background-color: var(--argon-surface);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
   visibility: hidden;
-  transform: translateX(-105%);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateX(-300px);
+  transition: transform 0.3s ease, visibility 0.3s;
 }
 
 html.argon-drawer-open .argon-leftbar {
@@ -65,7 +68,7 @@ html.argon-drawer-open .argon-leftbar {
   background-color: rgb(0 0 0 / 50%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.3s ease;
 }
 
 html.argon-drawer-open #argon-drawer-backdrop {

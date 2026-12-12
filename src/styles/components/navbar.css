@@ -3,24 +3,24 @@
   background-color: color-mix(in srgb, var(--argon-navbar-bg) calc(var(--navbar-opacity, 0) * 100%), transparent);
   color: #ffffff;
   transition:
-    background-color 0.28s ease,
-    box-shadow 0.28s ease,
-    -webkit-backdrop-filter 0.28s ease,
-    backdrop-filter 0.28s ease;
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    -webkit-backdrop-filter 0.3s ease,
+    backdrop-filter 0.3s ease;
 }
 
 #navbar-main.navbar-scrolled {
   box-shadow: 0 1px 10px rgb(130 130 134 / 10%);
 }
 
-#navbar-main.navbar-blurred:not(.navbar-menu-open) {
+#navbar-main.navbar-blurred:not(:has(#navbar-mobile-panel[open])) {
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
 
 .navbar-inner {
   height: 86px;
-  transition: height 0.25s ease;
+  transition: height 0.3s ease;
 }
 
 .navbar-scrolled .navbar-inner {
@@ -72,13 +72,36 @@
     white-space: nowrap;
   }
 
+  html:has(#navbar-mobile-panel[open]) {
+    overflow: hidden;
+  }
+
   #navbar-mobile-panel {
-    position: absolute;
-    inset: 0 0 auto;
+    width: 100%;
+    max-width: none;
     height: 100dvh;
+    max-height: none;
+    margin: 0;
     padding: 0.7rem;
+    background: transparent;
     overflow-y: auto;
     overscroll-behavior: contain;
+    transform-origin: calc(100% - 0.7rem) 0.7rem;
+    transition-duration: 0.2s;
+  }
+
+  #navbar-mobile-panel::backdrop {
+    background: transparent;
+  }
+
+  #navbar-mobile-panel:not([open]) {
+    transform: scale(0.95);
+  }
+
+  @starting-style {
+    #navbar-mobile-panel[open] {
+      transform: scale(0.95);
+    }
   }
 
   #navbar-mobile-panel .argon-card {
@@ -91,11 +114,8 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(8px);
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease,
-    visibility 0.2s ease;
+  transform: translateY(10px) perspective(200px) rotateX(-2deg);
+  transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
 }
 
 .argon-nav-dropdown:hover > .argon-dropdown-panel,
@@ -107,8 +127,13 @@
 }
 
 .argon-nav-dropdown:hover .argon-dropdown-chevron,
-.argon-nav-dropdown:focus-within .argon-dropdown-chevron {
+.argon-nav-dropdown:focus-within .argon-dropdown-chevron,
+.argon-menu-group[open] > summary > svg {
   transform: rotate(180deg);
+}
+
+.argon-menu-group > summary > svg {
+  transition: transform 0.2s;
 }
 
 /* === 顶部右侧展开式搜索框 === */
@@ -119,14 +144,15 @@
   border-radius: 4px;
   background-color: transparent;
   transition:
-    width 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 0.25s ease,
-    box-shadow 0.25s ease;
+    width 0.5s var(--argon-expand-ease),
+    background-color 0.5s var(--argon-expand-ease),
+    color 0.5s var(--argon-expand-ease),
+    box-shadow 0.5s var(--argon-expand-ease);
 }
 
-#navbar_search_input_container:focus-within,
-#navbar_search_input_container.is-open,
-#navbar_search_input_container.has-value {
+/* 按钮按下时保持位置，提交空表单并聚焦输入框后再展开。 */
+#navbar_search_input_container:has(input:focus),
+#navbar_search_input_container:has(input:not(:placeholder-shown)) {
   width: 240px;
   background-color: var(--argon-widget);
   color: var(--argon-text-muted);
@@ -150,6 +176,15 @@
   background: var(--argon-border-strong);
   color: var(--argon-text);
   font-size: 14px;
+  transition:
+    height 0.3s var(--argon-expand-ease),
+    margin 0.3s var(--argon-expand-ease),
+    background-color 0.3s var(--argon-expand-ease),
+    box-shadow 0.15s;
+}
+
+#leftbar_search_input {
+  transition: opacity 0.3s var(--argon-expand-ease);
 }
 
 #leftbar_search_container:not(:focus-within):has(input:placeholder-shown) input {
@@ -165,7 +200,18 @@ html.immersion-color:not(.darkmode) #leftbar_search_container {
 
 #leftbar_search_container:focus-within,
 #leftbar_search_container:has(input:not(:placeholder-shown)) {
+  height: 45px;
+  margin: 17px 15px 18px;
+  background-color: var(--argon-widget);
+  box-shadow: 0 4px 6px rgb(50 50 93 / 11%), 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+#leftbar_search_container:has(:focus-visible) {
   outline: 1px solid var(--themecolor);
+}
+
+#leftbar_search_container:has(input:not(:placeholder-shown)) #leftbar_search_clear {
+  display: flex;
 }
 
 #leftbar_search_container:focus-within .search-label,
@@ -180,6 +226,76 @@ html.immersion-color:not(.darkmode) #leftbar_search_container {
 .leftbar-menu-item a:hover,
 .leftbar-menu-item a[aria-current] {
   background: var(--argon-widget);
+}
+
+/* 桌面侧栏向正文方向弹出子菜单，留出可穿过的指针间隙。 */
+@media (min-width: 901px) and (hover: hover) {
+  @supports selector(details::details-content) {
+    html:not([data-layout="single"]) #leftbar_part1:has(.argon-menu-group) {
+      position: relative;
+      z-index: 1;
+      display: flow-root;
+      overflow: visible;
+    }
+
+    #leftbar_part1:has(.argon-menu-group) #leftbar_banner {
+      border-radius: var(--argon-card-radius) var(--argon-card-radius) 0 0;
+    }
+
+    html:not([data-layout="single"]) .leftbar-menu-item > details {
+      position: relative;
+
+      & > summary > svg {
+        transform: rotate(-90deg);
+      }
+
+      &::details-content {
+        position: absolute;
+        top: 0;
+        left: 100%;
+        width: max-content;
+        padding-left: 12px;
+        display: block;
+        overflow: visible;
+        content-visibility: visible;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateX(-8px);
+        transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
+      }
+
+      &:hover::details-content,
+      &[open]:focus-within::details-content {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+      }
+
+      & > ul {
+        min-width: 150px;
+        max-width: min(360px, 50vw);
+        overflow-wrap: anywhere;
+        margin: 0;
+        padding-block: 6px;
+        border: 0;
+        border-radius: 3px;
+        background: var(--argon-widget);
+        box-shadow: var(--argon-shadow-hover);
+      }
+    }
+
+    html[data-layout="double-reverse"] .leftbar-menu-item > details {
+      & > summary > svg {
+        transform: rotate(90deg);
+      }
+
+      &::details-content {
+        inset-inline: auto 100%;
+        padding-inline: 0 12px;
+        transform: translateX(8px);
+      }
+    }
+  }
 }
 
 @media (max-width: 900px) {

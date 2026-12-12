@@ -1,9 +1,8 @@
-/* === 全局样式入口：引入字体、KaTeX 数学样式与各模块局部样式 === */
+/* === 全局样式入口：字体、基础样式和通用组件 === */
 @import "tailwindcss";
 @import "@fontsource/open-sans/400.css";
 @import "@fontsource/open-sans/600.css";
 @import "@fontsource/open-sans/700.css";
-@import "katex/dist/katex.min.css";
 @import "@simonwep/pickr/dist/themes/monolith.min.css";
 
 @import "./base/tokens.css";
@@ -17,3 +16,6 @@
 @import "./components/prose.css";
 @import "./components/code-math.css";
 @import "./components/shortcodes.css";
+
+/* 根目录文档不参与生成站点样式。 */
+@source not "../../*.md";

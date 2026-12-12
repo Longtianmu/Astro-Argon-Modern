@@ -13,6 +13,11 @@ html.darkmode .astro-code span {
 
 /* === Argon 代码块外框与 macOS 风格顶栏 === */
 .argon-codeblock {
+  display: grid;
+  grid-template-rows: max-content minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  transition: grid-template-rows var(--argon-fold);
   margin-block: 1.25rem;
   border-radius: var(--argon-card-radius);
   border: 1px solid var(--argon-border);
@@ -104,9 +109,11 @@ html.darkmode .astro-code span {
   line-height: 1.65;
   overflow: auto;
   margin-block: 0;
+  align-self: start;
   border: 0;
   border-radius: 0;
   padding: 0.9rem 1rem;
+  transition: padding-block var(--argon-fold), visibility 0.3s;
   counter-reset: code-line;
 }
 
@@ -129,10 +136,13 @@ html.darkmode .astro-code span {
   color: var(--argon-text-muted);
   opacity: 0.55;
   user-select: none;
+  transition: width 0.2s, margin-right 0.2s, opacity 0.2s;
 }
 
 .argon-codeblock.hide-line-numbers .astro-code .line::before {
-  display: none;
+  width: 0;
+  margin-right: 0;
+  opacity: 0;
 }
 
 .argon-codeblock.wrap-lines pre,
@@ -141,8 +151,18 @@ html.darkmode .astro-code span {
   word-break: break-word;
 }
 
+.argon-codeblock.is-folded:not(.is-fullscreen) {
+  grid-template-rows: max-content minmax(0, 0fr);
+}
+
 .argon-codeblock.is-folded:not(.is-fullscreen) pre {
-  display: none;
+  padding-block: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.argon-codeblock [data-code-action="fold"] svg {
+  transition: transform 0.2s;
 }
 
 .argon-codeblock.is-folded [data-code-action="fold"] svg {
@@ -151,9 +171,10 @@ html.darkmode .astro-code span {
 
 .argon-codeblock.is-fullscreen {
   position: fixed;
-  inset: 1rem;
+  inset: 0;
   z-index: 1200;
   margin: 0;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
@@ -161,7 +182,20 @@ html.darkmode .astro-code span {
 
 .argon-codeblock.is-fullscreen pre {
   flex: 1;
+  align-self: stretch;
   overflow: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .argon-codeblock.is-fullscreen {
+    animation: argon-code-fullscreen 0.5s cubic-bezier(0.18, 0.89, 0.37, 1.12);
+  }
+
+  @keyframes argon-code-fullscreen {
+    from {
+      transform: scale(0.5);
+    }
+  }
 }
 
 /* === KaTeX 数学公式排版 === */

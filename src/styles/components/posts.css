@@ -19,11 +19,66 @@
   line-height: 1.5;
   font-weight: 400;
   letter-spacing: 0.5px;
-  transition: letter-spacing 0.3s;
+  transition: letter-spacing 0.35s ease;
 }
 
 .post-title:hover {
   letter-spacing: 1px;
+}
+
+/* 加载期间淡出其它预览。标题随 Astro 的视图切换移到正文位置，保留列表返回位置。 */
+@media (prefers-reduced-motion: no-preference) {
+  .post-card {
+    transition: translate 0.5s, opacity 0.5s, box-shadow 0.2s;
+  }
+
+  .post-card[aria-busy="true"] {
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .argon-post-list:has(> .post-card[aria-busy="true"]) .post-card:not([aria-busy="true"]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .post-card[aria-busy="true"] .post-header,
+  .post-full .post-header {
+    view-transition-name: argon-post-header;
+  }
+
+  ::view-transition-group(argon-post-header) {
+    animation-duration: 0.5s;
+    animation-timing-function: ease;
+  }
+
+  .post-loading {
+    display: flex;
+    justify-content: center;
+    padding-block: 20px 10px;
+  }
+
+  .post-loading span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--themecolor);
+    opacity: 0;
+    transform: translateX(-300px);
+    animation: argon-loading-dot 4s infinite ease;
+  }
+
+  @keyframes argon-loading-dot {
+    40% {
+      opacity: 0.8;
+      transform: translateX(0);
+    }
+
+    to {
+      opacity: 0;
+      transform: translateX(300px);
+    }
+  }
 }
 
 .post-meta {
