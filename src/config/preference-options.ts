@@ -6,10 +6,8 @@ export const colorModes = [
   { value: 'system', label: '跟随系统' },
 ] as const;
 
-export const visitorColorModes = colorModes.filter(({ value }) => value !== 'amoled');
-
 export const fontOptions = [
-  { value: 'sans', label: 'Sans-serif', className: '' },
+  { value: 'sans', label: 'Sans Serif', className: '' },
   { value: 'serif', label: 'Serif', className: 'font-serif' },
 ] as const;
 
@@ -21,6 +19,6 @@ export const shadowOptions = [
 export const filterModes = [
   { value: 'off', label: '关闭' },
   { value: 'sunset', label: '日落' },
-  { value: 'dark', label: '暗淡' },
-  { value: 'grayscale', label: '黑白' },
+  { value: 'dark', label: '暗化' },
+  { value: 'grayscale', label: '灰度' },
 ] as const;
