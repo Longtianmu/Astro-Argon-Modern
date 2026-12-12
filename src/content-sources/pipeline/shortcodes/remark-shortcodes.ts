@@ -92,7 +92,8 @@ export function remarkArgonShortcodes(this: Processor) {
   extensions.push({ flow: { ['['.charCodeAt(0)]: { tokenize: tokenizeEnd } } });
 
   return (tree: Root): void => {
-    visit(tree, 'paragraph', (node) => {
+    visit(tree, (node) => {
+      if (node.type !== 'paragraph' && node.type !== 'heading' && node.type !== 'tableCell') return;
       if (node.children.some((child) => child.type === 'link')) {
         node.children = restoreShortcodes(node.children);
       }
