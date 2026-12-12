@@ -13,22 +13,34 @@ import SearchBox from './SearchBox.astro';
 export interface Props {
   /** 解析后的顶部导航菜单列表 */
   menus: ResolvedNavMenuItem[];
+  brandText?: string;
 }
 
-const { menus } = Astro.props;
-const { brandText, enableSearch, searchPlaceholder } = siteConfig.navbar;
+const { menus, brandText = siteConfig.navbar.brandText } = Astro.props;
+const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 ---
 
-<header id="navbar-main" class="navbar-main ontop fixed inset-x-0 top-0 z-40">
+<header id="navbar-main" class="navbar-main fixed inset-x-0 top-0 z-40">
   <nav
-    class="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-6"
+    class="navbar-inner mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-[15px]"
     aria-label="主导航"
   >
+    <button
+      type="button"
+      id="fabtn_open_sidebar"
+      class="inline-flex h-10 w-10 cursor-pointer items-center justify-center"
+      aria-label="打开侧栏菜单"
+      aria-controls="leftbar"
+      aria-expanded="false"
+    >
+      <Icon name="fa fa-bars" class="h-4.5 w-4.5" />
+    </button>
+
     {/* 左侧品牌名与桌面端菜单 */}
-    <div class="flex items-center gap-6">
+    <div class="flex min-w-0 items-center gap-4">
       <a
         href="/"
-        class="navbar-brand shrink-0 py-1 text-lg font-bold tracking-normal text-white transition-opacity hover:opacity-90"
+        class="navbar-brand shrink-0 py-1 text-sm font-semibold tracking-normal text-white transition-opacity hover:opacity-90"
       >
         {brandText}
       </a>
@@ -37,19 +49,19 @@ const { brandText, enableSearch, searchPlaceholder } = siteConfig.navbar;
     </div>
 
     {/* 右侧搜索框与移动端菜单切换按钮 */}
-    <div class="ml-auto flex items-center gap-2.5">
+    <div class="navbar-tools flex items-center gap-2.5">
       {enableSearch && <SearchBox placeholder={searchPlaceholder} />}
 
       <button
         type="button"
         id="navbar-mobile-toggle"
-        class="navbar-toggler inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded text-white/95 transition-colors hover:bg-white/15 hover:text-white focus:outline-none lg:hidden"
-        aria-label="展开导航菜单"
+        class="navbar-toggler inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded text-white/95 transition-colors hover:bg-white/15 hover:text-white focus:outline-none min-[901px]:hidden"
+        aria-label={enableSearch ? '搜索与导航' : '展开导航菜单'}
         aria-expanded="false"
         aria-controls="navbar-mobile-panel"
       >
         <span class="mobile-icon-bars">
-          <Icon name="fa fa-bars" class="h-4.5 w-4.5" />
+          <Icon name={enableSearch ? 'fa fa-search' : 'fa fa-ellipsis-h'} class="h-4.5 w-4.5" />
         </span>
         <span class="mobile-icon-close hidden">
           <Icon name="ni ni-fat-remove" class="h-5 w-5" />

@@ -12,7 +12,6 @@ const runtimeConfig = {
   showBannerWave: siteConfig.layout.showBannerWave,
   frostedGlass: siteConfig.theme.frostedGlass,
   cardRadius: siteConfig.theme.cardRadius,
-  bannerHeight: siteConfig.banner.height,
   primaryColor: siteConfig.theme.primaryColor,
   defaultColorMode: siteConfig.theme.defaultColorMode,
   enableAmoledDark: siteConfig.theme.enableAmoledDark,
@@ -80,12 +79,9 @@ const sessionKeys = SESSION_KEYS;
         typeof dev.frostedGlass === 'boolean' ? dev.frostedGlass : Boolean(cfg.frostedGlass),
       );
 
-      var radius =
-        typeof dev.cardRadius === 'number' && dev.cardRadius >= 0 && dev.cardRadius <= 24
-          ? dev.cardRadius
-          : cfg.cardRadius;
+      var radius = Number(dev.cardRadius ?? safeGet(storageKeys.cardRadius) ?? cfg.cardRadius);
+      if (!(radius >= 0 && radius <= 30)) radius = cfg.cardRadius;
       root.style.setProperty('--argon-card-radius', radius + 'px');
-      root.style.setProperty('--argon-banner-height', cfg.bannerHeight + 'px');
 
       var baseMode = cfg.defaultColorMode === 'amoled' ? 'dark' : cfg.defaultColorMode;
       var storedMode = safeGet(storageKeys.colorMode);

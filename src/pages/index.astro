@@ -6,26 +6,17 @@ import siteConfig from '@/config';
 import { getHomepageData } from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
-import PostCard from '@/components/post/list/PostCard.astro';
+import PostList from '@/components/post/list/PostList.astro';
 import Pagination from '@/components/post/list/Pagination.astro';
 
-const homepageData = await getHomepageData();
-const { posts } = homepageData;
-const pageSize = siteConfig.pagination.pageSize;
-const totalPages = Math.max(1, Math.ceil(posts.length / pageSize));
-const pagedPosts = posts.slice(0, pageSize);
+const data = await getHomepageData();
+const { pageSize } = siteConfig.pagination;
+const totalPages = Math.ceil(data.posts.length / pageSize);
 ---
 
-<PageLayout data={homepageData} isArticle={false}>
+<PageLayout data={data}>
   <section aria-label="文章列表">
-    <div class="argon-post-list">
-      {pagedPosts.map((post) => <PostCard post={post} />)}
-    </div>
-
-    <Pagination
-      currentPage={1}
-      totalPages={totalPages}
-      baseUrl="/"
-    />
+    <PostList posts={data.posts.slice(0, pageSize)} />
+    <Pagination totalPages={totalPages} />
   </section>
 </PageLayout>

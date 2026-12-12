@@ -1,0 +1,26 @@
+---
+/** Argon 默认封面布局：有图时标题和元信息叠在图上，无图时直接居中显示。 */
+import type { PostItem } from '@/content-sources';
+import PostMeta from './PostMeta.astro';
+
+interface Props {
+  post: PostItem;
+  detail?: boolean;
+}
+
+const { post, detail = false } = Astro.props;
+---
+
+<header class:list={['post-header', { 'has-cover': post.cover }]}>
+  {post.cover && (
+    <img class="post-thumbnail" src={post.cover} alt="" loading={detail ? 'eager' : 'lazy'} />
+  )}
+  <div class="post-heading">
+    {detail ? (
+      <h1 class="post-title" data-pagefind-meta="title"><a href={post.href}>{post.title}</a></h1>
+    ) : (
+      <h2 class="post-title"><a href={post.href}>{post.title}</a></h2>
+    )}
+    <PostMeta post={post} showUpdated={detail} />
+  </div>
+</header>

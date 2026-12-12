@@ -3,7 +3,7 @@
  * 左侧边栏文章目录面板：提供目录与站点概览标签页切换，并渲染分层级标题锚点树。
  */
 export interface TocHeading {
-  /** 标题层级（2-4 级） */
+  /** 正文标题层级（1-6 级） */
   depth: number;
   /** 标题锚点标识 */
   slug: string;
@@ -12,16 +12,17 @@ export interface TocHeading {
 }
 
 export interface Props {
-  /** 过滤后的文章标题列表 */
+  /** 文章标题列表 */
   headings: TocHeading[];
 }
 
 const { headings } = Astro.props;
+const firstLevel = Math.min(...headings.map((heading) => heading.depth));
 ---
 
 <div
   id="leftbar_part2_inner_nav"
-  class="mb-3.5 grid grid-cols-2 border-b border-[var(--argon-border)] text-xs font-semibold"
+  class="-mx-2.5 -mt-[5px] mb-5 grid grid-cols-2 justify-items-center text-[13px] leading-normal"
   role="tablist"
   aria-label="文章目录与站点概览切换"
 >
@@ -32,7 +33,6 @@ const { headings } = Astro.props;
     aria-selected="true"
     aria-controls="leftbar_pane_catalog"
     data-leftbar-tab="catalog"
-    class="cursor-pointer border-b-2 border-[var(--themecolor)] pb-2 text-[var(--themecolor)] transition-colors"
   >
     文章目录
   </button>
@@ -43,7 +43,6 @@ const { headings } = Astro.props;
     aria-selected="false"
     aria-controls="leftbar_overview"
     data-leftbar-tab="overview"
-    class="cursor-pointer border-b-2 border-transparent pb-2 text-[var(--argon-text-muted)] transition-colors hover:text-[var(--argon-text)]"
   >
     站点概览
   </button>
@@ -54,16 +53,15 @@ const { headings } = Astro.props;
   role="tabpanel"
   aria-labelledby="leftbar_tab_catalog"
   data-leftbar-panel="catalog"
-  class="argon-thin-scrollbar max-h-[420px] overflow-y-auto pr-1"
 >
-  <ul id="leftbar_catalog" class="space-y-1 text-xs">
+  <ul id="leftbar_catalog" class="-ml-[5px] w-full text-[15px] leading-normal">
     {
       headings.map((h) => (
-        <li style={`padding-left: ${Math.max(0, h.depth - 2) * 0.75}rem;`}>
+        <li style={`padding-left: ${(h.depth - firstLevel) * 20}px;`}>
           <a
             href={`#${h.slug}`}
             data-toc-link={h.slug}
-            class="block rounded px-2.5 py-1.5 leading-snug text-[var(--argon-text-secondary)] transition-colors hover:bg-[var(--argon-accent-hover)] hover:text-[var(--themecolor)]"
+            class="block rounded-[3px] border-l-[3px] border-transparent px-2 py-1 break-all transition-colors hover:bg-[var(--argon-border-strong)]"
           >
             {h.text}
           </a>

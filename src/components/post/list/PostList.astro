@@ -1,0 +1,16 @@
+---
+/** 首页、分页、分类和标签页共用的卡片列表。 */
+import { getPostPreviews, type PostItem } from '@/content-sources';
+import PostCard from './PostCard.astro';
+
+interface Props {
+  posts: PostItem[];
+}
+
+const posts = await getPostPreviews(Astro.props.posts);
+---
+
+<div class="argon-post-list">
+  {posts.map((post) => <PostCard post={post} />)}
+  {posts.length === 0 && <p class="argon-card p-8 text-center">尚无文章</p>}
+</div>

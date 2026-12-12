@@ -4,9 +4,9 @@
  */
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
-import { isPathActive } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
+import MenuItems from './MenuItems.astro';
 
 export interface Props {
   /** 解析后的导航菜单项列表 */
@@ -15,11 +15,10 @@ export interface Props {
 
 const { menus } = Astro.props;
 const { enableSearch, searchPlaceholder } = siteConfig.navbar;
-const currentPath = Astro.url.pathname;
 ---
 
-<div id="navbar-mobile-panel" class="hidden border-t border-white/15 px-4 pt-2 pb-4 lg:hidden">
-  <div class="argon-card mx-auto max-w-xl overflow-hidden p-3 text-[var(--argon-text)]">
+<div id="navbar-mobile-panel" class="hidden min-[901px]:hidden">
+  <div class="argon-card p-6 text-[var(--argon-text)]">
     {/* 移动端搜索框 */}
     {
       enableSearch && (
@@ -28,7 +27,7 @@ const currentPath = Astro.url.pathname;
           action="/search"
           method="get"
           role="search"
-          class="mb-2.5 flex items-center gap-2 rounded bg-[var(--argon-surface-muted)] px-3 py-1.5"
+          class="mb-4 flex h-[46px] items-center gap-3 rounded bg-[var(--argon-widget)] px-3 shadow-[var(--argon-shadow)]"
         >
           <Icon name="fa fa-search" class="h-3.5 w-3.5 shrink-0 text-[var(--argon-text-muted)]" />
           <input
@@ -37,103 +36,14 @@ const currentPath = Astro.url.pathname;
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             autocomplete="off"
-            class="w-full min-w-0 border-0 bg-transparent text-xs text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] focus:outline-none"
+            class="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] focus:outline-none"
           />
         </form>
       )
     }
 
-    <ul class="space-y-1">
-      {
-        menus.map((item) => {
-          const hasChildren = Boolean(item.children && item.children.length > 0);
-          const isActive =
-            (item.href ? isPathActive(currentPath, item.href) : false) ||
-            Boolean(item.children?.some((child) => isPathActive(currentPath, child.href)));
-
-          return (
-            <li>
-              {hasChildren ? (
-                <details class="group rounded" open={isActive || undefined}>
-                  <summary
-                    class:list={[
-                      'flex cursor-pointer list-none items-center justify-between rounded px-3 py-2 text-sm font-medium transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)]',
-                      isActive ? 'text-[var(--themecolor)]' : 'text-[var(--argon-text)]',
-                    ]}
-                  >
-                    {item.href ? (
-                      <a
-                        href={item.href}
-                        target={item.external ? '_blank' : undefined}
-                        rel={item.external ? 'noopener noreferrer' : undefined}
-                        aria-current={isPathActive(currentPath, item.href) ? 'page' : undefined}
-                        class="flex items-center gap-2.5 hover:underline"
-                      >
-                        {item.icon && (
-                          <Icon name={item.icon} class="h-4 w-4 text-[var(--themecolor)]" />
-                        )}
-                        <span>{item.label}</span>
-                      </a>
-                    ) : (
-                      <span class="flex items-center gap-2.5">
-                        {item.icon && (
-                          <Icon name={item.icon} class="h-4 w-4 text-[var(--themecolor)]" />
-                        )}
-                        <span>{item.label}</span>
-                      </span>
-                    )}
-                    <Icon
-                      name="fa fa-angle-down"
-                      class="h-3.5 w-3.5 text-[var(--argon-text-muted)] transition-transform group-open:rotate-180"
-                    />
-                  </summary>
-                  <ul class="mt-1 ml-4 space-y-0.5 border-l border-[var(--argon-border)] pl-3">
-                    {item.children!.map((child) => {
-                      const childActive = isPathActive(currentPath, child.href);
-
-                      return (
-                        <li>
-                          <a
-                            href={child.href}
-                            target={child.external ? '_blank' : undefined}
-                            rel={child.external ? 'noopener noreferrer' : undefined}
-                            aria-current={childActive ? 'page' : undefined}
-                            class:list={[
-                              'flex items-center gap-2 rounded px-2.5 py-1.5 text-sm transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)] hover:text-[var(--themecolor)]',
-                              childActive
-                                ? 'argon-accent-soft font-semibold'
-                                : 'text-[var(--argon-text-secondary)]',
-                            ]}
-                          >
-                            {child.icon && <Icon name={child.icon} class="h-3.5 w-3.5" />}
-                            <span>{child.label}</span>
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </details>
-              ) : (
-                <a
-                  href={item.href ?? '/'}
-                  target={item.external ? '_blank' : undefined}
-                  rel={item.external ? 'noopener noreferrer' : undefined}
-                  aria-current={isActive ? 'page' : undefined}
-                  class:list={[
-                    'flex items-center gap-2.5 rounded px-3 py-2 text-sm font-medium transition-colors hover:bg-[rgba(var(--themecolor-rgbstr),0.08)] hover:text-[var(--themecolor)]',
-                    isActive ? 'argon-accent-soft font-semibold' : 'text-[var(--argon-text)]',
-                  ]}
-                >
-                  {item.icon && (
-                    <Icon name={item.icon} class="h-4 w-4 text-[var(--themecolor)]" />
-                  )}
-                  <span>{item.label}</span>
-                </a>
-              )}
-            </li>
-          );
-        })
-      }
+    <ul>
+      <MenuItems menus={menus} variant="mobile" />
     </ul>
   </div>
 </div>

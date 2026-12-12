@@ -1,6 +1,6 @@
 ---
 /**
- * 右下角悬浮功能按钮组：集成移动端侧栏开关、博客设置弹窗开关、文章阅读进度与回到顶部按钮。
+ * 右下角悬浮功能按钮组：集成博客设置弹窗开关、文章阅读进度与回到顶部按钮。
  */
 import siteConfig from '@/config';
 
@@ -18,31 +18,23 @@ const { showSettingsButton } = siteConfig.theme;
 
 <div
   id="float_action_buttons"
-  class="float-action-buttons fixed right-4 bottom-5 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
+  class="float-action-buttons fixed right-7 bottom-[35px] z-40 flex flex-col items-end"
 >
   {showSettingsButton && <SettingsPopup />}
 
-  <div class="flex flex-col items-center gap-1.5">
-    <button
-      type="button"
-      id="fabtn_open_sidebar"
-      class="fabtn argon-card inline-flex h-10 w-10 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] transition-colors hover:text-[var(--themecolor)]"
-      aria-label="打开侧栏菜单"
-      title="打开侧栏"
-    >
-      <Icon name="fa fa-bars" class="h-4 w-4" />
-    </button>
-
+  <div class="flex flex-col-reverse items-center gap-2">
     {
       showSettingsButton && (
         <button
           type="button"
           id="fabtn_toggle_blog_settings_popup"
-          class="fabtn argon-card inline-flex h-10 w-10 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] transition-colors hover:text-[var(--themecolor)]"
+          class="fabtn argon-card inline-flex cursor-pointer items-center justify-center"
           aria-label="博客设置"
+          aria-controls="fabtn_blog_settings_popup"
+          aria-expanded="false"
           title="博客设置"
         >
-          <Icon name="fa fa-cog" class="h-4 w-4" />
+          <Icon name="fa fa-cog" class="h-3.5 w-3.5" />
         </button>
       )
     }
@@ -51,7 +43,7 @@ const { showSettingsButton } = siteConfig.theme;
       isArticle && (
         <div
           id="fabtn_reading_progress"
-          class="fabtn argon-card inline-flex h-8 w-10 items-center justify-center font-mono text-[11px] font-semibold text-[var(--argon-text-secondary)] select-none"
+          class="fabtn argon-card inline-flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--argon-text-secondary)] select-none"
           title="文章阅读进度"
         >
           0%
@@ -62,7 +54,7 @@ const { showSettingsButton } = siteConfig.theme;
     <button
       type="button"
       id="fabtn_back_to_top"
-      class="fabtn fabtn-hidden argon-card inline-flex h-10 w-10 cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] hover:text-[var(--themecolor)]"
+      class="fabtn fabtn-hidden argon-card inline-flex cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] hover:text-[var(--themecolor)]"
       aria-label="回到顶部"
       title="回到顶部"
     >

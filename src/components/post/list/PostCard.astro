@@ -1,73 +1,19 @@
 ---
-/**
- * 首页与归档列表文章卡片：展示文章封面、标题、元信息、摘要及底部规范化标签链接。
- */
+/** 文章列表中的预览卡片。 */
 import type { PostItem } from '@/content-sources';
 
-import Icon from '@/components/ui/Icon.astro';
-import PostMeta from '../PostMeta.astro';
+import PostHeader from '../PostHeader.astro';
+import PostTags from '../PostTags.astro';
 
-export interface Props {
-  /** 文章数据对象 */
+interface Props {
   post: PostItem;
 }
 
 const { post } = Astro.props;
 ---
 
-<article
-  class="post post-card argon-card flex flex-col overflow-hidden scroll-mt-20"
-  data-post-card
->
-  <header class="post-header">
-    {
-      post.cover && (
-        <a
-          href={post.href}
-          class="post-thumbnail block max-h-[260px] w-full overflow-hidden bg-[var(--argon-surface-muted)]"
-          aria-label={post.title}
-        >
-          <img
-            src={post.cover}
-            alt={post.title}
-            loading="lazy"
-            class="h-full max-h-[260px] w-full object-cover"
-          />
-        </a>
-      )
-    }
-
-    <div class="px-6 pt-6 text-center sm:px-8 sm:pt-7">
-      <h2 class="post-title text-xl leading-snug font-bold text-[var(--argon-text)] sm:text-[1.4rem]">
-        <a
-          href={post.href}
-          class="transition-colors duration-150 hover:text-[var(--themecolor)]"
-        >
-          {post.title}
-        </a>
-      </h2>
-
-      <PostMeta post={post} />
-    </div>
-  </header>
-
-  <div class="post-content flex-1 px-6 pt-4 pb-5 text-sm leading-7 text-[var(--argon-text-secondary)] sm:px-8 sm:text-[15px]">
-    {post.excerpt}
-  </div>
-
-  {
-    post.tagItems.length > 0 && (
-      <div class="post-tags flex flex-wrap items-center gap-1.5 border-t border-[var(--argon-border)] px-6 py-3.5 sm:px-8">
-        <Icon name="fa fa-tags" class="mr-1 h-3.5 w-3.5 text-[var(--argon-text-muted)]" />
-        {post.tagItems.map((tag) => (
-          <a
-            href={tag.href}
-            class="tag badge argon-accent-soft inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold transition-opacity hover:opacity-85"
-          >
-            {tag.name}
-          </a>
-        ))}
-      </div>
-    )
-  }
+<article class="post post-card argon-card flex scroll-mt-20 flex-col" data-post-card>
+  <PostHeader post={post} />
+  {post.excerpt && <p class="post-content flex-1">{post.excerpt}</p>}
+  <PostTags tags={post.tags} />
 </article>

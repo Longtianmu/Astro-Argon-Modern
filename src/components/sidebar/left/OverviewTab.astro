@@ -18,6 +18,7 @@ export interface Props {
 
 const { stats, hiddenByDefault = false, asTabPanel = false } = Astro.props;
 const { site, leftbar } = siteConfig;
+const PostCount = leftbar.archiveUrl ? 'a' : 'span';
 ---
 
 <div
@@ -29,55 +30,42 @@ const { site, leftbar } = siteConfig;
 >
   <div
     id="leftbar_overview_author_image"
-    class="mx-auto h-20 w-20 overflow-hidden rounded-full shadow-sm"
+    class="mx-auto h-[100px] w-[100px] overflow-hidden rounded-full shadow-sm"
   >
     <img src={site.author.avatar} alt={site.author.name} class="h-full w-full object-cover" />
   </div>
-  <h6 id="leftbar_overview_author_name" class="mt-3 text-base font-bold text-[var(--argon-text)]">
+  <h6 id="leftbar_overview_author_name" class="mt-[15px] text-lg leading-normal text-[var(--argon-text)]">
     {site.author.name}
   </h6>
-  <p
-    id="leftbar_overview_author_description"
-    class="mt-1.5 text-xs leading-relaxed text-[var(--argon-text-secondary)]"
-  >
-    {site.author.bio}
-  </p>
+  {site.author.bio && (
+    <p
+      id="leftbar_overview_author_description"
+      class="mt-1.5 text-sm leading-normal text-[var(--argon-text-secondary)]"
+    >
+      {site.author.bio}
+    </p>
+  )}
 
   {/* 站点文章、分类、标签计数 */}
-  <nav
-    class="site-state mt-4 grid grid-cols-3 divide-x divide-[var(--argon-border)] py-2"
-    aria-label="站点统计"
-  >
-    <a href="/archives#archive-timeline" class="site-state-item block transition-colors hover:text-[var(--themecolor)]">
-      <span class="site-state-item-count block text-base font-bold text-[var(--argon-text)]">
-        {stats.postCount}
-      </span>
-      <span class="site-state-item-name mt-0.5 block text-xs text-[var(--argon-text-muted)]">
-        文章
-      </span>
-    </a>
-    <a href="/archives#archive-categories" class="site-state-item block transition-colors hover:text-[var(--themecolor)]">
-      <span class="site-state-item-count block text-base font-bold text-[var(--argon-text)]">
-        {stats.categoryCount}
-      </span>
-      <span class="site-state-item-name mt-0.5 block text-xs text-[var(--argon-text-muted)]">
-        分类
-      </span>
-    </a>
-    <a href="/archives#archive-tags" class="site-state-item block transition-colors hover:text-[var(--themecolor)]">
-      <span class="site-state-item-count block text-base font-bold text-[var(--argon-text)]">
-        {stats.tagCount}
-      </span>
-      <span class="site-state-item-name mt-0.5 block text-xs text-[var(--argon-text-muted)]">
-        标签
-      </span>
-    </a>
+  <nav class="site-state" aria-label="站点统计">
+    <PostCount href={leftbar.archiveUrl} class="site-state-item site-state-posts">
+      <span class="site-state-item-count">{stats.postCount}</span>
+      <span class="site-state-item-name">文章</span>
+    </PostCount>
+    <button type="button" class="site-state-item site-state-categories" aria-haspopup="dialog" aria-controls="blog_categories">
+      <span class="site-state-item-count">{stats.categoryCount}</span>
+      <span class="site-state-item-name">分类</span>
+    </button>
+    <button type="button" class="site-state-item site-state-tags" aria-haspopup="dialog" aria-controls="blog_tags">
+      <span class="site-state-item-count">{stats.tagCount}</span>
+      <span class="site-state-item-name">标签</span>
+    </button>
   </nav>
 
   {/* 社交链接图标 */}
   {
     leftbar.socialLinks.length > 0 && (
-      <div class="leftbar-social-links mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-[var(--argon-border)] pt-3">
+      <div class="leftbar-social-links mt-[15px] grid grid-cols-2 gap-y-2.5 text-left">
         {leftbar.socialLinks.map((social) => (
           <a
             href={social.href}
@@ -85,9 +73,10 @@ const { site, leftbar } = siteConfig;
             rel={social.href.startsWith('http') ? 'noopener noreferrer' : undefined}
             title={social.label}
             aria-label={social.label}
-            class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--argon-text-secondary)] transition-colors hover:bg-[var(--argon-accent-tint)] hover:text-[var(--themecolor)]"
+            class="inline-flex items-center gap-1.5 text-sm text-[var(--argon-text)] transition-colors hover:text-[var(--themecolor)]"
           >
             <Icon name={social.icon} class="h-4 w-4" />
+            {social.label}
           </a>
         ))}
       </div>

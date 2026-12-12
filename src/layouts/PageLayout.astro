@@ -32,13 +32,14 @@ const { title, description, data, banner, tocHeadings, isArticle = false } = Ast
 ---
 
 <BaseLayout title={title} description={description}>
-  <Navbar menus={data.menus.navbar} />
+  <Navbar menus={data.menus.navbar} brandText={data.menus.brandText} />
   <Banner {...banner} />
 
   {/* 多栏主体内容区 */}
-  <div id="argon-page-content" class="relative z-10 -mt-14 pb-12 md:-mt-16">
+  <div id="argon-page-content" class="relative z-10 pb-[25px]">
+    <slot name="page-header" />
     <div class="argon-main-grid">
-      <LeftSidebar data={data} tocHeadings={tocHeadings} menus={data.menus.leftbar} />
+      <LeftSidebar data={data} tocHeadings={tocHeadings} />
 
       <main
         id="argon-main-content"

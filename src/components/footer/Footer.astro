@@ -9,7 +9,7 @@ const { customHtml, hideThemeAuthor } = siteConfig.footer;
 
 <footer
   id="footer"
-  class="site-footer argon-card mt-6 px-6 py-6 text-center text-xs leading-6 text-[var(--argon-text-muted)] sm:text-[13px]"
+  class="site-footer argon-card mt-[25px] px-5 py-[25px] text-center leading-[1.8] text-white"
 >
   {customHtml && <div set:html={customHtml} />}
   <div>
@@ -18,7 +18,7 @@ const { customHtml, hideThemeAuthor } = siteConfig.footer;
       href="https://github.com/solstice23/argon-theme"
       target="_blank"
       rel="noopener noreferrer"
-      class="text-[var(--themecolor)] hover:underline"
+      class="hover:underline"
     >
       <strong>Argon</strong>
     </a>

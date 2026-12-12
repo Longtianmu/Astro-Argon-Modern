@@ -1,0 +1,58 @@
+---
+/** 下拉菜单、移动端和侧栏共用多级列表。分组标题可以同时拥有链接和展开按钮。 */
+import type { ResolvedNavMenuItem } from '@/content-sources';
+import { isMenuActive } from '@/content-sources/menus';
+import { isPathActive } from '@/utils';
+
+import Icon from '@/components/ui/Icon.astro';
+
+interface Props {
+  menus: ResolvedNavMenuItem[];
+  variant?: 'mobile' | 'sidebar' | 'dropdown';
+}
+
+const { menus, variant = 'dropdown' } = Astro.props;
+const path = Astro.url.pathname;
+const spacing = {
+  mobile: 'gap-2.5 py-2.5 text-[0.9rem]',
+  sidebar: 'min-h-9 gap-2.5 px-5 py-1.5 text-sm',
+  dropdown: 'gap-2.5 px-4 py-2 text-sm hover:bg-[rgba(var(--themecolor-rgbstr),0.1)]',
+};
+---
+
+{menus.map((item) => {
+  const active = isMenuActive(path, item);
+  const Link = item.href ? 'a' : 'span';
+  const link = (
+    <Link
+      href={item.href}
+      target={item.external ? '_blank' : undefined}
+      rel={item.external ? 'noopener noreferrer' : undefined}
+      aria-current={item.href && isPathActive(path, item.href) ? 'page' : undefined}
+      class:list={[
+        'flex items-center rounded transition-colors hover:text-[var(--themecolor)]',
+        spacing[variant],
+        active && 'argon-accent-soft font-semibold',
+        !active && variant === 'dropdown' && 'text-[var(--argon-text-secondary)]',
+      ]}
+    >
+      {item.icon && <Icon name={item.icon} class={variant === 'mobile' ? 'h-4 w-4 text-[var(--themecolor)]' : 'h-3.5 w-3.5'} />}
+      <span>{item.label}</span>
+    </Link>
+  );
+  return (
+    <li class:list={{ 'leftbar-menu-item': variant === 'sidebar' }}>
+      {item.children?.length ? (
+        <details open={active || undefined} class="[&[open]>summary>svg]:rotate-180">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 pr-3">
+            {link}
+            <Icon name="fa fa-angle-down" class="h-3.5 w-3.5 text-[var(--argon-text-muted)] transition-transform" />
+          </summary>
+          <ul class="ml-4 border-l border-[var(--argon-border)]">
+            <Astro.self menus={item.children} />
+          </ul>
+        </details>
+      ) : link}
+    </li>
+  );
+})}

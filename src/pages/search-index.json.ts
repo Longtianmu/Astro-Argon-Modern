@@ -1,26 +1,24 @@
 /**
- * 全站搜索索引端点：在构建期静态生成 JSON 格式的文章检索索引，供开发模式及 Pagefind 降级时使用。
+ * 全站搜索索引端点：Markdown 构建时生成，WordPress 按请求读取公开正文。
  */
 
 import type { APIRoute } from 'astro';
 
 import { getPosts } from '@/content-sources';
 
-export const prerender = true;
-
 /**
  * 导出全部已发布文章的检索摘要数据。
  */
 export const GET: APIRoute = async () => {
-  const posts = await getPosts();
+  const posts = await getPosts(true);
   const payload = posts.map((post) => ({
     title: post.title,
     href: post.href,
     excerpt: post.excerpt,
     date: post.dateSegment,
-    categories: post.categories,
-    tags: post.tags,
-    plainText: post.plainText,
+    categories: post.categories.map((term) => term.name),
+    tags: post.tags.map((term) => term.name),
+    plainText: post.plainText ?? '',
   }));
 
   return new Response(JSON.stringify(payload), {
