@@ -3,6 +3,7 @@
  * 文章列表分页导航组件：当总页数大于 1 时渲染页码窗口（首尾页、邻近页与省略号）及上下页按钮。
  */
 import Icon from '@/components/ui/Icon.astro';
+import { archiveHref } from '@/utils/url';
 
 export interface Props {
   /** 当前页码（从 1 开始） */
@@ -14,12 +15,6 @@ export interface Props {
 }
 
 const { currentPage = 1, totalPages = 1, baseUrl = '/' } = Astro.props;
-
-function pageHref(page: number): string {
-  if (page <= 1) return baseUrl;
-  const clean = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-  return `${clean}/page/${page}`;
-}
 
 type PaginationToken = number | 'ellipsis';
 
@@ -56,7 +51,7 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
         {currentPage > 1 && (
           <li class="page-item">
             <a
-              href={pageHref(currentPage - 1)}
+              href={archiveHref(baseUrl, currentPage - 1)}
               class="argon-card inline-flex h-9 w-9 items-center justify-center rounded-full text-sm text-[var(--argon-text-secondary)] transition hover:text-[var(--themecolor)]"
               aria-label="上一页"
             >
@@ -78,7 +73,7 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
           return (
             <li class="page-item">
               <a
-                href={pageHref(token)}
+                href={archiveHref(baseUrl, token)}
                 aria-current={isActive ? 'page' : undefined}
                 class:list={[
                   'inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-full px-3 text-sm font-medium transition',
@@ -96,7 +91,7 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
         {currentPage < totalPages && (
           <li class="page-item">
             <a
-              href={pageHref(currentPage + 1)}
+              href={archiveHref(baseUrl, currentPage + 1)}
               class="argon-card inline-flex h-9 w-9 items-center justify-center rounded-full text-sm text-[var(--argon-text-secondary)] transition hover:text-[var(--themecolor)]"
               aria-label="下一页"
             >

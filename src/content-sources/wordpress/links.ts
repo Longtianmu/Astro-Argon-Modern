@@ -1,5 +1,5 @@
 /** 菜单和正文共用公开路由映射。源站资源只在 WordPress 适配器边界转成媒体地址。 */
-import { normalizePath, parseHttpUrl, tryParseUrl } from '@/utils/url';
+import { archiveHref, normalizePath, parseHttpUrl, tryParseUrl } from '@/utils/url';
 
 import type { PageItem, PostItem } from '../types';
 
@@ -35,7 +35,7 @@ function routeMap(posts: PostItem[], pages: PageItem[], base: URL, proxy?: Media
     if (!sourceUrl || seen.has(sourceUrl)) return;
     seen.add(sourceUrl);
     const url = new URL(sourceUrl);
-    const path = normalizePath(url.pathname) + url.search;
+    const path = normalizePath(url.pathname) + (url.search ? '?' + url.searchParams.toString() : '');
     links.set(path, href);
     // REST 与公开站点可能使用两个域名，仅映射索引里已知的外域地址。
     if (!isLocal(url, base, proxy)) links.set(url.origin + path, href);
@@ -68,38 +68,40 @@ export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, 
     const local = isLocal(url, base, proxy);
     if (local && !isPublicPath(url)) return;
     links ??= routeMap(posts, pages, base, proxy);
-    if (!local) {
-      const canonical = links.get(url.origin + path + url.search);
-      if (canonical) return canonical + fragment;
-      const page = links.get(url.origin + path);
-      return page ? page + url.search + fragment : url.href;
-    }
-    const target = links.get(path + url.search);
+    const key = local ? path : url.origin + path;
+    const params = url.searchParams;
+    const target = links.get(key + (url.search ? '?' + params.toString() : ''));
     if (target) return target + fragment;
+    const paged = params.get('paged');
+    const pageNumber = paged && /^[1-9]\d*$/.test(paged) ? Number(paged) : undefined;
     if (path === '/') {
-      const params = url.searchParams;
-      for (const key of ['p', 'page_id']) {
-        const item = links.get('/?' + key + '=' + params.get(key));
-        if (item) {
-          params.delete(key);
-          return item + url.search + fragment;
+      // 普通固定链接中，先确定文章或归档，再拼接分页和其余参数。
+      for (const name of ['p', 'page_id', 'cat', 'tag']) {
+        const value = params.get(name);
+        if (!value) continue;
+        const item = links.get(key + '?' + new URLSearchParams({ [name]: value }));
+        if (!item) continue;
+        params.delete(name);
+        if (pageNumber && (name === 'cat' || name === 'tag')) {
+          params.delete('paged');
+          return archiveHref(item, pageNumber) + url.search + fragment;
         }
+        return item + url.search + fragment;
       }
-      const query = params.get('s');
+      const query = local ? params.get('s') : null;
       if (query !== null) return '/search?q=' + encodeURIComponent(query) + fragment;
-      const page = params.get('paged');
-      if (page && /^[1-9]\d*$/.test(page)) return (page === '1' ? '/' : '/page/' + page) + fragment;
     }
-    const page = links.get(path);
+    const page = links.get(key);
+    if (page && pageNumber && (page === '/' || /^\/(categories|tags)\//.test(page))) {
+      params.delete('paged');
+      return archiveHref(page, pageNumber) + url.search + fragment;
+    }
     if (page && path !== '/') return page + url.search + fragment;
+    if (!local) return url.href;
     const pagination = /^(.*)\/page\/([1-9]\d*)$/.exec(path);
     if (pagination) {
       const archive = links.get(pagination[1] || '/');
-      if (archive) {
-        const prefix = archive === '/' ? '' : archive;
-        const href = pagination[2] === '1' ? archive : prefix + '/page/' + pagination[2];
-        return href + url.search + fragment;
-      }
+      if (archive) return archiveHref(archive, Number(pagination[2])) + url.search + fragment;
     }
     if (download || path.startsWith('/wp-content/uploads/') || filePath.test(path)) {
       return proxy ? proxy.href(url) : url.href;

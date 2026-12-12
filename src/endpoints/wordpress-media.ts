@@ -12,7 +12,8 @@ export const GET: APIRoute = async ({ params, request, url }) => {
     const value = request.headers.get(name);
     if (value) upstream.set(name, value);
   }
-  const response = await fetchMedia(target, upstream);
+  const response = await fetchMedia(target, upstream).catch(() => null);
+  if (!response) return new Response(null, { status: 502 });
   const { status } = response;
   const type = response.headers.get('Content-Type') ?? '';
   const inline = /^(image|audio|video)\//i.test(type);

@@ -17,22 +17,40 @@ export function fetchOrigin(url: URL, headers = new Headers()) {
   return vpc ? vpc.fetch(url, init) : fetch(url, init);
 }
 
+// 普通固定链接的站点通过 rest_route 提供 API，复用当前 Worker 实例已验证的入口。
+let useQueryRoute = false;
+
 export async function requestPublished<T>(resource: 'posts' | 'pages', params: Record<string, string>) {
-  const url = new URL(`/wp-json/wp/v2/${resource}`, origin);
-  url.search = new URLSearchParams({ ...params, status: 'publish' }).toString();
   const headers = new Headers({ Accept: 'application/json' });
   if (restAuth) {
     const credentials = Buffer.from(`${restAuth.username}:${restAuth.password}`, 'utf8');
     headers.set('Authorization', `Basic ${credentials.toString('base64')}`);
   }
 
-  const response = await fetchOrigin(url, headers).catch(() => {
-    throw new ContentUnavailable(`WordPress ${resource} 接口连接失败。`);
-  });
+  async function request(queryRoute: boolean) {
+    const route = `/wp/v2/${resource}`;
+    const url = new URL(queryRoute ? '/' : '/wp-json' + route, origin);
+    url.search = new URLSearchParams({ ...params, status: 'publish' }).toString();
+    if (queryRoute) url.searchParams.set('rest_route', route);
+    try {
+      return await fetchOrigin(url, headers);
+    } catch {
+      throw new ContentUnavailable(`WordPress ${resource} 接口连接失败。`);
+    }
+  }
+
+  let queryRoute = useQueryRoute;
+  let response = await request(queryRoute);
+  if (response.status === 404 || (response.ok && response.headers.get('content-type')?.includes('text/html'))) {
+    await response.body?.cancel();
+    queryRoute = !queryRoute;
+    response = await request(queryRoute);
+  }
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
     throw new ContentUnavailable(`WordPress ${resource} 接口未返回 JSON，HTTP ${response.status}，请检查源站和 Access 配置。`);
   }
   const items = await response.json().catch(() => null);
   if (!Array.isArray(items)) throw new ContentUnavailable(`WordPress ${resource} 接口未返回有效列表。`);
+  useQueryRoute = queryRoute;
   return { items: items as T[], headers: response.headers };
 }
