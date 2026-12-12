@@ -1,0 +1,76 @@
+/** 访客设置与测试面板共用的显示选项。 */
+export const colorModes = [
+  { value: 'light', label: '日间' },
+  { value: 'dark', label: '夜间' },
+  { value: 'amoled', label: 'AMOLED 纯黑' },
+  { value: 'system', label: '跟随系统' },
+] as const;
+
+// 字体、阴影和滤镜的第一项也是未设置时的默认值。
+export const fontOptions = [
+  { value: 'sans', label: 'Sans Serif', className: '' },
+  { value: 'serif', label: 'Serif', className: 'font-serif' },
+] as const;
+
+export const shadowOptions = [
+  { value: 'default', label: '浅阴影' },
+  { value: 'big', label: '深阴影' },
+] as const;
+
+export const filterModes = [
+  { value: 'off', label: '关闭' },
+  { value: 'sunset', label: '日落' },
+  { value: 'dark', label: '暗化' },
+  { value: 'grayscale', label: '灰度' },
+] as const;
+
+export const layoutOptions = [
+  { value: 'single', label: '单栏' },
+  { value: 'double', label: '双栏' },
+  { value: 'double-reverse', label: '双栏反转' },
+  { value: 'triple', label: '三栏' },
+] as const;
+
+export const maxCardRadius = 30;
+
+export type LayoutMode = (typeof layoutOptions)[number]['value'];
+export type ColorMode = (typeof colorModes)[number]['value'];
+
+/** 访客阅读偏好在 localStorage 中使用的键名集合（供 ThemeInitScript 与客户端模块共享） */
+export const STORAGE_KEYS = {
+  colorMode: 'argon-color-mode',
+  amoledDark: 'argon-amoled-dark',
+  font: 'argon-font',
+  cardShadow: 'argon-card-shadow',
+  cardRadius: 'argon-card-radius',
+  filter: 'argon-filter',
+  primaryColor: 'argon-primary-color',
+} as const;
+
+/** 开发测试面板在 sessionStorage 中使用的键名集合 */
+export const SESSION_KEYS = {
+  testOverrides: 'argon-dev-test-overrides',
+} as const;
+
+export const preferenceIds = {
+  settings: 'fabtn_blog_settings_popup',
+  settingsToggle: 'fabtn_toggle_blog_settings_popup',
+  testPanel: 'argon-test-switcher-panel',
+  testToggle: 'argon-test-switcher-btn',
+} as const;
+
+/** 应用默认值、访客偏好和开发覆盖项之后的状态。 */
+export type EffectivePreferences = Readonly<{
+  layoutMode: LayoutMode;
+  postColumns: '1' | '2';
+  hideWave: boolean;
+  frostedGlass: boolean;
+  cardRadius: number;
+  colorMode: Exclude<ColorMode, 'amoled'>;
+  amoledPref: boolean;
+  isDark: boolean;
+  font: (typeof fontOptions)[number]['value'];
+  cardShadow: (typeof shadowOptions)[number]['value'];
+  filter: (typeof filterModes)[number]['value'];
+  primaryColor: string;
+}>;

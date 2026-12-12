@@ -4,9 +4,9 @@
 
 import { z } from 'astro/zod';
 
-import { colorModes } from './preference-options';
+import { colorModes, layoutOptions, maxCardRadius } from './preferences.ts';
 
-export const layoutModeSchema = z.enum(['single', 'double', 'double-reverse', 'triple']);
+export type { ColorMode, LayoutMode } from './preferences.ts';
 
 /**
  * 菜单叶子节点基础字段（标签名与可选图标）。
@@ -88,7 +88,7 @@ export const siteConfigSchema = z.object({
     subtitle: z.string(),
     description: z.string(),
     url: z.url(),
-    lang: z.string().default('zh-CN'),
+    lang: z.string(),
     author: z.object({
       name: z.string().min(1),
       avatar: z.string().min(1),
@@ -98,21 +98,18 @@ export const siteConfigSchema = z.object({
   }),
 
   /** 内容源类型：本地 Markdown 或远端 WordPress */
-  contentSource: z.enum(['markdown', 'wordpress']).default('markdown'),
+  contentSource: z.enum(['markdown', 'wordpress']),
 
-  /** 本地 Markdown 内容目录配置 */
-  markdown: z
-    .object({
-      postsDir: z.string().default('./content/posts'),
-    })
-    .default({ postsDir: './content/posts' }),
-
-  /** 文章列表分页配置 */
-  pagination: z
-    .object({
-      pageSize: z.number().int().min(1).default(10),
-    })
-    .default({ pageSize: 10 }),
+  markdown: z.object({
+    postsDir: z.string().min(1),
+    pagesDir: z.string().min(1),
+  }),
+  wordpress: z.object({
+    navigation: z.enum(['source', 'local']),
+    media: z.enum(['auto', 'direct', 'proxy']),
+    cacheTtl: z.number().int().min(0),
+  }),
+  pagination: z.object({ pageSize: z.number().int().min(1) }),
 
   /**
    * 主题外观与访客设置弹窗配置（对应 Argon settings.php）：
@@ -121,18 +118,18 @@ export const siteConfigSchema = z.object({
    */
   theme: z.object({
     /** 站长预设外观选项 */
-    primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#5e72e4'),
-    defaultColorMode: z.enum(colorModes.map(({ value }) => value)).default('light'),
-    immersionColor: z.boolean().default(false),
-    frostedGlass: z.boolean().default(false),
-    cardRadius: z.number().int().min(0).max(24).default(4),
+    primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    defaultColorMode: z.enum(colorModes.map(({ value }) => value)),
+    immersionColor: z.boolean(),
+    frostedGlass: z.boolean(),
+    cardRadius: z.number().min(0).max(maxCardRadius).multipleOf(0.5),
     dayBgImage: z.string().optional(),
     nightBgImage: z.string().optional(),
 
     /** 访客设置弹窗交互控制（对应 #fabtn_blog_settings_popup） */
-    showSettingsButton: z.boolean().default(true),
-    allowUserColorPicker: z.boolean().default(false),
-    enableAmoledDark: z.boolean().default(true),
+    showSettingsButton: z.boolean(),
+    allowUserColorPicker: z.boolean(),
+    enableAmoledDark: z.boolean(),
     presetColors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).min(1),
   }),
 
@@ -140,31 +137,31 @@ export const siteConfigSchema = z.object({
    * 站长页面布局配置（仅在构建/渲染时生效，不向访客开放修改）。
    */
   layout: z.object({
-    mode: layoutModeSchema.default('double'),
-    postListColumns: z.union([z.literal(1), z.literal(2)]).default(1),
-    showBannerWave: z.boolean().default(false),
+    mode: z.enum(layoutOptions.map(({ value }) => value)),
+    postListColumns: z.union([z.literal(1), z.literal(2)]),
+    showBannerWave: z.boolean(),
   }),
 
   /** 顶部横幅（Banner）标题、打字机副标题与背景图配置 */
   banner: z.object({
     title: z.string().min(1),
     subtitles: z.array(z.string().min(1)),
-    enableTyping: z.boolean().default(true),
+    enableTyping: z.boolean(),
     height: z.number().int().min(200).max(800).optional(),
     coverImage: z.string().optional(),
   }),
 
   /** 顶部导航栏品牌文案、站内搜索与菜单配置 */
   navbar: z.object({
-    brandText: z.string().min(1),
-    enableSearch: z.boolean().default(true),
-    searchPlaceholder: z.string().default('搜索什么...'),
+    brandText: z.string().min(1).optional(),
+    enableSearch: z.boolean(),
+    searchPlaceholder: z.string(),
     menus: z.array(navMenuItemSchema),
   }),
 
   /** 左侧边栏搜索提示、快捷导航与社交链接配置 */
   leftbar: z.object({
-    searchPlaceholder: z.string().default('搜索文章...'),
+    searchPlaceholder: z.string(),
     /** 配置归档时间轴后，站点概览中的文章数才可点击。 */
     archiveUrl: z.string().min(1).optional(),
     menus: z.array(leftbarMenuItemSchema),
@@ -178,25 +175,21 @@ export const siteConfigSchema = z.object({
       content: z.string().min(1),
       icon: z.string().optional(),
     }),
-    showCategories: z.boolean().default(true),
-    showTags: z.boolean().default(true),
-    showRecentPosts: z.boolean().default(true),
+    showCategories: z.boolean(),
+    showTags: z.boolean(),
+    showRecentPosts: z.boolean(),
   }),
 
   /**
    * 页脚配置（对应 Argon footer.php 的自定义 HTML 与主题版权开关）。
    */
   footer: z.object({
-    customHtml: z.string().default(''),
-    hideThemeAuthor: z.boolean().default(false),
+    customHtml: z.string(),
+    hideThemeAuthor: z.boolean(),
   }),
 
   /** 开发调试辅助选项 */
-  dev: z
-    .object({
-      enableTestSwitcher: z.boolean().default(true),
-    })
-    .default({ enableTestSwitcher: true }),
+  dev: z.object({ enableTestSwitcher: z.boolean() }),
 });
 
 /** 菜单叶子节点类型 */
@@ -211,14 +204,6 @@ export type LeftbarMenuItem = z.infer<typeof leftbarMenuItemSchema>;
 /** 社交链接配置项类型 */
 export type SocialLink = z.infer<typeof socialLinkSchema>;
 
-/** 完整站点配置类型（经 Schema 解析与默认值补全后的结果） */
+/** 站点配置的校验结果与输入类型。 */
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
-
-/** 站点配置输入类型（允许省略带默认值的字段） */
 export type SiteConfigInput = z.input<typeof siteConfigSchema>;
-
-/** 页面栏位布局模式类型 */
-export type LayoutMode = SiteConfig['layout']['mode'];
-
-/** 站点默认配色模式类型 */
-export type ColorMode = SiteConfig['theme']['defaultColorMode'];

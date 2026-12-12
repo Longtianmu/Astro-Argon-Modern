@@ -18,9 +18,9 @@ export type {
 
 export { siteConfigSchema } from './schema.ts';
 
-/**
- * 经过 Zod 校验与默认值补全后的站点配置实例。
- */
-export const siteConfig = siteConfigSchema.parse(rawSiteConfig);
+export const siteConfig = siteConfigSchema.parse({
+  ...rawSiteConfig,
+  contentSource: process.env.CONTENT_SOURCE ?? rawSiteConfig.contentSource,
+});
 
 export default siteConfig;
