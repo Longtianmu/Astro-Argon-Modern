@@ -1,0 +1,128 @@
+/* 站点概览 */
+.site-state {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 15px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.site-state-item {
+  padding-inline: 10px;
+}
+
+.site-state-item + .site-state-item {
+  border-left: 1px solid var(--argon-border-strong);
+}
+
+button.site-state-item {
+  cursor: pointer;
+}
+
+.site-state-item-count {
+  display: block;
+  font-weight: bold;
+}
+
+.site-state-item-name {
+  color: var(--argon-text-secondary);
+  font-size: 13px;
+}
+
+html.darkmode .site-state-item-name {
+  color: var(--argon-text-muted);
+}
+
+/* 文章目录与站点概览共用侧栏卡片的滚动区域。 */
+#leftbar_part2_inner_nav button {
+  padding-bottom: 5px;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+
+#leftbar_part2_inner_nav button[aria-selected="true"] {
+  border-color: currentColor;
+}
+
+#leftbar_catalog a[aria-current] {
+  font-weight: bold;
+}
+
+#leftbar_part2_inner_nav button,
+#leftbar_catalog a[aria-current] {
+  color: var(--themecolor);
+}
+
+html.darkmode #leftbar_part2_inner_nav button,
+html.darkmode #leftbar_catalog a[aria-current] {
+  color: var(--themecolor-light);
+}
+
+/* 分类与标签列表 */
+html:has(.taxonomy-dialog[open]) {
+  overflow: hidden;
+}
+
+.taxonomy-dialog {
+  width: min(500px, 100% - 16px);
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  margin: auto;
+  border-radius: 0.3rem;
+  background: var(--argon-widget);
+  color: var(--argon-text);
+  box-shadow: 0 15px 35px rgb(50 50 93 / 20%), 0 5px 15px rgb(0 0 0 / 17%);
+  overscroll-behavior: contain;
+}
+
+.taxonomy-dialog::backdrop {
+  background: rgb(0 0 0 / 16%);
+}
+
+.taxonomy-dialog-close {
+  margin: -20px;
+  width: 60px;
+  height: 60px;
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--argon-text);
+  opacity: 0.4;
+}
+
+.taxonomy-dialog-close:hover {
+  opacity: 1;
+}
+
+.taxonomy-badge {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin: 0 12px 15px 0;
+  padding: 5px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: 4px;
+  background: var(--argon-border);
+  border: 1px solid var(--argon-border-strong);
+  transition: background-color 0.2s;
+}
+
+.taxonomy-badge:hover {
+  background: var(--argon-border-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .taxonomy-dialog[open] {
+    animation: taxonomy-open 0.3s ease-out;
+  }
+
+  @keyframes taxonomy-open {
+    from {
+      opacity: 0;
+      transform: translateY(-25%);
+    }
+  }
+}

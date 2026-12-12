@@ -4,13 +4,16 @@
 @import "@fontsource/open-sans/600.css";
 @import "@fontsource/open-sans/700.css";
 @import "katex/dist/katex.min.css";
+@import "@simonwep/pickr/dist/themes/monolith.min.css";
 
 @import "./base/tokens.css";
 @import "./base/cards.css";
 @import "./layout/grid.css";
 @import "./components/navbar.css";
+@import "./components/sidebar.css";
 @import "./components/banner.css";
 @import "./components/floating.css";
+@import "./components/posts.css";
 @import "./components/prose.css";
 @import "./components/code-math.css";
 @import "./components/shortcodes.css";

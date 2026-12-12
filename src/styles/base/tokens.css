@@ -2,61 +2,94 @@
 :root {
   --themecolor: #5e72e4;
   --themecolor-dark: color-mix(in srgb, var(--themecolor) 82%, #000000);
-  --themecolor-light: color-mix(in srgb, var(--themecolor) 16%, transparent);
+  --themecolor-light: hsl(from var(--themecolor) h s calc(l + 10));
   --argon-accent-hover: color-mix(in srgb, var(--themecolor) 8%, transparent);
   --argon-accent-hover-strong: color-mix(in srgb, var(--themecolor) 10%, transparent);
   --argon-accent-tint: color-mix(in srgb, var(--themecolor) 12%, transparent);
 
-  --argon-card-radius: 6px;
+  --argon-card-radius: 4px;
+  --argon-widget: #fff;
+  --argon-gradient: linear-gradient(150deg,
+    var(--themecolor-light) 15%,
+    var(--themecolor) 70%,
+    hsl(from var(--themecolor) h s calc(l - 2.5)) 94%);
   --argon-bg: #f4f5f7;
   --argon-surface: #ffffff;
   --argon-surface-muted: #f8f9fe;
   --argon-surface-frosted: rgba(255, 255, 255, 0.78);
   --argon-border: rgba(50, 50, 93, 0.08);
+  --argon-border-strong: #eee;
   --argon-text: #32325d;
   --argon-text-secondary: #525f7f;
   --argon-text-muted: #8898aa;
 
-  --argon-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
+  --argon-shadow: 0 2px 5px rgb(0 0 0 / 8%), 0 1px 3px rgb(0 0 0 / 3%);
   --argon-shadow-hover: 0 15px 35px rgba(50, 50, 93, 0.1), 0 5px 15px rgba(0, 0, 0, 0.07);
-  --argon-navbar-bg: color-mix(in srgb, var(--themecolor) 88%, transparent);
-  --argon-banner-height: 420px;
+  --argon-navbar-bg: var(--themecolor);
+  --argon-banner-height: 71.8vh;
 
   color-scheme: light;
 }
 
+/* Argon 沉浸色随访客选择的主题色变化。 */
+html.immersion-color {
+  --argon-bg: color-mix(in srgb, var(--themecolor) 14%, white);
+  --argon-surface: color-mix(in srgb, var(--themecolor) 8%, white);
+  --argon-surface-muted: color-mix(in srgb, var(--themecolor) 12%, white);
+  --argon-widget: color-mix(in srgb, var(--themecolor) 5%, white);
+  --argon-border: color-mix(in srgb, var(--themecolor) 14%, white);
+  --argon-border-strong: color-mix(in srgb, var(--themecolor) 20%, white);
+}
+
 /* === 暗色模式变量 === */
 html.darkmode {
-  --argon-bg: #14151a;
-  --argon-surface: #1e2028;
-  --argon-surface-muted: #262934;
-  --argon-surface-frosted: rgba(30, 32, 40, 0.78);
-  --argon-border: rgba(255, 255, 255, 0.08);
-  --argon-text: #eef1f7;
-  --argon-text-secondary: #b8c1d1;
-  --argon-text-muted: #828ca0;
-
-  --argon-shadow: 0 4px 12px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.28);
-  --argon-shadow-hover: 0 14px 28px -6px rgba(0, 0, 0, 0.55), 0 8px 16px -8px rgba(0, 0, 0, 0.45);
-  --argon-navbar-bg: rgba(20, 21, 26, 0.82);
-
+  --argon-bg: #282828;
+  --argon-night-banner: #212121;
+  --argon-surface: #424242;
+  --argon-surface-muted: #3e3e3e;
+  --argon-surface-frosted: rgb(53 53 53 / 78%);
+  --argon-widget: #555;
+  --argon-gradient: var(--argon-widget);
+  --argon-border: rgb(255 255 255 / 11%);
+  --argon-border-strong: #777;
+  --argon-text: #eee;
+  --argon-text-secondary: #eee;
+  --argon-text-muted: #aaa;
+  --argon-shadow: 0 2px 5px rgb(0 0 0 / 15%);
+  --argon-shadow-hover: 0 10px 25px rgb(0 0 0 / 40%);
+  --argon-navbar-bg: #212121;
   color-scheme: dark;
+}
+
+html.immersion-color.darkmode:not(.amoled-dark) {
+  --argon-bg: color-mix(in srgb, var(--themecolor) 6%, #1e1e1e);
+  --argon-night-banner: color-mix(in srgb, var(--themecolor) 4%, #1e1e1e);
+  --argon-surface: color-mix(in srgb, var(--themecolor) 10%, #1e1e1e);
+  --argon-surface-muted: color-mix(in srgb, var(--themecolor) 14%, #1e1e1e);
+  --argon-navbar-bg: var(--argon-surface);
+  --argon-widget: var(--argon-surface-muted);
+  --argon-border: color-mix(in srgb, var(--themecolor) 18%, #1e1e1e);
+  --argon-border-strong: color-mix(in srgb, var(--themecolor) 25%, #1e1e1e);
 }
 
 /* === AMOLED 纯黑模式变量 === */
 html.amoled-dark {
-  --argon-bg: #000000;
-  --argon-surface: #0a0a0c;
+  --argon-bg: #111;
+  --argon-night-banner: #131313;
+  --argon-widget: #151515;
+  --argon-surface: #000;
+  --argon-gradient: var(--argon-surface);
   --argon-surface-muted: #121318;
   --argon-surface-frosted: rgba(10, 10, 12, 0.76);
   --argon-border: rgba(255, 255, 255, 0.1);
+  --argon-border-strong: #252525;
   --argon-text: #f3f5fa;
   --argon-text-secondary: #b4bdce;
   --argon-text-muted: #7c8598;
 
   --argon-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
   --argon-shadow-hover: 0 14px 30px -6px rgba(0, 0, 0, 0.85), 0 0 0 1px color-mix(in srgb, var(--themecolor) 35%, transparent);
-  --argon-navbar-bg: rgba(0, 0, 0, 0.85);
+  --argon-navbar-bg: #000;
 
   color-scheme: dark;
 }

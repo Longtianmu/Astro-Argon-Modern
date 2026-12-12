@@ -1,6 +1,6 @@
 /* === 顶部导航栏与滚动状态过渡 === */
 #navbar-main {
-  background-color: transparent;
+  background-color: color-mix(in srgb, var(--argon-navbar-bg) calc(var(--navbar-opacity, 0) * 100%), transparent);
   color: #ffffff;
   transition:
     background-color 0.28s ease,
@@ -9,12 +9,81 @@
     backdrop-filter 0.28s ease;
 }
 
-#navbar-main.navbar-scrolled,
-#navbar-main.navbar-menu-open {
-  background-color: var(--argon-navbar-bg);
-  box-shadow: var(--argon-shadow);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+#navbar-main.navbar-scrolled {
+  box-shadow: 0 1px 10px rgb(130 130 134 / 10%);
+}
+
+#navbar-main.navbar-blurred:not(.navbar-menu-open) {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.navbar-inner {
+  height: 86px;
+  transition: height 0.25s ease;
+}
+
+.navbar-scrolled .navbar-inner {
+  height: 70px;
+}
+
+.navbar-tools {
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+@media (min-width: 1700px) {
+  .navbar-inner {
+    max-width: 1500px;
+  }
+}
+
+@media (min-width: 901px) {
+  html:not([data-layout="single"]) #fabtn_open_sidebar {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  #navbar-main .navbar-inner {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 46px;
+    padding-inline: 10px;
+    height: 64px;
+    text-align: center;
+  }
+
+  #navbar-main.navbar-scrolled .navbar-inner {
+    height: 48px;
+  }
+
+  .navbar-tools {
+    margin-inline: auto;
+  }
+
+  #fabtn_open_sidebar {
+    width: 46px;
+  }
+
+  .navbar-brand {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #navbar-mobile-panel {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100dvh;
+    padding: 0.7rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  #navbar-mobile-panel .argon-card {
+    box-shadow: var(--argon-shadow-hover);
+  }
 }
 
 /* === 桌面端下拉菜单 === */
@@ -44,58 +113,80 @@
 
 /* === 顶部右侧展开式搜索框 === */
 #navbar_search_input_container {
-  height: 36px;
-  width: 132px;
-  border-radius: 9999px;
-  background-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 1px 3px rgba(50, 50, 93, 0.15), 0 1px 0 rgba(0, 0, 0, 0.02);
+  height: 46px;
+  width: 40px;
+  overflow: hidden;
+  border-radius: 4px;
+  background-color: transparent;
   transition:
-    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    width 0.5s cubic-bezier(0.4, 0, 0.2, 1),
     background-color 0.25s ease,
     box-shadow 0.25s ease;
-}
-
-#navbar_search_input_container:hover {
-  background-color: rgba(255, 255, 255, 0.22);
 }
 
 #navbar_search_input_container:focus-within,
 #navbar_search_input_container.is-open,
 #navbar_search_input_container.has-value {
-  width: 236px;
-  background-color: rgba(255, 255, 255, 0.24);
+  width: 240px;
+  background-color: var(--argon-widget);
+  color: var(--argon-text-muted);
   box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-html.darkmode #navbar-main.navbar-scrolled #navbar_search_input_container {
-  background-color: rgba(0, 0, 0, 0.26);
+#navbar_search_input {
+  color: var(--argon-text);
 }
 
-html.darkmode #navbar-main.navbar-scrolled #navbar_search_input_container:focus-within,
-html.darkmode #navbar-main.navbar-scrolled #navbar_search_input_container.is-open,
-html.darkmode #navbar-main.navbar-scrolled #navbar_search_input_container.has-value {
-  background-color: rgba(255, 255, 255, 0.14);
+#navbar_search_input::placeholder {
+  color: var(--argon-text-muted);
 }
 
-/* === 左侧边栏无边框搜索框 === */
+/* === 侧栏搜索在聚焦或有关键词时展开 === */
 #leftbar_search_container {
-  border: 0;
+  position: relative;
+  height: 30px;
+  margin: 26px 24px 24px;
   border-radius: 4px;
-  background-color: rgba(244, 245, 247, 0.9);
-  box-shadow: 0 1px 3px rgba(50, 50, 93, 0.12), 0 1px 0 rgba(0, 0, 0, 0.02);
-  transition:
-    background-color 0.22s ease,
-    box-shadow 0.22s ease;
+  background: var(--argon-border-strong);
+  color: var(--argon-text);
+  font-size: 14px;
 }
 
-html.darkmode #leftbar_search_container {
-  background-color: rgba(0, 0, 0, 0.24);
+#leftbar_search_container:not(:focus-within):has(input:placeholder-shown) input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
-#leftbar_search_container:hover,
-#leftbar_search_container:focus-within {
-  background-color: var(--argon-surface);
-  box-shadow: var(--argon-shadow);
+html.immersion-color:not(.darkmode) #leftbar_search_container {
+  color: color-mix(in srgb, var(--themecolor) 18%, #1e1e1e);
+}
+
+#leftbar_search_container:focus-within,
+#leftbar_search_container:has(input:not(:placeholder-shown)) {
+  outline: 1px solid var(--themecolor);
+}
+
+#leftbar_search_container:focus-within .search-label,
+#leftbar_search_container:has(input:not(:placeholder-shown)) .search-label {
+  display: none;
+}
+
+#leftbar_banner {
+  min-height: 78px;
+}
+
+.leftbar-menu-item a:hover,
+.leftbar-menu-item a[aria-current] {
+  background: var(--argon-widget);
+}
+
+@media (max-width: 900px) {
+  #leftbar_banner {
+    min-height: 110px;
+    justify-content: flex-start;
+  }
 }
 
 /* === 顶部页面切换进度条 === */

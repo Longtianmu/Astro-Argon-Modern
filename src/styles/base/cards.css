@@ -6,15 +6,18 @@
     font-family:
       "Open Sans",
       -apple-system,
+      system-ui,
       BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      "Helvetica Neue",
+      Helvetica,
+      Arial,
       "PingFang SC",
       "Hiragino Sans GB",
       "Microsoft YaHei",
-      "Segoe UI",
-      Roboto,
       sans-serif;
     scroll-behavior: smooth;
-    -webkit-font-smoothing: antialiased;
   }
 
   html.use-serif {
@@ -42,6 +45,15 @@
 }
 
 /* === 视口全局滤镜遮罩 === */
+html.darkmode body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgb(0 0 0 / 20%);
+  pointer-events: none;
+}
+
 #argon-filter-overlay {
   position: fixed;
   inset: 0;
@@ -119,4 +131,15 @@ html.darkmode .argon-day-bg {
 
 html.darkmode .argon-night-bg {
   opacity: 0.25 !important;
+}
+
+#leftbar_banner,
+#footer {
+  background: var(--argon-gradient);
+  color: #fff;
+}
+
+html.darkmode #footer {
+  background: var(--argon-surface);
+  color: var(--argon-text-secondary);
 }
