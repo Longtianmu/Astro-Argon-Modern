@@ -45,6 +45,7 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
     </div>
 
     <div class="navbar-tools flex items-center gap-2.5">
+      <noscript><a class="text-white" href="#leftbar">菜单</a></noscript>
       {enableSearch && <SearchBox placeholder={searchPlaceholder} />}
 
       <button

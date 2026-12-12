@@ -28,6 +28,7 @@ const {
 } = Astro.props;
 
 const firstSubtitle = subtitles[0];
+const Title = Astro.url.pathname === '/' ? 'h1' : 'div';
 ---
 
 <section
@@ -55,9 +56,9 @@ const firstSubtitle = subtitles[0];
 
   {/* 居中文案内容 */}
   <div id="banner_container" class="banner-inner relative mx-auto grid content-center text-center text-white">
-    <div class="banner-title">
+    <Title class="banner-title">
       <span class="banner-title-inner" data-typed-title={enableTyping ? title : undefined}>{title}</span>
-    </div>
+    </Title>
     {firstSubtitle && (
       <p class="banner-subtitle">
         <span data-typed-strings={enableTyping ? JSON.stringify(subtitles) : undefined}>{firstSubtitle}</span>

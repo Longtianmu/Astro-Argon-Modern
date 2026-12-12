@@ -1,5 +1,5 @@
 /** 导航栏、页面切换进度与侧栏抽屉。 */
-import { byId, markElementBound, syncBodyScrollLock } from '../core/dom';
+import { byId, markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
 
 export const desktopQuery = '(min-width: 901px)';
 
@@ -87,11 +87,28 @@ export function setDrawerOpen(open: boolean): void {
   const root = document.documentElement;
   if (root.classList.contains('argon-drawer-open') === effectiveOpen) return;
   root.classList.toggle('argon-drawer-open', effectiveOpen);
+  for (const section of queryAll('#navbar-main, #banner, #argon-main-content, #rightbar, #float_action_buttons')) {
+    section.inert = effectiveOpen;
+  }
+  const drawer = byId('leftbar');
+  if (effectiveOpen) drawer?.addEventListener('keydown', keepDrawerFocus);
+  else drawer?.removeEventListener('keydown', keepDrawerFocus);
   syncBodyScrollLock();
   const toggle = byId('fabtn_open_sidebar');
   toggle?.setAttribute('aria-expanded', String(effectiveOpen));
   const focusTarget = effectiveOpen ? byId('leftbar-drawer-close') : toggle;
   focusTarget?.focus({ preventScroll: true });
+}
+
+function keepDrawerFocus(event: KeyboardEvent): void {
+  if (event.key !== 'Tab') return;
+  const controls = queryAll('#leftbar :is(a[href], button, input, summary, [tabindex])')
+    .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length);
+  const first = controls[0];
+  const last = controls.at(-1);
+  if (event.target !== (event.shiftKey ? first : last)) return;
+  event.preventDefault();
+  (event.shiftKey ? last : first)?.focus();
 }
 
 export function setMobileMenuOpen(open: boolean): void {

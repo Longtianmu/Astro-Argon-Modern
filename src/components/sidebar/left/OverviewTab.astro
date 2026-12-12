@@ -28,9 +28,9 @@ const PostCount = leftbar.archiveUrl ? 'a' : 'span';
   >
     <img src={author.avatar} alt={author.name} class="h-full w-full object-cover" />
   </div>
-  <h6 id="leftbar_overview_author_name" class="mt-[15px] text-lg leading-normal text-[var(--argon-text)]">
+  <p id="leftbar_overview_author_name" class="mt-[15px] text-lg leading-normal text-[var(--argon-text)]">
     {author.name}
-  </h6>
+  </p>
   {author.bio && (
     <p
       id="leftbar_overview_author_description"
