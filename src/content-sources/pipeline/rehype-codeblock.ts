@@ -1,5 +1,5 @@
 /**
- * Argon 代码块 Rehype 插件，为 Shiki 渲染的代码块包裹 macOS 风格顶栏与交互操作按钮。
+ * Argon 代码块 Shiki 转换器，为代码块包裹 macOS 风格顶栏与交互操作按钮。
  */
 
 interface HastNode {
@@ -8,23 +8,6 @@ interface HastNode {
   properties?: Record<string, unknown>;
   children?: HastNode[];
   value?: string;
-}
-
-/**
- * 判断节点是否为包含指定 CSS 类名的 HTML 元素。
- */
-function hasClass(node: HastNode, targetClass: string): boolean {
-  if (node.type !== 'element' || !node.properties) {
-    return false;
-  }
-  const className = node.properties.className;
-  if (Array.isArray(className)) {
-    return className.includes(targetClass);
-  }
-  if (typeof className === 'string') {
-    return className.split(/\s+/).includes(targetClass);
-  }
-  return false;
 }
 
 /**
@@ -112,8 +95,8 @@ function createActionButton(
 /**
  * 为单个 `<pre class="astro-code">` 节点创建 `<figure class="argon-codeblock">` 包裹结构。
  */
-function wrapCodeblock(preNode: HastNode, explicitLang?: string): HastNode {
-  const langUpper = (explicitLang?.trim() || extractCodeLanguage(preNode)).toUpperCase();
+function wrapCodeblock(preNode: HastNode): HastNode {
+  const langUpper = extractCodeLanguage(preNode).toUpperCase();
 
   const headerNode: HastNode = {
     type: 'element',
@@ -216,43 +199,6 @@ function wrapCodeblock(preNode: HastNode, explicitLang?: string): HastNode {
       dataCodeLang: langUpper,
     },
     children: [headerNode, preNode],
-  };
-}
-
-/**
- * 递归遍历 HAST 节点树并包裹尚未处理的 `astro-code` 代码块。
- */
-function transformChildren(parent: HastNode): void {
-  if (!Array.isArray(parent.children)) {
-    return;
-  }
-
-  for (let index = 0; index < parent.children.length; index += 1) {
-    const child = parent.children[index];
-    if (child.type !== 'element') {
-      continue;
-    }
-
-    // 已包裹的 argon-codeblock 容器跳过重复处理
-    if (child.tagName === 'figure' && hasClass(child, 'argon-codeblock')) {
-      continue;
-    }
-
-    if (child.tagName === 'pre' && hasClass(child, 'astro-code')) {
-      parent.children[index] = wrapCodeblock(child);
-      continue;
-    }
-
-    transformChildren(child);
-  }
-}
-
-/**
- * 创建 Argon 代码块装饰 Rehype 插件。
- */
-export function rehypeArgonCodeblock() {
-  return (tree: HastNode): void => {
-    transformChildren(tree);
   };
 }
 

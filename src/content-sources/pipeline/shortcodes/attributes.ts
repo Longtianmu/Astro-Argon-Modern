@@ -30,12 +30,12 @@ const COLOR_ALIASES: Record<string, ShortcodeColor> = {
 };
 
 /**
- * 将中文弯引号统一规范化为 ASCII 直引号，便于属性解析。
+ * WordPress 会将引号转成弯引号，数字后的结束引号还可能变成撇号或双撇号。
  */
 function normalizeQuotes(raw: string): string {
   return raw
-    .replace(/[\u201c\u201d]/g, '"')
-    .replace(/[\u2018\u2019]/g, "'");
+    .replace(/[\u201c\u201d\u2033]/g, '"')
+    .replace(/[\u2018\u2019\u2032]/g, "'");
 }
 
 /**

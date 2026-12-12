@@ -3,7 +3,8 @@
  */
 
 import type { MenuLeafItem, NavMenuItem, SiteConfig } from '@/config';
-import { slugify } from '@/utils';
+import { slugify } from '@/utils/slug';
+import { isPathActive } from '@/utils/url';
 
 import type {
   PostItem,
@@ -11,6 +12,12 @@ import type {
   ResolvedNavMenuItem,
   TaxonomyItem,
 } from './types';
+
+/** 当前页面命中子项时，父级菜单也保持展开和高亮。 */
+export function isMenuActive(path: string, item: ResolvedNavMenuItem): boolean {
+  return Boolean(item.href && isPathActive(path, item.href)) ||
+    Boolean(item.children?.some((child) => isMenuActive(path, child)));
+}
 
 /**
  * 根据文章唯一 ID 或短名 `slug` 查找目标文章；找不到或存在歧义时抛出明确错误。

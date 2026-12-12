@@ -1,65 +1,51 @@
-/**
- * Markdown 内容源的数据类型定义模块。
- */
+/** 内容源、路由和组件共用的数据结构。 */
+import type { ReadingMetrics } from '@/utils/text';
 
-import type { CollectionEntry } from 'astro:content';
-
-/**
- * 规范化后的分类或标签引用，用于文章卡片、详情页与链接渲染。
- */
-export interface TaxonomyRef {
-  /** 分类或标签展示名称 */
+/** WordPress 提供固定短名，Markdown 按词条名称生成。 */
+export interface Term {
   name: string;
-  /** URL 友好的唯一规范化标识 */
+  slug?: string;
+  sourceUrl?: string;
+}
+
+export interface TaxonomyRef extends Term {
   slug: string;
-  /** 对应的归档路由地址（如 `/categories/...` 或 `/tags/...`） */
   href: string;
 }
 
-/**
- * 标准化后的文章数据结构，供列表页、详情页、搜索与归档页统一消费。
- */
-export interface PostItem {
-  /** Astro 内容集合条目的唯一相对路径 ID（去除 `.md` 后缀） */
+export interface SourcePost {
+  /** 内容源内的唯一标识，独立于公开路由 */
   id: string;
-  /** 文章路由短名（优先取 Frontmatter `slug`，否则取文件名） */
+  /** 未进行 URL 编码的文章短名 */
   slug: string;
-  /** 文章标题 */
   title: string;
-  /** 发布时间 */
   publishedAt: Date;
-  /** 最近更新时间 */
   updatedAt?: Date;
-  /** 文章摘要 */
   excerpt: string;
-  /** 去除 Markdown 标记后的纯文本正文，供客户端兜底搜索使用 */
-  plainText: string;
-  /** 封面图 URL */
   cover?: string;
-  /** 所属分类名称列表 */
-  categories: string[];
-  /** 规范化后的分类引用列表 */
-  categoryItems: TaxonomyRef[];
-  /** 主分类名称（取第一个分类，默认为“未分类”） */
-  primaryCategory: string;
-  /** 主分类 URL 规范化标识 */
-  categorySlug: string;
-  /** 发布日期路径片段（`YYYY-MM-DD`） */
-  dateSegment: string;
-  /** 文章标签名称列表 */
-  tags: string[];
-  /** 规范化后的标签引用列表 */
-  tagItems: TaxonomyRef[];
-  /** 是否置顶 */
+  categories: Term[];
+  tags: Term[];
   pinned: boolean;
-  /** 文章总字数 */
-  wordCount: number;
-  /** 预估阅读分钟数 */
-  readingMinutes: number;
-  /** 文章详情页链接路径（`/${categorySlug}/${dateSegment}/${slug}`） */
+  /** 供全文检索使用，远程元数据索引省略此字段 */
+  plainText?: string;
+  metrics?: ReadingMetrics;
+  /** 用于解析正文中的站内链接 */
+  sourceUrl?: string;
+}
+
+/** 已生成站内链接的文章。 */
+export interface PostItem extends SourcePost {
+  categories: TaxonomyRef[];
+  tags: TaxonomyRef[];
+  dateSegment: string;
   href: string;
-  /** 原始 Astro 内容集合条目 */
-  entry: CollectionEntry<'posts'>;
+}
+
+/** 已发布独立页面的源地址和站内路由。 */
+export interface PageItem {
+  id: string;
+  sourceUrl: string;
+  href: string;
 }
 
 /**
@@ -99,7 +85,7 @@ export interface ResolvedNavMenuItem {
   /** 是否为外部链接 */
   external?: boolean;
   /** 下拉子菜单列表 */
-  children?: ResolvedMenuLink[];
+  children?: ResolvedNavMenuItem[];
 }
 
 /**
@@ -128,8 +114,9 @@ export interface SidebarData {
   recentPosts: PostItem[];
   /** 解析后的顶部导航栏与左侧边栏菜单 */
   menus: {
+    brandText?: string;
     navbar: ResolvedNavMenuItem[];
-    leftbar: ResolvedMenuLink[];
+    leftbar: ResolvedNavMenuItem[];
   };
 }
 
@@ -137,8 +124,12 @@ export interface SidebarData {
  * 首页渲染所需的完整数据，包含全部文章与侧边栏汇总信息。
  */
 export interface HomepageData extends SidebarData {
+  /** 远程独立页面，仅加载路由信息。 */
+  pages?: PageItem[];
   /** 排序后的文章列表（置顶优先，其次按发布时间倒序） */
   posts: PostItem[];
+  /** 按时间倒序排列，供归档和上下篇导航使用 */
+  chronological: PostItem[];
 }
 
 /**
@@ -150,21 +141,3 @@ export interface AdjacentPosts {
   /** 时间顺序上更新的一篇文章（对应下一篇） */
   next?: PostItem;
 }
-
-/**
- * 兼容旧引用的文章类型别名。
- * @deprecated 请改用 `PostItem`。
- */
-export type NormalizedPost = PostItem;
-
-/**
- * 兼容旧引用的分类/标签类型别名。
- * @deprecated 请改用 `TaxonomyItem`。
- */
-export type TaxonomyTerm = TaxonomyItem;
-
-/**
- * 兼容旧引用的站点统计类型别名。
- * @deprecated 请改用 `SiteStats`。
- */
-export type HomepageStats = SiteStats;

@@ -4,6 +4,9 @@
  * 处理 `[ref]` 参考文献编号与文末多回链列表，并兼容规范化原版 WordPress Argon DOM 类名。
  */
 
+import type { Root } from 'hast';
+import { visit } from 'unist-util-visit';
+
 import { parseShortcodeAttributes } from './attributes.ts';
 import {
   h,
@@ -24,10 +27,15 @@ import {
   type ReferenceEntry,
 } from './renderers.ts';
 
+interface ShortcodeDates {
+  publishedAt?: Date | string | number;
+  updatedAt?: Date | string | number;
+}
+
 interface VFileLike {
   data?: {
     astro?: {
-      frontmatter?: Record<string, unknown>;
+      frontmatter?: ShortcodeDates;
     };
   };
 }
@@ -37,7 +45,9 @@ interface ReferenceTracker {
   list: ReferenceEntry[];
 }
 
-const SKIPPED_PARENT_TAGS = new Set(['pre', 'code', 'script', 'style']);
+const SKIPPED_PARENT_TAGS = new Set([
+  'pre', 'code', 'kbd', 'samp', 'script', 'style', 'argon-hidden', 'argon-github',
+]);
 
 const BLOCK_LEVEL_TAGS = new Set([
   'argon-collapse',
@@ -48,10 +58,10 @@ const BLOCK_LEVEL_TAGS = new Set([
 ]);
 
 const SELF_CLOSING_PATTERN =
-  /\[(br|hr|post_time|post_modified_time|github|video|audio)(?:\s+([^\]]*))?\]/i;
+  /(?<!\[)\[(br|hr|post_time|post_modified_time|github|video|audio)(?:\s+([^\]]*?))?\/?\](?:\s*\[\/\1\])?/i;
 
 const PAIRED_OPEN_PATTERN =
-  /\[(label|checkbox|todo|progressbar|hidden|hide|spoiler|ref|collapse|fold|alert|admonition|warning)(?:\s+([^\]]*))?\]/i;
+  /(?<!\[)\[(label|checkbox|todo|progressbar|hidden|hide|spoiler|ref|collapse|fold|alert|admonition|warning)(?:\s+([^\]]*))?\]/i;
 
 /**
  * 判断 HAST 节点是否包含指定 CSS 类名。
@@ -71,7 +81,7 @@ function hasClass(node: HastNode, target: string): boolean {
 }
 
 /**
- * 规范化原版 WordPress Argon PHP 输出的遗留 DOM 类名，为后续 WordPress 内容源留好接口。
+ * 兼容 Markdown 内嵌的旧版 Argon HTML。WordPress 的原生区块由其内容源处理。
  */
 function normalizeLegacyArgonClasses(node: HastNode): void {
   if (node.type !== 'element' || !node.properties) {
@@ -92,7 +102,6 @@ function normalizeLegacyArgonClasses(node: HastNode): void {
     'collapse-block': 'argon-collapse',
     'collapse-block-title': 'argon-collapse-header',
     'collapse-block-body': 'argon-collapse-body',
-    'github-info-card': 'argon-github-card',
     'reference-list': 'argon-references-list',
   };
 
@@ -180,7 +189,7 @@ function registerReference(
 function buildSelfClosingShortcode(
   tag: string,
   attrs: Record<string, string>,
-  frontmatter: Record<string, unknown>,
+  dates: ShortcodeDates,
 ): HastNode | null {
   if (tag === 'br') {
     return h('br', { className: ['argon-sc-br'] }, []);
@@ -190,21 +199,11 @@ function buildSelfClosingShortcode(
   }
   if (tag === 'post_time') {
     const format = attrs.format || 'Y-n-d G:i:s';
-    const publishedAt = frontmatter.publishedAt as
-      | Date
-      | string
-      | number
-      | undefined;
-    return renderPostTimeHast('published', format, publishedAt);
+    return renderPostTimeHast('published', format, dates.publishedAt);
   }
   if (tag === 'post_modified_time') {
     const format = attrs.format || 'Y-n-d G:i:s';
-    const updatedAt = (frontmatter.updatedAt ?? frontmatter.publishedAt) as
-      | Date
-      | string
-      | number
-      | undefined;
-    return renderPostTimeHast('modified', format, updatedAt);
+    return renderPostTimeHast('modified', format, dates.updatedAt ?? dates.publishedAt);
   }
   if (tag === 'github') {
     return renderGithubHast(attrs);
@@ -244,13 +243,13 @@ function buildPairedShortcode(
   if (tag === 'ref') {
     return registerReference(attrs, rawInner, tracker);
   }
+  const content = innerNodes.some((node) => node.tagName === 'p' || isBlockShortcodeElement(node))
+    ? innerNodes
+    : [h('p', {}, innerNodes)];
   if (tag === 'collapse' || tag === 'fold') {
-    return renderCollapseHast(attrs, [h('p', {}, innerNodes)]);
+    return renderCollapseHast(attrs, content);
   }
-  if (tag === 'warning') {
-    return renderAlertHast(attrs, [h('p', {}, innerNodes)], true);
-  }
-  return renderAlertHast(attrs, [h('p', {}, innerNodes)], false);
+  return renderAlertHast(attrs, content, tag === 'warning');
 }
 
 /**
@@ -258,7 +257,7 @@ function buildPairedShortcode(
  */
 function expandSelfClosingInText(
   value: string,
-  frontmatter: Record<string, unknown>,
+  dates: ShortcodeDates,
 ): HastNode[] {
   const output: HastNode[] = [];
   let cursor = 0;
@@ -277,7 +276,7 @@ function expandSelfClosingInText(
 
     const tag = match[1].toLowerCase();
     const attrs = parseShortcodeAttributes(match[2] ?? '');
-    const built = buildSelfClosingShortcode(tag, attrs, frontmatter);
+    const built = buildSelfClosingShortcode(tag, attrs, dates);
     output.push(built ?? textNode(match[0]));
 
     cursor += match.index + match[0].length;
@@ -411,7 +410,7 @@ function expandPairedAcrossNodes(
  */
 function transformHastChildren(
   parent: HastNode,
-  frontmatter: Record<string, unknown>,
+  dates: ShortcodeDates,
   tracker: ReferenceTracker,
 ): void {
   if (!Array.isArray(parent.children)) {
@@ -420,25 +419,43 @@ function transformHastChildren(
 
   // 第一步：递归处理子元素，并在文本节点中展开自闭合短代码
   const afterSelfClosing: HastNode[] = [];
+  let literal: HastNode[] | undefined;
 
   for (const child of parent.children) {
-    if (child.type === 'text' && typeof child.value === 'string') {
-      afterSelfClosing.push(...expandSelfClosingInText(child.value, frontmatter));
+    if (child.type === 'text' && child.value?.includes('[')) {
+      // WordPress 自动插入的换行和富文本节点也属于原样显示的内容。
+      for (const part of child.value.split(/(\[\/?noshortcode\])/i)) {
+        if (/^\[noshortcode\]$/i.test(part)) {
+          literal = [];
+          afterSelfClosing.push(h('span', { className: ['argon-noshortcode'] }, literal));
+        } else if (literal && /^\[\/noshortcode\]$/i.test(part)) {
+          literal = undefined;
+        } else if (literal) {
+          literal.push(textNode(part));
+        } else {
+          afterSelfClosing.push(...expandSelfClosingInText(part, dates));
+        }
+      }
+      continue;
+    }
+
+    if (literal) {
+      literal.push(child);
       continue;
     }
 
     if (child.type === 'element') {
-      normalizeLegacyArgonClasses(child);
-
       if (
         (child.tagName && SKIPPED_PARENT_TAGS.has(child.tagName)) ||
+        hasClass(child, 'argon-hidden-text') ||
+        hasClass(child, 'github-info-card') ||
         hasClass(child, 'argon-noshortcode')
       ) {
         afterSelfClosing.push(child);
         continue;
       }
 
-      transformHastChildren(child, frontmatter, tracker);
+      transformHastChildren(child, dates, tracker);
     }
 
     afterSelfClosing.push(child);
@@ -462,7 +479,7 @@ function transformHastChildren(
           (node) => node.type !== 'text' || Boolean(node.value?.trim()),
         );
         if (hasMeaningfulContent) {
-          finalChildren.push(h('p', {}, inlineBuffer));
+          finalChildren.push({ ...child, children: inlineBuffer });
         }
         inlineBuffer = [];
       };
@@ -485,22 +502,20 @@ function transformHastChildren(
   parent.children = finalChildren;
 }
 
-/**
- * 创建 Argon 短代码 Rehype 插件。
- */
+/** Markdown 和 WordPress 共用的文本短代码展开入口。 */
+export function expandArgonShortcodes(root: Root, dates: ShortcodeDates): void {
+  const tracker: ReferenceTracker = { byKey: new Map(), list: [] };
+  const tree = root as HastNode;
+  transformHastChildren(tree, dates, tracker);
+  if (tracker.list.length && tree.children) {
+    tree.children.push(renderReferencesSectionHast(tracker.list));
+  }
+}
+
 export function rehypeArgonShortcodes() {
   return (tree: unknown, file?: VFileLike): void => {
-    const root = tree as HastNode;
-    const frontmatter = file?.data?.astro?.frontmatter ?? {};
-    const tracker: ReferenceTracker = {
-      byKey: new Map(),
-      list: [],
-    };
-
-    transformHastChildren(root, frontmatter, tracker);
-
-    if (tracker.list.length > 0 && Array.isArray(root.children)) {
-      root.children.push(renderReferencesSectionHast(tracker.list));
-    }
+    const root = tree as Root;
+    visit(root, 'element', normalizeLegacyArgonClasses);
+    expandArgonShortcodes(root, file?.data?.astro?.frontmatter ?? {});
   };
 }

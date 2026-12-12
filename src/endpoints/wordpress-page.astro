@@ -1,0 +1,25 @@
+---
+/** 按请求匹配已发布的独立页面，新增和改名无需重新构建。 */
+import siteConfig from '@/config';
+import { getHomepageData } from '@/content-sources';
+import { renderPage } from '@/content-sources/wordpress';
+import PageLayout from '@/layouts/PageLayout.astro';
+import { normalizePath } from '@/utils/url';
+
+const data = await getHomepageData();
+if (!data.pages) return new Response(null, { status: 503 });
+const path = normalizePath(Astro.url.pathname);
+const target = data.pages.find((item) => normalizePath(item.href) === path);
+if (!target) return new Response(null, { status: 404 });
+const page = await renderPage(target.id, data);
+if (!page) return new Response(null, { status: 404 });
+---
+
+<PageLayout title={`${page.title} - ${siteConfig.site.title}`} data={data} tocHeadings={page.headings} isArticle>
+  <article id="argon-article-body" class="post post-full argon-card">
+    <header class="post-header">
+      <h1 class="post-title"><a href={Astro.url.pathname}>{page.title}</a></h1>
+    </header>
+    <div class="post-content argon-prose" set:html={page.html} />
+  </article>
+</PageLayout>
