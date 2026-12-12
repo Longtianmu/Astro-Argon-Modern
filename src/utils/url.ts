@@ -1,13 +1,5 @@
-/**
- * 路由路径规范化与导航激活态判定工具模块。
- */
-
-/**
- * 规范化路径字符串：先解码百分号编码的 UTF-8 路径，再去除非根路径末尾多余的斜杠。
- */
+/** 解码路径后去除尾斜杠，根路径保留为 /。 */
 export function normalizePath(pathname: string): string {
-  if (!pathname) return '/';
-
   let decoded = pathname;
   try {
     decoded = decodeURIComponent(pathname);
@@ -25,17 +17,7 @@ export function normalizePath(pathname: string): string {
  */
 export function isPathActive(currentPath: string, itemHref: string): boolean {
   const href = itemHref.trim();
-  if (
-    !href ||
-    href.startsWith('#') ||
-    href.startsWith('http://') ||
-    href.startsWith('https://') ||
-    href.startsWith('mailto:') ||
-    href.startsWith('tel:') ||
-    href.includes('?')
-  ) {
-    return false;
-  }
+  if (!href || /^(?:#|\/\/|[a-z][\w+.-]*:)/i.test(href) || href.includes('?')) return false;
 
   const curr = normalizePath(currentPath);
   const target = normalizePath(href);

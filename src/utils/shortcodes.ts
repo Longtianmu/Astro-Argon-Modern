@@ -1,4 +1,4 @@
-/** 仅处理短代码文本语法，供 Markdown、WordPress 和纯文本索引共用。 */
+/** 仅处理短代码文本语法，供 Markdown 和 WordPress 共用。 */
 const single = new Set(['br', 'hr', 'post_time', 'post_modified_time', 'github', 'video', 'audio']);
 export const crossParagraphTags = new Set([
   'collapse', 'fold', 'alert', 'admonition', 'warning', 'timeline', 'sfriendlinks', 'friendlinks',
@@ -84,25 +84,4 @@ export function matchPairs(markers: Marker[]): Map<Marker, Marker> {
     }
   }
   return pairs;
-}
-
-/** 纯文本回退保留容器内容及脚注，原文块跳过内部标记。 */
-export function stripShortcodes(input: string): string {
-  const markers = Array.from(scanShortcodes(input));
-  const pairs = matchPairs(markers);
-  const closes = new Set(pairs.values());
-  let cursor = 0;
-  let output = '';
-  for (const marker of markers) {
-    if (marker.start < cursor) continue;
-    const close = pairs.get(marker);
-    if (marker.kind !== 'single' && !close && !closes.has(marker)) continue;
-    output += input.slice(cursor, marker.start) + ' ';
-    cursor = marker.end;
-    if (close && marker.tag === 'noshortcode') {
-      output += input.slice(marker.end, close.start);
-      cursor = close.end;
-    }
-  }
-  return output + input.slice(cursor);
 }
