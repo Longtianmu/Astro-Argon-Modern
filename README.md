@@ -117,6 +117,8 @@ WP_ORIGIN=https://example.invalid
 
 运行 `npm run deploy:plan` 可以查看当前内容源对应的部署平台与检查命令。
 
+使用 Git 自动部署时，如需沿用本机的站名、外观和内容目录，请在构建前将个人配置写入构建环境的 `src/config/site.settings.json`。缺少该文件时会使用仓库默认配置。
+
 ### Markdown 静态站 → Cloudflare Pages
 
 先在本地检查并预览：
