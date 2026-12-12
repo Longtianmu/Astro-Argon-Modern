@@ -1,6 +1,6 @@
 # Astro Argon Modern
 
-基于 [Astro](https://astro.build/) 和 [Tailwind CSS](https://tailwindcss.com/) 构建的博客主题，外观与交互参考自 [Argon](https://github.com/solstice23/argon-theme)。支持 **Markdown 静态构建**（可部署到 Cloudflare Pages、Vercel、GitHub Pages）和 **WordPress 动态渲染**（部署到 Cloudflare Workers）两种模式。
+基于 [Astro](https://astro.build/) 和 [Tailwind CSS](https://tailwindcss.com/) 构建的博客主题，外观与交互参考自 [Argon](https://github.com/solstice23/argon-theme)。支持 **Markdown 静态构建**（部署到 Cloudflare Pages、Vercel、GitHub Pages）和 **WordPress 动态渲染**（部署到 Cloudflare Workers）两种模式。
 
 ## 特性
 
@@ -8,6 +8,15 @@
 - **双内容源**：默认读取本地 Markdown 生成静态站点并集成 Pagefind 全文搜索；也可接入 WordPress REST API 动态渲染。
 - **写作支持**：内置 KaTeX 数学公式、Shiki 亮暗双主题代码高亮、Argon 常用短代码，以及字数与阅读时长统计。
 - **轻量交互**：支持视图过渡动画、顶部进度条、目录滚动高亮、图片灯箱和横幅打字机动画，矢量图标在构建时按需内联。
+
+### 与原版 Argon 的功能差异
+
+本项目定位为轻量化复刻，当前聚焦于文章阅读、排版与基础检索。相比原版 WordPress Argon 主题，以下功能暂未实现或仅提供基础支持：
+
+| 状态 | 功能范围 |
+| --- | --- |
+| **暂不支持** | 评论与留言板、说说、密码保护文章、阅读量统计、分享与赞赏、文章过时提醒、相似文章推荐、多语言界面 |
+| **部分支持** | 友链（仅支持短代码排版）、搜索（暂不支持按分类或类型筛选）、归档（仅按年时间轴展示）、夜间模式（暂不支持定时切换）、布局与配置（暂不支持瀑布流、单篇文章独立配置、完整 SEO 与扩展侧栏） |
 
 ---
 
@@ -102,12 +111,12 @@ WP_ORIGIN=https://example.invalid
 
 | 环境变量 | 必填 | 说明 |
 | --- | --- | --- |
-| `WP_ORIGIN` | 是 | WordPress 源站地址。公网使用 HTTPS，固定目标的 `VPC_SERVICE` 可使用 HTTP |
+| `WP_ORIGIN` | 是 | WordPress 源站地址（公网使用 HTTPS，固定目标的 `VPC_SERVICE` 可使用 HTTP） |
 | `WP_CACHE_TTL` | 否 | 元数据与路由缓存秒数（默认 `60`，`0` 为关闭） |
 | `WP_PUBLIC_WINDOW` | 否 | 公开正文缓存秒数（默认 `0`，每次请求校验公开状态；设为 `30` 可减少回源） |
 | `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | 否 | 源站启用 Cloudflare Access 时成对填写 |
 | `WP_USERNAME` / `WP_APP_PASSWORD` | 否 | REST 接口需要认证时成对填写 |
-| `WP_MEDIA_SECRET` | 否 | 媒体代理签名密钥。未配 Access 时，`proxy` 模式和使用私网绑定的 `auto` 模式需要此项 |
+| `WP_MEDIA_SECRET` | 否 | 媒体代理签名密钥（未配 Access 时，`proxy` 模式或私网绑定下的 `auto` 模式必填） |
 
 > 菜单读取（`wordpress.navigation`）默认优先抓取原站首页导航并在缺失时回退到本地菜单；媒体加载（`wordpress.media`）默认自动决定直连或走 `/wp-media/` 签名代理。这两项都可以在配置页调整。
 
@@ -115,9 +124,7 @@ WP_ORIGIN=https://example.invalid
 
 ## 构建与部署
 
-运行 `npm run deploy:plan` 可以查看当前内容源对应的部署平台与检查命令。
-
-使用 Git 自动部署时，如需沿用本机的站名、外观和内容目录，请在构建前将个人配置写入构建环境的 `src/config/site.settings.json`。缺少该文件时会使用仓库默认配置。
+运行 `npm run deploy:plan` 可以查看当前内容源对应的部署平台与检查命令。使用 Git 自动部署时，如需沿用本机的站名、外观和内容目录，请在构建前将个人配置写入构建环境的 `src/config/site.settings.json`（缺少该文件时会使用仓库默认配置）。
 
 ### Markdown 静态站 → Cloudflare Pages
 
@@ -158,12 +165,6 @@ CONTENT_SOURCE=markdown npm run deploy:pages -- --project-name my-blog --branch 
 
 ### WordPress 动态站 → Cloudflare Workers
 
-使用 [Workers VPC Service](https://developers.cloudflare.com/workers-vpc/configuration/vpc-services/) 时，在构建使用的 `wrangler.jsonc` 中加上 `vpc_services`，绑定名用 `VPC_SERVICE`，填入自己的 `service_id`。保留 Astro 自动生成的入口。旧绑定 `WP_VPC` 仍支持 HTTPS，不要同时配置两个绑定。
-
-如果隧道连接的是 HTTP 源站，可以用 `WP_ORIGIN=http://wordpress.example.com` 指定 WordPress 使用的主机名。实际 IP 和端口由 VPC Service 决定。将非标准内网端口写进主机名可能触发 WordPress 首页重定向，导致菜单缺失。使用独立的 `WP_MEDIA_SECRET` 签名媒体，避免把原公网入口的 Access 凭据传给内网服务。
-
-要在本机测试真实 VPC，在绑定上加 `"remote": true`。构建后运行 `npx wrangler dev --config dist/server/wrangler.json --env-file /path/to/test.env --ip 127.0.0.1`，测试文件只包含本次需要的运行时变量。`npm run preview` 默认关闭远程绑定。
-
 在 [wrangler.jsonc](wrangler.jsonc) 中确认 Worker 名称，配置好 `WP_ORIGIN` 与所需凭据后先执行类型检查和试跑：
 
 ```bash
@@ -178,6 +179,14 @@ CONTENT_SOURCE=wordpress npm run deploy
 ```
 
 > 使用 Cloudflare Workers Builds 自动发布时，生产构建命令留空，部署命令填 `CONTENT_SOURCE=wordpress npm run deploy`。
+
+#### 内网源站（VPC Service）
+
+若源站通过 [Workers VPC Service](https://developers.cloudflare.com/workers-vpc/configuration/vpc-services/) 接入，在构建使用的 `wrangler.jsonc` 中添加 `vpc_services`（绑定名用 `VPC_SERVICE`，填入 `service_id`），保留 Astro 自动生成的入口（旧绑定 `WP_VPC` 仍支持 HTTPS，不要同时配置两个绑定）。
+
+- 若隧道连接的是 HTTP 源站，可在 `WP_ORIGIN` 中填写 WordPress 使用的主机名（如 `http://wordpress.example.com`），实际 IP 和端口由 VPC Service 决定；主机名中不要带非标准内网端口，以免触发 WordPress 重定向导致菜单缺失。
+- 建议使用独立的 `WP_MEDIA_SECRET` 对媒体代理签名，避免把公网入口的 Access 凭据传给内网服务。
+- 本机测试真实 VPC 时，可在绑定上加上 `"remote": true`，构建后通过 `npx wrangler dev --config dist/server/wrangler.json --env-file /path/to/test.env --ip 127.0.0.1` 启动（`npm run preview` 默认关闭远程绑定）。
 
 ---
 
