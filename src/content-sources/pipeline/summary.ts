@@ -5,7 +5,7 @@ import { toText } from 'hast-util-to-text';
 import siteConfig from '@/config';
 import { readingMetrics } from '@/utils/text';
 
-import { formulaSource, skipInText } from './hast';
+import { formulaSource, isSpoiler, skipInText } from './hast';
 
 const ignoredClasses = new Set([
   'argon-code-header', 'argon-ref-sup', 'argon-ref-back', 'argon-references-title',
@@ -22,11 +22,15 @@ export function articleSummary(tree: Root, includeCode = false) {
   const searchCode: string[] = [];
   let lines = 0;
   let hideReadingTime = false;
+  let hasSpoiler = false;
   function prose(node: RootContent): string {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return '';
     if ('dataHideReadingTime' in node.properties) hideReadingTime = true;
-    if (skipInText(node)) return ' ';
+    if (skipInText(node)) {
+      if (isSpoiler(node)) hasSpoiler = true;
+      return ' ';
+    }
     if (node.properties.className?.some((name) => ignoredClasses.has(name))) return ' ';
     const formula = formulaSource(node);
     if (formula !== undefined) return formula;
@@ -44,5 +48,5 @@ export function articleSummary(tree: Root, includeCode = false) {
   const plainText = searchCode.length ? [text, ...searchCode].join(' ').replace(/\s+/g, ' ').trim() : text;
   const metrics = readingMetrics(text, lines, siteConfig.posts.readingSpeed);
   if (hideReadingTime) metrics.hideReadingTime = true;
-  return { text, metrics, plainText };
+  return { text, metrics, plainText, hasSpoiler };
 }

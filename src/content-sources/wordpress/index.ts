@@ -1,19 +1,19 @@
 /** 对接 WordPress REST API：索引阶段仅拉取元数据，列表卡片和详情页再按 ID 批量获取正文。 */
 import siteConfig from '@/config';
-import { buildExcerptFromPlain } from '@/utils/text';
 import { decodeSegment, pageHref } from '@/utils/url';
 
 import { ContentUnavailable } from '../errors';
 import { resolvePosts } from '../taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SourcePost } from '../types';
-import type { PostDates } from './argon';
 import { bindSnapshot, loadBodies, loadPageBody, pageSize, type Snapshot } from './bodies';
 import { indexTtl, invalidateMetadata, readCache, reuseBodies, writeCache } from './cache';
 import { requestPublished } from './client';
 import { featuredImage, type FeaturedImage } from './media';
 import { loadMenuDocument, resolveMenus } from './navigation';
 import { mediaProxy } from './proxy';
-import { parsePreview, plainText, searchText } from './text';
+import { parsePreview, plainText, searchFields, type ArticleInfo } from './text';
+
+type SearchTexts = Record<string, ReturnType<typeof searchFields>>;
 
 interface WordPressTerm {
   id: number;
@@ -111,7 +111,7 @@ async function listPublished<T extends Pick<WordPressPost, 'id' | 'content'>>(
 export async function loadPosts(includeBody: boolean, retry = true): Promise<PostItem[]> {
   if (includeBody && reuseBodies) return searchFromIndex();
   // 严格模式下每次搜索都重新校验公开状态，后续只拉取新增或有修改的正文。
-  const cached = includeBody ? await readCache<Record<string, string>>('search') : undefined;
+  const cached = includeBody ? await readCache<SearchTexts>('search') : undefined;
   const fields = 'id,slug,link,date_gmt,modified_gmt,title,excerpt,sticky,_links,_embedded';
   const items = await listPublished<WordPressPost>('posts', {
     _embed: includeBody ? 'wp:term' : 'wp:term,wp:featuredmedia',
@@ -125,15 +125,15 @@ export async function loadPosts(includeBody: boolean, retry = true): Promise<Pos
     id, sourceUrl: link, updatedAt: new Date(modified_gmt + 'Z'),
   })));
   if (changed && retry) return loadPosts(true, false);
-  const texts: Record<string, string> = {};
+  const texts: SearchTexts = {};
   const posts: SourcePost[] = [];
   for (const item of items) {
     const key = version(item);
     const body = cached ? bodies.get(String(item.id)) : item.content.rendered;
     if (cached?.[key] === undefined && body === undefined) continue;
     const post = toPost(item);
-    texts[key] = cached?.[key] ?? searchText(body ?? '', post);
-    posts.push({ ...post, plainText: texts[key] });
+    texts[key] = cached?.[key] ?? searchFields(body ?? '', post);
+    posts.push({ ...post, ...texts[key] });
   }
   if (!changed && (!cached || missing.length || Object.keys(cached).length !== posts.length)) {
     await writeCache('search', texts);
@@ -161,7 +161,7 @@ export function loadSearchPosts() {
 async function searchFromIndex(retry = true): Promise<PostItem[]> {
   const { posts, generation, expiresAt } = await loadIndex();
   const key = `texts/${generation}` as const;
-  let texts = await readCache<Record<string, string>>(key, expiresAt);
+  let texts = await readCache<SearchTexts>(key, expiresAt);
   if (!texts) {
     const { bodies, changed } = await loadBodies(posts);
     // 读取期间若文章发生修改或撤稿，按新目录重试一次，避免把新正文和旧路由混入同一份搜索缓存。
@@ -169,13 +169,13 @@ async function searchFromIndex(retry = true): Promise<PostItem[]> {
     texts = {};
     for (const post of posts) {
       const body = bodies.get(post.id);
-      if (body !== undefined) texts[post.id] = searchText(body, post);
+      if (body !== undefined) texts[post.id] = searchFields(body, post);
     }
     if (!changed) await writeCache(key, texts, expiresAt);
   }
   return posts.flatMap((post) => {
-    const plainText = texts[post.id];
-    return plainText === undefined ? [] : [{ ...post, plainText }];
+    const fields = texts[post.id];
+    return fields ? [{ ...post, ...fields }] : [];
   });
 }
 
@@ -228,17 +228,17 @@ export async function loadPreviews(posts: PostItem[]): Promise<PostItem[]> {
   return posts.flatMap((post) => {
     const html = bodies.get(post.id);
     if (html === undefined) return [];
-    const { text, metrics } = parsePreview(html, post);
-    return [{ ...post, excerpt: post.excerpt || buildExcerptFromPlain(text), metrics }];
+    const { excerpt, metrics } = parsePreview(html, post);
+    return [{ ...post, excerpt, metrics }];
   });
 }
 
-async function renderArticle(body: string, link: string, dates: PostDates, routes: ContentRoutes) {
+async function renderArticle(body: string, link: string, post: ArticleInfo, routes: ContentRoutes) {
   const { parseArticle } = await import('./html');
   const hasLanguage = /<(?:pre|code)\b[^>]*(?:\blang(?:uage)?-|\bdata-lang(?:uage)?=)/i.test(body);
   const highlight = hasLanguage ? (await import('./code')).highlight : undefined;
   const renderMath = body.includes('katex') ? (await import('katex')).renderToString : undefined;
-  return parseArticle(body, link, dates, routes, mediaProxy, highlight, renderMath);
+  return parseArticle(body, link, post, routes, mediaProxy, highlight, renderMath);
 }
 
 export async function renderPost(post: PostItem, data: ContentRoutes) {
@@ -246,7 +246,7 @@ export async function renderPost(post: PostItem, data: ContentRoutes) {
   const html = bodies.get(post.id);
   if (html === undefined || !post.sourceUrl) return null;
   const article = await renderArticle(html, post.sourceUrl, post, data);
-  return { ...article, post, excerpt: post.excerpt || article.excerpt };
+  return { ...article, post };
 }
 
 /** 独立页面与文章共用 HTML 清理、站内链接、图片和目录处理。 */

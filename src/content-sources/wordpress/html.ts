@@ -8,19 +8,18 @@ import type { renderToString } from 'katex';
 import { SKIP, visit } from 'unist-util-visit';
 
 import { slugify } from '@/utils/slug';
-import { buildExcerptFromPlain } from '@/utils/text';
 
 import { formulaSource, h, textNode, wrapTables } from '../pipeline/hast';
 import { extractCodeLanguage, wrapCodeblock } from '../pipeline/rehype-codeblock';
 import { headingTag, visitPublicHeadings } from '../pipeline/rehype-headings';
-import { articleSummary } from '../pipeline/summary';
 import type { ContentRoutes } from '../types';
-import { expandShortcodes, prepareArgonBlock, renderPreparedComponents, restoreArgonBlock, type PostDates } from './argon';
+import { expandShortcodes, prepareArgonBlock, renderPreparedComponents, restoreArgonBlock } from './argon';
 import type { highlight } from './code';
 import { wordpressLinks, type MediaProxy } from './links';
 import { resolveMedia, restoreMedia } from './media';
 import { prepareReferences } from './references';
 import { idPrefix, sanitizeWordPress } from './sanitize';
+import { wordpressSummary, type ArticleInfo } from './text';
 
 /** 未注明语言的 Gutenberg 代码块只需分行和工具栏。 */
 function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) {
@@ -44,7 +43,7 @@ function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) {
 export function parseArticle(
   html: string,
   link: string,
-  dates: PostDates,
+  post: ArticleInfo,
   data: ContentRoutes,
   proxy?: MediaProxy,
   highlightCode?: typeof highlight,
@@ -76,8 +75,8 @@ export function parseArticle(
   if (hasComponents) renderPreparedComponents(clean);
   if (/<table\b/i.test(html)) wrapTables(clean);
   // 先过滤远程 HTML，再用本地模板展开文本短代码，避免放宽自定义元素的白名单。
-  if (hasReferences || html.includes('[')) expandShortcodes(clean, dates);
-  const { text, metrics } = articleSummary(clean);
+  if (hasReferences || html.includes('[')) expandShortcodes(clean, post);
+  const { metrics, excerpt } = wordpressSummary(clean, post.excerpt);
   visitPublicHeadings(clean, (node, text) => {
     const props = node.properties;
     const id = String(props.id || idPrefix + slugify(text));
@@ -123,5 +122,5 @@ export function parseArticle(
     restoreArgonBlock(node);
   });
 
-  return { html: toHtml(clean), headings, metrics, excerpt: buildExcerptFromPlain(text) };
+  return { html: toHtml(clean), headings, metrics, excerpt };
 }
