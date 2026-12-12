@@ -1,9 +1,8 @@
 ---
 import type { ResolvedNavMenuItem } from '@/content-sources';
-import { isMenuActive } from '@/content-sources/menus';
-import { isPathActive } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
+import { menuState } from './menu';
 import MenuItems from './MenuItems.astro';
 
 export interface Props {
@@ -19,10 +18,10 @@ const currentPath = Astro.url.pathname;
     menus.map((item) => {
       const Trigger = item.href ? 'a' : 'button';
       const hasChildren = Boolean(item.children?.length);
-      const isActive = isMenuActive(currentPath, item);
+      const { active, current } = menuState(currentPath, item);
       const triggerClass = [
         'inline-flex items-center gap-2.5 rounded py-4 px-5 text-[0.9rem] leading-normal transition-colors hover:text-white/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
-        isActive ? 'font-semibold text-white' : 'text-white/95',
+        active ? 'font-semibold text-white' : 'text-white/95',
       ];
 
       return (
@@ -32,7 +31,7 @@ const currentPath = Astro.url.pathname;
             href={item.href}
             target={item.external ? '_blank' : undefined}
             rel={item.external ? 'noopener noreferrer' : undefined}
-            aria-current={item.href && isPathActive(currentPath, item.href) ? 'page' : undefined}
+            aria-current={current ? 'page' : undefined}
             aria-haspopup={hasChildren ? 'true' : undefined}
             class:list={['cursor-pointer', ...triggerClass]}
           >

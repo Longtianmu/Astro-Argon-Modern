@@ -1,4 +1,5 @@
 ---
+import siteConfig from '@/config';
 import type { PostItem } from '@/content-sources';
 import { formatDate, formatPhpDate } from '@/utils';
 
@@ -6,16 +7,16 @@ import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
   post: PostItem;
-  /** 是否显示最后更新时间与完整阅读时长文案 */
-  showUpdated?: boolean;
+  detail?: boolean;
 }
 
-const { post, showUpdated = false } = Astro.props;
+const { post, detail = false } = Astro.props;
+const { showCategories, showUpdated, showWordCount, showReadingTime } = siteConfig.posts;
 
 const publishedStr = formatPhpDate(post.publishedAt, 'Y-n-d G:i');
 const dateTitle = `发布于 ${formatPhpDate(post.publishedAt)}` +
-  (post.updatedAt ? ` | 编辑于 ${formatPhpDate(post.updatedAt)}` : '');
-const updatedStr = showUpdated && post.updatedAt ? formatDate(post.updatedAt) : undefined;
+  (showUpdated && post.updatedAt ? ` | 编辑于 ${formatPhpDate(post.updatedAt)}` : '');
+const updatedStr = detail && showUpdated && post.updatedAt ? formatDate(post.updatedAt) : undefined;
 
 function formatReadingTime(minutes: number) {
   if (minutes < 0.3) return '几秒读完';
@@ -59,7 +60,7 @@ function formatReadingTime(minutes: number) {
   }
 
   {
-    post.categories.length > 0 && (
+    showCategories && post.categories.length > 0 && (
       <>
         <span class="post-meta-divider opacity-50" aria-hidden="true">|</span>
         <span class="post-meta-detail post-meta-detail-categories inline-flex flex-wrap items-center gap-1">
@@ -75,18 +76,24 @@ function formatReadingTime(minutes: number) {
     )
   }
 
-  {post.metrics && (
+  {post.metrics && (showWordCount || showReadingTime) && (
     <>
       <span class="basis-full" aria-hidden="true"></span>
-      <span class="post-meta-detail inline-flex items-center gap-1">
-        <Icon name="fa fa-file-word-o" class="h-3.5 w-3.5" />
-        {post.metrics.wordCount} 字
-      </span>
-      <span class="post-meta-divider opacity-50" aria-hidden="true">|</span>
-      <span class="post-meta-detail inline-flex items-center gap-1">
-        <Icon name="fa fa-hourglass-end" class="h-3.5 w-3.5" />
-        {showUpdated && post.metrics.readingMinutes >= 1 && '阅读约 '}{formatReadingTime(post.metrics.readingMinutes)}
-      </span>
+      {showWordCount && (
+        <span class="post-meta-detail inline-flex items-center gap-1">
+          <Icon name="fa fa-file-word-o" class="h-3.5 w-3.5" />
+          {post.metrics.wordCount} 字
+        </span>
+      )}
+      {showWordCount && showReadingTime && (
+        <span class="post-meta-divider opacity-50" aria-hidden="true">|</span>
+      )}
+      {showReadingTime && (
+        <span class="post-meta-detail inline-flex items-center gap-1">
+          <Icon name="fa fa-hourglass-end" class="h-3.5 w-3.5" />
+          {detail && post.metrics.readingMinutes >= 1 && '阅读约 '}{formatReadingTime(post.metrics.readingMinutes)}
+        </span>
+      )}
     </>
   )}
 </div>

@@ -1,3 +1,4 @@
+/** Astro Content Collections 定义：本地 Markdown 文章与独立页面的校验规则。 */
 import { existsSync } from 'node:fs';
 
 import { defineCollection } from 'astro:content';
@@ -34,7 +35,8 @@ function markdownFiles(base: string) {
 
 const pageFields = {
   title: z.string(),
-  slug: z.string().trim().min(1).optional(),
+  // 显式声明缺省值，避免读取 Astro 对旧版自动 slug 的兼容属性。
+  slug: z.string().trim().min(1).nullable().default(null),
   excerpt: z.string().optional(),
 };
 

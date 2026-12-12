@@ -23,6 +23,8 @@ const runtimeConfig = {
   cardRadius: siteConfig.theme.cardRadius,
   primaryColor: siteConfig.theme.primaryColor,
   defaultColorMode: siteConfig.theme.defaultColorMode,
+  defaultFont: siteConfig.theme.defaultFont,
+  cardShadow: siteConfig.theme.cardShadow,
   enableAmoledDark: siteConfig.theme.enableAmoledDark,
   allowUserColorPicker: siteConfig.theme.allowUserColorPicker,
   enableTestSwitcher: import.meta.env.DEV && siteConfig.dev.enableTestSwitcher,
@@ -76,10 +78,10 @@ const sessionKeys = SESSION_KEYS;
       }
     }
 
-    function preference(options, override, key) {
+    function preference(options, override, key, fallback = options[0]) {
       if (options.includes(override)) return override;
       var saved = safeGet(key);
-      return options.includes(saved) ? saved : options[0];
+      return options.includes(saved) ? saved : fallback;
     }
 
     function resolvePreferences() {
@@ -128,8 +130,8 @@ const sessionKeys = SESSION_KEYS;
         colorMode,
         amoledPref,
         isDark: colorMode === 'dark' || (colorMode === 'system' && prefersDark),
-        font: preference(cfg.fonts, dev.font, storageKeys.font),
-        cardShadow: preference(cfg.shadows, dev.cardShadow, storageKeys.cardShadow),
+        font: preference(cfg.fonts, dev.font, storageKeys.font, cfg.defaultFont),
+        cardShadow: preference(cfg.shadows, dev.cardShadow, storageKeys.cardShadow, cfg.cardShadow),
         filter: preference(cfg.filters, dev.filter, storageKeys.filter),
         primaryColor: primary,
       });

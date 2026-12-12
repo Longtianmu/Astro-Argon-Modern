@@ -3,11 +3,14 @@ import type { Element, Root, RootContent } from 'hast';
 import { toText } from 'hast-util-to-text';
 import { EXIT, visit } from 'unist-util-visit';
 
+import siteConfig from '@/config';
 import { readingMetrics } from '@/utils/text';
+
+import { isSpoiler } from './hast';
 
 const ignoredClasses = new Set([
   'argon-code-header', 'argon-ref-sup', 'argon-ref-back', 'argon-references-title',
-  'argon-friend-avatar', 'katex-html', 'argon-hidden-text',
+  'argon-friend-avatar', 'katex-html',
 ]);
 const separators = new Set([
   'address', 'article', 'aside', 'blockquote', 'br', 'dd', 'details', 'div', 'dl', 'dt',
@@ -22,7 +25,8 @@ export function formulaSource(node: Element) {
   let source: string | undefined;
   visit(node, 'element', (child) => {
     if (child.tagName !== 'annotation' || child.properties.encoding !== 'application/x-tex') return;
-    source = toText(child);
+    // TeX 的 % 注释以换行结束，留到汇总摘要时再合并空白。
+    source = toText(child, { whitespace: 'pre' });
     return EXIT;
   });
   return source;
@@ -35,7 +39,7 @@ export function articleSummary(tree: Root, includeCode = false) {
   function prose(node: RootContent): string {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return '';
-    if (node.tagName === 'argon-hidden') return ' ';
+    if (isSpoiler(node)) return ' ';
     if (node.properties.className?.some((name) => ignoredClasses.has(name))) return ' ';
     const formula = formulaSource(node);
     if (formula !== undefined) return formula;
@@ -51,5 +55,5 @@ export function articleSummary(tree: Root, includeCode = false) {
   }
   const text = tree.children.map(prose).join('').replace(/\s+/g, ' ').trim();
   const plainText = searchCode.length ? [text, ...searchCode].join(' ').replace(/\s+/g, ' ').trim() : text;
-  return { text, metrics: readingMetrics(text, lines), plainText };
+  return { text, metrics: readingMetrics(text, lines, siteConfig.posts.readingSpeed), plainText };
 }

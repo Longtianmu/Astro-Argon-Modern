@@ -1,10 +1,9 @@
 ---
 /** 下拉菜单、移动端和侧栏共用多级列表。分组标题可以同时拥有链接和展开按钮。 */
 import type { ResolvedNavMenuItem } from '@/content-sources';
-import { isMenuActive } from '@/content-sources/menus';
-import { isPathActive } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
+import { menuState } from './menu';
 
 interface Props {
   menus: ResolvedNavMenuItem[];
@@ -21,14 +20,14 @@ const spacing = {
 ---
 
 {menus.map((item) => {
-  const active = isMenuActive(path, item);
+  const { active, current } = menuState(path, item);
   const Link = item.href ? 'a' : 'span';
   const link = (
     <Link
       href={item.href}
       target={item.external ? '_blank' : undefined}
       rel={item.external ? 'noopener noreferrer' : undefined}
-      aria-current={item.href && isPathActive(path, item.href) ? 'page' : undefined}
+      aria-current={current ? 'page' : undefined}
       class:list={[
         'flex items-center rounded transition-colors hover:text-[var(--themecolor)]',
         spacing[variant],

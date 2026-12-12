@@ -6,8 +6,12 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "config": "node scripts/config/server.mjs",
     "dev": "astro dev",
     "build": "astro build",
+    "deploy:plan": "node scripts/cloudflare.mjs plan",
+    "deploy:pages": "node scripts/cloudflare.mjs pages",
+    "deploy:pages:check": "node scripts/cloudflare.mjs pages --dry-run",
     "deploy": "node scripts/cloudflare.mjs deploy",
     "deploy:check": "node scripts/cloudflare.mjs deploy --dry-run",
     "preview": "node scripts/cloudflare.mjs preview",

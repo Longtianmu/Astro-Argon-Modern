@@ -1,3 +1,4 @@
+/** 站点配置统一入口，在导入阶段完成 Schema 校验。 */
 import { siteConfigSchema } from './schema.ts';
 import { rawSiteConfig } from './site.config.ts';
 

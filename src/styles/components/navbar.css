@@ -53,6 +53,13 @@
     text-align: center;
   }
 
+  @media (scripting: none) {
+    #navbar-main .navbar-inner {
+      grid-template-columns: minmax(0, 1fr) auto;
+      text-align: left;
+    }
+  }
+
   #navbar-main.navbar-scrolled .navbar-inner {
     height: 48px;
   }
@@ -323,7 +330,7 @@ html.immersion-color:not(.darkmode) #leftbar_search_container {
 /* === 全站搜索结果关键词高亮 === */
 #argon-search-results mark {
   background-color: color-mix(in srgb, var(--themecolor) 20%, transparent);
-  color: var(--themecolor);
+  color: var(--argon-text);
   padding: 0 2px;
   border-radius: 2px;
 }

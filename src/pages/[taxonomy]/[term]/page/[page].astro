@@ -1,9 +1,8 @@
 ---
 /** 分类与标签归档的第 2 页及后续分页，首页沿用词条原地址。 */
 import siteConfig from '@/config';
-import { getHomepageData, type HomepageData, type TaxonomyItem } from '@/content-sources';
+import { getHomepageData, getTaxonomyPage, type HomepageData, type TaxonomyItem } from '@/content-sources';
 import TaxonomyLayout from '@/layouts/TaxonomyLayout.astro';
-import { normalizePath } from '@/utils/url';
 
 export async function getStaticPaths() {
   const data = await getHomepageData();
@@ -29,12 +28,8 @@ if ((taxonomy !== 'categories' && taxonomy !== 'tags') ||
   !Number.isSafeInteger(currentPage) || currentPage < 2 || String(currentPage) !== page) {
   return new Response(null, { status: 404 });
 }
-const data = Astro.props.data ?? await getHomepageData();
-const path = normalizePath(Astro.url.pathname).replace(/\/page\/\d+$/, '');
-const term = Astro.props.term ?? data[taxonomy].find((item) => normalizePath(item.href) === path);
-if (!term || currentPage > Math.ceil(term.count / siteConfig.pagination.pageSize)) {
-  return new Response(null, { status: 404 });
-}
+const list = await getTaxonomyPage(taxonomy, Astro.url.pathname, currentPage, Astro.props);
+if (!list) return new Response(null, { status: 404 });
 ---
 
-<TaxonomyLayout data={data.sidebar} term={term} kind={taxonomy === 'tags' ? 'tag' : 'category'} currentPage={currentPage} />
+<TaxonomyLayout {...list} kind={taxonomy === 'tags' ? 'tag' : 'category'} currentPage={currentPage} />

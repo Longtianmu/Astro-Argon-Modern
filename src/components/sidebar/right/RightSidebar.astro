@@ -21,11 +21,7 @@ const { categories, tags, recentPosts } = data;
 ---
 
 <aside id="rightbar" class="argon-rightbar space-y-5" aria-label="右侧信息栏">
-  <AnnouncementCard
-    title={rightbar.announcement.title}
-    content={rightbar.announcement.content}
-    icon={rightbar.announcement.icon}
-  />
+  {rightbar.showAnnouncement && <AnnouncementCard {...rightbar.announcement} />}
 
   {rightbar.showCategories && categories.length > 0 && <CategoryCard categories={categories} />}
 

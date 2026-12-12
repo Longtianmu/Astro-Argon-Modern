@@ -1,0 +1,364 @@
+import { addButton, renderList, setupIconPicker } from './lists.js';
+
+const $ = (selector) => document.querySelector(selector);
+const form = $('#settings');
+const tabs = document.querySelectorAll('nav button');
+const save = $('#save');
+const saveLabel = $('#save span');
+const discard = $('#discard');
+const preview = $('#preview');
+const subtitle = $('#banner-subtitle');
+const extraSubtitles = $('#extra-subtitles');
+let saved;
+let draft;
+let version;
+let overrides;
+let saving = false;
+let previewDark;
+let savedTimer;
+let fallbackMenus;
+
+function showSection(id) {
+  for (const section of form.querySelectorAll('section')) section.hidden = section.id !== id;
+  for (const tab of tabs) {
+    if (tab.dataset.section === id) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+}
+
+for (const tab of tabs) {
+  tab.addEventListener('click', () => {
+    showSection(tab.dataset.section);
+    window.scrollTo(0, 0);
+  });
+}
+
+function reveal(input) {
+  showSection(input.closest('section').id);
+  for (let parent = input.parentElement; parent !== form; parent = parent.parentElement) {
+    parent.hidden = false;
+    if (parent.tagName === 'DETAILS') parent.open = true;
+  }
+  input.focus();
+}
+
+function showError(message, path = '') {
+  const list = path.match(/^(navbar|leftbar)\.(menus|socialLinks)\.(\d+(?:\.children\.\d+)*)/);
+  let target = form.querySelector('[name="' + CSS.escape(path) + '"]');
+  if (list) {
+    const id = list[2] === 'menus' ? list[1] + '-menus' : 'social-links';
+    target = $('#' + id + ' [data-index-path="' + list[3] + '"] > .list-fields > label:last-child input');
+  }
+  if (target && !form.hidden) {
+    form.inert = false;
+    reveal(target);
+    target.setCustomValidity(message);
+    target.reportValidity();
+    target.setCustomValidity('');
+    return;
+  }
+  $('#error').textContent = message;
+  $('#error').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function read(path) {
+  return path.split('.').reduce((obj, key) => obj[key], draft);
+}
+
+function write(path, value) {
+  const keys = path.split('.');
+  const key = keys.pop();
+  const parent = keys.reduce((obj, part) => obj[part], draft);
+  if (value === undefined) delete parent[key];
+  else parent[key] = value;
+}
+
+function edit(input) {
+  const path = input.name;
+  let value = input.value;
+  if (input.type === 'checkbox') value = input.checked;
+  else if (value === '' && input.hasAttribute('data-optional')) value = undefined;
+  else if (input.type === 'number') value = input.valueAsNumber;
+  else if (input.hasAttribute('data-number')) value = Number(value);
+  write(path, value);
+  if (path === 'theme.defaultColorMode') {
+    previewDark = undefined;
+    if (value === 'amoled') {
+      draft.theme.enableAmoledDark = true;
+      form.elements.namedItem('theme.enableAmoledDark').checked = true;
+    }
+  }
+  update();
+}
+
+function renderPalette() {
+  const palette = $('#palette');
+  const colors = draft.theme.presetColors;
+  palette.replaceChildren();
+  colors.forEach((color, index) => {
+    const swatch = document.createElement('span');
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = color;
+    input.setAttribute('aria-label', '预设颜色 ' + (index + 1));
+    input.oninput = () => {
+      colors[index] = input.value;
+      update();
+    };
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.disabled = colors.length === 1;
+    remove.setAttribute('aria-label', '移除预设颜色 ' + (index + 1));
+    remove.onclick = () => {
+      colors.splice(index, 1);
+      renderPalette();
+      update();
+    };
+    swatch.append(input, remove);
+    palette.append(swatch);
+  });
+  palette.append(addButton('添加颜色', () => {
+    colors.push($('#picker').value);
+    renderPalette();
+    update();
+  }));
+}
+
+function populate() {
+  draft = structuredClone(saved);
+  for (const input of form.querySelectorAll('[name]')) {
+    const value = read(input.name);
+    if (input.type === 'checkbox') input.checked = value;
+    else if (input.type === 'radio') input.checked = input.value === String(value);
+    else input.value = value ?? '';
+  }
+  subtitle.value = draft.banner.subtitles[0] ?? '';
+  subtitle.setCustomValidity('');
+  extraSubtitles.value = draft.banner.subtitles.slice(1).join('\n');
+  setupIconPicker(form.elements.namedItem('rightbar.announcement.icon'), { emptyLabel: '默认' });
+  renderList($('#navbar-menus'), draft.navbar.menus, { onChange: update });
+  renderList($('#leftbar-menus'), draft.leftbar.menus, { onChange: update });
+  renderList($('#social-links'), draft.leftbar.socialLinks, { social: true, onChange: update });
+  renderPalette();
+  update();
+}
+
+function applyAppearance() {
+  const { theme, site } = draft;
+  const dark = previewDark ?? (theme.defaultColorMode === 'system'
+    ? matchMedia('(prefers-color-scheme: dark)').matches
+    : theme.defaultColorMode !== 'light');
+  preview.classList.toggle('darkmode', dark);
+  preview.classList.toggle('amoled-dark', dark && theme.defaultColorMode === 'amoled' && theme.enableAmoledDark);
+  preview.classList.toggle('immersion-color', theme.immersionColor);
+  preview.classList.toggle('frosted', theme.frostedGlass);
+  preview.classList.toggle('serif', theme.defaultFont === 'serif');
+  preview.classList.toggle('deep-shadow', theme.cardShadow === 'big');
+  $('#switch-mode').title = dark ? '切换日间模式' : '切换夜间模式';
+  $('#switch-mode').setAttribute('aria-label', $('#switch-mode').title);
+  if ($('#hex').validity.valid) {
+    $('#picker').value = theme.primaryColor;
+    preview.style.setProperty('--themecolor', theme.primaryColor);
+  }
+  if ($('#radius').validity.valid) {
+    $('#radius-slider').value = theme.cardRadius;
+    preview.style.setProperty('--argon-card-radius', theme.cardRadius + 'px');
+  }
+  $('#site-title').textContent = site.title;
+}
+
+function showPreview() {
+  const { site, layout, banner, navbar, rightbar, posts } = draft;
+  $('#mock').dataset.layout = layout.mode;
+  $('.mock-posts').style.gridTemplateColumns = 'repeat(' + layout.postListColumns + ', minmax(0, 1fr))';
+  $('.mock-posts').classList.toggle('with-cover', ['both', 'list'].includes(posts.cover));
+  for (const lines of document.querySelectorAll('.mock-posts .lines')) {
+    lines.hidden = !posts.showExcerpt;
+    lines.classList.toggle('one-line', posts.excerptLines === 1);
+  }
+  $('.mock-nav b').textContent = navbar.brandText ?? site.title;
+  $('.mock-nav span').textContent = fallbackMenus ? '' : navbar.menus.map((item) => item.label).join('　');
+  $('.hero strong').textContent = banner.title;
+  $('.hero small').textContent = banner.subtitles[0] || '';
+  $('.hero svg').toggleAttribute('hidden', !layout.showBannerWave);
+  $('.mock-author i').textContent = Array.from(site.author.name)[0] || '';
+  $('.mock-author b').textContent = site.author.name;
+  $('.mock-author small').textContent = site.author.bio;
+  $('.mock-author .lines').hidden = !draft.leftbar.showStats;
+  $('.mock-footer').hidden = !draft.footer.text;
+  $('.mock-footer').textContent = draft.footer.text;
+  const widget = (rightbar.showAnnouncement && rightbar.announcement.title) ||
+    (rightbar.showCategories && '分类目录') || (rightbar.showTags && '标签云') || (rightbar.showRecentPosts && '近期文章');
+  $('.mock-right').hidden = !widget;
+  $('.mock-right b').textContent = widget || '';
+  preview.showModal();
+}
+
+// 只改变控件的可见性，切换内容源、栏目或开关时保留草稿。
+function updateVisibility() {
+  const source = overrides.source ?? draft.contentSource;
+  for (const group of form.querySelectorAll('[data-source]')) group.hidden = group.dataset.source !== source;
+  for (const group of form.querySelectorAll('[data-when]')) {
+    group.hidden = !read(group.dataset.when) && !group.contains(document.activeElement);
+  }
+  if (!subtitle.validity.valid) extraSubtitles.closest('label').hidden = false;
+  $('#source-choice').hidden = Boolean(overrides.source);
+  $('#source-name').hidden = !overrides.source;
+  const sources = form.elements.namedItem('contentSource').options;
+  $('#source-name').textContent = [...sources].find((option) => option.value === source)?.textContent ?? '本机 CONTENT_SOURCE 无效';
+  $('#cache-ttl').hidden = overrides.cacheTtl;
+  $('#right-sidebar').hidden = draft.layout.mode !== 'triple' && !$('#right-sidebar').contains(document.activeElement);
+  $('#amoled-option').hidden = draft.theme.defaultColorMode === 'amoled';
+
+  const fallback = source === 'wordpress' && draft.wordpress.navigation === 'source';
+  if (fallback !== fallbackMenus) {
+    fallbackMenus = fallback;
+    $('#top-menu-title').textContent = fallback ? '备用顶栏菜单' : '顶栏菜单';
+    $('#side-menu-title').textContent = fallback ? '备用侧栏菜单' : '侧栏菜单';
+    for (const panel of form.querySelectorAll('#menu details')) panel.open = !fallback;
+  }
+}
+
+function update() {
+  $('#error').hidden = true;
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved);
+  save.disabled = discard.disabled = !changed || saving;
+  clearTimeout(savedTimer);
+  saveLabel.textContent = saving ? '保存中' : '保存配置';
+
+  updateVisibility();
+  applyAppearance();
+}
+
+form.addEventListener('input', (event) => {
+  if (event.target.name) edit(event.target);
+});
+subtitle.oninput = extraSubtitles.oninput = () => {
+  const first = subtitle.value.trim();
+  const extra = extraSubtitles.value.split('\n').map((text) => text.trim()).filter(Boolean);
+  // 不能让关闭动画后隐藏的下一句悄悄替代被清空的副标题。
+  subtitle.setCustomValidity(!first && extra.length ? '请填写横幅副标题，或清空其他轮播副标题。' : '');
+  draft.banner.subtitles = first || extra.length ? [first, ...extra] : [];
+  update();
+};
+$('#picker').oninput = () => {
+  $('#hex').value = $('#picker').value;
+  edit($('#hex'));
+};
+$('#radius-slider').oninput = () => {
+  $('#radius').value = $('#radius-slider').value;
+  edit($('#radius'));
+};
+$('#switch-mode').onclick = () => {
+  previewDark = !preview.classList.contains('darkmode');
+  applyAppearance();
+};
+$('#open-preview').onclick = showPreview;
+$('#close-preview').onclick = () => preview.close();
+preview.addEventListener('click', (event) => {
+  if (event.target === preview) preview.close();
+});
+discard.onclick = () => {
+  if (confirm('放弃所有尚未保存的更改？')) {
+    previewDark = undefined;
+    populate();
+  }
+};
+window.addEventListener('beforeunload', (event) => {
+  if (!save.disabled || saving) {
+    event.preventDefault();
+  }
+});
+window.addEventListener('keydown', (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    if (!save.disabled) form.requestSubmit();
+  }
+});
+
+async function request(options) {
+  const response = await fetch('/api/config', options);
+  const data = await response.json();
+  if (!response.ok) {
+    showError(data.error, data.path);
+    return;
+  }
+  saved = data.config;
+  version = response.headers.get('etag');
+  overrides = data.overrides;
+  return data;
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (save.disabled) return;
+  const invalid = form.querySelector('input:invalid, select:invalid, textarea:invalid') ||
+    [...form.querySelectorAll('input:required, textarea:required')].find((input) => !input.value.trim());
+  if (invalid) {
+    reveal(invalid);
+    const blank = invalid.validity.valid;
+    if (blank) invalid.setCustomValidity('请填写内容，不能只包含空白字符。');
+    invalid.reportValidity();
+    if (blank) invalid.setCustomValidity('');
+    return;
+  }
+  saving = form.inert = true;
+  update();
+  try {
+    const data = await request({
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': version },
+      body: JSON.stringify(draft),
+    });
+    if (data) {
+      populate();
+      saveLabel.textContent = '已保存';
+      savedTimer = setTimeout(() => { saveLabel.textContent = '保存配置'; }, 1800);
+    }
+  } catch {
+    showError('保存结果未知，请检查本机配置服务是否仍在运行。');
+  } finally {
+    saving = form.inert = false;
+    save.disabled = discard.disabled = JSON.stringify(draft) === JSON.stringify(saved);
+    if (!save.disabled) saveLabel.textContent = '保存配置';
+  }
+});
+
+function choices(container, name, options) {
+  for (const { label, value } of options) {
+    const option = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = name;
+    input.value = value;
+    option.append(input);
+    if (name === 'layout.mode') {
+      const layout = document.createElement('span');
+      layout.className = 'diagram ' + value;
+      option.append(layout);
+    }
+    option.append(label);
+    container.append(option);
+  }
+}
+
+async function init() {
+  const data = await request();
+  if (!data) return;
+  if (!saved.posts) return showError('请重启本机配置服务以载入新版文章设置。');
+  choices($('#color-modes'), 'theme.defaultColorMode', data.colorModes);
+  choices($('#layouts'), 'layout.mode', data.layoutOptions);
+  for (let i = 1; i <= 12; i++) form.elements.namedItem('posts.excerptLines').add(new Option(i + ' 行', i));
+  for (let i = 1; i <= 6; i++) form.elements.namedItem('posts.tocDepth').add(new Option('H' + i + ' 标题', i));
+  $('#radius-slider').max = $('#radius').max = data.maxCardRadius;
+  for (const zone of Intl.supportedValuesOf('timeZone')) $('#zones').append(new Option(zone));
+  populate();
+  form.hidden = false;
+  $('#switch-mode').disabled = $('#open-preview').disabled = false;
+}
+
+init().catch(() => {
+  showError('无法载入配置，请确认 npm run config 正在运行并刷新页面。');
+});

@@ -1,3 +1,8 @@
+/**
+ * Cloudflare 部署与本地预览入口：
+ * - WordPress 动态站：将 WP_ORIGIN、缓存 TTL 与启用的 Secrets 同步至 Worker。
+ * - Markdown 静态站：直接用 Astro 构建，只有 pages 命令可以上传到 Pages。
+ */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,9 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadEnv } from 'vite';
 
-import { checkWorkerOutput } from '../integrations/build-output.ts';
+import { checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
 import { rawSiteConfig } from '../src/config/site.config.ts';
 import { readWordPressEnv } from '../src/config/wordpress-env.ts';
+import { publishPages } from './pages.mjs';
 
 const workerConfig = 'dist/server/wrangler.json';
 
@@ -88,6 +94,70 @@ function deployWordPress(dryRun) {
   runWithBindings(args, '--secrets-file', 'secrets.json', JSON.stringify(secrets));
 }
 
+function pagesToken() {
+  if (process.env.CLOUDFLARE_API_TOKEN) return process.env.CLOUDFLARE_API_TOKEN;
+  try {
+    const output = run('wrangler', ['auth', 'token', '--json'], {
+      stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8',
+    });
+    const { type, token } = JSON.parse(output);
+    if ((type === 'oauth' || type === 'api_token') && token) return token;
+  } catch {
+    // 不传播含有认证输出的子进程错误。
+  }
+  throw new Error('无法获取 Pages 身份。请使用 wrangler login 或提供 CLOUDFLARE_API_TOKEN。');
+}
+
+function uploadPages(project, branch, accountId, token) {
+  // 用独立工作目录隔离 Worker 的配置重定向、Functions、Git 分支和 Wrangler 项目缓存。
+  const cwd = mkdtempSync(join(tmpdir(), 'argon-pages-'));
+  const output = join(cwd, 'events.ndjson');
+  try {
+    run('wrangler', ['pages', 'deploy', resolve('dist'), '--project-name', project, '--branch', branch], {
+      cwd, stdio: ['ignore', 'inherit', 'inherit'],
+      env: {
+        PATH: process.env.PATH, HOME: process.env.HOME, CI: 'true',
+        CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: token,
+        WRANGLER_OUTPUT_FILE_PATH: output,
+      },
+    });
+    return readFileSync(output, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+      .find((entry) => entry.type === 'pages-deploy-detailed');
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+async function deployPages(values, dryRun) {
+  const { 'project-name': project, branch, production, create, 'production-branch': productionBranch } = values;
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  if (!dryRun) {
+    if (!/^[a-f0-9]{32}$/i.test(accountId ?? '')) throw new Error('请指定目标 CLOUDFLARE_ACCOUNT_ID。');
+    if (!project || !/^[a-z0-9][a-z0-9-]*$/.test(project) || !branch?.trim() || branch !== branch.trim()) {
+      throw new Error('请显式提供有效的 --project-name 和 --branch。');
+    }
+    if (create && !productionBranch?.trim()) throw new Error('--create 需要明确指定 --production-branch。');
+  }
+  run('astro', ['build']);
+  checkStaticOutput(resolve('dist'));
+  if (dryRun) return console.log('Pages 静态产物检查通过，未上传。');
+  const token = pagesToken();
+  const result = await publishPages({ project, branch, production, create, productionBranch }, {
+    accountId, token, upload: () => uploadPages(project, branch, accountId, token),
+  });
+  console.log(JSON.stringify(result));
+}
+
+function previewVariable([key, value]) {
+  // Wrangler 解析 dotenv 后还会展开 $，双引号内的字面量 \n 和 \r 也会被改写。
+  const escaped = value.replaceAll('$', '\\$');
+  // 末尾的反斜杠可能吞掉结束引号，把下一行并入当前值。
+  if (value.endsWith('\\') && !/^[\s'"`]|[#\0\r\n]/.test(value)) return key + '=' + escaped;
+  const quote = ["'", '`', '"'].find((q) => !value.includes(q) && (q !== '"' || !/\\[nr]/.test(value)));
+  if (!quote || /[\0\r]|\\$/.test(value)) throw new Error(`${key} 无法无损写入 Wrangler 预览环境文件。`);
+  return key + '=' + quote + escaped + quote;
+}
+
 function preview(args) {
   if (!existsSync(workerConfig)) {
     // 临时覆盖内容源构建后，预览仍应匹配这次生成的静态页面。
@@ -97,32 +167,60 @@ function preview(args) {
 
   const persist = args.some((arg) => arg === '--persist-to' || arg.startsWith('--persist-to='))
     ? [] : ['--persist-to', resolve('.wrangler/state')];
-  const command = ['dev', '--local', '--config', workerConfig, ...persist, ...args];
-  if (args.some((arg) => arg === '--env-file' || arg.startsWith('--env-file='))) return run('wrangler', command);
+  const command = ['dev', '--local', '--config', workerConfig, ...persist];
+  // Wrangler 按生成的 wrangler.json 所在目录解析文件，调用者按项目根目录传参。
+  let explicitEnv = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--env-file' || arg.startsWith('--env-file=')) {
+      const file = arg === '--env-file' ? args[++i] : arg.slice('--env-file='.length);
+      if (!file || (arg === '--env-file' && file.startsWith('--'))) throw new Error('请为 --env-file 提供文件路径。');
+      command.push('--env-file', resolve(file));
+      explicitEnv = true;
+    } else {
+      command.push(arg);
+    }
+  }
+  if (explicitEnv) return run('wrangler', command, {
+    env: { ...process.env, CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false' },
+  });
 
   // Vite 已合并进程变量和生产环境文件。只把 WordPress 绑定交给本地 Worker。
   const env = loadEnv('production', process.cwd(), ['WP_', 'CF_ACCESS_']);
   const config = JSON.parse(readFileSync(workerConfig, 'utf8'));
   const { vars, secrets } = workerBindings(env, config);
-  const lines = Object.entries({ ...vars, ...secrets }).map(([key, value]) =>
-    key + '=' + JSON.stringify(value).replaceAll('$', '\\$'),
-  );
+  const lines = Object.entries({ ...vars, ...secrets }).map(previewVariable);
   runWithBindings(command, '--env-file', '.env', lines.join('\n'));
 }
 
-function main([command, ...args]) {
+async function main([command, ...args]) {
   if (command === 'preview') return preview(args);
-  if (command !== 'deploy') throw new Error('请使用 npm run preview 或 npm run deploy。');
   const source = contentSource();
-  if (source === 'markdown') throw new Error('Markdown 静态站请使用 Cloudflare Pages。');
-  const { values } = parseArgs({ args, options: { 'dry-run': { type: 'boolean' } } });
+  const pages = source === 'markdown';
+  if (command === 'plan') {
+    return console.log(JSON.stringify({
+      source, platform: pages ? 'pages' : 'workers',
+      check: pages ? 'npm run deploy:pages:check' : 'npm run deploy:check',
+    }));
+  }
+  if (command !== (pages ? 'pages' : 'deploy')) {
+    throw new Error(pages ? 'Markdown 静态站请使用 deploy:pages 或 deploy:pages:check。'
+      : 'WordPress 动态站请使用 deploy 或 deploy:check，不能上传到 Pages。');
+  }
+  const { values } = parseArgs({ args, options: {
+    'dry-run': { type: 'boolean' },
+    ...(pages && {
+      'project-name': { type: 'string' }, branch: { type: 'string' }, production: { type: 'boolean' },
+      create: { type: 'boolean' }, 'production-branch': { type: 'string' },
+    }),
+  } });
+  const dryRun = values['dry-run'] || process.env.npm_config_dry_run === 'true';
   process.env.CONTENT_SOURCE = source;
-  deployWordPress(values['dry-run'] || process.env.npm_config_dry_run === 'true');
+  if (pages) return deployPages(values, dryRun);
+  deployWordPress(dryRun);
 }
 
-try {
-  main(process.argv.slice(2));
-} catch (error) {
+main(process.argv.slice(2)).catch((error) => {
   console.error(error.message);
   process.exitCode = 1;
-}
+});

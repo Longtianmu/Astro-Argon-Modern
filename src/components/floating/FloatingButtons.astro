@@ -40,7 +40,7 @@ const { showSettingsButton } = siteConfig.theme;
     }
 
     {
-      isArticle && (
+      isArticle && siteConfig.posts.readingProgress && (
         <div
           id="fabtn_reading_progress"
           class="fabtn fabtn-hidden argon-card inline-flex items-center justify-center font-mono text-[11px] font-semibold select-none"

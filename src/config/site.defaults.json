@@ -1,0 +1,140 @@
+{
+  "site": {
+    "title": "Argon Blog",
+    "subtitle": "记录与分享",
+    "description": "Argon Blog – 记录与分享",
+    "url": "https://blog.example.com",
+    "lang": "zh-CN",
+    "timeZone": "Asia/Shanghai",
+    "author": {
+      "name": "Argon Blog",
+      "avatar": "/avatar.svg",
+      "bio": ""
+    }
+  },
+  "contentSource": "markdown",
+  "markdown": {
+    "postsDir": "./content/posts",
+    "pagesDir": "./content/pages"
+  },
+  "wordpress": {
+    "navigation": "source",
+    "media": "auto",
+    "cacheTtl": 60
+  },
+  "pagination": {
+    "pageSize": 10
+  },
+  "posts": {
+    "cover": "both",
+    "showExcerpt": true,
+    "excerptLines": 0,
+    "showListTags": true,
+    "showCategories": true,
+    "showUpdated": true,
+    "showWordCount": true,
+    "showReadingTime": true,
+    "readingSpeed": {
+      "han": 300,
+      "words": 160,
+      "lines": 20
+    },
+    "showToc": true,
+    "tocDepth": 6,
+    "imageViewer": true,
+    "readingProgress": true,
+    "showAdjacent": true,
+    "footerNote": ""
+  },
+  "theme": {
+    "defaultFont": "sans",
+    "cardShadow": "default",
+    "primaryColor": "#ff8112",
+    "defaultColorMode": "light",
+    "immersionColor": true,
+    "frostedGlass": false,
+    "cardRadius": 4,
+    "showSettingsButton": true,
+    "allowUserColorPicker": true,
+    "enableAmoledDark": true,
+    "presetColors": [
+      "#5e72e4",
+      "#fa7298",
+      "#009688",
+      "#607d8b",
+      "#2196f3",
+      "#3f51b5",
+      "#ff9700",
+      "#109d58",
+      "#dc4437",
+      "#673bb7",
+      "#212121",
+      "#795547"
+    ]
+  },
+  "layout": {
+    "mode": "double",
+    "postListColumns": 1,
+    "showBannerWave": false
+  },
+  "banner": {
+    "title": "Argon Blog",
+    "subtitles": [],
+    "enableTyping": false
+  },
+  "navbar": {
+    "brandText": "Argon Blog",
+    "enableSearch": true,
+    "searchPlaceholder": "搜索什么...",
+    "menus": [
+      {
+        "label": "首页",
+        "icon": "fa fa-home",
+        "href": "/"
+      },
+      {
+        "label": "文章归档",
+        "icon": "fa fa-archive",
+        "href": "/archives"
+      }
+    ]
+  },
+  "leftbar": {
+    "enableSearch": true,
+    "showStats": true,
+    "searchPlaceholder": "搜索什么...",
+    "menus": [
+      {
+        "label": "首页",
+        "icon": "fa fa-home",
+        "href": "/"
+      },
+      {
+        "label": "文章归档",
+        "icon": "fa fa-archive",
+        "href": "/archives"
+      }
+    ],
+    "socialLinks": []
+  },
+  "rightbar": {
+    "showAnnouncement": true,
+    "recentPostsCount": 5,
+    "announcement": {
+      "title": "站点公告",
+      "content": "Argon Blog – 记录与分享",
+      "icon": "ni ni-bell-55"
+    },
+    "showCategories": true,
+    "showTags": true,
+    "showRecentPosts": true
+  },
+  "footer": {
+    "text": "",
+    "customHtml": "",
+    "hideThemeAuthor": false
+  },
+  "dev": {
+    "enableTestSwitcher": true
+  }
+}

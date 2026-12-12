@@ -25,6 +25,8 @@ export interface Props {
 }
 
 const { title, description, data, banner, tocHeadings, isArticle = false } = Astro.props;
+const { showToc, tocDepth, imageViewer } = siteConfig.posts;
+const headings = showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth) : undefined;
 ---
 
 <BaseLayout title={title} description={description}>
@@ -35,7 +37,7 @@ const { title, description, data, banner, tocHeadings, isArticle = false } = Ast
   <div id="argon-page-content" class="relative z-10 pb-[25px]">
     <slot name="page-header" />
     <div class="argon-main-grid">
-      <LeftSidebar data={data} tocHeadings={tocHeadings} />
+      <LeftSidebar data={data} tocHeadings={headings} />
 
       <main
         id="argon-main-content"
@@ -51,6 +53,6 @@ const { title, description, data, banner, tocHeadings, isArticle = false } = Ast
   </div>
 
   <FloatingButtons isArticle={isArticle} />
-  {isArticle && <ImageViewer />}
+  {isArticle && imageViewer && <ImageViewer />}
   <TestPanel />
 </BaseLayout>

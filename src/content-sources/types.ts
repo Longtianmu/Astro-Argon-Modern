@@ -46,6 +46,7 @@ export interface PostItem extends SourcePost {
 export interface PageItem {
   id: string;
   sourceUrl?: string;
+  updatedAt?: Date;
   href: string;
 }
 
@@ -74,13 +75,12 @@ export type TaxonomySummary = Pick<TaxonomyItem, 'name' | 'href' | 'count'>;
 export type RecentPost = Pick<PostItem, 'title' | 'href' | 'dateSegment'>;
 
 export interface SidebarData {
-  /** 站点文章、分类与标签数量统计 */
   stats: SiteStats;
-  /** 按文章数降序排列的分类列表 */
+  /** 按文章数降序排列 */
   categories: TaxonomySummary[];
-  /** 按文章数降序排列的标签列表 */
+  /** 按文章数降序排列 */
   tags: TaxonomySummary[];
-  /** 按发布时间倒序排列的最近文章（最多 5 篇） */
+  /** 按发布时间倒序排列，数量由站点设置决定 */
   recentPosts: RecentPost[];
   menus: {
     brandText?: string;

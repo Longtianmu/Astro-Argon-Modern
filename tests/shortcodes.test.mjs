@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import test from 'node:test';
 
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
@@ -7,9 +6,12 @@ import { fromHtml } from 'hast-util-from-html';
 import rehypeRaw from 'rehype-raw';
 import { runnerImport } from 'vite';
 
+import siteConfig from '../src/config/index.ts';
 import { siteTimeZone } from '../src/config/site.config.ts';
+import { readingMetrics } from '../src/utils/text.ts';
+import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
 
-const config = { configFile: false, resolve: { alias: { '@': resolve('src') } } };
+const config = { configFile: false, envDir: false, resolve: { alias: testAliases } };
 const { module: shortcodes } = await runnerImport('./src/content-sources/pipeline/shortcodes/index.ts', config);
 const { module: wordpress } = await runnerImport('./src/content-sources/wordpress/html.ts', config);
 const { module: summary } = await runnerImport('./src/content-sources/pipeline/summary.ts', config);
@@ -22,7 +24,7 @@ const dates = { publishedAt: new Date('2025-12-31T16:00:00Z') };
 
 const sources = {
   Markdown: async (input) => (await markdown.render(input, { frontmatter: dates })).code,
-  WordPress: (input) => wordpress.parseArticle(input, 'https://example.org/post/', dates, { posts: [] }).html,
+  WordPress: (input) => wordpress.parseArticle(input, wordpressOrigin + '/post/', dates, { posts: [] }).html,
 };
 
 for (const [name, render] of Object.entries(sources)) {
@@ -78,6 +80,19 @@ test('检索可收录行内代码和整段代码，摘要和阅读统计保持�
   assert.equal(result.plainText, '正文 sampleId runExample()');
   assert.equal(result.text, '正文');
   assert.deepEqual(result.metrics, summary.articleSummary(tree).metrics);
+});
+
+test('汉字、单词和代码行分别按设定速度估算阅读时长，不影响总字数', () => {
+  const text = '文'.repeat(120) + ' example'.repeat(20);
+  const code = 'line();\n'.repeat(4);
+  const tree = fromHtml(`<p>${text}</p><pre><code>${code}</code></pre>`, { fragment: true });
+  const metrics = summary.articleSummary(tree).metrics;
+  assert.deepEqual(metrics, readingMetrics(text, 4, siteConfig.posts.readingSpeed));
+  assert.equal(metrics.wordCount, 144);
+  assert.deepEqual(readingMetrics(text, 4, { han: 240, words: 80, lines: 32 }), {
+    wordCount: 144,
+    readingMinutes: 0.5 + 0.25 + 0.125,
+  });
 });
 
 test('Markdown 不跨引用或列表边界吞掉正文', async () => {

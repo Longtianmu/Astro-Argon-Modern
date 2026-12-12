@@ -1,0 +1,53 @@
+.list-branch {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--row-gap);
+}
+
+/* 背景向两侧延伸，嵌套菜单的输入框仍与主表单使用同一列宽。 */
+.list-item {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  padding-block: 8px 20px;
+}
+.list-item::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+}
+.list-item .list-branch {
+  margin-top: var(--row-gap);
+  border-top: 1px solid var(--line);
+}
+.list-item .list-item { padding-bottom: 0; }
+.list-item .list-item::before { display: none; }
+.list-item .list-item + .list-item { border-top: 1px solid var(--line); }
+
+.list-bar, .list-actions {
+  display: flex;
+  align-items: center;
+}
+.list-bar {
+  flex-wrap: wrap;
+  gap: 8px var(--gutter);
+  margin-bottom: 12px;
+}
+.list-position {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.list-actions { margin-left: auto; color: var(--muted); }
+.list-remove:enabled:hover { color: #b83042; background: #ffebed; }
+.list-field, .icon-picker { min-width: 0; }
+
+@media (max-width: 600px) {
+  .list-external { order: 1; }
+}

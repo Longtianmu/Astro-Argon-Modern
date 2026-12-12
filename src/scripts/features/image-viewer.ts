@@ -19,7 +19,7 @@ export function initImageViewer(): void {
     if (image.matches('[data-no-preview], .argon-friend-avatar')) continue;
 
     const open = () => {
-      preview.src = image.dataset.fullUrl || image.src || image.currentSrc;
+      preview.src = image.dataset.fullUrl || image.currentSrc || image.src;
       preview.alt = image.alt;
       dialog.showModal();
     };

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Astro 站点配置 · Argon</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/editor.css">
+  <link rel="stylesheet" href="/lists.css">
+  <script type="module" src="/editor.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <h1>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Astro <span class="site-word">站点</span>配置</span>
+      </h1>
+      <span id="site-title"></span>
+      <button id="discard" type="button" title="放弃更改" aria-label="放弃更改" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3"/></svg>
+      </button>
+      <button id="open-preview" class="action" type="button" title="预览博客" aria-haspopup="dialog" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        预览
+      </button>
+      <button id="save" class="action" form="settings" aria-live="polite" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v6h9V3M7 21v-8h10v8"/></svg>
+        <span>保存配置</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="wrap workspace">
+    <nav aria-label="配置分类">
+      <button data-section="site" aria-current="page">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+        站点信息
+      </button>
+      <button data-section="theme">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c3 0 1-3 2-5s7 1 7-5c0-4-4-8-9-8Z"/><path stroke-width="2.7" d="M7 12h.1M10 8h.1M15 8h.1"/></svg>
+        主题外观
+      </button>
+      <button data-section="layout">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18m-11 0v10"/></svg>
+        布局与横幅
+      </button>
+      <button data-section="posts">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>
+        文章与阅读
+      </button>
+      <button data-section="menu">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.6M3 12h.6M3 18h.6"/></svg>
+        导航菜单
+      </button>
+      <button data-section="sidebar">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v12M3 16h18"/></svg>
+        侧栏与页脚
+      </button>
+    </nav>
+
+    <main>
+      <noscript>请启用 JavaScript 使用配置页。</noscript>
+      <p id="error" role="alert" hidden></p>
+      <form id="settings" novalidate autocomplete="off" hidden>
+        <section id="site">
+          <div class="panel fields">
+            <div class="stack">
+              <h2>基本信息</h2>
+              <label>博客标题<input name="site.title" required></label>
+              <label>站点副标题<input name="site.subtitle"></label>
+              <label>Astro 站点地址<input type="url" name="site.url" placeholder="https://example.com" required></label>
+              <label>站点描述<textarea name="site.description" rows="3"></textarea></label>
+            </div>
+            <div class="stack">
+              <h2>作者资料</h2>
+              <label>作者名称<input name="site.author.name" required></label>
+              <label>所在地<input name="site.author.location" data-optional></label>
+              <label>头像地址<input name="site.author.avatar" placeholder="/avatar.svg" required></label>
+              <label>个人简介<textarea name="site.author.bio" rows="3"></textarea></label>
+            </div>
+          </div>
+          <details class="panel">
+            <summary>语言与时区</summary>
+            <div class="fields">
+              <label>语言代码<input name="site.lang" placeholder="zh-CN" required></label>
+              <label>时区<input name="site.timeZone" list="zones" placeholder="Asia/Taipei" required></label>
+              <datalist id="zones"></datalist>
+            </div>
+          </details>
+          <details class="panel">
+            <summary>内容源与开发</summary>
+            <label id="source-choice" class="half">内容来源<select name="contentSource">
+              <option value="markdown">Markdown</option><option value="wordpress">WordPress（只读）</option>
+            </select></label>
+            <h3 id="source-name"></h3>
+            <div class="fields" data-source="markdown">
+              <label>文章目录<input name="markdown.postsDir" required></label>
+              <label>独立页面目录<input name="markdown.pagesDir" required></label>
+            </div>
+            <div class="fields" data-source="wordpress">
+              <label>媒体加载方式<select name="wordpress.media">
+                <option value="auto">自动选择</option><option value="direct">直接访问</option><option value="proxy">签名代理</option>
+              </select></label>
+              <label id="cache-ttl">Astro 缓存时长（秒）<input type="number" min="0" name="wordpress.cacheTtl" required></label>
+            </div>
+            <label class="toggle">开发时显示外观测试面板<input type="checkbox" role="switch" name="dev.enableTestSwitcher"></label>
+          </details>
+        </section>
+
+        <section id="theme" hidden>
+          <div class="panel">
+            <h2>默认外观</h2>
+            <div class="fields">
+              <fieldset class="wide">
+                <legend>默认显示模式</legend>
+                <div class="choices four" id="color-modes"></div>
+              </fieldset>
+              <div>
+                <label for="hex">主题色</label>
+                <div class="color-field">
+                  <input type="color" id="picker" aria-label="选择主题色">
+                  <input id="hex" name="theme.primaryColor" required pattern="#[0-9A-Fa-f]{6}" title="请使用 # 加六位十六进制颜色值">
+                </div>
+              </div>
+              <div>
+                <label for="radius">卡片圆角（px）</label>
+                <div class="radius-field">
+                  <input type="range" aria-label="调整圆角" id="radius-slider" min="0" step="0.5">
+                  <input type="number" id="radius" name="theme.cardRadius" min="0" step="0.5" required>
+                </div>
+              </div>
+              <fieldset>
+                <legend>正文字体</legend>
+                <div class="choices">
+                  <label><input type="radio" name="theme.defaultFont" value="sans">无衬线</label>
+                  <label><input type="radio" name="theme.defaultFont" value="serif">衬线</label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>卡片阴影</legend>
+                <div class="choices">
+                  <label><input type="radio" name="theme.cardShadow" value="default">浅阴影</label>
+                  <label><input type="radio" name="theme.cardShadow" value="big">深阴影</label>
+                </div>
+              </fieldset>
+            </div>
+            <div class="fields">
+              <label class="toggle">沉浸式主题色<input type="checkbox" role="switch" name="theme.immersionColor"></label>
+              <label class="toggle">毛玻璃效果<input type="checkbox" role="switch" name="theme.frostedGlass"></label>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>访客设置</h2>
+            <label class="toggle">显示外观设置按钮<input type="checkbox" role="switch" name="theme.showSettingsButton"></label>
+            <div class="fields" data-when="theme.showSettingsButton">
+              <label class="toggle">允许访客自选颜色<input type="checkbox" role="switch" name="theme.allowUserColorPicker"></label>
+              <label class="toggle" id="amoled-option">允许 AMOLED 纯黑模式<input type="checkbox" role="switch" name="theme.enableAmoledDark"></label>
+              <div class="wide" data-when="theme.allowUserColorPicker">
+                <h3>预设颜色</h3>
+                <div id="palette"></div>
+              </div>
+            </div>
+          </div>
+          <details class="panel">
+            <summary>页面背景</summary>
+            <div class="fields">
+              <label>日间背景图<input name="theme.dayBgImage" data-optional placeholder="图片网址或站内路径"></label>
+              <label>夜间背景图<input name="theme.nightBgImage" data-optional placeholder="图片网址或站内路径"></label>
+            </div>
+          </details>
+        </section>
+
+        <section id="layout" hidden>
+          <div class="panel">
+            <h2>页面布局</h2>
+            <div class="choices four" id="layouts" role="radiogroup" aria-label="页面布局"></div>
+          </div>
+          <div class="panel">
+            <h2>顶部横幅</h2>
+            <div class="fields">
+              <label>横幅标题<input name="banner.title" required></label>
+              <label>横幅副标题<input id="banner-subtitle"></label>
+              <label>背景图<input name="banner.coverImage" data-optional placeholder="图片网址或站内路径"></label>
+              <label>高度（px）<input type="number" name="banner.height" data-optional min="200" max="800" placeholder="默认高度"></label>
+            </div>
+            <div class="fields">
+              <label class="toggle">底部波浪<input type="checkbox" role="switch" name="layout.showBannerWave"></label>
+              <div class="stack">
+                <label class="toggle">打字机动画<input type="checkbox" role="switch" name="banner.enableTyping"></label>
+                <label data-when="banner.enableTyping">其他轮播副标题<textarea id="extra-subtitles" rows="3" placeholder="每行一句"></textarea></label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="posts" hidden>
+          <div class="panel">
+            <h2>文章列表</h2>
+            <div class="fields">
+              <fieldset>
+                <legend>列表排版</legend>
+                <div class="choices">
+                  <label><input type="radio" name="layout.postListColumns" data-number value="1">单列</label>
+                  <label><input type="radio" name="layout.postListColumns" data-number value="2">双列</label>
+                </div>
+              </fieldset>
+              <label>每页文章数<input type="number" name="pagination.pageSize" min="1" required></label>
+              <label>封面显示位置<select name="posts.cover">
+                <option value="both">列表和正文</option><option value="list">仅列表</option>
+                <option value="detail">仅正文</option><option value="none">隐藏</option>
+              </select></label>
+              <label data-when="posts.showExcerpt">摘要行数<select name="posts.excerptLines" data-number><option value="0">不限</option></select></label>
+            </div>
+            <div class="fields">
+              <label class="toggle">显示摘要<input type="checkbox" role="switch" name="posts.showExcerpt"></label>
+              <label class="toggle">显示标签<input type="checkbox" role="switch" name="posts.showListTags"></label>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>文章信息</h2>
+            <div class="fields">
+              <label class="toggle">所属分类<input type="checkbox" role="switch" name="posts.showCategories"></label>
+              <label class="toggle">更新时间<input type="checkbox" role="switch" name="posts.showUpdated"></label>
+              <label class="toggle">文章字数<input type="checkbox" role="switch" name="posts.showWordCount"></label>
+              <label class="toggle">预计阅读时长<input type="checkbox" role="switch" name="posts.showReadingTime"></label>
+            </div>
+            <details data-when="posts.showReadingTime">
+              <summary>阅读速度（每分钟）</summary>
+              <div class="fields">
+                <label>中文字符<input name="posts.readingSpeed.han" type="number" min="1" required></label>
+                <label>英文单词<input name="posts.readingSpeed.words" type="number" min="1" required></label>
+                <label>代码行<input name="posts.readingSpeed.lines" type="number" min="1" required></label>
+              </div>
+            </details>
+          </div>
+          <div class="panel">
+            <h2>正文阅读</h2>
+            <div class="fields">
+              <label class="toggle">文章目录<input type="checkbox" role="switch" name="posts.showToc"></label>
+              <label class="toggle">阅读进度<input type="checkbox" role="switch" name="posts.readingProgress"></label>
+              <label class="toggle">图片灯箱<input type="checkbox" role="switch" name="posts.imageViewer"></label>
+              <label class="toggle">上一篇与下一篇<input type="checkbox" role="switch" name="posts.showAdjacent"></label>
+              <label data-when="posts.showToc">目录显示至<select name="posts.tocDepth" data-number></select></label>
+              <label>文末附言<textarea name="posts.footerNote" rows="3"></textarea></label>
+            </div>
+          </div>
+        </section>
+
+        <section id="menu" hidden>
+          <div class="panel">
+            <h2>顶栏与搜索</h2>
+            <div class="fields">
+              <label>导航文字<input name="navbar.brandText" data-optional placeholder="站点名称"></label>
+              <label data-source="wordpress">菜单来源<select name="wordpress.navigation">
+                <option value="source">优先读取 WordPress 菜单</option><option value="local">只使用本地菜单</option>
+              </select></label>
+            </div>
+            <div class="fields">
+              <div class="stack">
+                <label class="toggle">顶栏搜索<input type="checkbox" role="switch" name="navbar.enableSearch"></label>
+                <label data-when="navbar.enableSearch">顶栏搜索提示<input name="navbar.searchPlaceholder"></label>
+              </div>
+              <div class="stack">
+                <label class="toggle">侧栏搜索<input type="checkbox" role="switch" name="leftbar.enableSearch"></label>
+                <label data-when="leftbar.enableSearch">侧栏搜索提示<input name="leftbar.searchPlaceholder"></label>
+              </div>
+            </div>
+          </div>
+          <details class="panel">
+            <summary id="top-menu-title">顶栏菜单</summary>
+            <div id="navbar-menus"></div>
+          </details>
+          <details class="panel">
+            <summary id="side-menu-title">侧栏菜单</summary>
+            <div id="leftbar-menus"></div>
+          </details>
+        </section>
+
+        <section id="sidebar" hidden>
+          <div class="panel">
+            <h2>个人侧栏</h2>
+            <label class="toggle">站点统计<input type="checkbox" role="switch" name="leftbar.showStats"></label>
+            <label class="half" data-when="leftbar.showStats">文章数链接<input name="leftbar.archiveUrl" data-optional placeholder="/archives"></label>
+            <h3>社交链接</h3>
+            <div id="social-links"></div>
+          </div>
+          <div class="panel" id="right-sidebar">
+            <h2>右侧栏</h2>
+            <label class="toggle">站点公告<input type="checkbox" role="switch" name="rightbar.showAnnouncement"></label>
+            <div class="fields" data-when="rightbar.showAnnouncement">
+              <div class="stack">
+                <label>公告标题<input name="rightbar.announcement.title" required></label>
+                <label>公告图标<input name="rightbar.announcement.icon" data-optional placeholder="ni ni-bell-55"></label>
+              </div>
+              <label>公告内容<textarea name="rightbar.announcement.content" required rows="3"></textarea></label>
+            </div>
+            <div class="fields">
+              <label class="toggle">分类目录<input type="checkbox" role="switch" name="rightbar.showCategories"></label>
+              <label class="toggle">标签云<input type="checkbox" role="switch" name="rightbar.showTags"></label>
+              <label class="toggle">近期文章<input type="checkbox" role="switch" name="rightbar.showRecentPosts"></label>
+            </div>
+            <label class="half" data-when="rightbar.showRecentPosts">近期文章数量<input type="number" name="rightbar.recentPostsCount" min="1" max="20" required></label>
+          </div>
+          <div class="panel">
+            <h2>页脚</h2>
+            <label class="half">页脚文字<textarea name="footer.text" rows="3"></textarea></label>
+            <label class="toggle">隐藏主题作者名称<input type="checkbox" role="switch" name="footer.hideThemeAuthor"></label>
+            <details class="half">
+              <summary>自定义 HTML</summary>
+              <textarea aria-label="页脚 HTML" title="将直接插入页脚，请仅填写可信代码" name="footer.customHtml" rows="3" spellcheck="false"></textarea>
+            </details>
+          </div>
+        </section>
+      </form>
+    </main>
+  </div>
+
+  <dialog id="preview" aria-label="博客预览">
+    <div class="preview-tools">
+      <button id="switch-mode" type="button" aria-label="切换夜间模式" title="切换夜间模式" disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="moon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+      <button type="button" id="close-preview" aria-label="关闭预览" title="关闭预览">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="mock">
+      <div class="hero">
+        <div class="mock-nav"><b></b><span></span></div>
+        <strong></strong>
+        <small></small>
+        <svg viewBox="0 0 320 32" preserveAspectRatio="none"><path d="M0 18Q60 -4 160 12T320 8V32H0Z"/></svg>
+      </div>
+      <div class="mock-grid">
+        <div class="mock-author">
+          <i></i><b></b><small></small>
+          <div class="lines"></div>
+        </div>
+        <div class="mock-posts" aria-hidden="true">
+          <div><div class="lines"></div></div>
+          <div><div class="lines"></div></div>
+        </div>
+        <div class="mock-right"><b></b><div class="lines"></div></div>
+      </div>
+      <p class="mock-footer"></p>
+    </div>
+  </dialog>
+</body>
+</html>

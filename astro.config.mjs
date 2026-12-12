@@ -3,10 +3,11 @@
  */
 
 // @ts-check
+import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import cloudflare from '@astrojs/cloudflare';
-import { unified } from '@astrojs/markdown-remark';
+import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import rehypeKatex from 'rehype-katex';
@@ -17,16 +18,21 @@ import { loadEnv } from 'vite';
 import { buildOutputIntegration } from './integrations/build-output.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig, siteConfigSchema } from './src/config/index.ts';
+import { siteInputPath } from './src/config/site-input.ts';
 import { argonCodeblockTransformer, codeThemes } from './src/content-sources/pipeline/rehype-codeblock.ts';
+import { rehypeHeadingOutline, rehypeRestoreArticle } from './src/content-sources/pipeline/rehype-headings.ts';
 import {
   rehypeArgonShortcodes,
   remarkArgonShortcodes,
 } from './src/content-sources/pipeline/shortcodes/index.ts';
 
-// 选择适配器早于 Vite 加载环境文件，显式 --mode 与 NODE_ENV 可以不同。
-const { values: { mode } } = parseArgs({ options: { mode: { type: 'string' } }, strict: false });
-const envMode = typeof mode === 'string' ? mode : process.env.NODE_ENV ?? 'development';
-const { CONTENT_SOURCE } = loadEnv(envMode, process.cwd(), 'CONTENT_SOURCE');
+// 选择适配器早于 Vite 加载环境文件。Astro 的默认模式由命令决定，与 NODE_ENV 无关。
+const { values: { mode }, positionals: [cliCommand] } = parseArgs({
+  options: { mode: { type: 'string' } }, strict: false,
+});
+const defaultMode = cliCommand === 'dev' ? 'development' : 'production';
+const envMode = typeof mode === 'string' ? mode : defaultMode;
+const { CONTENT_SOURCE, CLOUDFLARE_ENV } = loadEnv(envMode, process.cwd(), ['CONTENT_SOURCE', 'CLOUDFLARE_ENV']);
 const contentSource = siteConfigSchema.shape.contentSource.parse(CONTENT_SOURCE ?? siteConfig.contentSource);
 const wordpress = contentSource === 'wordpress';
 export default defineConfig({
@@ -40,13 +46,19 @@ export default defineConfig({
   integrations: [wordpress ? {
     name: 'wordpress',
     hooks: {
-      'astro:config:setup': ({ command, injectRoute, injectScript, addMiddleware }) => {
-        // 构建不将 .env 转为预览配置，遗留的 .dev.vars 由下方 Vite 钩子处理。
-        if (command === 'build') process.env.CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV = 'false';
+      'astro:config:setup': ({ command, updateConfig, injectRoute, injectScript, addMiddleware }) => {
+        // 避免 Wrangler 再读默认 .env 覆盖 Vite 的模式选择，或在构建时复制预览变量。
+        if (command === 'dev' || command === 'build') process.env.CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV = 'false';
+        if (command === 'dev') {
+          // .dev.vars 由 Wrangler 独占读取，只向 Vite 传递来源标记。
+          const devVars = existsSync('.dev.vars') || (CLOUDFLARE_ENV && existsSync(`.dev.vars.${CLOUDFLARE_ENV}`));
+          const source = devVars ? 'wrangler' : 'vite';
+          updateConfig({ vite: { define: { 'import.meta.env.WORDPRESS_DEV_SOURCE': JSON.stringify(source) } } });
+        }
         injectScript('page-ssr', 'import "@/styles/components/wordpress.css";');
         addMiddleware({ order: 'pre', entrypoint: new URL('./src/content-sources/wordpress/unavailable.ts', import.meta.url) });
         injectRoute({
-          pattern: '/wp-media/[token]/[...path]',
+          pattern: '/wp-media/[expires].[signature]/[...path]',
           entrypoint: './src/endpoints/wordpress-media.ts',
         });
       },
@@ -56,7 +68,10 @@ export default defineConfig({
     processor: unified({
       smartypants: false,
       remarkPlugins: [remarkArgonShortcodes, remarkMath],
-      rehypePlugins: [rehypeKatex, rehypeRaw, rehypeArgonShortcodes],
+      rehypePlugins: [
+        rehypeKatex, rehypeRaw, rehypeArgonShortcodes,
+        rehypeHeadingOutline, rehypeHeadingIds, rehypeRestoreArticle,
+      ],
     }),
     shikiConfig: {
       themes: codeThemes,
@@ -65,6 +80,7 @@ export default defineConfig({
     },
   },
   vite: {
+    resolve: { alias: { './site-input.ts': siteInputPath } },
     build: {
       // 让浏览器按实际字形加载字体，避免将各语种子集内联到公共 CSS。
       assetsInlineLimit(file) {
@@ -87,6 +103,7 @@ export default defineConfig({
     ],
     define: {
       'import.meta.env.WORDPRESS': wordpress,
+      'import.meta.env.SITE_TIME_ZONE': JSON.stringify(siteConfig.site.timeZone),
     },
   },
 });

@@ -25,9 +25,6 @@ export function extractCodeLanguage(pre: Element): string {
   return 'text';
 }
 
-/**
- * 构造内联 SVG 图标 HAST 节点。
- */
 function createSvgNode(paths: Element[]): Element {
   return h('svg', {
     xmlns: 'http://www.w3.org/2000/svg',
@@ -43,9 +40,6 @@ function createSvgNode(paths: Element[]): Element {
   }, paths);
 }
 
-/**
- * 构造代码块操作按钮 HAST 节点。
- */
 function createActionButton(
   action: string,
   title: string,
@@ -61,9 +55,6 @@ function createActionButton(
   }, [createSvgNode(svgPaths)]);
 }
 
-/**
- * 为单个 `<pre class="astro-code">` 节点创建 `<figure class="argon-codeblock">` 包裹结构。
- */
 export function wrapCodeblock(preNode: Element): Element {
   const langUpper = extractCodeLanguage(preNode).toUpperCase();
 
@@ -106,9 +97,7 @@ export function wrapCodeblock(preNode: Element): Element {
   ]);
 }
 
-/**
- * 创建 Argon 代码块装饰 Shiki Transformer，在 Shiki 生成 `<pre class="astro-code">` 后原地包裹顶栏与操作按钮。
- */
+/** 在 Shiki 生成 `<pre class="astro-code">` 后原地包裹顶栏与操作按钮。 */
 export function argonCodeblockTransformer() {
   return {
     name: 'argon-codeblock',

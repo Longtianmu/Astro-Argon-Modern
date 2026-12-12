@@ -5,6 +5,7 @@ import type { ResolvedNavMenuItem } from '@/content-sources';
 
 import Icon from '@/components/ui/Icon.astro';
 import DesktopMenu from './DesktopMenu.astro';
+import MenuItems from './MenuItems.astro';
 import MobileMenu from './MobileMenu.astro';
 import SearchBox from './SearchBox.astro';
 
@@ -45,7 +46,14 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
     </div>
 
     <div class="navbar-tools flex items-center gap-2.5">
-      <noscript><a class="text-white" href="#leftbar">菜单</a></noscript>
+      <noscript>
+        <details class="min-[901px]:hidden">
+          <summary class="cursor-pointer list-none px-3 py-2">菜单</summary>
+          <ul class="argon-card absolute inset-x-3 top-full max-h-[75dvh] overflow-y-auto p-4 text-left text-[var(--argon-text)]">
+            <MenuItems menus={menus} variant="mobile" />
+          </ul>
+        </details>
+      </noscript>
       {enableSearch && <SearchBox placeholder={searchPlaceholder} />}
 
       <button

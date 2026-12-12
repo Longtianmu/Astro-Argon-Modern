@@ -5,7 +5,7 @@ import { SKIP, visit } from 'unist-util-visit';
 import { scanShortcodes } from '@/utils/shortcodes';
 
 import { expandArgonShortcodes, normalizeLegacyBlock } from '../pipeline/shortcodes/rehype-shortcodes';
-import { createIconNode } from '../pipeline/shortcodes/renderers';
+import { createIconNode, restoreLegacyHidden } from '../pipeline/shortcodes/renderers';
 import type { SourcePost } from '../types';
 
 export type PostDates = Pick<SourcePost, 'publishedAt' | 'updatedAt'>;
@@ -18,17 +18,9 @@ export function prepareArgonBlock(node: Element) {
 
 /** 只在清理后补充交互属性和本地图标。 */
 export function restoreArgonBlock(node: Element) {
-  const props = node.properties;
-  const classes = props.className;
+  const classes = node.properties.className;
   if (!classes?.length) return;
-  if (classes.includes('argon-hidden-text')) {
-    const mode = classes.includes('argon-hidden-text-background') ? 'background' : 'blur';
-    node.tagName = 'argon-hidden';
-    props.className = ['argon-hidden', `argon-hidden-${mode}`];
-    props.tabIndex = 0;
-    props.role = 'button';
-    props.ariaPressed = 'false';
-  }
+  restoreLegacyHidden(node);
   if (node.tagName === 'i') {
     const icon = createIconNode(classes.join(' '));
     if (icon) node.children = [icon];

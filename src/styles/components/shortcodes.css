@@ -95,23 +95,26 @@ argon-collapse[data-open="true"] > .argon-collapse-header > .argon-collapse-care
 
 .argon-collapse-body {
   display: grid;
-  grid-template-rows: minmax(0, 0fr);
+  grid-template-rows: minmax(0, 1fr);
   align-items: start;
   overflow: clip;
   transition: grid-template-rows var(--argon-fold);
 }
 
-argon-collapse:is(:not(:defined), [data-open="true"]) > .argon-collapse-body {
-  grid-template-rows: minmax(0, 1fr);
-}
-
 .argon-collapse-body-inner {
-  padding: 0 15px;
+  padding: 20px 15px;
   transition: padding-block var(--argon-fold);
 }
 
-argon-collapse:is(:not(:defined), [data-open="true"]) > .argon-collapse-body > .argon-collapse-body-inner {
-  padding-block: 20px;
+/* 首屏按标记折叠，禁用脚本时直接展示正文。 */
+@media not (scripting: none) {
+  argon-collapse[data-open="false"] > .argon-collapse-body {
+    grid-template-rows: minmax(0, 0fr);
+  }
+
+  argon-collapse[data-open="false"] > .argon-collapse-body > .argon-collapse-body-inner {
+    padding-block: 0;
+  }
 }
 
 .argon-collapse-body-inner > :first-child {
@@ -327,23 +330,25 @@ argon-hidden.argon-hidden {
   transition: filter 0.3s, background-color 0.3s, color 0.3s;
 }
 
-argon-hidden:has(> p) {
+argon-hidden.argon-hidden-block {
   display: block;
 }
 
-argon-hidden.argon-hidden-blur:where(:defined) {
-  filter: blur(4px);
-}
+@media not (scripting: none) {
+  argon-hidden.argon-hidden-blur {
+    filter: blur(4px);
+  }
 
-argon-hidden.argon-hidden-background:where(:defined) {
-  background: #000;
-  color: transparent;
-}
+  argon-hidden.argon-hidden-background {
+    background: #000;
+    color: transparent;
+  }
 
-/* 遮罩内的 strong、链接等也要跟随父级文字颜色。 */
-.argon-prose .argon-hidden-background:defined * {
-  color: inherit;
-  border-color: transparent;
+  /* 遮罩内的 strong、链接等也要跟随父级文字颜色。 */
+  .argon-prose .argon-hidden-background:not([data-revealed="true"]) * {
+    color: inherit;
+    border-color: transparent;
+  }
 }
 
 argon-hidden[data-revealed="true"] {
@@ -482,7 +487,7 @@ argon-hidden[data-revealed="true"] {
   border-color: rgba(var(--themecolor-rgbstr), 0.35);
 }
 
-.argon-friend-avatar {
+.argon-prose .argon-friend-avatar {
   width: 44px;
   height: 44px;
   flex-shrink: 0;

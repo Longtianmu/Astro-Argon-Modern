@@ -3,6 +3,7 @@ import siteConfig from '@/config';
 import { buildExcerptFromPlain } from '@/utils/text';
 import { decodeSegment, pageHref } from '@/utils/url';
 
+import { ContentUnavailable } from '../errors';
 import { resolvePosts } from '../taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SourcePost } from '../types';
 import type { PostDates } from './argon';
@@ -13,7 +14,6 @@ import { featuredImage, type FeaturedImage } from './media';
 import { loadMenuDocument, resolveMenus } from './navigation';
 import { mediaProxy } from './proxy';
 import { parsePreview, plainText, searchText } from './text';
-import { WordPressUnavailable } from './unavailable';
 
 interface WordPressTerm {
   name: string;
@@ -84,7 +84,7 @@ async function listPublished<T extends Pick<WordPressPost, 'id' | 'content'>>(
       ...params,
     });
     const totalPages = Number(headers.get('X-WP-TotalPages') ?? 1);
-    if (!Number.isSafeInteger(totalPages) || totalPages < 0) throw new WordPressUnavailable('WordPress 分页信息无效');
+    if (!Number.isSafeInteger(totalPages) || totalPages < 0) throw new ContentUnavailable('WordPress 分页信息无效');
     const total = headers.get('X-WP-Total');
     return { totalPages, total: total === null ? undefined : Number(total), items };
   }
@@ -95,18 +95,18 @@ async function listPublished<T extends Pick<WordPressPost, 'id' | 'content'>>(
     const batch = [readPage(page)];
     if (page < totalPages) batch.push(readPage(page + 1));
     for (const result of await Promise.all(batch)) {
-      if (result.totalPages !== totalPages || result.total !== total) throw new WordPressUnavailable('WordPress 分页期间内容已变化');
+      if (result.totalPages !== totalPages || result.total !== total) throw new ContentUnavailable('WordPress 分页期间内容已变化');
       items.push(...result.items);
     }
   }
   const unique = new Map(items.map((item) => [item.id, item]));
   if (total !== undefined && (total !== items.length || total !== unique.size)) {
-    throw new WordPressUnavailable('WordPress 返回的公开列表不完整');
+    throw new ContentUnavailable('WordPress 返回的公开列表不完整');
   }
   return Array.from(unique.values()).filter((item) => item.content.protected === false);
 }
 
-export async function loadPosts(includeBody: boolean): Promise<PostItem[]> {
+export async function loadPosts(includeBody: boolean, retry = true): Promise<PostItem[]> {
   if (includeBody && reuseBodies) return searchFromIndex();
   // 严格模式下每次搜索都核验公开状态，后续只取新增或修改的正文。
   const cached = includeBody ? await readCache<Record<string, string>>('search') : undefined;
@@ -117,9 +117,12 @@ export async function loadPosts(includeBody: boolean): Promise<PostItem[]> {
   });
   if (!includeBody) return resolvePosts(items.map(toPost));
 
-  const version = (item: WordPressPost) => item.id + ':' + item.modified_gmt;
-  const changed = cached ? items.filter((item) => !(version(item) in cached)) : [];
-  const { bodies } = await loadBodies(changed);
+  const version = (item: WordPressPost) => `${item.id}:${item.modified_gmt}:${item.link}`;
+  const missing = cached ? items.filter((item) => !(version(item) in cached)) : [];
+  const { bodies, changed } = await loadBodies(missing.map(({ id, link, modified_gmt }) => ({
+    id, sourceUrl: link, updatedAt: new Date(modified_gmt + 'Z'),
+  })));
+  if (changed && retry) return loadPosts(true, false);
   const texts: Record<string, string> = {};
   const posts: SourcePost[] = [];
   for (const item of items) {
@@ -130,7 +133,7 @@ export async function loadPosts(includeBody: boolean): Promise<PostItem[]> {
     texts[key] = cached?.[key] ?? searchText(body ?? '', post);
     posts.push({ ...post, plainText: texts[key] });
   }
-  if (!cached || changed.length || Object.keys(cached).length !== posts.length) {
+  if (!changed && (!cached || missing.length || Object.keys(cached).length !== posts.length)) {
     await writeCache('search', texts);
   }
 
@@ -218,22 +221,13 @@ export async function loadIndex(): Promise<CachedIndex> {
   return index;
 }
 
-/** 正文已被修改时，沿用刚失效的索引会把旧标题和摘要配到新正文上。 */
-async function visiblePosts(entries: PostItem[]) {
-  const { bodies, modified } = await loadBodies(entries);
-  const latest = modified ? new Map((await loadIndex()).posts.map((post) => [post.id, post])) : undefined;
-  return entries.flatMap((entry) => {
-    const post = latest ? latest.get(entry.id) : entry;
-    const html = bodies.get(entry.id);
-    return post && html !== undefined ? [{ post, html }] : [];
-  });
-}
-
 export async function loadPreviews(posts: PostItem[]): Promise<PostItem[]> {
-  const visible = await visiblePosts(posts);
-  return visible.map(({ post, html }) => {
+  const { bodies } = await loadBodies(posts);
+  return posts.flatMap((post) => {
+    const html = bodies.get(post.id);
+    if (html === undefined) return [];
     const { text, metrics } = parsePreview(html, post);
-    return { ...post, excerpt: post.excerpt || buildExcerptFromPlain(text), metrics };
+    return [{ ...post, excerpt: post.excerpt || buildExcerptFromPlain(text), metrics }];
   });
 }
 
@@ -245,11 +239,11 @@ async function renderArticle(body: string, link: string, dates: PostDates, route
   return parseArticle(body, link, dates, routes, mediaProxy, highlight, renderMath);
 }
 
-export async function renderPost(entry: PostItem, data: ContentRoutes) {
-  const [current] = await visiblePosts([entry]);
-  if (!current?.post.sourceUrl) return null;
-  const { post, html } = current;
-  const article = await renderArticle(html, current.post.sourceUrl, post, data);
+export async function renderPost(post: PostItem, data: ContentRoutes) {
+  const { bodies } = await loadBodies([post]);
+  const html = bodies.get(post.id);
+  if (html === undefined || !post.sourceUrl) return null;
+  const article = await renderArticle(html, post.sourceUrl, post, data);
   return { ...article, post, excerpt: post.excerpt || article.excerpt };
 }
 

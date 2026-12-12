@@ -1,0 +1,3 @@
+interface:
+  display_name: "博客一站式部署"
+  short_description: "按博客内容源检查、预览和发布，选择 Cloudflare 或其他静态平台"

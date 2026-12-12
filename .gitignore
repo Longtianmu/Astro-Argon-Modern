@@ -12,14 +12,28 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-
-# environment variables
+# Local environment and credentials
 .env
 .env.*
 !.env.example
 .dev.vars
 .dev.vars.*
 .wrangler/
+.npmrc
+*.key
+*.pem
+*.p12
+*.pfx
+/secrets.json
+
+# The editor writes local settings and an atomic-save temporary file.
+/site.local.json
+/src/config/site.settings.json
+/src/config/site.settings.json.*.tmp
+
+# Local reports may include absolute paths or references to private history.
+/MyBlog-*审计*.md
+/MyBlog-*隐私*.md
 
 # macOS-specific files
 .DS_Store

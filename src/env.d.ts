@@ -1,5 +1,7 @@
 interface ImportMetaEnv {
   readonly WORDPRESS: boolean;
+  readonly WORDPRESS_DEV_SOURCE?: 'vite' | 'wrangler';
+  readonly SITE_TIME_ZONE: string;
 }
 
 /** 仅声明此项目使用的 Worker 绑定，避免 Workers 的全局类型覆盖浏览器 DOM。 */

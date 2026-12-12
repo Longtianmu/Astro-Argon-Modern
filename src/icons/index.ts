@@ -7,19 +7,11 @@ import faIcons from '@iconify-json/fa/icons.json';
 
 import { FALLBACK_ICON_BODY, NUCLEO_ICONS } from './nucleo';
 
-/**
- * 解析后的内联 SVG 图标数据。
- */
 export interface ResolvedIconSvg {
-  /** SVG 的 viewBox 属性值 */
   viewBox: string;
-  /** SVG 内部图形节点 HTML 字符串 */
   body: string;
 }
 
-/**
- * 默认占位图标数据，用于在未匹配到目标图标时兜底渲染。
- */
 export const FALLBACK_ICON: ResolvedIconSvg = {
   viewBox: '0 0 24 24',
   body: FALLBACK_ICON_BODY,
@@ -52,10 +44,7 @@ const FA_MODIFIER_TOKENS = new Set([
   'fa-li',
 ]);
 
-/**
- * 根据传入的图标类名（如 `ni ni-spaceship`、`fa fa-home` 或简写名称）解析对应的 SVG 数据。
- * 自动跳过 FontAwesome 修饰类，依次匹配 Nucleo 与 FontAwesome 图标集，未命中时返回 `null`。
- */
+/** 解析 `ni ni-*` 或 `fa fa-*` 图标类名对应的 SVG，跳过修饰类，未命中返回 `null`。 */
 export function resolveIconSvg(rawName: string): ResolvedIconSvg | null {
   const trimmed = rawName.trim();
   if (!trimmed) {

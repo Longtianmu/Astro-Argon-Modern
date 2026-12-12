@@ -24,12 +24,11 @@ const currentPage = Number(Astro.params.page);
 if (!Number.isInteger(currentPage) || currentPage < 2 || String(currentPage) !== Astro.params.page) {
   return new Response(null, { status: 404 });
 }
-const data = Astro.props.data ?? await getHomepageData();
-const { posts, totalPages } = await getPostPage(data.posts, currentPage);
+const { posts, totalPages, sidebar } = await getPostPage(currentPage, Astro.props);
 if (currentPage > totalPages) return new Response(null, { status: 404 });
 ---
 
-<PageLayout title={`第 ${currentPage} 页 - ${siteConfig.site.title}`} data={data.sidebar}>
+<PageLayout title={`第 ${currentPage} 页 - ${siteConfig.site.title}`} data={sidebar}>
   <section aria-label={`第 ${currentPage} 页文章列表`}>
     <PostList posts={posts} />
     <Pagination currentPage={currentPage} totalPages={totalPages} />

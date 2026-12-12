@@ -1,166 +1,258 @@
 # Astro Argon Modern
 
-这是一个参考 [Argon](https://github.com/solstice23/argon-theme) 设计的博客主题，用 Astro 和 Tailwind CSS 写成，整体干净轻巧。你可以直接在本地用 Markdown 写文章并打包成静态网页，也可以连上现有的 WordPress 博客来动态展示内容。
+基于 [Astro](https://astro.build/) 与 [Tailwind CSS](https://tailwindcss.com/) 构建的博客主题，外观与交互参考自 [Argon](https://github.com/solstice23/argon-theme)。支持 **Markdown 静态构建**（部署至 Cloudflare Pages）与 **WordPress 实时渲染**（部署至 Cloudflare Workers）两种内容源。
 
-## 它能做什么
+---
 
-- **随心打扮你的博客**：你可以挑自己喜欢的排法（单栏、双栏、反向双栏或三栏），文章列表也能排成一列或两列。支持随时切换白天、夜间或纯黑模式，打开网页时不会闪一下。主题颜色、卡片圆角、毛玻璃效果、白天晚上的背景图，以及护眼滤镜（日落、变暗、黑白）都能自己调。
-- **两种写文章的方式**：默认直接在本地写 Markdown，写完就能打包成纯静态网页；写文章时支持排版数学公式、使用 Argon 常用的排版小组件，代码块也能跟着亮暗模式自动换配色。如果你本来就在用 WordPress，也可以直接对接过来，放到 Cloudflare Workers 上实时读取并展示。
-- **顺手的阅读体验**：点开新页面时有平滑的过渡动画和顶部进度条；全站都能直接搜索，也能按分类、标签或年份时间线翻旧文章；看长文章时旁边会跟着高亮当前读到的目录，还会算出字数和大概需要读几分钟，也能把重要文章置顶，或者在顶部横幅加上打字机动画。
-- **打开更轻快**：用到的图标会在打包时直接嵌进网页里，不用再额外加载一整套图标字体。
+## 核心特性
 
-## 上手跑起来
+- **灵活的外观与布局**：支持单栏、双栏、反向双栏及三栏布局，内置亮色、暗色与 AMOLED 纯黑模式（加载和切换无闪烁），支持自定义主题色、卡片圆角、毛玻璃与背景图。
+- **两种内容源**：默认读取本地 Markdown 并生成纯静态站点，集成 Pagefind 全文检索；也可接入 WordPress REST API，在 Cloudflare Workers 上动态渲染。
+- **增强写作体验**：支持 KaTeX 数学公式、Shiki 亮暗双主题代码块、Argon 常用短代码排版，以及自动字数与阅读时长统计。
+- **轻量化阅读交互**：支持视图过渡动画、顶部加载进度条、实时滚动高亮目录、灯箱看图与顶部横幅打字机动画；图标在构建时按需内联到页面中。
 
-先确认电脑上装了 Node.js（版本需要 `22.23.4` 或更高）。
+---
+
+## 快速上手
+
+使用 **Node.js ≥ `22.23.4`**。首次检出后在仓库根目录按锁文件安装依赖，以下命令适用于 macOS 和 Linux。
 
 ```bash
-# 安装需要的依赖
-npm install
-
-# 在后台启动本地预览
-npm run dev -- --background
-
-# 检查类型和回归测试
-npm run check
-npm test
-
-# 打包成正式网页并本地看效果
-npm run build
-npm run preview
+npm ci
+npm run config
 ```
 
-## 怎么配置
+在自动打开的[本机配置页](#本机配置页)里填写博客标题、站点地址和作者，点击「保存配置」。回到终端按 `Ctrl+C` 关闭配置页服务，再启动博客。想先看默认效果也可以跳过配置。
 
-### 改网站的基本信息
+```bash
+npm run dev -- --background
+```
 
-站点设置集中在 [src/config/](src/config/)。按用途选择入口。
+### 常用命令
 
-| 要改的内容 | 入口 |
+| 命令 | 说明 |
 | --- | --- |
-| 站名、域名、作者、时区、主题、布局、菜单、分页、文章目录和 WordPress 行为 | [src/config/site.config.ts](src/config/site.config.ts) |
-| 运行环境、内容源覆盖、CMS 地址、认证和可选缓存时间 | 根目录 `.env`，参考 [.env.example](.env.example) |
-| Worker 名称、兼容日期和平台绑定 | [wrangler.jsonc](wrangler.jsonc) |
+| `npm run config` | 启动本机配置页并自动打开浏览器 |
+| `npm run dev -- --background` | 后台启动开发服务器（停止使用 `npm run astro -- dev stop`） |
+| `npm run check` | 运行 Astro 与 TypeScript 类型检查 |
+| `npm test` | 运行单元与构建校验测试 |
+| `npm run build` | 直接运行 `astro build`，按当前内容源构建并检查 `dist/` |
+| `npm run deploy:plan` | 查看实际内容源、对应的 Cloudflare 平台和检查命令，不联网 |
+| `npm run deploy:pages:check` | 本地构建并校验 Markdown 静态产物，不上传 |
+| `npm run deploy:pages` | 指定项目和分支发布到 Pages，生产发布需加 `--production` |
+| `npm run preview` | 本地预览最近一次构建产物 |
+| `npm run deploy:check` | WordPress 模式构建并执行 Wrangler `--dry-run` 试跑 |
+| `npm run deploy` | WordPress 模式重新构建并发布至 Cloudflare Workers |
 
-`src/config/schema.ts` 校验站点设置，`preferences.ts` 定义访客选项，`wordpress-env.ts` 由部署脚本和 Worker 共用。Astro、内容集合和 TypeScript 的框架入口沿用各自的默认位置。
+---
 
-搬家或换域名时，记得把 `site.url` 和作者信息改成你自己的。这个网址会用来告诉搜索引擎哪个是你的正式地址；如果你连的是 WordPress，原网站的地址则要去环境变量 `WP_ORIGIN` 里填。
+## 站点配置
 
-- 新项目默认读本地 Markdown。想固定使用 WordPress，在项目根目录的 `.env` 里写 `CONTENT_SOURCE=wordpress`。命令行的 `CONTENT_SOURCE` 优先级最高，接着是 `.env`，最后才是配置里的 `contentSource`。改完内容源后重启开发服务或重新构建。
-- `markdown` 指定文章和独立页面的目录。`wordpress` 决定菜单来源、媒体访问方式和缓存时间。连接地址与凭据放在本地 `.env`，可填写的变量见 [.env.example](.env.example)。
-- 顶栏和侧栏共用菜单格式。用 `children` 嵌套分组，分组可带 `href`。每个末级菜单选 `href`、`post`、`category` 或 `tag` 之一。文章可填短名或 ID，重名时用 Markdown 相对路径（省略 .md）或 WordPress 数字 ID 字符串。
+### 本机配置页
 
-### 在本地写文章
+**配置页只保存本机设置。** 首次使用时读取[仓库默认配置](src/config/site.defaults.json)，首次保存会创建 Git 忽略的 `src/config/site.settings.json`。已有本机配置时，博客和配置页都优先使用这份完整配置。保存设置不会连接或回写 WordPress，也不会修改文章文件。
 
-文章默认放在 `content/posts/` 文件夹里（想换地方可以改 `siteConfig.markdown.postsDir`）。每篇 `.md` 文件开头要写几行说明信息（具体格式规定在 [src/content.config.ts](src/content.config.ts) 里）：
+安装依赖后，随时可在仓库根目录运行 **`npm run config`**，macOS 也可双击 [配置博客.command](配置博客.command)。无需启动 Astro。配置服务只监听 `127.0.0.1`，端口默认自动分配。浏览器没有打开时，访问终端显示的地址。要固定端口并手动打开，可运行 `npm run config -- --no-open --port 62041`。
+
+| 配置页分类 | 常用设置 |
+| --- | --- |
+| 站点信息 | 标题、Astro 站点地址、作者、时区。展开「内容源与开发」可切换内容来源、填写 Markdown 目录或设置媒体加载方式和缓存时长 |
+| 主题外观 | 默认明暗模式、主题色、字体、卡片、背景图和访客可选的外观 |
+| 布局与横幅 | 页面栏数、横幅标题、背景图、打字机轮播 |
+| 文章与阅读 | 列表单双列、每页文章数、封面、摘要、阅读速度、目录层级和文末附言 |
+| 导航菜单 | 本地顶栏与侧栏菜单、搜索入口、是否优先读取 WordPress 菜单 |
+| 侧栏与页脚 | 社交链接、站点统计、页脚。选用三栏布局后可设置右侧公告、分类和近期文章 |
+
+**保存和查看效果**
+
+1. 点击「预览」可查看布局和配色效果；点击「保存配置」或按 `⌘/Ctrl + S` 保存，看到「已保存」后可以刷新页面确认已写入。如果其他窗口刚刚保存过配置，先复制本地还没保存的改动，刷新后再重新填上。
+2. 保存设置不会改动 `.env`，也不会触发构建或发布。用完后按 `Ctrl+C` 关闭配置服务。首次保存或移走本机配置后，重启已运行的开发服务。
+3. 运行 `npm run dev -- --background`，打开终端显示的博客地址查看首页和文章页。如果开发服务已经在后台运行，先用 `npm run astro -- dev stop` 停掉旧服务。要查看构建后的效果，先执行 `npm run build`，再执行 `npm run preview`。
+
+**找不到选项或保存后没变化？**
+
+- 切换布局、内容源或关闭某项功能时，不展示的相关选项会自动收起，但原设置仍会保留。如果开发环境里已经指定了 `CONTENT_SOURCE` 或 `WP_CACHE_TTL`，对应的默认值控件会隐藏。WordPress 源站地址和凭据请按[对接说明](#2-对接-wordpress)配置。
+- 浏览器窗口宽度达到 1101 px 才会显示三栏，达到 768 px 才会显示双列文章。建议用新的隐私窗口检查默认外观。如果用过开发页左下角的「测试切换」，点击「清除预览覆盖」即可恢复访客偏好。
+- Markdown 文章列表为空时，检查「站点信息 → 内容源与开发」里的目录里是否真的有文章。菜单引用的文章、分类和标签会在博客读取内容时校验。
+- WordPress 模式默认优先读取源站菜单，顶栏和侧栏缺失时分别回退到本地菜单。如果把「导航菜单 → 菜单来源」设为「只使用本地菜单」，顶栏和侧栏会一并切回本地配置。菜单里匹配不到的文章、分类和标签会自动跳过。
+
+支持仓库 Skill 的 Agent 可以使用 [`$configure-blog`](.agents/skills/configure-blog/SKILL.md)。例如，发送 `$configure-blog 把文章列表改为双列，每页 6 篇，保存后在本机核对首页。`
+
+### 配置文件
+
+| 文件 | 用途 |
+| --- | --- |
+| [src/config/site.defaults.json](src/config/site.defaults.json) | 随仓库发布的通用配置，保留示例网址和本地头像 |
+| `src/config/site.settings.json` | 个人站点设置，由配置页保存。Git 忽略此文件及其临时文件 |
+| [tests/fixtures/config.mjs](tests/fixtures/config.mjs) | 测试共用的模拟源站、账号与凭据。运行测试无需填写真实值 |
+| `.env`（参考 [.env.example](.env.example)） | 内容源覆盖、WordPress 源站地址与认证凭据 |
+| [wrangler.jsonc](wrangler.jsonc) | Cloudflare Worker 名称与运行时兼容性配置 |
+
+> **配置页显示开发环境，发布前请核对生产环境。** `npm run deploy:plan` 优先读取当前进程的 `CONTENT_SOURCE`，再依次查找 `.env.production.local`、`.env.production`、`.env.local`、`.env`，最后使用站点配置的 `contentSource`（默认 `markdown`）。写在命令前的临时变量只对该次命令有效。[Vite 环境文件说明](https://vite.dev/guide/env-and-mode)
+
+### 基本规则
+
+- **站点地址**：填写访客访问 Astro 博客的网址；WordPress 源站地址由 `WP_ORIGIN` 单独指定。
+- **字段相互独立**：修改博客标题不会改动作者名称、导航文字或横幅标题；修改站点描述也不会影响公告内容。
+- **导航菜单**：顶栏 `navbar.menus` 与侧栏 `leftbar.menus` 共用同一格式，支持通过 `children` 嵌套分组。末级菜单项从 `href`、`post`、`category`、`tag` 中任选其一；文章重名时填写 Markdown 相对路径（不含 `.md`）或 WordPress 数字 ID 字符串。
+
+---
+
+## 内容管理
+
+### 1. 本地 Markdown
+
+- **文章目录**：默认位于 `content/posts/`，Frontmatter 字段定义见 [src/content.config.ts](src/content.config.ts)。
+- **独立页面**：位于 `content/pages/`，顶层文件（如 `about.md`）直接映射为 `/about`；子目录页面及与 `archives`、`search` 重名的页面映射至 `/pages/...`。独立页面不计入文章统计与归档。
 
 ```markdown
 ---
 title: 文章标题
 publishedAt: 2026-12-12 00:00:00
-updatedAt: 2026-12-12 12:00:00 # 不写也行
-excerpt: 自己写的简介             # 不写的话会自动从正文开头摘一段
-cover: /covers/argon-gradient.svg # 不写也行
+updatedAt: 2026-12-12 12:00:00 # 可选
+excerpt: 自定义摘要               # 可选，留空则自动截取正文
+cover: /covers/argon-gradient.svg # 可选，相对路径 (./ 或 ../) 会自动压缩优化
 categories:
   - Astro 实践
 tags:
   - Astro
-pinned: false                     # 不写也行，填 true 会把文章置顶
+pinned: false                     # 可选，设为 true 时置顶
 ---
 ```
 
-文章网址默认使用文件名。文件名含 `#`、`?` 或 `%` 时会生成适合网址的短名，例如 `C# 笔记.md` 对应 `c-sharp-笔记`。你也可以在文章开头用 `slug` 指定短名。
+> 默认使用文件名作为文章 Slug；含 `#`、`?`、`%` 等字符时会自动规范化（如 `C# 笔记.md` → `c-sharp-笔记`），也可通过 `slug` 手动指定。
 
-封面图如果写 `./cover.jpg` 或 `../images/cover.jpg` 这种相对路径，打包时会自动帮你把本地图片压好并生成不同大小的版本；如果写 `/covers/example.jpg` 或网络图片网址，可以用 `coverSrcset` 自己提供几种尺寸。正文里的配图按平时的 Markdown 写法插进去就行。
+### 2. 对接 WordPress
 
-像“关于我”这样的独立页面放在 `content/pages/` 下面，开头只要写 `title` 就够了，想改网址或简介可以再补上 `slug` 和 `excerpt`。比如 `about.md` 打开就是 `/about`，放进子文件夹的 `notes/intro.md` 会变成 `/pages/notes/intro`。因为“归档”和“搜索”已经占用了固定网址，如果你建了同名的页面，它们会自动挪到 `/pages/archives` 和 `/pages/search`。独立页面不算在文章总数里，也不会出现在归档中。第一次新建这些文件夹时，记得重启一下本地预览。
-
-### 连上已有的 WordPress 博客
-
-Cloudflare Workers 会读取已公开且没有设密码的文章、页面、分类、标签、导航菜单和图片附件。首页、分类和标签页会按 `pagination.pageSize` 分页。
-
-首次配置时把 `.env.example` 复制为 `.env`，至少填写下面两项。旧项目可以把原来的 `.dev.vars` 改名为 `.env`，再加上内容源设置。Wrangler 会优先读取 `.dev.vars`，请只保留一份。
+Worker 仅读取**已公开且未加密**的文章、独立页面、分类、标签、导航菜单和媒体附件。首次接入可参考 [.env.example](.env.example) 在本机 `.env` 中填写以下配置。**想用配置页切换内容源时，省略第一行 `CONTENT_SOURCE`**，在页面选择 WordPress。源站地址和所需凭据仍放在环境变量中。
 
 ```dotenv
 CONTENT_SOURCE=wordpress
 WP_ORIGIN=https://example.invalid
 ```
 
-源站地址使用 HTTPS，只填域名和可选的端口号。本机开发允许用 HTTP 访问 localhost。已绑定 `WP_VPC` 时，Worker 优先通过该通道连接源站。
+#### 环境变量
 
-如果源站启用了 Cloudflare Access，填入 `CF_ACCESS_CLIENT_ID` 和 `CF_ACCESS_CLIENT_SECRET`。如果 REST 接口另外要求 WordPress 登录，再成对填写 `WP_USERNAME` 和 `WP_APP_PASSWORD`。两组认证独立生效。每组只在两个值都齐全时启用，部署时会提示跳过的组。
+| 变量 | 必填 | 说明 |
+| --- | --- | --- |
+| `WP_ORIGIN` | 是 | WordPress 源站地址（正式环境必须用 HTTPS，只填协议、域名和可选端口） |
+| `WP_CACHE_TTL` | 否 | 缓存秒数（非负整数，默认沿用配置 `60`，`0` 表示关闭缓存） |
+| `WP_PUBLIC_WINDOW` | 否 | 公开正文的缓存秒数，默认 `0`（每次请求都回源核验）。设为 `30` 可减少回源，实际时长不超过 `WP_CACHE_TTL` |
+| `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | 否 | 源站启用 Cloudflare Access 时成对填写 |
+| `WP_USERNAME` / `WP_APP_PASSWORD` | 否 | REST 接口需要认证时成对填写 |
+| `WP_MEDIA_SECRET` | 否 | 媒体代理签名密钥；开启 `proxy` 模式或内网 `WP_VPC` 且未配 Access 时必填 |
 
-`wordpress.navigation` 默认是 `source`，意思是直接去抓你原网站首页上访客看得到的菜单（不管是 Argon 主题自带的、旧版还是新版区块菜单都能认）。如果原网站没抓到，顶部菜单和左侧菜单会各自退回使用本地配置。不想让它每次去抓首页，可以改成 `local`。菜单旁边显示的标题优先用 `navbar.brandText`，没填就用原网站菜单上的名字，再没有就用本地设置的站名。
+#### 运行机制
 
-`wordpress.cacheTtl` 决定文章信息、页面网址、导航和搜索文字缓存多少秒，默认是 60 秒。可用 `WP_CACHE_TTL` 覆盖，填 `0` 关闭缓存。菜单或独立页接口短暂故障时，已取得的文章列表仍可使用。开启缓存时，失败的接口会在 5 秒或缓存到期后重试，以较早者为准。
+| 配置项 | 行为说明 |
+| --- | --- |
+| **导航（`wordpress.navigation`）** | 默认 `source`，抓取原站首页导航并在缺失时回退到本地配置；设为 `local` 则只用本地菜单。 |
+| **缓存（`wordpress.cacheTtl`）** | 缓存文章元数据、路由与导航。开启正文缓存后，列表、详情、独立页面和搜索共用这一截止时间，过期后的首次访问会重新请求 WordPress。 |
+| **媒体（`wordpress.media`）** | 默认 `auto`（公开媒体直连，配置了代理密钥或 Access 时走 `/wp-media/` 签名流式代理）；也可手动选 `direct` 或 `proxy`。 |
 
-打开列表或详情才会读取对应正文，鼠标悬停不会预取动态页面。默认情况下（`WP_PUBLIC_WINDOW=0`），每次请求正文或搜索索引都会重新核对公开状态。Worker 发现文章撤下或加密后，会让当前缓存中的归档和导航失效。在发现变化之前，标题可能保留到缓存到期。
+需要减少回源时，可以在本机 `.env.local` 或部署环境中设置 `WP_PUBLIC_WINDOW=30`。缓存按数据中心各自刷新，因此**文章撤稿或设密后，缓存窗口内的新请求仍可能读到旧正文和搜索内容**；要求实时生效请保持为 `0`。搜索接口对浏览器返回 `no-store`，已打开的搜索页会复用内存里的索引，刷新页面后重新获取。该设置不会缓存整页 HTML。
 
-在本机 `.env.local` 或部署环境中设置 `WP_PUBLIC_WINDOW=30` 可启用正文缓存。各数据中心独立刷新。列表、详情、独立页面和搜索共用目录的截止时间，以 `WP_PUBLIC_WINDOW` 和 `WP_CACHE_TTL` 中较短者为准，命中不会续期。**撤稿或设密后，窗口内的新请求仍可能读到旧正文和检索文字**。需要逐次核验时设为 `0`。搜索接口对浏览器返回 `no-store`，已打开的搜索页会复用下载到内存中的索引，刷新后重新获取。此设置不缓存整页 HTML。
+---
 
-文章、页面和菜单里原本指向原网站的链接，会自动换成新博客里的地址。图片和附件怎么发给访客，通过 `wordpress.media` 来选：
+## 构建和部署
 
-- `auto`（默认）：公开图片让访客直接去原网站拿；只要你填了 `WP_MEDIA_SECRET` 或完整的 Cloudflare Access 凭证，就会自动改成由你的服务器中转。如果原网站只走内网通道，记得一定要填 `WP_MEDIA_SECRET`。
-- `direct`：所有图片都让访客的浏览器直接向原网站请求。
-- `proxy`：通过带签名的 `/wp-media/` 地址来中转图片和附件，保留原来的网址参数，也支持视频或大文件拖进度条加载。这个签名在当天和第二天有效（按世界协调时算），加密时优先用 `WP_MEDIA_SECRET`，没填的话会借用 Access 的密钥来生成。
+### 用 Agent 选择发布方式
 
-你的 WordPress 应用密码只会在请求后台接口时带上，不会泄露出去；引用了第三方网站的图片也会保持原样。
+在支持仓库 Skill 的 Agent 中打开本项目，按任务选择一个入口。也可以直接使用下文的终端命令。
 
-构建后，`npm run preview` 预览最近一次构建。Markdown 使用 Astro 静态预览。WordPress 通过本地 Wrangler 依次读取根目录的 `.env`、`.env.local`、`.env.production` 和 `.env.production.local`，后面的文件覆盖前面的同名变量。普通部署仅需 `.env`。
+| 任务 | 可以直接发给 Agent 的指令 |
+| --- | --- |
+| [自动选择平台](.agents/skills/deploy-cloudflare/SKILL.md) | `$deploy-cloudflare 按当前配置检查能否发布，只做本地验证。` |
+| [Markdown 静态站](.agents/skills/deploy-cloudflare-pages/SKILL.md) | `$deploy-cloudflare-pages 将当前工作区上传到已有项目 my-blog 的 review-42 预览分支，检查文章和搜索，不上线生产。` |
+| [WordPress 动态站](.agents/skills/deploy-cloudflare-workers/SKILL.md) | `$deploy-cloudflare-workers 在干净副本用占位源站试跑，核对入口和公开目录，不上传。` |
 
-```bash
-npm run dev -- --background
-npx astro dev stop
-npm run check
-npm run build
-npm run preview
+先运行 `npm run deploy:plan` 查看当前内容源、对应平台和检查命令（该命令只做本地判断，不验证账号或源站连通性）。Pages 和 Workers 的发布脚本都会校验内容源，不匹配时会拒绝执行。两种模式共用 `dist/` 目录，切换时请先后单独构建。
+
+`npm run preview` 会在本机启动最近一次构建的预览服务。线上预览会实际上传文件，[Pages 预览](https://developers.cloudflare.com/pages/configuration/preview-deployments/)和 [Workers 预览](https://developers.cloudflare.com/workers/previews/)默认都可公开访问。
+
+**本机直接上传会使用本机设置，Git 自动部署默认使用仓库的通用配置。** 如需个性化自动部署，在构建平台保存完整的站点 JSON，构建前将它写到 `src/config/site.settings.json`。例如，平台把 JSON 注入 `SITE_SETTINGS_JSON` 后，可在构建命令前执行以下步骤。
+
+```sh
+umask 077
+printf '%s\n' "${SITE_SETTINGS_JSON:?缺少站点设置}" > src/config/site.settings.json
 ```
 
-## 部署到 Cloudflare
+站名、作者、网址和头像会出现在网页中。WordPress 源站和凭据单独放在平台的环境变量和机密管理中。提交前核对文章、资源、默认配置、部署脚本和锁文件，保留 Git 对个人设置、`.env` 和 `.dev.vars` 的忽略规则。
 
-两种模式共用 `dist/`，请分别构建和预览。`site.url` 用于生成网页的规范网址。
+### Markdown 静态站 → Cloudflare Pages
 
-### Markdown 静态站使用 Pages
-
-在 Pages 项目中设置环境变量 `CONTENT_SOURCE=markdown`、构建命令 `npm run build` 和输出目录 `dist`。本地验证时执行以下命令，检查首页、文章和 Pagefind 搜索。
+**先在本机检查**（无需登录 Cloudflare）：
 
 ```bash
 CONTENT_SOURCE=markdown npm run check
-CONTENT_SOURCE=markdown npm run build
+CONTENT_SOURCE=markdown npm run deploy:pages:check
 npm run preview
 ```
 
-### WordPress 动态站使用 Workers
+如果博客里已有文章，预览时顺手打开一篇文章并搜一下标题。因为即使文章目录写错或为空，构建依然能成功，只是索引是空的；遇到这种情况先核对 `markdown.postsDir`、`markdown.pagesDir` 和要发布的文件。
 
-在 [wrangler.jsonc](wrangler.jsonc) 里确认 Worker 的 `name`。首次部署可以用 `npx wrangler login` 登录，自动化部署可通过 CI 的机密设置提供 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。访问 CMS 的 Access 服务令牌只用于读取源站。
+**首次建站先选接入方式。** 需要推送即发布时，使用 [Pages Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/)，生产与预览都设 `CONTENT_SOURCE=markdown`，构建命令为 `npm run build`，输出目录为 `dist`。如果选择 [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)，以后要接入原生 Git 集成需新建项目。
+
+**从本机直接上传**时，用 `npx wrangler whoami` 核对账号，未登录先运行 `npx wrangler login`。将目标账号的 32 位十六进制 ID 导出为环境变量 `CLOUDFLARE_ACCOUNT_ID`。外部 CI 另通过机密管理注入具有 Pages Write 权限的 `CLOUDFLARE_API_TOKEN`。
+
+以下示例使用项目 `my-blog` 和生产分支 `main`。每条上传命令都会重新构建。`--branch` 指定 Pages 部署分支，不会切换本地 Git 分支。
+
+首次创建 Direct Upload 项目并只发预览时使用以下命令。
 
 ```bash
-# 重新构建并在本地试跑
-CONTENT_SOURCE=wordpress npm run deploy:check
+CONTENT_SOURCE=markdown npm run deploy:pages -- --project-name my-blog --branch review-42 \
+  --create --production-branch main
+```
 
-# 登录后重新构建并正式发布
+已有项目发预览时，选择非生产分支。
+
+```bash
+CONTENT_SOURCE=markdown npm run deploy:pages -- --project-name my-blog --branch review-42
+```
+
+**正式上线**要同时指定 `--production` 和远端生产分支。
+
+```bash
+CONTENT_SOURCE=markdown npm run deploy:pages -- --project-name my-blog --branch main --production
+```
+
+[Pages 脚本](scripts/pages.mjs)会核对远端生产分支，成功后输出包含项目、环境、分支、部署 ID 和 URL 的 JSON。如果上传超时或回查失败，先运行 `npx wrangler pages deployment list --project-name my-blog` 查看历史记录，确认是否已经上传，避免重复发布。
+
+### Markdown 静态站 → Vercel 或 GitHub Pages
+
+在构建环境设置 `CONTENT_SOURCE=markdown`，直接使用 `npm run build`（即 `astro build`），发布 `dist/`。Pagefind、备用搜索索引及产物检查已集成到构建流程，无需另写平台打包脚本或提供 WordPress 凭据。请将站点地址设为正式域名。
+
+- [Vercel](https://vercel.com/docs/frameworks/frontend/astro) 选择 Astro，纯静态站无需 Vercel 适配器。
+- [GitHub Pages](https://docs.astro.build/en/guides/deploy/github/) 选择 GitHub Actions 发布。用户根站或独立域名可直接使用静态产物。若网址包含 `/仓库名/`，当前主题的导航、搜索和媒体链接仍指向根目录，单加 `--base` 不够。详见[子路径适配与验收](.agents/skills/deploy-cloudflare/references/static-hosts.md)。
+
+### WordPress 动态站 → Cloudflare Workers
+
+在 [wrangler.jsonc](wrangler.jsonc) 中确认 Worker 名称。配置真实的 HTTPS 源站及必要凭据后，先检查类型和发布包。
+
+```bash
+CONTENT_SOURCE=wordpress npm run check
+CONTENT_SOURCE=wordpress npm run deploy:check
+```
+
+只想验证打包时，可在无真实凭据的干净副本中运行 `CONTENT_SOURCE=wordpress WP_ORIGIN=https://example.invalid npm run deploy:check`。试跑不验证真实源站。需要 Access 或 REST 认证时留意告警，成对凭据缺一项会被跳过。用真实配置运行 `npm run preview` 时，打开页面可能会访问源站。
+
+**正式发布**前用 `npx wrangler whoami` 核对账号。以下命令会重新构建并上线。
+
+```bash
 CONTENT_SOURCE=wordpress npm run deploy
 ```
 
-[部署脚本](scripts/cloudflare.mjs) 使用 Astro 生成的 `dist/server/wrangler.json` 发布 Worker，公开目录为 `dist/client/`。脚本传递 `WP_ORIGIN`、`WP_CACHE_TTL` 和 `WP_PUBLIC_WINDOW`，并将启用的 Access 凭据、WordPress 登录凭据和媒体签名密钥写入 Workers Secrets。脚本自动生成 `WP_ACTIVE_SECRETS`，Worker 只启用本次发布的机密。Cloudflare 会保留省略的旧机密，彻底停用时可以在后台删除。
+> [部署脚本](scripts/cloudflare.mjs) 基于 Astro 生成的 `dist/server/wrangler.json` 发布 Worker，仅公开 `dist/client/` 静态资源。源站地址、缓存配置与启用清单作为运行时变量传入，认证凭据和媒体密钥通过 Workers Secrets 同步。
 
-切换 `WP_ORIGIN` 时，请同步更新本地或 CI 中的源站凭据。预览状态默认保存在项目根目录的 `.wrangler/state`。请勿把整个 WordPress 构建目录作为公开资源上传。
+使用 Workers Builds 自动发布时，生产构建命令可留空，部署命令填 `CONTENT_SOURCE=wordpress npm run deploy`。远程预览要单独配置测试源站和预览机密，详见 [Workers Skill](.agents/skills/deploy-cloudflare-workers/SKILL.md)。上线后核对当前版本，再访问首页、文章、搜索和媒体链接。
 
-正式域名在 Cloudflare 的 Worker 域名设置中绑定。
+---
 
-## 开源协议
+## 开源协议与致谢
 
-- 这个项目按 **GPL-3.0** 协议开源，具体条款看 [LICENSE](./LICENSE)。
-- 界面样子和交互手感参考了 Argon 主题，默认页脚保留了 Argon 的名字和链接。
+本项目基于 **GPL-3.0** 协议开源，详见 [LICENSE](./LICENSE)。默认页脚保留了对 Argon 主题的署名与链接。
 
-## 感谢这些项目
-
-- [solstice23/argon-theme](https://github.com/solstice23/argon-theme) — 给了这个主题最初的配色、排版和交互灵感（GPL-3.0）。
-- [Astro](https://astro.build/) — 用来搭建整个网站，帮我们把本地文章和页面顺畅地组织起来。
-- [Tailwind CSS](https://tailwindcss.com/) 与 `@tailwindcss/vite` — 用来快速写出干净的页面样式。
-- [Open Sans (`@fontsource/open-sans`)](https://fontsource.org/fonts/open-sans) — 网站正文用的字体。
-- [KaTeX](https://katex.org/)（`katex`、`remark-math`、`rehype-katex`）— 把文章里的数学公式漂亮地画出来。
-- [Shiki](https://shiki.style/) 与 `@astrojs/markdown-remark` — 负责把 Markdown 变成网页，并给代码块加上亮暗两套高亮配色。
-- [Zod](https://zod.dev/)（通过 `astro/zod`）— 帮着检查配置和文章开头的信息有没有写错格式。
-- [Iconify](https://iconify.design/)（`@iconify/utils`、`@iconify-json/fa`）— 把 FontAwesome 图标直接变成网页可用的矢量图。
-- [Nucleo Icons](https://nucleoapp.com/) — 提供了 `ni ni-*` 这套简洁图标的参考。
-- [Typed.js](https://github.com/mattboldt/typed.js) — 做出顶部横幅那行副标题的打字机效果。
+- [solstice23/argon-theme](https://github.com/solstice23/argon-theme) — 设计与交互灵感（GPL-3.0）
+- [Astro](https://astro.build/) / [Tailwind CSS](https://tailwindcss.com/) — 核心框架与样式引擎
+- [Pagefind](https://pagefind.app/) / [Shiki](https://shiki.style/) / [KaTeX](https://katex.org/) — 全文检索、代码高亮与数学公式排版
+- [Zod](https://zod.dev/) / [Iconify](https://iconify.design/) / [Typed.js](https://github.com/mattboldt/typed.js) / [@simonwep/pickr](https://github.com/simonwep/pickr) — 配置校验、矢量图标与交互组件

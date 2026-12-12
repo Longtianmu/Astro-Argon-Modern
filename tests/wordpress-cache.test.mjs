@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import test from 'node:test';
 
 import { runnerImport } from 'vite';
 import { readWordPressEnv } from '../src/config/wordpress-env.ts';
 import { onRequest, WordPressUnavailable } from '../src/content-sources/wordpress/unavailable.ts';
+import { mediaSecret, testAliases, wordpressOrigin as origin } from './fixtures/config.mjs';
 
-const origin = 'https://example.org';
+const testBindings = { WP_ORIGIN: origin, WP_MEDIA_SECRET: mediaSecret };
 
 test('正文复用默认关闭，窗口只接受非负整数秒', () => {
-  const parse = (value) => readWordPressEnv({ WP_ORIGIN: origin, WP_PUBLIC_WINDOW: value });
+  const parse = (value) => readWordPressEnv({ ...testBindings, WP_PUBLIC_WINDOW: value });
   assert.equal(parse().publicWindow, 0);
   assert.equal(parse('30').publicWindow, 30);
   for (const value of ['-1', '1.5', 'abc', 'Infinity']) {
@@ -64,7 +64,9 @@ function mockWordPress(t) {
   const requests = [];
   const failures = new Set();
   const delays = new Map();
-  t.mock.method(globalThis, 'fetch', async (url) => {
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(init?.method ?? 'GET', 'GET');
+    assert.equal(init?.body, undefined);
     assert.equal(url.origin, origin);
     if (url.pathname === '/') {
       requests.push('menu');
@@ -99,14 +101,15 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
     const advance = (seconds) => { now += seconds * 1000; };
     mockStorage(t);
     const source = mockWordPress(t);
-    const env = { WP_ORIGIN: origin, WP_PUBLIC_WINDOW: String(publicWindow), WP_CACHE_TTL: String(ttl) };
+    const env = { ...testBindings, WP_PUBLIC_WINDOW: String(publicWindow), WP_CACHE_TTL: String(ttl) };
 
     // 详情渲染会动态导入 HTML 解析器，在 runnerImport 关闭模块环境前完成整个场景。
     globalThis.runWordPressCacheTest = (wp) => run(wp, { ...source, advance });
     t.after(() => { delete globalThis.runWordPressCacheTest; });
     await runnerImport('virtual:wordpress-cache-test', {
       configFile: false,
-      resolve: { alias: { '@': resolve('src') } },
+      envDir: false,
+      resolve: { alias: testAliases },
       plugins: [{
         name: 'wordpress-cache-test',
         resolveId(id) {

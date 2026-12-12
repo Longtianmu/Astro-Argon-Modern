@@ -36,6 +36,7 @@ import {
   syncSettingsPopupUI,
 } from './features/theme';
 import {
+  expandArticleAnchor,
   initArticleToc,
   initSidebarTabs,
   measureActiveTocHeading,
@@ -55,7 +56,6 @@ declare global {
 }
 
 let scrollFrame: number | undefined;
-let restoringHistory = false;
 
 /** 同一帧先读完所有几何信息，再更新导航栏、阅读进度和目录。 */
 function scheduleScrollUI(): void {
@@ -79,17 +79,17 @@ function syncAllPreferenceUI(state = window.__argonPreferences): void {
 }
 
 /** 在每次页面加载或视图过渡完成后初始化当前页面的交互组件 */
-function initPageFeatures(): void {
+function initPageFeatures(restoredScrollY?: number): void {
   finishTopProgress();
   setDrawerOpen(false);
   setSettingsPopupOpen(false);
   syncAllPreferenceUI();
   void initBannerTyping();
-  initArticleToc(restoringHistory);
+  initArticleToc(restoredScrollY !== undefined);
   initCodeblocks();
   initShortcodes();
   initImageViewer();
-  initSearchAndFilter();
+  initSearchAndFilter(restoredScrollY);
   initNavbar();
   initSidebarTabs();
   initSettingsPopup();
@@ -125,6 +125,8 @@ function bootstrapClient(): void {
   if (window.__argonClientInitialized) return;
   window.__argonClientInitialized = true;
 
+  const articleResize = new ResizeObserver(scheduleScrollUI);
+  let restoredScrollY: number | undefined;
   initNavbarBreakpointWatcher();
   window.addEventListener('scroll', scheduleScrollUI, { passive: true });
   window.addEventListener('resize', scheduleScrollUI);
@@ -135,7 +137,10 @@ function bootstrapClient(): void {
 
   document.addEventListener('astro:before-preparation', startTopProgress);
   document.addEventListener('astro:before-swap', (event) => {
-    restoringHistory = event.navigationType === 'traverse';
+    // 交换后 Astro 会立即滚动，此时异步搜索列表还没有撑开页面。
+    restoredScrollY = event.navigationType === 'traverse' ? window.history.state?.scrollY ?? 0 : undefined;
+    expandArticleAnchor(event.newDocument, event.to.hash);
+    articleResize.disconnect();
     if (scrollFrame !== undefined) window.cancelAnimationFrame(scrollFrame);
     scrollFrame = undefined;
     destroyBannerTyping();
@@ -147,7 +152,11 @@ function bootstrapClient(): void {
     setSettingsPopupOpen(false);
     if (import.meta.env.DEV) setTestPanelOpen(false);
   });
-  document.addEventListener('astro:page-load', initPageFeatures);
+  document.addEventListener('astro:page-load', () => {
+    initPageFeatures(restoredScrollY);
+    const article = byId('argon-article-body');
+    if (article) articleResize.observe(article);
+  });
 
   document.addEventListener('click', (event) => {
     const target = event.target as HTMLElement | null;
@@ -163,7 +172,6 @@ function bootstrapClient(): void {
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !document.querySelector('dialog[open], .theme-color-picker-box.visible')) {
-      exitFullscreenCodeblock();
       setDrawerOpen(false);
       setSettingsPopupOpen(false);
       if (import.meta.env.DEV) setTestPanelOpen(false);

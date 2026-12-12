@@ -6,7 +6,7 @@ export const colorModes = [
   { value: 'system', label: '跟随系统' },
 ] as const;
 
-// 字体、阴影和滤镜的第一项也是未设置时的默认值。
+// 字体和阴影支持设置站点默认值，访客可自行切换。
 export const fontOptions = [
   { value: 'sans', label: 'Sans Serif', className: '' },
   { value: 'serif', label: 'Serif', className: 'font-serif' },

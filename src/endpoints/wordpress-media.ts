@@ -4,7 +4,7 @@ import type { APIRoute } from 'astro';
 import { fetchMedia, mediaTarget } from '@/content-sources/wordpress/proxy';
 
 export const GET: APIRoute = async ({ params, request, url }) => {
-  const target = mediaTarget(url, params.token);
+  const target = mediaTarget(url, `${params.expires}.${params.signature}`);
   if (!target) return new Response(null, { status: 404 });
 
   const upstream = new Headers();

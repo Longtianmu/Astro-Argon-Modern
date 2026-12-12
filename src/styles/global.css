@@ -19,3 +19,4 @@
 
 /* 根目录文档不参与生成站点样式。 */
 @source not "../../*.md";
+@source not "../../scripts/config";

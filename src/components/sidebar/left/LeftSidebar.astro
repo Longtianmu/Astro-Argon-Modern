@@ -1,4 +1,5 @@
 ---
+import siteConfig from '@/config';
 import type { MarkdownHeading } from 'astro';
 import type { SidebarData } from '@/content-sources';
 
@@ -31,5 +32,9 @@ const hasToc = tocHeadings.length > 0;
   </div>
 </aside>
 
-<TaxonomyDialog id="blog_categories" title="分类" terms={data.categories} />
-<TaxonomyDialog id="blog_tags" title="标签" terms={data.tags} />
+{siteConfig.leftbar.showStats && (
+  <>
+    <TaxonomyDialog id="blog_categories" title="分类" terms={data.categories} />
+    <TaxonomyDialog id="blog_tags" title="标签" terms={data.tags} />
+  </>
+)}

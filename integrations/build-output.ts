@@ -1,33 +1,67 @@
 /** 阻止本地配置进入公开资源目录或 Worker 包。 */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { AstroConfig, AstroIntegration } from 'astro';
 
-const localOnly = /^(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|\.git|\.wrangler|\.npmrc|.*\.(?:key|p12|pfx))$/i;
+const localOnly = /^(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|\.git|\.wrangler|\.npmrc|wrangler\.(?:jsonc?|toml)|.*\.(?:key|pem|p12|pfx))$/i;
+
+function checkDirectory(dir: string, label: string, workerConfig?: string) {
+  if (!lstatSync(resolve(dir), { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(`${label} 必须是实际目录，不能缺失或使用符号链接。`);
+  }
+  for (const item of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (item.isFile() && join(item.parentPath, item.name) === workerConfig) continue;
+    if (item.isSymbolicLink() || localOnly.test(item.name)) {
+      throw new Error(`${label} 中不能包含本地配置、密钥或符号链接：${item.name}`);
+    }
+  }
+}
+
+function requireFile(dir: string, name: string) {
+  const file = join(dir, name);
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (!stat?.isFile() || !stat.size) throw new Error(`构建产物缺少有效的 ${name}。`);
+  return file;
+}
 
 /** public 中的文件会原样复制，务必在复制前拒绝本地配置。 */
 export function checkPublicFiles(dir: URL) {
   if (!existsSync(dir)) return;
-  for (const item of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-    if (item.isSymbolicLink() || localOnly.test(item.name)) {
-      throw new Error(`public 中不能包含本地配置、密钥或符号链接：${item.name}`);
-    }
-  }
-  for (const name of ['index.html', 'search-index.json', 'pagefind', 'wrangler.json', 'wrangler.jsonc']) {
+  checkDirectory(fileURLToPath(dir), 'public');
+  for (const name of ['index.html', 'search-index.json', 'pagefind']) {
     if (existsSync(new URL(name, dir))) throw new Error(`public/${name} 与构建产物冲突。`);
   }
 }
 
-export function checkWorkerOutput(client: string, server: string) {
-  const wrangler = JSON.parse(readFileSync(join(server, 'wrangler.json'), 'utf8'));
-  const { assets } = wrangler;
-  if (!assets?.directory || resolve(server, assets.directory) !== resolve(client)) {
-    throw new Error('Worker 的静态资源目录必须指向 Astro 客户端产物。');
+/** 在 Pagefind 写入索引后检查，直接运行 astro build 也会执行。 */
+export function checkStaticOutput(dir: string) {
+  checkDirectory(dir, '静态产物');
+  for (const name of ['_worker.js', '_routes.json', 'entry.mjs', 'server/entry.mjs']) {
+    if (existsSync(join(dir, name))) throw new Error(`静态产物中不能包含服务端文件：${name}`);
   }
-  if (readdirSync(server).some((name) => localOnly.test(name))) {
-    throw new Error('Worker 产物中存在本地配置或预览状态。');
+  requireFile(dir, 'index.html');
+  requireFile(dir, 'pagefind/pagefind.js');
+  const search = JSON.parse(readFileSync(requireFile(dir, 'search-index.json'), 'utf8'));
+  if (!Array.isArray(search)) throw new Error('search-index.json 必须是数组。');
+  const entry = JSON.parse(readFileSync(requireFile(dir, 'pagefind/pagefind-entry.json'), 'utf8'));
+  if (!entry?.languages || typeof entry.languages !== 'object' || Array.isArray(entry.languages)) {
+    throw new Error('pagefind-entry.json 缺少有效的语言索引。');
+  }
+}
+
+export function checkWorkerOutput(client: string, server: string) {
+  const config = join(server, 'wrangler.json');
+  checkDirectory(client, 'Worker 客户端产物');
+  checkDirectory(server, 'Worker 服务端产物', config);
+  const wrangler = JSON.parse(readFileSync(config, 'utf8'));
+  const { main, assets } = wrangler;
+  if (assets?.binding !== 'ASSETS' || !assets.directory || resolve(server, assets.directory) !== resolve(client)) {
+    throw new Error('Worker 的 ASSETS 静态资源目录必须指向 Astro 客户端产物。');
+  }
+  if (!main || resolve(server, main) !== requireFile(resolve(server), 'entry.mjs')) {
+    throw new Error('Worker 入口必须指向服务端产物 entry.mjs。');
   }
   return wrangler;
 }
@@ -40,7 +74,9 @@ export function buildOutputIntegration(): AstroIntegration {
       'astro:config:done': (context) => { config = context.config; },
       'astro:build:start': () => checkPublicFiles(config.publicDir),
       'astro:build:done': ({ dir }) => {
-        if (config.output === 'server') checkWorkerOutput(fileURLToPath(dir), fileURLToPath(config.build.server));
+        const output = fileURLToPath(dir);
+        if (config.output === 'server') checkWorkerOutput(output, fileURLToPath(config.build.server));
+        else checkStaticOutput(output);
       },
     },
   };

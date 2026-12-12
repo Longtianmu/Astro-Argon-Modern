@@ -1,9 +1,9 @@
+/** 静态页面输出完成后，按页面上的索引标记生成 Pagefind 分片。 */
 import { fileURLToPath } from 'node:url';
 
 import type { AstroIntegration } from 'astro';
 import { close, createIndex } from 'pagefind';
 
-/** 静态页面输出完成后，按页面上的索引标记生成 Pagefind 分片。 */
 export function pagefindIntegration(): AstroIntegration {
   return {
     name: 'astro-argon-pagefind',

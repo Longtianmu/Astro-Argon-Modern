@@ -5,7 +5,7 @@ import { fromHtml } from 'hast-util-from-html';
 import { resolveIconSvg } from '../../../icons/index.ts';
 import { formatPhpDate } from '../../../utils/date.ts';
 import { parseHttpUrl } from '../../../utils/url.ts';
-import { h, textNode } from '../hast.ts';
+import { h, isBlock, textNode } from '../hast.ts';
 import {
   normalizeShortcodeColor,
   parseBooleanAttr,
@@ -17,9 +17,6 @@ function shortcodeUrl(value?: string): string | undefined {
   if (parseHttpUrl(value, 'https://example.invalid/')) return value?.trim();
 }
 
-/**
- * 友链分组与链接条目数据结构。
- */
 export interface FriendLinkGroup {
   category: string;
   links: Array<{
@@ -30,18 +27,12 @@ export interface FriendLinkGroup {
   }>;
 }
 
-/**
- * 时间轴条目数据结构。
- */
 export interface TimelineEntry {
   time: string;
   title: string;
   content: string;
 }
 
-/**
- * 参考文献条目数据结构。
- */
 export interface ReferenceEntry {
   index: number;
   note: string;
@@ -59,9 +50,6 @@ export function createIconNode(rawName?: string): Element | null {
   return node.type === 'element' ? node : null;
 }
 
-/**
- * 提取 `[collapse]` / `[fold]` 规范化元数据。
- */
 function resolveCollapseMeta(attrs: Record<string, string>): {
   color: ShortcodeColor;
   isOpen: boolean;
@@ -90,9 +78,6 @@ function resolveCollapseMeta(attrs: Record<string, string>): {
   return { color, isOpen, title, headerChildren };
 }
 
-/**
- * 渲染 `[collapse]` / `[fold]` 折叠面板 HAST 节点。
- */
 export function renderCollapseHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
@@ -122,9 +107,6 @@ export function renderCollapseHast(
   );
 }
 
-/**
- * 提取 `[alert]` / `[admonition]` / `[warning]` 规范化元数据。
- */
 function resolveAlertMeta(
   attrs: Record<string, string>,
   isWarning = false,
@@ -143,9 +125,6 @@ function resolveAlertMeta(
   return { color, iconNode, title };
 }
 
-/**
- * 渲染 `[alert]` / `[admonition]` / `[warning]` 提示框 HAST 节点。
- */
 export function renderAlertHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
@@ -180,9 +159,6 @@ export function renderAlertHast(
   );
 }
 
-/**
- * 渲染 `[checkbox]` / `[todo]` 任务勾选框 HAST 节点。
- */
 export function renderCheckboxHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
@@ -211,9 +187,6 @@ export function renderCheckboxHast(
   );
 }
 
-/**
- * 渲染 `[label]` 内联徽章标签 HAST 节点。
- */
 export function renderLabelHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
@@ -228,9 +201,6 @@ export function renderLabelHast(
   return h('span', { className }, innerChildren);
 }
 
-/**
- * 渲染 `[progressbar]` 进度条 HAST 节点。
- */
 export function renderProgressbarHast(
   attrs: Record<string, string>,
   innerText: string,
@@ -272,9 +242,6 @@ export function renderProgressbarHast(
   );
 }
 
-/**
- * 渲染 `[timeline]` 垂直时间轴 HAST 节点。
- */
 export function renderTimelineHast(entries: TimelineEntry[]): Element {
   const items = entries.map((entry) =>
     h('div', { className: ['argon-timeline-item'] }, [
@@ -290,9 +257,6 @@ export function renderTimelineHast(entries: TimelineEntry[]): Element {
   return h('div', { className: ['argon-timeline'] }, items);
 }
 
-/**
- * 渲染 `[hidden]` / `[hide]` / `[spoiler]` 隐藏剧透文本 HAST 节点。
- */
 export function renderHiddenHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
@@ -301,11 +265,13 @@ export function renderHiddenHast(
     ? 'background'
     : 'blur';
   const tip = attrs.tip || '点击显示或隐藏内容';
+  const className = ['argon-hidden', `argon-hidden-${mode}`];
+  if (innerChildren.some(isBlock)) className.push('argon-hidden-block');
 
   return h(
     'argon-hidden',
     {
-      className: ['argon-hidden', `argon-hidden-${mode}`],
+      className,
       dataRevealed: 'false',
       dataPagefindIgnore: '',
       tabIndex: 0,
@@ -317,9 +283,18 @@ export function renderHiddenHast(
   );
 }
 
-/**
- * 渲染 `[github]` 仓库信息卡片 HAST 节点；若缺少 `author` 或 `project`/`repo` 则返回 `null` 保留原文。
- */
+/** 旧主题的成品区块也使用本地遮罩、键盘交互和 Pagefind 排除标记。 */
+export function restoreLegacyHidden(node: Element) {
+  const { className, title } = node.properties;
+  if (!className?.includes('argon-hidden-text')) return;
+  const type = className.includes('argon-hidden-text-background') ? 'background' : 'blur';
+  const tip = typeof title === 'string' ? title : '';
+  const hidden = renderHiddenHast({ type, tip }, node.children);
+  node.tagName = hidden.tagName;
+  Object.assign(node.properties, hidden.properties);
+}
+
+/** 缺少 `author` 或 `project`/`repo` 时返回 `null` 并保留原文。 */
 export function renderGithubHast(attrs: Record<string, string>): Element | null {
   const author = attrs.author?.trim();
   const project = (attrs.project ?? attrs.repo)?.trim();
@@ -364,9 +339,6 @@ export function renderGithubHast(attrs: Record<string, string>): Element | null 
   ]);
 }
 
-/**
- * 渲染 `[video]` 视频播放器卡片 HAST 节点。
- */
 export function renderVideoHast(attrs: Record<string, string>): Element {
   const src = shortcodeUrl(attrs.url || attrs.mp4 || attrs.src);
   const autoplay = parseBooleanAttr(attrs.autoplay, false);
@@ -395,9 +367,6 @@ export function renderVideoHast(attrs: Record<string, string>): Element {
   ]);
 }
 
-/**
- * 渲染 `[audio]` 音频播放器卡片 HAST 节点。
- */
 export function renderAudioHast(attrs: Record<string, string>): Element {
   const src = shortcodeUrl(attrs.url || attrs.src || attrs.mp3);
   const title = attrs.title || attrs.name || '';
@@ -429,9 +398,6 @@ export function renderAudioHast(attrs: Record<string, string>): Element {
   );
 }
 
-/**
- * 渲染 `[post_time]` / `[post_modified_time]` 时间戳 HAST 节点（站点时区）。
- */
 export function renderPostTimeHast(
   kind: 'published' | 'modified',
   format: string,
@@ -450,9 +416,6 @@ export function renderPostTimeHast(
   return h('time', props, [textNode(formatted || '--')]);
 }
 
-/**
- * 渲染 `[ref]` 行内上标脚注引用 HAST 节点。
- */
 export function renderRefSupHast(index: number, occurrence: number): Element {
   return h(
     'sup',
@@ -474,9 +437,7 @@ export function renderRefSupHast(index: number, occurrence: number): Element {
   );
 }
 
-/**
- * 渲染文末自动汇总的参考文献列表 HAST 节点（多次引用同一 ID 时逐个输出对应回链）。
- */
+/** 汇总文末参考文献列表，同一 ID 被多次引用时会逐个输出回链。 */
 export function renderReferencesSectionHast(
   references: ReferenceEntry[],
 ): Element {
@@ -523,9 +484,6 @@ export function renderReferencesSectionHast(
   );
 }
 
-/**
- * 渲染 `[sfriendlinks]` / `[friendlinks]` 友情链接卡片网格 HAST 节点。
- */
 export function renderFriendLinksHast(groups: FriendLinkGroup[]): Element {
   const groupNodes = groups.map((group) => {
     const cards = group.links.map((link) => {

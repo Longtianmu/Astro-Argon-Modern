@@ -1,5 +1,6 @@
 ---
 /** 文章详情。两种内容源共用封面、正文排版和标签。 */
+import siteConfig from '@/config';
 import type { PostItem } from '@/content-sources';
 
 import PostHeader from '../PostHeader.astro';
@@ -10,6 +11,7 @@ interface Props {
 }
 
 const { post } = Astro.props;
+const footerNote = siteConfig.posts.footerNote.trim();
 ---
 
 <article
@@ -27,5 +29,10 @@ const { post } = Astro.props;
   <div class="post-content argon-prose">
     <slot />
   </div>
+  {footerNote && (
+    <p class="mt-6 border-t border-[var(--argon-border)] pt-4 text-sm leading-6 whitespace-pre-line" data-pagefind-ignore>
+      {footerNote}
+    </p>
+  )}
   <PostTags tags={post.tags} />
 </article>

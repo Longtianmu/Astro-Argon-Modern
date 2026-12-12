@@ -31,36 +31,38 @@ const { site, leftbar } = siteConfig;
   </div>
 
   {menus.length > 0 && (
-    <ul id="leftbar_part1_menu" class="mt-2.5">
+    <ul id="leftbar_part1_menu" class:list={['mt-2.5', { 'mb-2.5': !leftbar.enableSearch }]}>
       <MenuItems menus={menus} variant="sidebar" />
     </ul>
   )}
 
-  <div id="leftbar_search_container" class="flex items-center justify-center gap-2 px-2.5">
-    <button
-      type="button"
-      id="leftbar_search_trigger"
-      class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 font-semibold"
-      aria-label="搜索"
-    >
-      <Icon name="fa fa-search" class="h-3.5 w-3.5" />
-      <span class="search-label">搜索</span>
-    </button>
-    <input
-      type="search"
-      id="leftbar_search_input"
-      placeholder={leftbar.searchPlaceholder}
-      aria-label={leftbar.searchPlaceholder}
-      autocomplete="off"
-      class="w-full min-w-0 border-0 bg-transparent text-xs focus:outline-none"
-    />
-    <button
-      type="button"
-      id="leftbar_search_clear"
-      class="hidden shrink-0 cursor-pointer"
-      aria-label="清空搜索"
-    >
-      <Icon name="ni ni-fat-remove" class="h-3.5 w-3.5" />
-    </button>
-  </div>
+  {leftbar.enableSearch && (
+    <div id="leftbar_search_container" class="flex items-center justify-center gap-2 px-2.5">
+      <button
+        type="button"
+        id="leftbar_search_trigger"
+        class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 font-semibold"
+        aria-label="搜索"
+      >
+        <Icon name="fa fa-search" class="h-3.5 w-3.5" />
+        <span class="search-label">搜索</span>
+      </button>
+      <input
+        type="search"
+        id="leftbar_search_input"
+        placeholder={leftbar.searchPlaceholder}
+        aria-label={leftbar.searchPlaceholder}
+        autocomplete="off"
+        class="w-full min-w-0 border-0 bg-transparent text-xs focus:outline-none"
+      />
+      <button
+        type="button"
+        id="leftbar_search_clear"
+        class="hidden shrink-0 cursor-pointer"
+        aria-label="清空搜索"
+      >
+        <Icon name="ni ni-fat-remove" class="h-3.5 w-3.5" />
+      </button>
+    </div>
+  )}
 </div>

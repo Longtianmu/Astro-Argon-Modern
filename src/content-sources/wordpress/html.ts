@@ -13,6 +13,7 @@ import { buildExcerptFromPlain } from '@/utils/text';
 
 import { h, textNode } from '../pipeline/hast';
 import { extractCodeLanguage, wrapCodeblock } from '../pipeline/rehype-codeblock';
+import { headingTag, visitPublicHeadings } from '../pipeline/rehype-headings';
 import { articleSummary, formulaSource } from '../pipeline/summary';
 import type { ContentRoutes } from '../types';
 import { expandShortcodes, prepareArgonBlock, restoreArgonBlock, type PostDates } from './argon';
@@ -21,7 +22,6 @@ import { wordpressLinks, type MediaProxy } from './links';
 import { resolveMedia, restoreMedia } from './media';
 
 const idPrefix = 'wp-';
-const headingTag = /^h[1-6]$/;
 
 // Argon 区块只需要纯色背景和左边框，正文中的其他内联样式仍由清理器移除。
 const blockColor = /^(?:background-color|border-left-color):\s*#(?:[\da-f]{6}|[\da-f]{8});?$/i;
@@ -111,6 +111,18 @@ export function parseArticle(
   // 先清理远程 HTML，再用本地模板展开文本节点，避免放宽远程自定义元素的白名单。
   if (html.includes('[')) expandShortcodes(clean, dates);
   const { text, metrics } = articleSummary(clean);
+  visitPublicHeadings(clean, (node, text) => {
+    const props = node.properties;
+    const id = String(props.id || idPrefix + slugify(text));
+    if (props.id) reservedHeadings.delete(id);
+    let slug = id;
+    let suffix = 2;
+    while (ids.has(slug) || reservedHeadings.has(slug)) slug = `${id}-${suffix++}`;
+    ids.add(slug);
+    props.id = slug;
+    headings.push({ depth: Number(node.tagName[1]), text, slug });
+  });
+
   visit(clean, 'element', (node, index, parent) => {
     if (node.tagName === 'pre' && parent && index !== undefined) {
       const block = renderCodeBlock(node, highlightCode);
@@ -127,7 +139,10 @@ export function parseArticle(
       if (tex?.type !== 'text' || node.children.length !== 1) return;
       const formula = renderMath(tex.value, { displayMode, throwOnError: false });
       const [rendered] = fromHtml(formula, { fragment: true }).children;
-      if (rendered.type === 'element') Object.assign(node, rendered);
+      if (rendered?.type === 'element') {
+        rendered.properties.id = props.id;
+        Object.assign(node, rendered);
+      }
       return SKIP;
     }
     if (node.tagName === 'a' && typeof props.href === 'string') {
@@ -139,18 +154,6 @@ export function parseArticle(
     if (['img', 'source', 'video', 'audio'].includes(node.tagName)) resolveMedia(node, links);
 
     restoreArgonBlock(node);
-
-    if (!headingTag.test(node.tagName)) return;
-    const text = toText(node).trim();
-    if (!text) return;
-    const id = String(props.id || idPrefix + slugify(text));
-    if (props.id) reservedHeadings.delete(id);
-    let slug = id;
-    let suffix = 2;
-    while (ids.has(slug) || reservedHeadings.has(slug)) slug = `${id}-${suffix++}`;
-    ids.add(slug);
-    props.id = slug;
-    headings.push({ depth: Number(node.tagName[1]), text, slug });
   });
 
   return { html: toHtml(clean), headings, metrics, excerpt: buildExcerptFromPlain(text) };

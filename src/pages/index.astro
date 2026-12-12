@@ -2,17 +2,16 @@
 /**
  * 博客首页路由：展示分页切片后的文章卡片列表与分页导航。
  */
-import { getHomepageData, getPostPage } from '@/content-sources';
+import { getPostPage } from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import PostList from '@/components/post/list/PostList.astro';
 import Pagination from '@/components/post/list/Pagination.astro';
 
-const data = await getHomepageData();
-const { posts, totalPages } = await getPostPage(data.posts);
+const { posts, totalPages, sidebar } = await getPostPage();
 ---
 
-<PageLayout data={data.sidebar}>
+<PageLayout data={sidebar}>
   <section aria-label="文章列表">
     <PostList posts={posts} />
     <Pagination totalPages={totalPages} />

@@ -1,3 +1,4 @@
+/** 站点时区日期格式化与 Argon PHP 日期短代码兼容。 */
 import { siteTimeZone } from '../config/site.config.ts';
 
 // 固定输出格式，避免站点语言或部署机器时区改变文章路径。
@@ -12,12 +13,15 @@ const dateFormatter = new Intl.DateTimeFormat('en-CA', dateOptions);
 /** 无时区的文章时间统一按 UTC 解释，集合字段和短代码共用。 */
 export function parsePostDate(value: Date | string | number): Date {
   if (value instanceof Date) return value;
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value)) {
-    return new Date(value.replace(' ', 'T') + 'Z');
+  if (typeof value === 'number') return new Date(value);
+  const text = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/i.test(text)) {
+    return new Date(text.replace(/[t ]/, 'T') + 'Z');
   }
-  return new Date(value);
+  return new Date(text);
 }
 
+/** 格式化为 YYYY-MM-DD，供文章 URL 路由与归档分组使用。 */
 export function formatDate(date: Date): string {
   const { year, month, day } = Object.fromEntries(
     dateFormatter.formatToParts(date).map(({ type, value }) => [type, value]),

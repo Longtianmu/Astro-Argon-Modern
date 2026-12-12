@@ -1,5 +1,6 @@
 ---
 /** 文章列表中的预览卡片。 */
+import siteConfig from '@/config';
 import type { PostItem } from '@/content-sources';
 
 import PostHeader from '../PostHeader.astro';
@@ -10,10 +11,23 @@ interface Props {
 }
 
 const { post } = Astro.props;
+const { showExcerpt, excerptLines, showListTags } = siteConfig.posts;
 ---
 
 <article class="post post-card argon-card flex scroll-mt-20 flex-col" data-post-card>
   <PostHeader post={post} />
-  {post.excerpt && <p class="post-content flex-1">{post.excerpt}</p>}
-  <PostTags tags={post.tags} />
+  {showExcerpt && post.excerpt && (
+    <p class="post-content flex-1">
+      {excerptLines ? <span class="excerpt" style={`-webkit-line-clamp: ${excerptLines}`}>{post.excerpt}</span> : post.excerpt}
+    </p>
+  )}
+  {showListTags && <PostTags tags={post.tags} />}
 </article>
+
+<style>
+  .excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

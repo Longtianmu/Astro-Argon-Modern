@@ -1,7 +1,6 @@
 /** 访客偏好与开发测试会话的存储读写。 */
 import { SESSION_KEYS, type EffectivePreferences } from '@/config/preferences';
 
-/** 开发测试面板覆盖配置项 */
 export interface TestOverrides {
   layoutMode?: string;
   postColumns?: string;
@@ -26,12 +25,10 @@ export function writeLocalStorage(key: string, value: string | null): void {
   }
 }
 
-/** 安全移除 localStorage 中的指定键 */
 export function removeLocalStorage(key: string): void {
   writeLocalStorage(key, null);
 }
 
-/** 安全读取 sessionStorage 中的 JSON 对象 */
 export function readSessionStorage<T>(key: string, fallback: T): T {
   try {
     const raw = sessionStorage.getItem(key);
@@ -41,7 +38,6 @@ export function readSessionStorage<T>(key: string, fallback: T): T {
   }
 }
 
-/** 安全写入 JSON 对象到 sessionStorage */
 export function writeSessionStorage<T>(key: string, value: T): void {
   try {
     sessionStorage.setItem(key, JSON.stringify(value));
@@ -50,7 +46,6 @@ export function writeSessionStorage<T>(key: string, value: T): void {
   }
 }
 
-/** 安全移除 sessionStorage 中的指定键 */
 export function removeSessionStorage(key: string): void {
   try {
     sessionStorage.removeItem(key);
@@ -64,7 +59,7 @@ export function readTestOverrides(): TestOverrides {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
-/** 清除开发测试覆盖项中的指定字段，确保访客在设置弹窗中的操作不被会话覆盖项锁死 */
+/** 清除指定测试覆盖项，避免访客在设置弹窗里的操作被会话覆盖项锁死。 */
 export function clearTestOverrideKeys(...keys: Array<keyof TestOverrides>): void {
   const current = readTestOverrides();
   let changed = false;

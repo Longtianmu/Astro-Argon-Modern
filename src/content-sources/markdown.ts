@@ -22,7 +22,7 @@ function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false)
 async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
   const { id, data } = entry;
   // 保留已有文件名地址，仅规范化显式短名和会干扰静态路由的保留字符。
-  const name = data.slug ?? id.split('/').at(-1)!;
+  const name = data.slug ?? id.split('/').at(-1)!.normalize();
   const { text, metrics, plainText } = summary(entry, true);
   let { cover, coverSrcset } = data;
   if (cover && typeof cover !== 'string') {
@@ -72,7 +72,7 @@ export async function renderPost(post: PostItem) {
 
 export async function renderPage(id: string) {
   const entry = await getEntry('pages', id);
-  if (!entry) return null;
+  if (!entry) return;
   const { Content, headings } = await render(entry);
   const excerpt = entry.data.excerpt ?? buildExcerptFromPlain(summary(entry).text);
   return { title: entry.data.title, excerpt, Content, headings };

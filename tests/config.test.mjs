@@ -1,0 +1,231 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { get } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { runnerImport } from 'vite';
+
+import { createConfigServer } from '../scripts/config/server.mjs';
+import { siteConfigSchema } from '../src/config/schema.ts';
+import { defaultsFile, readSiteFile } from '../src/config/site-files.ts';
+import rawSiteConfig from '../src/config/site.defaults.json' with { type: 'json' };
+import { appPassword, wordpressOrigin } from './fixtures/config.mjs';
+
+async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'argon-config-'));
+  const file = join(dir, 'site.settings.json');
+  if (!fresh) writeFileSync(file, JSON.stringify(initial));
+  const server = createConfigServer({ file, readEnv });
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    rmSync(dir, { recursive: true, force: true });
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const url = origin + '/api/config';
+  const read = () => readFileSync(file, 'utf8');
+  const response = await fetch(url);
+  assert.equal(response.status, 200);
+  const etag = response.headers.get('etag');
+  assert.ok(etag);
+  const { config } = await response.json();
+  assert.deepEqual(config, siteConfigSchema.parse(initial));
+  if (fresh) assert.equal(existsSync(file), false);
+  else assert.equal(read(), JSON.stringify(initial));
+  const save = (value, headers = {}) => fetch(url, {
+    method: 'PUT',
+    headers: { origin, 'content-type': 'application/json', 'if-match': etag, ...headers },
+    body: typeof value === 'string' ? value : JSON.stringify(value),
+  });
+  return { origin, url, dir, file, read, etag, config, save };
+}
+
+test('首次读取仓库默认值，保存时才生成个人设置，不改动默认文件', async (t) => {
+  const defaults = readFileSync(defaultsFile, 'utf8');
+  const { file, config, save, url } = await setup(t, { fresh: true });
+  assert.equal(readSiteFile(file).path, defaultsFile);
+  assert.equal((await save(config)).status, 200);
+  assert.equal(readSiteFile(file).path, file);
+  const next = { ...config, site: { ...config.site, title: '个人设置' } };
+  writeFileSync(file, JSON.stringify(next));
+  assert.equal((await save(config)).status, 412);
+  assert.deepEqual((await (await fetch(url)).json()).config, next);
+  assert.equal(readFileSync(defaultsFile, 'utf8'), defaults);
+});
+
+test('已有个人配置损坏时提示错误，不用默认值覆盖', async (t) => {
+  const { file, url, read, save, config } = await setup(t, { fresh: true });
+  writeFileSync(file, '{');
+  assert.equal((await fetch(url)).status, 500);
+  assert.equal((await save(config)).status, 412);
+  assert.equal(read(), '{');
+});
+
+test('编辑 WordPress 读取方式时只写 Astro 站点配置，不连接源站或修改环境文件', async (t) => {
+  const request = globalThis.fetch;
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', (url, init) => {
+    calls.push([init?.method ?? 'GET', url]);
+    assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/api\/config$/);
+    return request(url, init);
+  });
+  const { url, dir, config, save, read } = await setup(t, {
+    readEnv: () => ({ CONTENT_SOURCE: 'wordpress', WP_ORIGIN: wordpressOrigin }),
+  });
+  const envFile = join(dir, '.env');
+  const original = `CONTENT_SOURCE=wordpress\nWP_ORIGIN=${wordpressOrigin}\n`;
+  writeFileSync(envFile, original);
+  const next = structuredClone(config);
+  next.wordpress.navigation = 'local';
+  next.wordpress.media = 'proxy';
+  next.navbar.menus = [{ label: '本地页面', href: '/about' }];
+  assert.equal((await save(next)).status, 200);
+  assert.deepEqual(calls, [['GET', url], ['PUT', url]]);
+  assert.deepEqual(JSON.parse(read()), next);
+  assert.equal(readFileSync(envFile, 'utf8'), original);
+  assert.deepEqual(readdirSync(dir).sort(), ['.env', 'site.settings.json']);
+});
+
+test('配置服务保存的文件能由博客的实际配置入口读取，环境覆盖不写入文件', async (t) => {
+  const { file, config, save } = await setup(t, {
+    readEnv: () => ({ CONTENT_SOURCE: 'wordpress', WP_CACHE_TTL: '0' }),
+  });
+  config.contentSource = 'markdown';
+  config.site.title = '配置页验收';
+  config.theme.primaryColor = '#414dc3';
+  config.layout.mode = 'triple';
+  config.posts.footerNote = '本地测试附言';
+  config.wordpress.cacheTtl = 95;
+  const response = await save(config);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).overrides, { source: 'wordpress', cacheTtl: true });
+
+  // 只替换 JSON 路径。让 Vite 重新加载正式入口、读取文件并执行站点校验。
+  const { module: blog } = await runnerImport('./src/config/index.ts', {
+    configFile: false,
+    envDir: false,
+    resolve: { alias: { './site-input.ts': file } },
+  });
+  assert.deepEqual(blog.default, config);
+});
+
+test('旧配置读取时补齐默认值，保存部分文章选项后仍保留其他默认值', async (t) => {
+  const initial = structuredClone(rawSiteConfig);
+  delete initial.posts;
+  delete initial.theme.defaultFont;
+  delete initial.theme.cardShadow;
+  delete initial.leftbar.enableSearch;
+  delete initial.leftbar.showStats;
+  delete initial.footer.text;
+  delete initial.rightbar.showAnnouncement;
+  delete initial.rightbar.recentPostsCount;
+  const { config, save, read, url } = await setup(t, { initial });
+  assert.equal(config.theme.defaultFont, 'sans');
+  assert.equal(config.theme.cardShadow, 'default');
+  assert.equal(config.leftbar.enableSearch, true);
+  assert.equal(config.leftbar.showStats, true);
+  assert.equal(config.footer.text, '');
+  assert.equal(config.rightbar.showAnnouncement, true);
+  assert.equal(config.rightbar.recentPostsCount, 5);
+  assert.equal(config.posts.cover, 'both');
+  assert.equal(config.posts.tocDepth, 6);
+  assert.equal(config.posts.footerNote, '');
+  assert.deepEqual(config.posts.readingSpeed, { han: 300, words: 160, lines: 20 });
+
+  const posts = { cover: 'detail', showListTags: false, tocDepth: 3, readingSpeed: { han: 420 } };
+  const saved = await save({ ...initial, posts });
+  assert.equal(saved.status, 200);
+  const expected = {
+    ...config,
+    posts: { ...config.posts, ...posts, readingSpeed: { han: 420, words: 160, lines: 20 } },
+  };
+  assert.deepEqual((await saved.json()).config, expected);
+  assert.deepEqual(JSON.parse(read()), expected);
+  assert.deepEqual((await (await fetch(url)).json()).config, expected);
+});
+
+test('保存后可重新读取配置，旧标签页不能覆盖新版本', async (t) => {
+  const { url, read, etag, config, save } = await setup(t);
+  const next = structuredClone(config);
+  next.site.title += ' · 本地测试';
+  next.navbar.menus.push({ label: '专题', children: [{ label: '归档', href: '/archives' }] });
+  const saved = await save(next);
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await saved.json()).config, next);
+  const updated = saved.headers.get('etag');
+  assert.ok(updated && updated !== etag);
+  const text = read();
+  assert.deepEqual(JSON.parse(text), next);
+  assert.equal((await save(config)).status, 412);
+  assert.equal(read(), text);
+  const reopened = await fetch(url);
+  assert.equal(reopened.headers.get('etag'), updated);
+  assert.deepEqual((await reopened.json()).config, next);
+});
+
+test('拒绝无效配置和格式错误的请求，保留原文件', async (t) => {
+  const { read, config, save } = await setup(t);
+  const original = read();
+  assert.equal((await save({ ...config, pagination: { pageSize: 0 } })).status, 422);
+  assert.equal((await save({ ...config, site: { ...config.site, timeZone: 'Mars/Olympus' } })).status, 422);
+  assert.equal((await save({ ...config, leftbar: { ...config.leftbar, archiveUrl: 'file:///tmp/' } })).status, 422);
+  assert.equal((await save({ ...config, unknown: true })).status, 422);
+  assert.equal((await save({ ...config, wordpress: { ...config.wordpress, origin: wordpressOrigin } })).status, 422);
+  const menus = [{ label: '分组', children: [{ label: '无效链接', href: 'file:///tmp/example' }] }];
+  assert.equal((await save({ ...config, navbar: { ...config.navbar, menus } })).status, 422);
+  assert.equal((await save(config, { 'content-type': 'text/plain' })).status, 415);
+  assert.equal((await save('{')).status, 400);
+  assert.equal(read(), original);
+});
+
+test('拒绝嵌套字段错误和关闭 AMOLED 时的纯黑默认模式', async (t) => {
+  const { config, read, save } = await setup(t);
+  const original = read();
+  const theme = { ...config.theme, defaultColorMode: 'amoled', enableAmoledDark: false };
+  for (const [patch, path] of [
+    [{ posts: { readingSpeed: { words: 0 } } }, 'posts.readingSpeed.words'],
+    [{ posts: { readingSpeed: { unknown: 10 } } }, 'posts.readingSpeed'],
+    [{ posts: { tocDepth: 7 } }, 'posts.tocDepth'],
+    [{ posts: { excerptLines: -1 } }, 'posts.excerptLines'],
+    [{ rightbar: { ...config.rightbar, recentPostsCount: 21 } }, 'rightbar.recentPostsCount'],
+    [{ theme }, 'theme.defaultColorMode'],
+  ]) {
+    const response = await save({ ...config, ...patch });
+    assert.equal(response.status, 422, path);
+    assert.equal((await response.json()).path, path);
+    assert.equal(read(), original);
+  }
+  const valid = await save({ ...config, theme: { ...theme, enableAmoledDark: true } });
+  assert.equal(valid.status, 200);
+  assert.equal(JSON.parse(read()).theme.defaultColorMode, 'amoled');
+});
+
+test('只显示开发环境的覆盖状态，不把凭据或非法变量值传给浏览器', async (t) => {
+  const env = { CONTENT_SOURCE: 'wordpress', WP_CACHE_TTL: '0', WP_APP_PASSWORD: appPassword };
+  const { url } = await setup(t, { readEnv: () => env });
+  for (const value of ['wordpress', appPassword]) {
+    env.CONTENT_SOURCE = value;
+    const data = await (await fetch(url)).json();
+    assert.deepEqual(data.overrides, { source: value === 'wordpress' ? value : 'invalid', cacheTtl: true });
+    assert.ok(!JSON.stringify(data).includes(appPassword));
+  }
+});
+
+test('仅允许本机同源保存，不提供任意项目文件', async (t) => {
+  const { origin, url, read, config, save } = await setup(t);
+  const original = read();
+  config.site.title += ' · 跨站请求';
+  assert.equal((await save(config, { origin: 'https://example.org' })).status, 403);
+  assert.equal((await save(config, { origin: '' })).status, 403);
+  assert.equal(read(), original);
+  const [response] = await once(get(url, { headers: { host: 'example.org' } }), 'response');
+  response.resume();
+  assert.equal(response.statusCode, 403);
+  for (const path of ['/.env', '/package.json', '/src/config/site.settings.json']) {
+    assert.equal((await fetch(origin + path)).status, 404);
+  }
+});

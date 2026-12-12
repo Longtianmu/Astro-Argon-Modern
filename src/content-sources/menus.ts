@@ -1,15 +1,8 @@
 /** 将本地配置中的文章、分类和标签引用解析为公开地址。 */
 import type { NavMenuItem, SiteConfig } from '@/config';
 import { slugify } from '@/utils/slug';
-import { isPathActive } from '@/utils/url';
 
 import type { PostItem, ResolvedNavMenuItem, SidebarData, TaxonomyItem } from './types';
-
-/** 当前页面命中子项时，父级菜单也保持展开和高亮。 */
-export function isMenuActive(path: string, item: ResolvedNavMenuItem): boolean {
-  return Boolean(item.href && isPathActive(path, item.href)) ||
-    Boolean(item.children?.some((child) => isMenuActive(path, child)));
-}
 
 /** 优先使用内容源的文章 ID，短名相同时要求明确指定 ID。 */
 function resolvePostTarget(target: string, posts: PostItem[], dynamic: boolean) {
@@ -25,7 +18,7 @@ function resolvePostTarget(target: string, posts: PostItem[], dynamic: boolean) 
     throw new Error(`菜单引用文章 "${target}" 匹配到多篇文章，请指定其中一个 ID：${matchedIds}。`);
   }
 
-  throw new Error(`菜单引用文章 "${target}" 不存在，请检查 src/config/site.config.ts。`);
+  throw new Error(`菜单引用文章 "${target}" 不存在，请运行 npm run config 检查导航菜单。`);
 }
 
 /** 先匹配展示名称和源站原始短名，再尝试按本地规则生成的短名。 */
@@ -74,7 +67,7 @@ export function resolveMenus(
     const term = resolveTaxonomyTarget(target, category ? categories : tags);
     if (term) return { label, icon, href: term.href };
     if (!dynamic) {
-      throw new Error(`菜单引用${category ? '分类' : '标签'} "${target}" 不存在，请检查 src/config/site.config.ts。`);
+      throw new Error(`菜单引用${category ? '分类' : '标签'} "${target}" 不存在，请运行 npm run config 检查导航菜单。`);
     }
   }
 

@@ -1,5 +1,6 @@
 ---
 /** Argon 默认封面布局：有图时标题和元信息叠在图上，无图时直接居中显示。 */
+import siteConfig from '@/config';
 import type { PostItem } from '@/content-sources';
 import PostMeta from './PostMeta.astro';
 
@@ -9,14 +10,17 @@ interface Props {
 }
 
 const { post, detail = false } = Astro.props;
+const { cover } = siteConfig.posts;
+const showCover = cover === 'both' || cover === (detail ? 'detail' : 'list');
+const image = showCover ? post.cover : undefined;
 const sizes = '(max-width: 900px) 100vw, 900px';
 ---
 
-<header class:list={['post-header', { 'has-cover': post.cover }]}>
-  {post.cover && (
+<header class:list={['post-header', { 'has-cover': image }]}>
+  {image && (
     <img
       class="post-thumbnail"
-      src={post.cover}
+      src={image}
       srcset={post.coverSrcset}
       sizes={post.coverSrcset && (detail ? sizes : 'auto, ' + sizes)}
       alt=""
@@ -30,6 +34,6 @@ const sizes = '(max-width: 900px) 100vw, 900px';
     ) : (
       <h2 class="post-title"><a href={post.href}>{post.title}</a></h2>
     )}
-    <PostMeta post={post} showUpdated={detail} />
+    <PostMeta post={post} detail={detail} />
   </div>
 </header>

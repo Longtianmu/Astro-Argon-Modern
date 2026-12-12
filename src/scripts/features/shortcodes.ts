@@ -11,7 +11,7 @@ interface GithubRepoCache {
   homepage?: string;
 }
 
-/** 只更新直属控件，嵌套折叠块保留各自的开关状态。 */
+/** 仅更新直属子元素的开关状态，嵌套折叠块保留各自状态。 */
 function setCollapseOpen(block: HTMLElement, open: boolean): void {
   block.dataset.open = String(open);
   block.querySelector(':scope > .argon-collapse-header')?.setAttribute('aria-expanded', String(open));
@@ -27,7 +27,6 @@ export function expandAncestorCollapse(target: HTMLElement): void {
   }
 }
 
-/** 注册 `<argon-collapse>`、`<argon-hidden>` 与 `<argon-github>` 自定义元素 */
 function registerShortcodeElements(): void {
   if (typeof customElements === 'undefined') return;
 
@@ -181,7 +180,6 @@ function hydratePostTimes(): void {
   });
 }
 
-/** 绑定脚注双向跳转，确保折叠面板内的目标可自动展开 */
 function initReferenceJumps(): void {
   queryAll<HTMLAnchorElement>('.argon-ref-link, .argon-ref-back').forEach((link) => {
     if (!markElementBound(link)) return;

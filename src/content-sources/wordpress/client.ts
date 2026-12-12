@@ -1,7 +1,9 @@
 /** 只在 Worker 内访问配置的源站。媒体请求不携带 WordPress 应用密码。 */
 import { Buffer } from 'node:buffer';
+
 import { access, origin, restAuth, vpc } from '@/config/worker';
-import { WordPressUnavailable } from './unavailable';
+
+import { ContentUnavailable } from '../errors';
 
 export function fetchOrigin(url: URL, headers = new Headers()) {
   if (url.origin !== origin.origin || url.username || url.password) {
@@ -25,12 +27,12 @@ export async function requestPublished<T>(resource: 'posts' | 'pages', params: R
   }
 
   const response = await fetchOrigin(url, headers).catch(() => {
-    throw new WordPressUnavailable(`WordPress ${resource} 接口连接失败。`);
+    throw new ContentUnavailable(`WordPress ${resource} 接口连接失败。`);
   });
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
-    throw new WordPressUnavailable(`WordPress ${resource} 接口未返回 JSON，HTTP ${response.status}，请检查源站和 Access 配置。`);
+    throw new ContentUnavailable(`WordPress ${resource} 接口未返回 JSON，HTTP ${response.status}，请检查源站和 Access 配置。`);
   }
   const items = await response.json().catch(() => null);
-  if (!Array.isArray(items)) throw new WordPressUnavailable(`WordPress ${resource} 接口未返回有效列表。`);
+  if (!Array.isArray(items)) throw new ContentUnavailable(`WordPress ${resource} 接口未返回有效列表。`);
   return { items: items as T[], headers: response.headers };
 }

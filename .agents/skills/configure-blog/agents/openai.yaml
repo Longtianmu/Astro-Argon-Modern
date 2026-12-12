@@ -1,0 +1,3 @@
+interface:
+  display_name: "Astro 站点配置"
+  short_description: "可视化编辑本机 Astro 站点配置，核对博客效果，不回写 WordPress"

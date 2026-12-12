@@ -1,6 +1,5 @@
 ---
-import { getHomepageData, type HomepageData, type TaxonomyItem } from '@/content-sources';
-import { normalizePath } from '@/utils/url';
+import { getHomepageData, getTaxonomyPage, type HomepageData, type TaxonomyItem } from '@/content-sources';
 import TaxonomyLayout from '@/layouts/TaxonomyLayout.astro';
 
 export async function getStaticPaths() {
@@ -16,10 +15,8 @@ interface Props {
   term?: TaxonomyItem;
 }
 
-const data = Astro.props.data ?? await getHomepageData();
-const path = normalizePath(Astro.url.pathname);
-const term = Astro.props.term ?? data.categories.find((item) => normalizePath(item.href) === path);
-if (!term) return new Response(null, { status: 404 });
+const list = await getTaxonomyPage('categories', Astro.url.pathname, 1, Astro.props);
+if (!list) return new Response(null, { status: 404 });
 ---
 
-<TaxonomyLayout data={data.sidebar} term={term} kind="category" />
+<TaxonomyLayout {...list} kind="category" />

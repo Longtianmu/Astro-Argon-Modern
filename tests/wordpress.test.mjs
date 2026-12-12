@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import test from 'node:test';
 
 import { runnerImport } from 'vite';
+import rawSiteConfig from '../src/config/site.defaults.json' with { type: 'json' };
+import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
 
 function post(id) {
   return {
     id,
     slug: 'entry-' + id,
-    link: 'https://example.org/entry-' + id,
+    link: wordpressOrigin + '/entry-' + id,
     title: { rendered: '文章 ' + id },
     excerpt: { rendered: '摘要' },
     date_gmt: '2026-01-01T12:00:00',
@@ -17,7 +18,7 @@ function post(id) {
   };
 }
 
-async function setup(t, ttl = 60) {
+async function setup(t, ttl = 60, navigation = 'source') {
   const storage = new Map();
   const cache = {
     async match(key) { return storage.get(key)?.clone(); },
@@ -31,8 +32,10 @@ async function setup(t, ttl = 60) {
   const posts = [post(1), post(2), post(3), post(4)];
   const requests = [];
   const failures = new Set();
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    assert.equal(url.origin, 'https://example.org');
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(init?.method ?? 'GET', 'GET');
+    assert.equal(init?.body, undefined);
+    assert.equal(url.origin, wordpressOrigin);
     if (url.pathname === '/') {
       requests.push('menu');
       if (failures.has('menu')) return new Response(null, { status: 503 });
@@ -58,19 +61,31 @@ async function setup(t, ttl = 60) {
 
   const { module: wp } = await runnerImport('./src/content-sources/wordpress/index.ts', {
     configFile: false,
-    resolve: { alias: { '@': resolve('src') } },
+    envDir: false,
+    resolve: { alias: testAliases },
     plugins: [{
       name: 'worker-test-env',
       resolveId(id) { if (id === 'cloudflare:workers') return '\0worker-test-env'; },
       load(id) {
+        // 每个场景指定自己的菜单来源，不依赖站长当前选择的菜单或媒体代理。
+        if (id === testAliases['./site-input.ts']) {
+          const wordpress = { ...rawSiteConfig.wordpress, navigation, media: 'auto' };
+          return JSON.stringify({ ...rawSiteConfig, wordpress });
+        }
         if (id === '\0worker-test-env') {
-          return `export const env = { WP_ORIGIN: 'https://example.org', WP_CACHE_TTL: '${ttl}' }`;
+          return 'export const env = ' + JSON.stringify({ WP_ORIGIN: wordpressOrigin, WP_CACHE_TTL: String(ttl) });
         }
       },
     }],
   });
   return { wp, posts, requests, failures, storage };
 }
+
+test('使用本地菜单时只读取文章和页面，不请求 WordPress 菜单', async (t) => {
+  const { wp, requests } = await setup(t, 60, 'local');
+  await wp.loadIndex();
+  assert.deepEqual(requests.sort(), ['metadata', 'pages']);
+});
 
 test('缓存命中时复用菜单与路由，重新核对正文的发布状态和修改时间', async (t) => {
   const { wp, posts, requests } = await setup(t);

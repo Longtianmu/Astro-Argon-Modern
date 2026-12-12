@@ -38,7 +38,6 @@ function showPostLoading({ sourceElement, signal }: DocumentEventMap['astro:befo
   }, { once: true });
 }
 
-/** 在页面跳转开始时启动顶部细进度条动画 */
 export function startTopProgress(event: DocumentEventMap['astro:before-preparation']): void {
   showPostLoading(event);
   isNavigating = true;
@@ -57,7 +56,6 @@ export function startTopProgress(event: DocumentEventMap['astro:before-preparati
   progressSafetyTimer = window.setTimeout(finishTopProgress, 8000);
 }
 
-/** 在新页面加载完成后收尾并隐藏顶部进度条 */
 export function finishTopProgress(): void {
   if (!isNavigating) return;
   isNavigating = false;

@@ -1,6 +1,4 @@
-/**
- * 左下角开发测试切换面板。主题色在标签页之间共享，其他预览项仅在当前标签页生效。
- */
+/** 左下角开发测试切换面板。主题色在标签页之间共享，其他预览项仅在当前标签页生效。 */
 
 import { preferenceIds, SESSION_KEYS, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
 import {
@@ -22,7 +20,6 @@ import {
 import { desktopQuery, setDrawerOpen } from './navbar';
 import { applyPreferences } from './theme';
 
-/** 合并更新开发测试覆盖项并立即刷新全局主题状态 */
 function updateTestOverrides(patch: Partial<TestOverrides>): void {
   const next = { ...readTestOverrides(), ...patch };
   writeSessionStorage(SESSION_KEYS.testOverrides, next);
@@ -42,7 +39,6 @@ function resetTestOverrides(): void {
   applyPreferences();
 }
 
-/** 控制开发测试面板的展开与收起 */
 export function setTestPanelOpen(open: boolean): void {
   const panel = byId(preferenceIds.testPanel);
   const button = byId(preferenceIds.testToggle);
@@ -87,7 +83,6 @@ export function syncTestPanelUI(state: EffectivePreferences): void {
   }
 }
 
-/** 绑定开发测试面板中的自定义主题色输入控件 */
 export function initTestPanel(): void {
   if (!byId(preferenceIds.testPanel)) return;
 
@@ -101,7 +96,7 @@ export function initTestPanel(): void {
   });
 }
 
-/** 处理开发测试面板内的按钮点击事件（外部点击关闭由 main.ts 统一调度） */
+/** 处理测试面板内点击（点击面板外部自动关闭由 main.ts 统一调度）。 */
 export function handleTestPanelClick(target: HTMLElement): boolean {
   const testPanel = byId(preferenceIds.testPanel);
   if (!testPanel) return false;

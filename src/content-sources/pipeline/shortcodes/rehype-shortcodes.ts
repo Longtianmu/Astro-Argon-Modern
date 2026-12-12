@@ -2,7 +2,7 @@
 import type { Element, ElementContent, Root } from 'hast';
 import { visit } from 'unist-util-visit';
 
-import { h, textNode } from '../hast.ts';
+import { h, isBlock, isSpoiler, textNode, visibleText } from '../hast.ts';
 import { parseShortcodeAttributes } from './attributes.ts';
 import { blockLines, parseFriendLinkGroups, parseTimelineEntries } from './blocks.ts';
 import { crossParagraphTags, matchPairs, scanShortcodes, type Marker } from '../../../utils/shortcodes.ts';
@@ -21,6 +21,7 @@ import {
   renderRefSupHast,
   renderTimelineHast,
   renderVideoHast,
+  restoreLegacyHidden,
   type ReferenceEntry,
 } from './renderers.ts';
 
@@ -42,51 +43,24 @@ interface ReferenceTracker {
   list: ReferenceEntry[];
 }
 
-const skippedTags = new Set(['pre', 'code', 'kbd', 'samp', 'script', 'style', 'argon-hidden', 'argon-github']);
-const skippedClasses = new Set(['katex', 'katex-display', 'argon-hidden-text', 'github-info-card', 'argon-noshortcode']);
+const skippedTags = new Set(['pre', 'code', 'kbd', 'samp', 'script', 'style', 'argon-github']);
+const skippedClasses = new Set(['katex', 'katex-display', 'github-info-card', 'argon-noshortcode']);
 const hiddenTags = new Set(['hide', 'hidden', 'spoiler']);
-const blockElements = new Set([
-  'argon-collapse', 'argon-github', 'blockquote', 'details', 'div', 'figure', 'hr', 'ol',
-  'p', 'pre', 'section', 'table', 'ul', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-]);
 
 function isProtected(node: Element): boolean {
-  return skippedTags.has(node.tagName) ||
+  return isSpoiler(node) || skippedTags.has(node.tagName) ||
     Boolean(node.properties.className?.some((name) => skippedClasses.has(name)));
 }
 
-function isBlock(node: ElementContent): boolean {
-  return node.type === 'element' && blockElements.has(node.tagName);
-}
-
-/** 保留剧透内的标题语义，但不将它们收录到公开目录。 */
-function hideFromToc(block: Element) {
-  visit(block, 'element', (node) => {
-    if (!/^h[1-6]$/.test(node.tagName)) return;
-    node.properties.role = 'heading';
-    node.properties.ariaLevel = Number(node.tagName[1]);
-    node.tagName = 'div';
-  });
-}
-
-/** 将原主题已经渲染的折叠块与剧透块接入本地渲染流程。 */
+/** 将原主题已经渲染的折叠块转成原生折叠元素。 */
 export function normalizeLegacyBlock(node: Element): void {
   const classes = node.properties.className;
-  if (classes?.includes('argon-hidden-text') || node.tagName === 'argon-hidden') {
-    hideFromToc(node);
-  } else if (classes?.includes('collapse-block') && node.tagName !== 'details') {
+  if (classes?.includes('collapse-block') && node.tagName !== 'details') {
     node.tagName = 'details';
     node.properties.open = !classes.includes('collapsed');
   } else if (classes?.includes('collapse-block-title')) {
     node.tagName = 'summary';
   }
-}
-
-function innerText(nodes: ElementContent[]): string {
-  return nodes.map((node) => {
-    if (node.type === 'text') return node.value;
-    return node.type === 'element' ? innerText(node.children) : '';
-  }).join('');
 }
 
 function registerReference(
@@ -172,17 +146,15 @@ function buildPairedShortcode(
     return renderCheckboxHast(attrs, innerNodes);
   }
   if (tag === 'progressbar') {
-    return renderProgressbarHast(attrs, innerText(innerNodes));
+    return renderProgressbarHast(attrs, visibleText(innerNodes));
   }
   if (hiddenTags.has(tag)) {
-    const block = renderHiddenHast(attrs, innerNodes);
-    hideFromToc(block);
-    return block;
+    return renderHiddenHast(attrs, innerNodes);
   }
   if (tag === 'ref') {
     // 剧透内的注释随原文揭示，不能移到公开的文末脚注。
     if (!tracker) return h('sup', {}, innerNodes);
-    return registerReference(attrs, innerText(innerNodes), tracker);
+    return registerReference(attrs, visibleText(innerNodes), tracker);
   }
   const content = splitParagraph(h('p', {}, innerNodes));
   if (tag === 'collapse' || tag === 'fold') {
@@ -355,6 +327,7 @@ export function rehypeArgonShortcodes() {
   return (root: Root, file?: VFileLike): void => {
     visit(root, 'element', (node) => {
       normalizeLegacyBlock(node);
+      restoreLegacyHidden(node);
       const classes = node.properties.className;
       if (classes?.includes('reference-list') && !classes.includes('argon-references-list')) {
         classes.push('argon-references-list');

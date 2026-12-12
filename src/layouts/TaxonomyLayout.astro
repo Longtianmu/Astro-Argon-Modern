@@ -1,7 +1,7 @@
 ---
 /** 分类与标签归档共用页头和文章列表。 */
 import siteConfig from '@/config';
-import { getPostPage, type SidebarData, type TaxonomyItem } from '@/content-sources';
+import type { PostItem, SidebarData, TaxonomyItem } from '@/content-sources';
 
 import Pagination from '@/components/post/list/Pagination.astro';
 import PostList from '@/components/post/list/PostList.astro';
@@ -9,21 +9,22 @@ import Icon from '@/components/ui/Icon.astro';
 import PageLayout from './PageLayout.astro';
 
 interface Props {
-  data: SidebarData;
+  sidebar: SidebarData;
+  posts: PostItem[];
+  totalPages: number;
   term: TaxonomyItem;
   kind: 'category' | 'tag';
   currentPage?: number;
 }
 
-const { data, term, kind, currentPage = 1 } = Astro.props;
-const { posts, totalPages } = await getPostPage(term.posts, currentPage);
+const { sidebar, posts, totalPages, term, kind, currentPage = 1 } = Astro.props;
 const title = `${kind === 'category' ? '分类' : '标签'}： ${term.name}`;
 ---
 
 <PageLayout
   title={`${title}${currentPage > 1 ? ` - 第 ${currentPage} 页` : ''} - ${siteConfig.site.title}`}
   description={`${title}，共收录 ${term.count} 篇文章。`}
-  data={data}
+  data={sidebar}
 >
   <header slot="page-header" class="page-information-card argon-card p-6">
     <h1 class="text-[28px] leading-normal">{title}</h1>

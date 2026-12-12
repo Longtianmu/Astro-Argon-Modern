@@ -1,9 +1,8 @@
 ---
 /** 静态构建和动态请求按相同的独立页面路径匹配。 */
 import siteConfig from '@/config';
-import { getHomepageData, renderPageContent, type HomepageData, type PageItem } from '@/content-sources';
+import { getHomepageData, getPageDetail, type HomepageData, type PageItem } from '@/content-sources';
 import PageLayout from '@/layouts/PageLayout.astro';
-import { normalizePath } from '@/utils/url';
 import 'katex/dist/katex.min.css';
 
 export async function getStaticPaths() {
@@ -19,20 +18,15 @@ interface Props {
   target?: PageItem;
 }
 
-const path = normalizePath(Astro.url.pathname);
-if (path.includes('/', 1) && !path.startsWith('/pages/')) return new Response(null, { status: 404 });
-const data = Astro.props.data ?? await getHomepageData();
-if (!data.pages) return new Response(null, { status: 503 });
-const target = Astro.props.target ?? data.pages.find((item) => normalizePath(item.href) === path);
-if (!target) return new Response(null, { status: 404 });
-const page = await renderPageContent(target.id, data);
-if (!page) return new Response(null, { status: 404 });
+const detail = await getPageDetail(Astro.url.pathname, Astro.props);
+if (!detail) return new Response(null, { status: 404 });
+const { page, sidebar } = detail;
 ---
 
 <PageLayout
   title={`${page.title} - ${siteConfig.site.title}`}
   description={page.excerpt || siteConfig.site.description}
-  data={data.sidebar}
+  data={sidebar}
   tocHeadings={page.headings}
   isArticle
 >
