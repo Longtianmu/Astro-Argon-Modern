@@ -5,7 +5,7 @@ import { toText } from 'hast-util-to-text';
 import siteConfig from '@/config';
 import { readingMetrics } from '@/utils/text';
 
-import { formulaSource, isSpoiler } from './hast';
+import { formulaSource, skipInText } from './hast';
 
 const ignoredClasses = new Set([
   'argon-code-header', 'argon-ref-sup', 'argon-ref-back', 'argon-references-title',
@@ -24,7 +24,7 @@ export function articleSummary(tree: Root, includeCode = false) {
   function prose(node: RootContent): string {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return '';
-    if (isSpoiler(node)) return ' ';
+    if (skipInText(node)) return ' ';
     if (node.properties.className?.some((name) => ignoredClasses.has(name))) return ' ';
     const formula = formulaSource(node);
     if (formula !== undefined) return formula;

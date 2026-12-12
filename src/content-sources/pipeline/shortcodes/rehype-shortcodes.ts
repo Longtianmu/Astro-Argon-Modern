@@ -1,6 +1,6 @@
 /** 在同级 HAST 节点间配对短代码，保留块结构、富文本和脚注顺序。 */
 import type { Element, ElementContent, Root } from 'hast';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 
 import { h, isBlock, isSpoiler, textNode, visibleText } from '../hast.ts';
 import { parseShortcodeAttributes } from './attributes.ts';
@@ -315,6 +315,29 @@ export function expandArgonShortcodes(root: Root, dates: ShortcodeDates): void {
   if (tracker.list.length) root.children.push(renderReferencesSectionHast(tracker.list));
 }
 
+/** GFM 会把脚注移到文末。只在隐藏段落中引用的注释也应保留遮罩。 */
+function prepareFootnotes(root: Root) {
+  const notes = root.children.find((node) => node.type === 'element' && 'dataFootnotes' in node.properties);
+  if (!notes) return;
+  const visible = new Set<string>();
+  visit(root, 'element', (node) => {
+    if (isSpoiler(node)) return SKIP;
+    const props = node.properties;
+    if ('dataFootnoteRef' in props) {
+      visible.add(String(props.href));
+      props.dataPagefindIgnore = '';
+    }
+    if ('dataFootnoteBackref' in props || props.id === 'footnote-label') props.dataPagefindIgnore = '';
+  });
+  visit(notes, 'element', (node) => {
+    const id = node.properties.id;
+    if (node.tagName === 'li' && id && !visible.has('#' + id)) {
+      node.children = [renderHiddenHast({}, node.children)];
+      return SKIP;
+    }
+  });
+}
+
 export function rehypeArgonShortcodes() {
   return (root: Root, file?: VFileLike): void => {
     visit(root, 'element', (node) => {
@@ -326,5 +349,6 @@ export function rehypeArgonShortcodes() {
       }
     });
     expandArgonShortcodes(root, file?.data?.astro?.frontmatter ?? {});
+    prepareFootnotes(root);
   };
 }

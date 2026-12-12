@@ -1,13 +1,13 @@
 import type { Element, Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 
-import { h, isSpoiler, textNode, visibleText } from './hast.ts';
+import { h, skipInText, textNode, visibleText } from './hast.ts';
 
 export const headingTag = /^h[1-6]$/;
 
 export function visitPublicHeadings(article: Root, collect: (node: Element, text: string) => void) {
   visit(article, 'element', (node) => {
-    if (isSpoiler(node)) return SKIP;
+    if (skipInText(node)) return SKIP;
     if (!headingTag.test(node.tagName)) return;
     const text = visibleText(node.children).trim();
     if (text) collect(node, text);

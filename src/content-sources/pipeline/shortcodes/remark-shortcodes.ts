@@ -1,13 +1,62 @@
-/** 在 Markdown 转为 HAST 前还原被自动链接和段落续行拆散的短代码。 */
-import type { PhrasingContent, Root, RootContent } from 'mdast';
+/** 在 Markdown 转为 HAST 前处理短代码的容器边界与自动链接。 */
+import type { Link, PhrasingContent, Root } from 'mdast';
+import { markdownLineEnding } from 'micromark-util-character';
+import type { State, Tokenizer } from 'micromark-util-types';
+import type {} from 'remark-parse';
+import type { Processor } from 'unified';
 import { visit } from 'unist-util-visit';
 
-import { crossParagraphTags, matchPairs, scanShortcodes, type Marker } from '../../../utils/shortcodes.ts';
+import { crossParagraphTags, scanShortcodes } from '../../../utils/shortcodes.ts';
 
-function mergeAttributes(nodes: PhrasingContent[]): PhrasingContent[] {
+/** 让独占一行的结束标记中断列表、引用和 GFM 表格。配对仍由 Rehype 统一完成。 */
+const tokenizeEnd: Tokenizer = function (effects, ok, nok) {
+  const readLine: State = (code) => {
+    if (code !== null && !markdownLineEnding(code)) {
+      effects.consume(code);
+      return readLine;
+    }
+    const line = this.sliceSerialize(effects.exit('data')).trimEnd();
+    const [marker] = scanShortcodes(line);
+    if (marker?.kind !== 'close' || marker.raw !== line || !crossParagraphTags.has(marker.tag)) return nok(code);
+    effects.exit('paragraph');
+    return ok(code);
+  };
+
+  return (code) => {
+    effects.enter('paragraph');
+    effects.enter('data');
+    effects.consume(code);
+    return (next) => next === '/'.charCodeAt(0) ? readLine(next) : nok(next);
+  };
+};
+
+/** GFM 可能把紧跟裸网址的 [/hide] 全部或部分包含到链接中。 */
+function splitLinkEnd(link: Link, next?: PhrasingContent) {
+  const [label] = link.children;
+  if (link.children.length !== 1 || label.type !== 'text') return;
+  if (link.url !== label.value && link.url !== 'http://' + label.value) return;
+  const start = label.value.indexOf('[/');
+  if (start < 0) return;
+  const tail = label.value.slice(start);
+  const [marker] = scanShortcodes(tail + (next?.type === 'text' ? next.value : ''));
+  if (marker?.kind !== 'close' || marker.start !== 0) return;
+
+  label.value = label.value.slice(0, start);
+  link.url = link.url.slice(0, -tail.length);
+  if (next?.type === 'text') next.value = tail + next.value;
+  else return tail;
+}
+
+function restoreShortcodes(nodes: PhrasingContent[]): PhrasingContent[] {
   const result: PhrasingContent[] = [];
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
+    if (node.type === 'link') {
+      result.push(node);
+      const tail = splitLinkEnd(node, nodes[i + 1]);
+      if (tail) result.push({ type: 'text', value: tail });
+      continue;
+    }
     if (node.type !== 'text' || !node.value.includes('[')) {
       result.push(node);
       continue;
@@ -37,54 +86,15 @@ function mergeAttributes(nodes: PhrasingContent[]): PhrasingContent[] {
   return result;
 }
 
-/** Markdown 会把没有空行分隔的结束标记当作列表或引用的续行。只移出与外层配对的独占行。 */
-function restoreBlockEnds(blocks: RootContent[], lines: string[]) {
-  if (!blocks.some((block) => block.type === 'list' || block.type === 'blockquote')) return;
-  const markers: Marker[] = [];
-  const move = new Map<Marker, () => void>();
-  for (const [index, block] of blocks.entries()) {
-    let tail: RootContent | undefined = block;
-    while (tail?.type === 'list' || tail?.type === 'listItem' || tail?.type === 'blockquote') {
-      tail = tail.children.at(-1);
-    }
-    if (tail?.type !== 'paragraph') continue;
-    const { children } = tail;
-    for (const [i, child] of children.entries()) {
-      if (child.type !== 'text') continue;
-      for (const marker of scanShortcodes(child.value)) {
-        if (!crossParagraphTags.has(marker.tag)) continue;
-        if (tail === block) {
-          markers.push(marker);
-          continue;
-        }
-        if (marker.kind !== 'close' || !child.position || !block.position) continue;
-        const before = child.value.slice(0, marker.start);
-        const line = child.position.start.line - 1 + (before.match(/\n/g)?.length ?? 0);
-        // 原文还保留着引用前缀和缩进，可以区分真正的结束标记和引用内部的同名短代码。
-        if (lines[line]?.slice(block.position.start.column - 1).trimEnd() !== marker.raw) continue;
-        markers.push(marker);
-        move.set(marker, () => {
-          const rest: PhrasingContent = { type: 'text', value: child.value.slice(marker.start) };
-          child.value = before.trimEnd();
-          blocks.splice(index + 1, 0, { type: 'paragraph', children: [rest, ...children.splice(i + 1)] });
-        });
-      }
-    }
-  }
-  // 倒序拆分，让同一段内的多个结束标记继续使用原始偏移。
-  for (const close of [...matchPairs(markers).values()].reverse()) move.get(close)?.();
-}
+export function remarkArgonShortcodes(this: Processor) {
+  const data = this.data();
+  const extensions = (data.micromarkExtensions ??= []);
+  extensions.push({ flow: { ['['.charCodeAt(0)]: { tokenize: tokenizeEnd } } });
 
-export function remarkArgonShortcodes() {
-  return (tree: Root, file: { toString(): string }): void => {
-    const source = file.toString();
-    const lines = source.includes('[/') ? source.split(/\r?\n/) : undefined;
-    visit(tree, (node) => {
-      if (lines && (node.type === 'root' || node.type === 'listItem' || node.type === 'blockquote')) {
-        restoreBlockEnds(node.children, lines);
-      }
-      if (node.type === 'paragraph' && node.children.some((child) => child.type === 'link')) {
-        node.children = mergeAttributes(node.children);
+  return (tree: Root): void => {
+    visit(tree, 'paragraph', (node) => {
+      if (node.children.some((child) => child.type === 'link')) {
+        node.children = restoreShortcodes(node.children);
       }
     });
   };

@@ -33,6 +33,11 @@ export function isSpoiler(node: Element): boolean {
   return node.tagName === 'argon-hidden' || Boolean(node.properties.className?.includes('argon-hidden-text'));
 }
 
+/** 目录、摘要和备用检索遵循正文中与 Pagefind 相同的排除标记。 */
+export function skipInText(node: Element): boolean {
+  return isSpoiler(node) || 'dataPagefindIgnore' in node.properties;
+}
+
 /** KaTeX 同时输出 MathML 和视觉排版，只提取一次原公式。 */
 export function formulaSource(node: Element) {
   const classes = node.properties.className;
@@ -51,7 +56,7 @@ export function formulaSource(node: Element) {
 export function visibleText(nodes: ElementContent[]): string {
   return nodes.map((node) => {
     if (node.type === 'text') return node.value;
-    if (node.type !== 'element' || isSpoiler(node)) return '';
+    if (node.type !== 'element' || skipInText(node)) return '';
     return formulaSource(node) ?? visibleText(node.children);
   }).join('');
 }
