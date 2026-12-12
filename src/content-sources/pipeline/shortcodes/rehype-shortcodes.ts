@@ -65,23 +65,20 @@ export function normalizeLegacyBlock(node: Element): void {
 
 function registerReference(
   attrs: Record<string, string>,
-  noteText: string,
+  note: ElementContent[],
   tracker: ReferenceTracker,
 ): Element {
-  const cleanNote = noteText.trim();
   const key = attrs.id ? `id:${attrs.id.trim()}` : `anon:${tracker.list.length + 1}`;
   let entry = tracker.byKey.get(key);
 
   if (!entry) {
     const index = tracker.list.length + 1;
-    entry = { index, note: cleanNote, occurrences: 1 };
+    entry = { index, note, occurrences: 1 };
     tracker.byKey.set(key, entry);
     tracker.list.push(entry);
   } else {
     entry.occurrences += 1;
-    if (!entry.note && cleanNote) {
-      entry.note = cleanNote;
-    }
+    if (!hasContent(entry.note)) entry.note = note;
   }
 
   return renderRefSupHast(entry.index, entry.occurrences);
@@ -154,9 +151,9 @@ function buildPairedShortcode(
   if (tag === 'ref') {
     // 剧透块内的脚注随原文一起隐藏或展开，不能移到公开的文末脚注区。
     if (!tracker) return h('sup', {}, innerNodes);
-    return registerReference(attrs, visibleText(innerNodes), tracker);
+    return registerReference(attrs, innerNodes, tracker);
   }
-  const content = splitParagraph(h('p', {}, innerNodes));
+  const content = splitParagraph(h('p', {}, innerNodes), innerNodes, isBlock);
   if (tag === 'collapse' || tag === 'fold') {
     return renderCollapseHast(attrs, content);
   }
@@ -221,50 +218,45 @@ function liftBoundaries(nodes: ElementContent[]): Part[] {
   }
   if (!boundaries.size) return parts;
 
-  const result: Part[] = [];
-  for (const part of parts) {
-    const inner = part.type === 'element' && paragraphs.get(part);
-    if (!inner || !inner.some((item) => isMarker(item) && boundaries.has(item))) {
-      result.push(part);
-      continue;
-    }
-    let buffer: ElementContent[] = [];
-    const flush = () => {
-      if (hasContent(buffer)) result.push({ ...part, children: buffer });
-      buffer = [];
-    };
-    for (const item of inner) {
-      if (isMarker(item) && boundaries.has(item)) {
-        flush();
-        result.push(item);
-      } else {
-        buffer.push(asNode(item));
-      }
-    }
-    flush();
-  }
-  return result;
+  return parts.flatMap((part) => {
+    if (part.type !== 'element') return [part];
+    const inner = paragraphs.get(part);
+    return inner ? splitParagraph(part, inner, (item) => isMarker(item) && boundaries.has(item)) : [part];
+  });
 }
 
 function hasContent(nodes: ElementContent[]) {
   return nodes.some((node) => node.type !== 'text' || node.value.trim());
 }
 
-/** 块级组件不能放在 p 内，组件两侧的正文分别保留在段落中。 */
-function splitParagraph(node: Element): ElementContent[] {
-  if (!node.children.some(isBlock)) return [node];
-  const result: ElementContent[] = [];
+/** 提升跨段标记和块级组件，拆开的段落只保留一个原始锚点。 */
+function splitParagraph<T extends Part>(
+  node: Element,
+  parts: T[],
+  separate: (part: T) => boolean,
+): (T | Element)[] {
+  if (!parts.some(separate)) return [node];
+  const result: (T | Element)[] = [];
+  const { id, ...properties } = node.properties;
   let inline: ElementContent[] = [];
-  for (const child of node.children) {
-    if (isBlock(child)) {
-      if (hasContent(inline)) result.push({ ...node, children: inline });
+  const flush = () => {
+    if (hasContent(inline)) result.push(h('p', { ...properties }, inline));
+    inline = [];
+  };
+  for (const child of parts) {
+    if (separate(child)) {
+      flush();
       result.push(child);
-      inline = [];
     } else {
-      inline.push(child);
+      inline.push(asNode(child));
     }
   }
-  if (hasContent(inline)) result.push({ ...node, children: inline });
+  flush();
+  if (id) {
+    const first = result[0];
+    if (first.type === 'element' && !first.properties.id) first.properties.id = id;
+    else result.unshift(h('span', { id }));
+  }
   return result;
 }
 
@@ -307,7 +299,7 @@ function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: R
       }
     } else if (part.type === 'element' && !isProtected(part)) {
       part.children = expandNodes(part.children, dates, references);
-      if (part.tagName === 'p') output.push(...splitParagraph(part));
+      if (part.tagName === 'p') output.push(...splitParagraph(part, part.children, isBlock));
       else output.push(part);
     } else {
       output.push(part);

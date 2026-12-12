@@ -35,7 +35,7 @@ export interface TimelineEntry {
 
 export interface ReferenceEntry {
   index: number;
-  note: string;
+  note: ElementContent[];
   occurrences: number;
 }
 
@@ -465,7 +465,7 @@ export function renderReferencesSectionHast(
       'li',
       { className: ['argon-reference-item'], id: `argon-ref-${ref.index}` },
       [
-        h('span', { className: ['argon-reference-text'] }, [textNode(ref.note)]),
+        h(ref.note.some(isBlock) ? 'div' : 'span', { className: ['argon-reference-text'] }, ref.note),
         ...backLinks,
       ],
     );

@@ -19,6 +19,7 @@ import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig, siteConfigSchema } from './src/config/index.ts';
 import { devVarsFile } from './src/config/site-files.ts';
 import { siteInputPath } from './src/config/site-input.ts';
+import { wrapTables } from './src/content-sources/pipeline/hast.ts';
 import { argonCodeblockTransformer, codeThemes } from './src/content-sources/pipeline/rehype-codeblock.ts';
 import { rehypeHeadingOutline, rehypeRestoreArticle } from './src/content-sources/pipeline/rehype-headings.ts';
 import {
@@ -68,7 +69,7 @@ export default defineConfig({
       smartypants: false,
       remarkPlugins: [remarkArgonShortcodes, remarkMath],
       rehypePlugins: [
-        rehypeKatex, rehypeRaw, rehypeArgonShortcodes,
+        rehypeKatex, rehypeRaw, rehypeArgonShortcodes, () => wrapTables,
         rehypeHeadingOutline, rehypeHeadingIds, rehypeRestoreArticle,
       ],
     }),

@@ -77,10 +77,6 @@
   grid-column: 1 / -1;
 }
 
-.argon-prose .wp-block-table {
-  overflow-x: auto;
-}
-
 .argon-prose .wp-block-file {
   font-size: 13px;
 }

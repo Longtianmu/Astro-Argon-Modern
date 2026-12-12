@@ -11,10 +11,10 @@ import { SKIP, visit } from 'unist-util-visit';
 import { slugify } from '@/utils/slug';
 import { buildExcerptFromPlain } from '@/utils/text';
 
-import { h, textNode } from '../pipeline/hast';
+import { formulaSource, h, textNode, wrapTables } from '../pipeline/hast';
 import { extractCodeLanguage, wrapCodeblock } from '../pipeline/rehype-codeblock';
 import { headingTag, visitPublicHeadings } from '../pipeline/rehype-headings';
-import { articleSummary, formulaSource } from '../pipeline/summary';
+import { articleSummary } from '../pipeline/summary';
 import type { ContentRoutes } from '../types';
 import { expandShortcodes, prepareArgonBlock, restoreArgonBlock, type PostDates } from './argon';
 import type { highlight } from './code';
@@ -108,6 +108,7 @@ export function parseArticle(
   });
 
   const clean = sanitize(tree, schema) as Root;
+  if (/<table\b/i.test(html)) wrapTables(clean);
   // 先清理远程 HTML，再用本地模板展开文本节点，避免放宽远程自定义元素的白名单。
   if (html.includes('[')) expandShortcodes(clean, dates);
   const { text, metrics } = articleSummary(clean);

@@ -123,6 +123,10 @@
 }
 
 /* === 表格与分隔线 === */
+.argon-prose :is(.argon-table-scroll, .wp-block-table) {
+  overflow-x: auto;
+}
+
 .argon-prose table {
   width: 100%;
   margin-block: 1.35rem;
