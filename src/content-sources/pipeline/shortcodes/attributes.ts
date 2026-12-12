@@ -42,20 +42,20 @@ function normalizeQuotes(raw: string): string {
  * 解析短代码标签内的属性字符串，兼容双引号、单引号、中文弯引号、无引号值及布尔标志。
  */
 export function parseShortcodeAttributes(rawAttrs: string): Record<string, string> {
-  const result: Record<string, string> = {};
+  const result: Record<string, string> = Object.create(null);
   const normalized = normalizeQuotes(rawAttrs).trim();
   if (!normalized) {
     return result;
   }
 
   const attrPattern =
-    /([a-zA-Z_][\w-]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+)))?/g;
+    /([a-zA-Z_][\w-]*)\s*(?:=\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^\s"']+)))?/g;
 
   let match: RegExpExecArray | null;
   while ((match = attrPattern.exec(normalized)) !== null) {
     const key = match[1].toLowerCase();
     const value = match[2] ?? match[3] ?? match[4] ?? 'true';
-    result[key] = value.trim();
+    result[key] = value.trim().replace(/\\(["'\\])/g, '$1');
   }
 
   return result;
@@ -72,7 +72,7 @@ export function normalizeShortcodeColor(
     return fallback;
   }
   const key = raw.trim().toLowerCase();
-  return COLOR_ALIASES[key] ?? fallback;
+  return Object.hasOwn(COLOR_ALIASES, key) ? COLOR_ALIASES[key] : fallback;
 }
 
 /**

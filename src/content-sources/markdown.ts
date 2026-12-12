@@ -1,32 +1,77 @@
-/** 本地文章只在此处接触 Astro 内容集合。 */
-import { getCollection, getEntry, render } from 'astro:content';
+/** 本地文章与独立页面共用 Astro Content Collections 的渲染结果。 */
+import { existsSync } from 'node:fs';
 
+import { getImage } from 'astro:assets';
+import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
+import { fromHtml } from 'hast-util-from-html';
+
+import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
-import { buildExcerptFromPlain, computeReadingMetricsFromPlain, stripMarkdown } from '@/utils/text';
+import { buildExcerptFromPlain, markdownSummary } from '@/utils/text';
+import { pageHref } from '@/utils/url';
 
-import type { PostItem, SourcePost } from './types';
+import { articleSummary } from './pipeline/summary';
+import { resolvePosts } from './taxonomy';
+import type { ContentIndex, PostItem, SourcePost } from './types';
 
-export async function loadPosts(): Promise<SourcePost[]> {
-  const entries = await getCollection('posts');
-  return entries.map(({ id, body, data: frontmatter }) => {
-    const data = { ...frontmatter };
-    const plainText = stripMarkdown(body ?? '');
-    return {
-      ...data,
-      id,
-      slug: data.slug ? slugify(data.slug) : id.split('/').at(-1)!,
-      categories: data.categories.map((name) => ({ name })),
-      tags: data.tags.map((name) => ({ name })),
-      excerpt: data.excerpt ?? buildExcerptFromPlain(plainText),
-      plainText,
-      metrics: computeReadingMetricsFromPlain(plainText),
-    };
-  });
+function summary(entry: CollectionEntry<'posts' | 'pages'>) {
+  return entry.rendered
+    ? articleSummary(fromHtml(entry.rendered.html, { fragment: true }))
+    : markdownSummary(entry.body ?? '');
 }
 
-export async function renderPost({ id, metrics }: PostItem) {
+async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
+  const { id, data } = entry;
+  const { text: plainText, metrics } = summary(entry);
+  let { cover, coverSrcset } = data;
+  if (cover && typeof cover !== 'string') {
+    const image = await getImage({ src: cover, widths: [480, 900, 1800] });
+    cover = image.src;
+    coverSrcset = image.srcSet.attribute;
+  }
+  return {
+    ...data,
+    id,
+    slug: data.slug ? slugify(data.slug) : id.split('/').at(-1)!,
+    cover,
+    coverSrcset,
+    categories: data.categories.map((name) => ({ name })),
+    tags: data.tags.map((name) => ({ name })),
+    excerpt: data.excerpt ?? buildExcerptFromPlain(plainText),
+    plainText,
+    metrics,
+  };
+}
+
+export async function loadIndex(): Promise<ContentIndex> {
+  const { postsDir, pagesDir } = siteConfig.markdown;
+  const [entries, pages] = await Promise.all([
+    existsSync(postsDir) ? getCollection('posts') : [],
+    existsSync(pagesDir) ? getCollection('pages') : [],
+  ]);
+  const posts = resolvePosts(await Promise.all(entries.map(toPost)));
+  const paths = new Map<string, string>();
+  const routes = pages.map(({ id, data }) => {
+    const path = data.slug ? slugify(data.slug) : id.split('/').map(slugify).join('/');
+    const href = pageHref(path, path, path.includes('/'));
+    if (paths.has(href)) throw new Error(`独立页面 "${paths.get(href)}" 与 "${id}" 生成了相同路径：${href}`);
+    paths.set(href, id);
+    return { id, href };
+  });
+  return { posts, pages: routes };
+}
+
+export async function renderPost({ id, metrics, excerpt }: PostItem) {
   const entry = await getEntry('posts', id);
   if (!entry) throw new Error(`找不到 Markdown 文章：${id}`);
   const { Content, headings } = await render(entry);
-  return { Content, headings, metrics };
+  return { Content, headings, metrics, excerpt };
+}
+
+export async function renderPage(id: string) {
+  const entry = await getEntry('pages', id);
+  if (!entry) return null;
+  const { Content, headings } = await render(entry);
+  const excerpt = entry.data.excerpt ?? buildExcerptFromPlain(summary(entry).text);
+  return { title: entry.data.title, excerpt, Content, headings };
 }

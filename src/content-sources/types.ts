@@ -23,6 +23,7 @@ export interface SourcePost {
   updatedAt?: Date;
   excerpt: string;
   cover?: string;
+  coverSrcset?: string;
   categories: Term[];
   tags: Term[];
   pinned: boolean;
@@ -41,10 +42,10 @@ export interface PostItem extends SourcePost {
   href: string;
 }
 
-/** 已发布独立页面的源地址和站内路由。 */
+/** 独立页面只在索引里保存路由，正文按需加载。 */
 export interface PageItem {
   id: string;
-  sourceUrl: string;
+  sourceUrl?: string;
   href: string;
 }
 
@@ -100,6 +101,9 @@ export interface SiteStats {
   tagCount: number;
 }
 
+export type TaxonomySummary = Pick<TaxonomyItem, 'name' | 'href' | 'count'>;
+export type RecentPost = Pick<PostItem, 'title' | 'href' | 'publishedAt'>;
+
 /**
  * 侧边栏与全局导航所需的汇总数据。
  */
@@ -107,11 +111,11 @@ export interface SidebarData {
   /** 站点文章、分类与标签数量统计 */
   stats: SiteStats;
   /** 按文章数降序排列的分类列表 */
-  categories: TaxonomyItem[];
+  categories: TaxonomySummary[];
   /** 按文章数降序排列的标签列表 */
-  tags: TaxonomyItem[];
+  tags: TaxonomySummary[];
   /** 按发布时间倒序排列的最近文章（最多 5 篇） */
-  recentPosts: PostItem[];
+  recentPosts: RecentPost[];
   /** 解析后的顶部导航栏与左侧边栏菜单 */
   menus: {
     brandText?: string;
@@ -120,14 +124,22 @@ export interface SidebarData {
   };
 }
 
-/**
- * 首页渲染所需的完整数据，包含全部文章与侧边栏汇总信息。
- */
-export interface HomepageData extends SidebarData {
-  /** 远程独立页面，仅加载路由信息。 */
-  pages?: PageItem[];
-  /** 排序后的文章列表（置顶优先，其次按发布时间倒序） */
+export interface ContentRoutes {
   posts: PostItem[];
+  /** 远端页面索引暂时不可用时为 undefined。 */
+  pages?: PageItem[];
+}
+
+export interface ContentIndex extends ContentRoutes {
+  menus?: SidebarData['menus'];
+}
+
+/** 渲染列表所需的数据，文章按置顶和发布时间排序。 */
+export interface HomepageData extends ContentRoutes {
+  /** 仅包含展示字段，布局与侧栏无需持有完整文章或分类分组。 */
+  sidebar: SidebarData;
+  categories: TaxonomyItem[];
+  tags: TaxonomyItem[];
   /** 按时间倒序排列，供归档和上下篇导航使用 */
   chronological: PostItem[];
 }

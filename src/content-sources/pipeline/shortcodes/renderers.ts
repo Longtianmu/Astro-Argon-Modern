@@ -1,28 +1,20 @@
-/**
- * Argon 短代码 HAST 节点渲染器集合，统一输出符合共享 DOM 契约的 HTML 结构，
- * 并为 Remark 容器节点与 Rehype 行内节点提供单一模板来源。
- */
-
-import type { Element } from 'hast';
+/** Markdown 与 WordPress 共用的短代码渲染器。 */
+import type { Element, ElementContent, Properties } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 
 import { resolveIconSvg } from '../../../icons/index.ts';
 import { formatPhpDate } from '../../../utils/date.ts';
+import { parseHttpUrl } from '../../../utils/url.ts';
+import { h, textNode } from '../hast.ts';
 import {
   normalizeShortcodeColor,
   parseBooleanAttr,
   type ShortcodeColor,
 } from './attributes.ts';
 
-/**
- * 轻量 HAST 节点类型定义，避免直接耦合特定 unist 版本。
- */
-export interface HastNode {
-  type: string;
-  tagName?: string;
-  properties?: Record<string, unknown>;
-  children?: HastNode[];
-  value?: string;
+/** 仅用基准地址判定协议，输出时保留相对路径交由当前内容源解析。 */
+function shortcodeUrl(value?: string): string | undefined {
+  if (parseHttpUrl(value, 'https://example.invalid/')) return value?.trim();
 }
 
 /**
@@ -57,32 +49,6 @@ export interface ReferenceEntry {
 }
 
 /**
- * 创建 HAST 元素节点。
- */
-export function h(
-  tagName: string,
-  properties: Record<string, unknown> = {},
-  children: HastNode[] = [],
-): HastNode {
-  return {
-    type: 'element',
-    tagName,
-    properties,
-    children,
-  };
-}
-
-/**
- * 创建 HAST 文本节点。
- */
-export function textNode(value: string): HastNode {
-  return {
-    type: 'text',
-    value,
-  };
-}
-
-/**
  * 只解析本地图标库中的 SVG，两个内容源均可直接序列化节点。
  */
 export function createIconNode(rawName?: string): Element | null {
@@ -94,13 +60,13 @@ export function createIconNode(rawName?: string): Element | null {
 }
 
 /**
- * 提取 `[collapse]` / `[fold]` 规范化元数据（供 Remark 与 Rehype 共享）。
+ * 提取 `[collapse]` / `[fold]` 规范化元数据。
  */
-export function resolveCollapseMeta(attrs: Record<string, string>): {
+function resolveCollapseMeta(attrs: Record<string, string>): {
   color: ShortcodeColor;
   isOpen: boolean;
   title: string;
-  headerChildren: HastNode[];
+  headerChildren: ElementContent[];
 } {
   const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const isOpen =
@@ -112,7 +78,7 @@ export function resolveCollapseMeta(attrs: Record<string, string>): {
   const title = attrs.title || '点击展开';
   const iconNode = createIconNode(attrs.icon);
 
-  const headerChildren: HastNode[] = [];
+  const headerChildren: ElementContent[] = [];
   if (iconNode) {
     headerChildren.push(h('span', { className: ['argon-collapse-icon'] }, [iconNode]));
   }
@@ -129,8 +95,8 @@ export function resolveCollapseMeta(attrs: Record<string, string>): {
  */
 export function renderCollapseHast(
   attrs: Record<string, string>,
-  innerChildren: HastNode[],
-): HastNode {
+  innerChildren: ElementContent[],
+): Element {
   const { color, isOpen, headerChildren } = resolveCollapseMeta(attrs);
 
   return h(
@@ -157,14 +123,14 @@ export function renderCollapseHast(
 }
 
 /**
- * 提取 `[alert]` / `[admonition]` / `[warning]` 规范化元数据（供 Remark 与 Rehype 共享）。
+ * 提取 `[alert]` / `[admonition]` / `[warning]` 规范化元数据。
  */
-export function resolveAlertMeta(
+function resolveAlertMeta(
   attrs: Record<string, string>,
   isWarning = false,
 ): {
   color: ShortcodeColor;
-  iconNode: HastNode | null;
+  iconNode: Element | null;
   title: string;
 } {
   const defaultColor: ShortcodeColor = isWarning ? 'orange' : 'indigo';
@@ -182,12 +148,12 @@ export function resolveAlertMeta(
  */
 export function renderAlertHast(
   attrs: Record<string, string>,
-  innerChildren: HastNode[],
+  innerChildren: ElementContent[],
   isWarning = false,
-): HastNode {
+): Element {
   const { color, iconNode, title } = resolveAlertMeta(attrs, isWarning);
 
-  const bodyChildren: HastNode[] = [];
+  const bodyChildren: ElementContent[] = [];
   if (title) {
     bodyChildren.push(
       h('div', { className: ['argon-alert-title'] }, [textNode(title)]),
@@ -219,8 +185,8 @@ export function renderAlertHast(
  */
 export function renderCheckboxHast(
   attrs: Record<string, string>,
-  innerChildren: HastNode[],
-): HastNode {
+  innerChildren: ElementContent[],
+): Element {
   const checked = parseBooleanAttr(attrs.checked, false);
   const inline = parseBooleanAttr(attrs.inline, false);
   const className = ['argon-checkbox'];
@@ -250,8 +216,8 @@ export function renderCheckboxHast(
  */
 export function renderLabelHast(
   attrs: Record<string, string>,
-  innerChildren: HastNode[],
-): HastNode {
+  innerChildren: ElementContent[],
+): Element {
   const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const shape = (attrs.shape || '').trim().toLowerCase();
   const className = ['argon-label', `argon-sc-${color}`];
@@ -268,7 +234,7 @@ export function renderLabelHast(
 export function renderProgressbarHast(
   attrs: Record<string, string>,
   innerText: string,
-): HastNode {
+): Element {
   const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const rawValue = Number.parseFloat(attrs.progress ?? attrs.value ?? '0');
   const val = Number.isFinite(rawValue)
@@ -287,9 +253,9 @@ export function renderProgressbarHast(
     {
       className,
       role: 'progressbar',
-      ariaValuenow: String(val),
-      ariaValuemin: '0',
-      ariaValuemax: '100',
+      ariaValueNow: String(val),
+      ariaValueMin: '0',
+      ariaValueMax: '100',
     },
     [
       h('div', { className: ['argon-progressbar-meta'] }, [
@@ -309,7 +275,7 @@ export function renderProgressbarHast(
 /**
  * 渲染 `[timeline]` 垂直时间轴 HAST 节点。
  */
-export function renderTimelineHast(entries: TimelineEntry[]): HastNode {
+export function renderTimelineHast(entries: TimelineEntry[]): Element {
   const items = entries.map((entry) =>
     h('div', { className: ['argon-timeline-item'] }, [
       h('div', { className: ['argon-timeline-dot'], ariaHidden: 'true' }, []),
@@ -329,8 +295,8 @@ export function renderTimelineHast(entries: TimelineEntry[]): HastNode {
  */
 export function renderHiddenHast(
   attrs: Record<string, string>,
-  innerChildren: HastNode[],
-): HastNode {
+  innerChildren: ElementContent[],
+): Element {
   const mode = (attrs.type || '').trim().toLowerCase() === 'background'
     ? 'background'
     : 'blur';
@@ -353,7 +319,7 @@ export function renderHiddenHast(
 /**
  * 渲染 `[github]` 仓库信息卡片 HAST 节点；若缺少 `author` 或 `project`/`repo` 则返回 `null` 保留原文。
  */
-export function renderGithubHast(attrs: Record<string, string>): HastNode | null {
+export function renderGithubHast(attrs: Record<string, string>): Element | null {
   const author = attrs.author?.trim();
   const project = (attrs.project ?? attrs.repo)?.trim();
   if (!author || !project) {
@@ -400,17 +366,17 @@ export function renderGithubHast(attrs: Record<string, string>): HastNode | null
 /**
  * 渲染 `[video]` 视频播放器卡片 HAST 节点。
  */
-export function renderVideoHast(attrs: Record<string, string>): HastNode {
-  const src = attrs.url || attrs.mp4 || attrs.src || '';
+export function renderVideoHast(attrs: Record<string, string>): Element {
+  const src = shortcodeUrl(attrs.url || attrs.mp4 || attrs.src);
   const autoplay = parseBooleanAttr(attrs.autoplay, false);
-  const videoProps: Record<string, unknown> = {
+  const videoProps: Properties = {
     className: ['argon-video'],
     src,
     controls: true,
     preload: 'metadata',
   };
   if (attrs.poster) {
-    videoProps.poster = attrs.poster;
+    videoProps.poster = shortcodeUrl(attrs.poster);
   }
   if (attrs.width && attrs.width !== 'auto') {
     videoProps.width = attrs.width;
@@ -419,7 +385,7 @@ export function renderVideoHast(attrs: Record<string, string>): HastNode {
     videoProps.height = attrs.height;
   }
   if (autoplay) {
-    videoProps.autoplay = true;
+    videoProps.autoPlay = true;
     videoProps.muted = true;
   }
 
@@ -431,10 +397,10 @@ export function renderVideoHast(attrs: Record<string, string>): HastNode {
 /**
  * 渲染 `[audio]` 音频播放器卡片 HAST 节点。
  */
-export function renderAudioHast(attrs: Record<string, string>): HastNode {
-  const src = attrs.url || attrs.src || attrs.mp3 || '';
+export function renderAudioHast(attrs: Record<string, string>): Element {
+  const src = shortcodeUrl(attrs.url || attrs.src || attrs.mp3);
   const title = attrs.title || attrs.name || '';
-  const children: HastNode[] = [];
+  const children: ElementContent[] = [];
 
   if (title) {
     children.push(
@@ -463,15 +429,15 @@ export function renderAudioHast(attrs: Record<string, string>): HastNode {
 }
 
 /**
- * 渲染 `[post_time]` / `[post_modified_time]` 时间戳 HAST 节点（统一使用 `Asia/Shanghai` 时区）。
+ * 渲染 `[post_time]` / `[post_modified_time]` 时间戳 HAST 节点（站点时区）。
  */
 export function renderPostTimeHast(
   kind: 'published' | 'modified',
   format: string,
   dateValue?: Date | string | number,
-): HastNode {
+): Element {
   const formatted = formatPhpDate(dateValue, format);
-  const props: Record<string, unknown> = {
+  const props: Properties = {
     className: ['argon-post-time'],
     dataTimeKind: kind,
     dataFormat: format,
@@ -486,7 +452,7 @@ export function renderPostTimeHast(
 /**
  * 渲染 `[ref]` 行内上标脚注引用 HAST 节点。
  */
-export function renderRefSupHast(index: number, occurrence: number): HastNode {
+export function renderRefSupHast(index: number, occurrence: number): Element {
   return h(
     'sup',
     {
@@ -512,9 +478,9 @@ export function renderRefSupHast(index: number, occurrence: number): HastNode {
  */
 export function renderReferencesSectionHast(
   references: ReferenceEntry[],
-): HastNode {
+): Element {
   const items = references.map((ref) => {
-    const backLinks: HastNode[] = [];
+    const backLinks: ElementContent[] = [];
     for (let occ = 1; occ <= ref.occurrences; occ += 1) {
       backLinks.push(textNode(' '));
       backLinks.push(
@@ -559,13 +525,15 @@ export function renderReferencesSectionHast(
 /**
  * 渲染 `[sfriendlinks]` / `[friendlinks]` 友情链接卡片网格 HAST 节点。
  */
-export function renderFriendLinksHast(groups: FriendLinkGroup[]): HastNode {
+export function renderFriendLinksHast(groups: FriendLinkGroup[]): Element {
   const groupNodes = groups.map((group) => {
     const cards = group.links.map((link) => {
-      const avatarNode = link.avatar
+      const href = shortcodeUrl(link.url);
+      const avatar = shortcodeUrl(link.avatar);
+      const avatarNode = avatar
         ? h('img', {
             className: ['argon-friend-avatar'],
-            src: link.avatar,
+            src: avatar,
             alt: link.name,
             loading: 'lazy',
           })
@@ -579,12 +547,10 @@ export function renderFriendLinksHast(groups: FriendLinkGroup[]): HastNode {
           );
 
       return h(
-        'a',
+        href ? 'a' : 'div',
         {
           className: ['argon-friend-card'],
-          href: link.url,
-          target: '_blank',
-          rel: 'noopener noreferrer',
+          ...(href && { href, target: '_blank', rel: ['noopener', 'noreferrer'] }),
         },
         [
           avatarNode,

@@ -10,6 +10,7 @@ import type {
   PostItem,
   ResolvedMenuLink,
   ResolvedNavMenuItem,
+  SidebarData,
   TaxonomyItem,
 } from './types';
 
@@ -150,15 +151,14 @@ export function resolveMenus(
   posts: PostItem[],
   categories: TaxonomyItem[],
   tags: TaxonomyItem[],
-): {
-  navbar: ResolvedNavMenuItem[];
-  leftbar: ResolvedMenuLink[];
-} {
+  source?: SidebarData['menus'],
+): SidebarData['menus'] {
   return {
-    navbar: config.navbar.menus.map((item) =>
+    brandText: config.navbar.brandText ?? source?.brandText ?? config.site.title,
+    navbar: source?.navbar.length ? source.navbar : config.navbar.menus.map((item) =>
       resolveNavMenuItem(item, posts, categories, tags),
     ),
-    leftbar: config.leftbar.menus.map((item) =>
+    leftbar: source?.leftbar.length ? source.leftbar : config.leftbar.menus.map((item) =>
       resolveMenuLeaf(item, posts, categories, tags),
     ),
   };

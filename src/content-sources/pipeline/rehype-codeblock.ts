@@ -2,67 +2,45 @@
  * Argon 代码块 Shiki 转换器，为代码块包裹 macOS 风格顶栏与交互操作按钮。
  */
 
-interface HastNode {
-  type: string;
-  tagName?: string;
-  properties?: Record<string, unknown>;
-  children?: HastNode[];
-  value?: string;
-}
+import type { Element, Root } from 'hast';
+
+import { h, textNode } from './hast.ts';
+
+export const codeThemes = { light: 'github-light', dark: 'github-dark' } as const;
 
 /**
  * 从 `<pre>` 节点或其子 `<code>` 节点提取代码语言标识，默认回退为 `TEXT`。
  */
-function extractCodeLanguage(preNode: HastNode): string {
-  const dataLang = preNode.properties?.dataLanguage;
-  if (typeof dataLang === 'string' && dataLang.trim().length > 0) {
-    return dataLang.trim();
+export function extractCodeLanguage(pre: Element): string {
+  const code = pre.children.find((child) => child.type === 'element' && child.tagName === 'code');
+  for (const node of [pre, code]) {
+    if (node?.type !== 'element') continue;
+    const { dataLanguage, dataLang, className } = node.properties;
+    const language = dataLanguage || dataLang;
+    if (typeof language === 'string' && language.trim()) return language.trim();
+    const classes = Array.isArray(className) ? className.join(' ') : String(className ?? '');
+    const match = /(?:^|\s)lang(?:uage)?-([^\s]+)/i.exec(classes);
+    if (match) return match[1];
   }
-
-  const codeChild = preNode.children?.find(
-    (child) => child.type === 'element' && child.tagName === 'code',
-  );
-  const codeClasses = codeChild?.properties?.className;
-  const classList = Array.isArray(codeClasses)
-    ? codeClasses
-    : typeof codeClasses === 'string'
-      ? codeClasses.split(/\s+/)
-      : [];
-
-  const langClass = classList.find(
-    (item): item is string => typeof item === 'string' && item.startsWith('language-'),
-  );
-  if (langClass) {
-    const parsed = langClass.slice('language-'.length).trim();
-    if (parsed.length > 0) {
-      return parsed;
-    }
-  }
-
-  return 'TEXT';
+  return 'text';
 }
 
 /**
  * 构造内联 SVG 图标 HAST 节点。
  */
-function createSvgNode(paths: HastNode[]): HastNode {
-  return {
-    type: 'element',
-    tagName: 'svg',
-    properties: {
-      xmlns: 'http://www.w3.org/2000/svg',
-      viewBox: '0 0 24 24',
-      width: '14',
-      height: '14',
-      fill: 'none',
-      stroke: 'currentColor',
-      strokeWidth: '2',
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
-      ariaHidden: 'true',
-    },
-    children: paths,
-  };
+function createSvgNode(paths: Element[]): Element {
+  return h('svg', {
+    xmlns: 'http://www.w3.org/2000/svg',
+    viewBox: '0 0 24 24',
+    width: '14',
+    height: '14',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: '2',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    ariaHidden: 'true',
+  }, paths);
 }
 
 /**
@@ -71,135 +49,61 @@ function createSvgNode(paths: HastNode[]): HastNode {
 function createActionButton(
   action: string,
   title: string,
-  svgPaths: HastNode[],
+  svgPaths: Element[],
   extraClass?: string,
-): HastNode {
+): Element {
   const className = extraClass
     ? ['argon-code-btn', extraClass]
     : ['argon-code-btn'];
 
-  return {
-    type: 'element',
-    tagName: 'button',
-    properties: {
-      type: 'button',
-      className,
-      dataCodeAction: action,
-      title,
-      ariaLabel: title,
-    },
-    children: [createSvgNode(svgPaths)],
-  };
+  return h('button', {
+    type: 'button', className, dataCodeAction: action, title, ariaLabel: title,
+  }, [createSvgNode(svgPaths)]);
 }
 
 /**
  * 为单个 `<pre class="astro-code">` 节点创建 `<figure class="argon-codeblock">` 包裹结构。
  */
-function wrapCodeblock(preNode: HastNode): HastNode {
+export function wrapCodeblock(preNode: Element): Element {
   const langUpper = extractCodeLanguage(preNode).toUpperCase();
 
-  const headerNode: HastNode = {
-    type: 'element',
-    tagName: 'figcaption',
-    properties: {
-      className: ['argon-code-header'],
-    },
-    children: [
-      {
-        type: 'element',
-        tagName: 'div',
-        properties: {
-          className: ['argon-code-header-left'],
-        },
-        children: [
-          {
-            type: 'element',
-            tagName: 'span',
-            properties: {
-              className: ['argon-code-dots'],
-              ariaHidden: 'true',
-            },
-            children: [
-              { type: 'element', tagName: 'i', properties: {}, children: [] },
-              { type: 'element', tagName: 'i', properties: {}, children: [] },
-              { type: 'element', tagName: 'i', properties: {}, children: [] },
-            ],
-          },
-          createActionButton('fold', '折叠或展开代码', [
-            {
-              type: 'element',
-              tagName: 'polyline',
-              properties: { points: '6 9 12 15 18 9' },
-              children: [],
-            },
-          ]),
-          {
-            type: 'element',
-            tagName: 'span',
-            properties: {
-              className: ['argon-code-lang'],
-            },
-            children: [{ type: 'text', value: langUpper }],
-          },
-        ],
-      },
-      {
-        type: 'element',
-        tagName: 'div',
-        properties: {
-          className: ['argon-code-actions'],
-        },
-        children: [
-          createActionButton(
-            'linenos',
-            '显示或隐藏行号',
-            [
-              { type: 'element', tagName: 'line', properties: { x1: '9', y1: '6', x2: '20', y2: '6' }, children: [] },
-              { type: 'element', tagName: 'line', properties: { x1: '9', y1: '12', x2: '20', y2: '12' }, children: [] },
-              { type: 'element', tagName: 'line', properties: { x1: '9', y1: '18', x2: '20', y2: '18' }, children: [] },
-              { type: 'element', tagName: 'path', properties: { d: 'M4 6h1v2M4 12h1.5L4 14h2M4 18h1.5a1 1 0 0 1 0 2H4' }, children: [] },
-            ],
-            'is-active',
-          ),
-          createActionButton('wrap', '切换自动换行', [
-            { type: 'element', tagName: 'path', properties: { d: 'M3 6h18M3 12h15a3 3 0 1 1 0 6h-4' }, children: [] },
-            { type: 'element', tagName: 'polyline', properties: { points: '16 16 14 18 16 20' }, children: [] },
-            { type: 'element', tagName: 'line', properties: { x1: '3', y1: '18', x2: '10', y2: '18' }, children: [] },
-          ]),
-          createActionButton('fullscreen', '全屏查看代码', [
-            { type: 'element', tagName: 'polyline', properties: { points: '15 3 21 3 21 9' }, children: [] },
-            { type: 'element', tagName: 'polyline', properties: { points: '9 21 3 21 3 15' }, children: [] },
-            { type: 'element', tagName: 'line', properties: { x1: '21', y1: '3', x2: '14', y2: '10' }, children: [] },
-            { type: 'element', tagName: 'line', properties: { x1: '3', y1: '21', x2: '10', y2: '14' }, children: [] },
-          ]),
-          createActionButton('copy', '复制代码', [
-            {
-              type: 'element',
-              tagName: 'rect',
-              properties: { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' },
-              children: [],
-            },
-            {
-              type: 'element',
-              tagName: 'path',
-              properties: { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' },
-              children: [],
-            },
-          ]),
-        ],
-      },
-    ],
-  };
-
-  return {
-    type: 'element',
-    tagName: 'figure',
-    properties: {
-      className: ['argon-codeblock'],
-      dataCodeLang: langUpper,
-    },
-    children: [headerNode, preNode],
-  };
+  const title = h('div', { className: ['argon-code-header-left'] }, [
+    h('span', { className: ['argon-code-dots'], ariaHidden: 'true' }, [h('i'), h('i'), h('i')]),
+    createActionButton('fold', '折叠或展开代码', [h('polyline', { points: '6 9 12 15 18 9' })]),
+    h('span', { className: ['argon-code-lang'] }, [textNode(langUpper)]),
+  ]);
+  const actions = h('div', { className: ['argon-code-actions'] }, [
+    createActionButton(
+      'linenos',
+      '显示或隐藏行号',
+      [
+        h('line', { x1: '9', y1: '6', x2: '20', y2: '6' }),
+        h('line', { x1: '9', y1: '12', x2: '20', y2: '12' }),
+        h('line', { x1: '9', y1: '18', x2: '20', y2: '18' }),
+        h('path', { d: 'M4 6h1v2M4 12h1.5L4 14h2M4 18h1.5a1 1 0 0 1 0 2H4' }),
+      ],
+      'is-active',
+    ),
+    createActionButton('wrap', '切换自动换行', [
+      h('path', { d: 'M3 6h18M3 12h15a3 3 0 1 1 0 6h-4' }),
+      h('polyline', { points: '16 16 14 18 16 20' }),
+      h('line', { x1: '3', y1: '18', x2: '10', y2: '18' }),
+    ]),
+    createActionButton('fullscreen', '全屏查看代码', [
+      h('polyline', { points: '15 3 21 3 21 9' }),
+      h('polyline', { points: '9 21 3 21 3 15' }),
+      h('line', { x1: '21', y1: '3', x2: '14', y2: '10' }),
+      h('line', { x1: '3', y1: '21', x2: '10', y2: '14' }),
+    ]),
+    createActionButton('copy', '复制代码', [
+      h('rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }),
+      h('path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }),
+    ]),
+  ]);
+  return h('figure', { className: ['argon-codeblock'], dataCodeLang: langUpper }, [
+    h('figcaption', { className: ['argon-code-header'] }, [title, actions]),
+    preNode,
+  ]);
 }
 
 /**
@@ -208,7 +112,7 @@ function wrapCodeblock(preNode: HastNode): HastNode {
 export function argonCodeblockTransformer() {
   return {
     name: 'argon-codeblock',
-    root(tree: HastNode): void {
+    root(tree: Root): void {
       if (!Array.isArray(tree.children)) {
         return;
       }

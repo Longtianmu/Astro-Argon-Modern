@@ -1,9 +1,9 @@
-/** 内容入口。页面只消费标准文章和索引，正文由对应的内容源按需渲染。 */
+/** 路由从这里取索引、当前页卡片和正文。构建时只保留选中的适配器。 */
 import siteConfig from '@/config';
 
 import { resolveMenus } from './menus';
-import { groupByTerm, resolvePosts } from './taxonomy';
-import type { HomepageData, PostItem } from './types';
+import { groupByTerm } from './taxonomy';
+import type { ContentRoutes, HomepageData, PostItem, TaxonomyItem } from './types';
 
 export type * from './types';
 
@@ -11,18 +11,22 @@ function loadSource() {
   return import.meta.env.WORDPRESS ? import('./wordpress') : import('./markdown');
 }
 
-export async function getPosts(includeBody = false): Promise<PostItem[]> {
-  const source = await loadSource();
-  return resolvePosts(await source.loadPosts(includeBody));
+// 静态构建的全部路由共用一份索引。开发服务器及动态请求由内容源决定何时刷新。
+let buildHomepage: Promise<HomepageData> | undefined;
+
+export function getHomepageData(): Promise<HomepageData> {
+  if (import.meta.env.WORDPRESS || import.meta.env.DEV) return buildHomepageData();
+  return buildHomepage ??= buildHomepageData();
 }
 
-export async function getHomepageData(): Promise<HomepageData> {
+function termSummary({ name, href, count }: TaxonomyItem) {
+  return { name, href, count };
+}
+
+async function buildHomepageData(): Promise<HomepageData> {
   const source = await loadSource();
-  const [entries, navigation] = await Promise.all([
-    source.loadPosts(false),
-    'loadNavigation' in source ? source.loadNavigation() : undefined,
-  ]);
-  const chronological = resolvePosts(entries).sort(
+  const index = await source.loadIndex();
+  const chronological = [...index.posts].sort(
     (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id),
   );
   const posts = [...chronological].sort((a, b) => Number(b.pinned) - Number(a.pinned));
@@ -32,25 +36,43 @@ export async function getHomepageData(): Promise<HomepageData> {
   return {
     posts,
     chronological,
-    pages: navigation?.pages,
+    pages: index.pages,
     categories,
     tags,
-    stats: {
-      postCount: posts.length,
-      categoryCount: categories.length,
-      tagCount: tags.length,
+    sidebar: {
+      stats: {
+        postCount: posts.length,
+        categoryCount: categories.length,
+        tagCount: tags.length,
+      },
+      categories: categories.map(termSummary),
+      tags: tags.map(termSummary),
+      recentPosts: chronological.slice(0, 5).map(({ title, href, publishedAt }) => ({ title, href, publishedAt })),
+      menus: resolveMenus(siteConfig, posts, categories, tags, index.menus),
     },
-    recentPosts: chronological.slice(0, 5),
-    menus: navigation?.resolveMenus(posts) ?? resolveMenus(siteConfig, posts, categories, tags),
   };
 }
 
-export async function getPostPreviews(posts: PostItem[]) {
+export async function getPostPage(entries: PostItem[], page = 1) {
+  const { pageSize } = siteConfig.pagination;
+  const visible = entries.slice((page - 1) * pageSize, page * pageSize);
   const source = await loadSource();
-  return 'loadPreviews' in source ? source.loadPreviews(posts) : posts;
+  const posts = 'loadPreviews' in source ? await source.loadPreviews(visible) : visible;
+  return { posts, totalPages: Math.ceil(entries.length / pageSize) };
 }
 
-export async function renderPostContent(post: PostItem, data: HomepageData) {
+export async function getSearchPosts() {
   const source = await loadSource();
-  return source.renderPost(post, data);
+  if ('loadSearchPosts' in source) return source.loadSearchPosts();
+  return (await getHomepageData()).chronological;
+}
+
+export async function renderPostContent(post: PostItem, routes: ContentRoutes) {
+  const source = await loadSource();
+  return source.renderPost(post, routes);
+}
+
+export async function renderPageContent(id: string, routes: ContentRoutes) {
+  const source = await loadSource();
+  return source.renderPage(id, routes);
 }
