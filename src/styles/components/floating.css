@@ -1,5 +1,6 @@
 /* === 右下角悬浮操作按钮组 === */
 #float_action_buttons {
+  right: clamp(8px, (100% - var(--argon-page-width)) / 2 + 8px, 28px);
   transition: opacity 0.3s;
 }
 
@@ -293,6 +294,18 @@ html.darkmode .fabtn {
 @media (max-height: 450px), (max-width: 450px) {
   body:has(#fabtn_blog_settings_popup[data-open="true"]) astro-dev-toolbar {
     display: none;
+  }
+}
+
+/* 将浮动按钮放进正文右侧留白，避免覆盖行尾。 */
+@media (max-width: 900px) {
+  #float_action_buttons {
+    right: 2px;
+  }
+
+  .fabtn {
+    width: 36px;
+    height: 36px;
   }
 }
 

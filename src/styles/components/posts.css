@@ -191,4 +191,8 @@
   .post {
     --post-padding: 20px;
   }
+
+  .post-full .post-content {
+    margin-right: 10px;
+  }
 }

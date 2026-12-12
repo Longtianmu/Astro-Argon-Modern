@@ -1,7 +1,11 @@
+:root {
+  --argon-page-width: 1200px;
+}
+
 /* 分类与标签页的信息卡片横跨侧栏和文章列表。 */
 #argon-page-content {
   width: 100%;
-  max-width: 1200px;
+  max-width: var(--argon-page-width);
   margin-inline: auto;
   padding-inline: 10px;
   /* 等抽屉收回再把侧栏降到顶栏下方。 */
@@ -189,8 +193,8 @@ html[data-layout="single"] .argon-rightbar {
 
 /* === 宽屏三栏布局 === */
 @media (min-width: 1101px) {
-  html[data-layout="triple"] #argon-page-content {
-    max-width: 1500px;
+  html[data-layout="triple"] {
+    --argon-page-width: 1500px;
   }
 
   html[data-layout="triple"] .argon-main-grid {
@@ -204,8 +208,8 @@ html[data-layout="single"] .argon-rightbar {
 }
 
 @media (min-width: 1700px) {
-  html:not([data-layout="single"]) #argon-page-content {
-    max-width: 1500px;
+  html:not([data-layout="single"]) {
+    --argon-page-width: 1500px;
   }
 }
 
