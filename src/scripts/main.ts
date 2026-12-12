@@ -1,7 +1,4 @@
-/**
- * 客户端交互生命周期总入口：统一管理 Astro 视图过渡钩子、全局事件委派与各功能模块初始化。
- */
-
+/** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
 import { preferenceIds, type EffectivePreferences } from '@/config/preferences';
 import { byId } from './core/dom';
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
@@ -122,8 +119,7 @@ function closePopupsOnOutsideClick(target: HTMLElement): void {
   }
 }
 
-/** 绑定全局单例事件监听与 Astro View Transitions 生命周期钩子 */
-export function bootstrapClient(): void {
+function bootstrapClient(): void {
   if (window.__argonClientInitialized) return;
   window.__argonClientInitialized = true;
 
@@ -165,7 +161,6 @@ export function bootstrapClient(): void {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !document.querySelector('dialog[open], .theme-color-picker-box.visible')) {
       exitFullscreenCodeblock();
-      setMobileMenuOpen(false);
       setDrawerOpen(false);
       setSettingsPopupOpen(false);
       if (import.meta.env.DEV) setTestPanelOpen(false);

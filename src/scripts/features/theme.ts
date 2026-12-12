@@ -15,6 +15,13 @@ export function applyPreferences(doc: Document = document): void {
 
 let colorPicker: Pickr | undefined;
 
+function setPrimaryColor(color?: string): void {
+  if (color) writeLocalStorage(STORAGE_KEYS.primaryColor, color);
+  else removeLocalStorage(STORAGE_KEYS.primaryColor);
+  if (import.meta.env.DEV) removeLocalStorage(STORAGE_KEYS.testPrimaryColor);
+  applyPreferences();
+}
+
 /** 取色器挂在 body 下，以免被设置面板的滚动区域裁切。 */
 async function initColorPicker(el: HTMLElement): Promise<void> {
   const { default: Pickr } = await import('@simonwep/pickr');
@@ -53,16 +60,12 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
   });
   picker.on('change', (color: Pickr.HSVaColor) => {
     if (!picker.isOpen()) return;
-    clearTestOverrideKeys('primaryColor');
-    writeLocalStorage(STORAGE_KEYS.primaryColor, color.toHEXA().toString());
-    applyPreferences();
+    setPrimaryColor(color.toHEXA().toString());
   });
   picker.on('save', () => picker.hide());
   picker.on('cancel', () => {
     picker.hide();
-    clearTestOverrideKeys('primaryColor');
-    removeLocalStorage(STORAGE_KEYS.primaryColor);
-    applyPreferences();
+    setPrimaryColor();
   });
   colorPicker = picker;
 }

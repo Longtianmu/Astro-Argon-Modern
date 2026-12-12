@@ -1,13 +1,9 @@
-/**
- * Argon 短代码客户端交互模块：注册自定义元素、GitHub 卡片异步拉取、时间兜底格式化与脚注跳转展开。
- */
-
+/** 短代码交互、仓库信息、日期补全和脚注跳转。 */
 import { formatPhpDate } from '@/utils/date';
 import { parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound, queryAll } from '../core/dom';
 import { readSessionStorage, writeSessionStorage } from '../core/storage';
 
-/** GitHub 仓库缓存数据结构 */
 interface GithubRepoCache {
   description: string;
   stars: number | string;
@@ -15,33 +11,19 @@ interface GithubRepoCache {
   homepage?: string;
 }
 
-/** 同步单个 `<argon-collapse>` 直属折叠体 `.argon-collapse-body` 的 `inert` 属性 */
-function syncCollapseInert(collapseEl: HTMLElement, isOpen: boolean): void {
-  const bodyEl = Array.from(collapseEl.children).find((child): child is HTMLElement =>
-    child.classList.contains('argon-collapse-body'),
-  );
-  if (bodyEl) {
-    bodyEl.inert = !isOpen;
-  }
+/** 只更新直属控件，嵌套折叠块保留各自的开关状态。 */
+function setCollapseOpen(block: HTMLElement, open: boolean): void {
+  block.dataset.open = String(open);
+  block.querySelector(':scope > .argon-collapse-header')?.setAttribute('aria-expanded', String(open));
+  const body = block.querySelector<HTMLElement>(':scope > .argon-collapse-body');
+  if (body) body.inert = !open;
 }
 
-/** 若目标元素位于折叠面板内部，先自动展开祖先 `<argon-collapse>` */
-export function expandAncestorCollapse(target: HTMLElement | null): void {
-  let current: HTMLElement | null = target;
-  while (current) {
+/** 目录与脚注的目标可能同时位于原生 details 和短代码折叠块内。 */
+export function expandAncestorCollapse(target: HTMLElement): void {
+  for (let current = target.parentElement; current; current = current.parentElement) {
     if (current instanceof HTMLDetailsElement) current.open = true;
-    if (current.tagName.toLowerCase() === 'argon-collapse') {
-      if (current.getAttribute('data-open') !== 'true') {
-        current.setAttribute('data-open', 'true');
-        Array.from(current.children)
-          .find((child): child is HTMLButtonElement =>
-            child.classList.contains('argon-collapse-header'),
-          )
-          ?.setAttribute('aria-expanded', 'true');
-        syncCollapseInert(current, true);
-      }
-    }
-    current = current.parentElement;
+    if (current.localName === 'argon-collapse') setCollapseOpen(current, true);
   }
 }
 
@@ -52,18 +34,11 @@ function registerShortcodeElements(): void {
   if (!customElements.get('argon-collapse')) {
     class ArgonCollapseElement extends HTMLElement {
       connectedCallback(): void {
-        syncCollapseInert(this, this.getAttribute('data-open') === 'true');
-
-        const header = Array.from(this.children).find((child): child is HTMLButtonElement =>
-          child.classList.contains('argon-collapse-header'),
-        );
-        if (!markElementBound(header ?? null) || !header) return;
-
+        const header = this.querySelector<HTMLButtonElement>(':scope > .argon-collapse-header');
+        if (!markElementBound(header)) return;
+        setCollapseOpen(this, this.dataset.open === 'true');
         header.addEventListener('click', () => {
-          const nextOpen = this.getAttribute('data-open') !== 'true';
-          this.setAttribute('data-open', String(nextOpen));
-          header.setAttribute('aria-expanded', String(nextOpen));
-          syncCollapseInert(this, nextOpen);
+          setCollapseOpen(this, this.dataset.open !== 'true');
         });
       }
     }
@@ -182,7 +157,7 @@ function registerShortcodeElements(): void {
   }
 }
 
-/** 为空内容 `.argon-post-time` 节点执行客户端时间兜底水合 */
+/** 仅补全渲染正文时缺失的日期。 */
 function hydratePostTimes(): void {
   const articleBody = byId('argon-article-body');
   if (!articleBody) return;
@@ -190,10 +165,8 @@ function hydratePostTimes(): void {
   const publishedRaw = articleBody.getAttribute('data-published-at');
   const updatedRaw = articleBody.getAttribute('data-updated-at') || publishedRaw;
 
-  queryAll<HTMLElement>('.argon-post-time').forEach((timeEl) => {
-    const isEmpty =
-      timeEl.hasAttribute('data-time-empty') || !timeEl.textContent || !timeEl.textContent.trim();
-    if (!isEmpty) return;
+  queryAll('.argon-post-time', articleBody).forEach((timeEl) => {
+    if (!timeEl.hasAttribute('data-time-empty') && timeEl.textContent?.trim()) return;
 
     const kind = timeEl.getAttribute('data-time-kind') || 'published';
     const format = timeEl.getAttribute('data-format') || 'Y-n-d G:i:s';
@@ -214,7 +187,7 @@ function initReferenceJumps(): void {
     if (!markElementBound(link)) return;
     link.addEventListener('click', (event) => {
       const href = link.getAttribute('href');
-      if (!href || !href.startsWith('#')) return;
+      if (!href?.startsWith('#')) return;
 
       const targetId = href.slice(1);
       const targetEl = byId(targetId);
@@ -222,13 +195,12 @@ function initReferenceJumps(): void {
 
       event.preventDefault();
       expandAncestorCollapse(targetEl);
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      targetEl.scrollIntoView({ block: 'center' });
       window.history.replaceState(window.history.state, '', href);
     });
   });
 }
 
-/** 初始化全部 Argon 短代码客户端交互能力 */
 export function initShortcodes(): void {
   registerShortcodeElements();
   hydratePostTimes();

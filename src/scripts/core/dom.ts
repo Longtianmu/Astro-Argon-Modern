@@ -1,13 +1,7 @@
-/**
- * 通用 DOM 查询、去重绑定、按钮状态切换与全局滚动锁工具模块。
- */
-
-/** 根据 ID 获取指定类型的 DOM 元素 */
 export function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
 
-/** 查询匹配选择器的全部元素并转为数组 */
 export function queryAll<T extends Element = HTMLElement>(
   selector: string,
   root: ParentNode = document,
@@ -17,9 +11,7 @@ export function queryAll<T extends Element = HTMLElement>(
 
 /** 标记元素已绑定事件，避免重复绑定 */
 export function markElementBound(element: HTMLElement | null): element is HTMLElement {
-  if (!element || element.dataset.bound === 'true') {
-    return false;
-  }
+  if (!element || element.dataset.bound === 'true') return false;
   element.dataset.bound = 'true';
   return true;
 }

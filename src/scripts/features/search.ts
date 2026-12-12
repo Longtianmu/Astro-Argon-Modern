@@ -1,13 +1,12 @@
-/**
- * 全站搜索导航与 `/search` 页面检索模块：静态构建用 Pagefind，开发和 WordPress 模式用 `/search-index.json`。
- */
-
+/** 静态站点优先使用 Pagefind，开发和 WordPress 模式使用 JSON 索引。 */
 import { navigate } from 'astro:transitions/client';
 
 import { normalizePath, parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound } from '../core/dom';
+import { setDrawerOpen, setMobileMenuOpen } from './navbar';
 
 const SEARCH_PAGE_SIZE = 30;
+const navbarInputIds = ['navbar_search_input', 'navbar_mobile_search_input'];
 
 /** `/search-index.json` 中的单篇文章索引结构 */
 interface SearchIndexEntry {
@@ -49,7 +48,6 @@ interface PagefindModule {
 
 /** 当前活跃搜索会话的分页状态 */
 interface SearchPaginationState {
-  query: string;
   totalCount: number;
   shownCount: number;
   pagefindHits?: PagefindHit[];
@@ -60,6 +58,7 @@ let cachedPagefind: PagefindModule | null | undefined;
 let cachedIndex: Promise<SearchIndexEntry[]> | null = null;
 let searchDebounceTimer: number | undefined;
 let activeRequestId = 0;
+let currentQuery: string | undefined;
 let paginationState: SearchPaginationState | null = null;
 
 /** 转义正则表达式特殊字符 */
@@ -70,53 +69,42 @@ function escapeRegExp(text: string): string {
 /** 清理搜索防抖定时器并使进行中的异步检索结果失效 */
 export function destroySearch(): void {
   activeRequestId += 1;
+  currentQuery = undefined;
   if (import.meta.env.WORDPRESS) cachedIndex = null;
   window.clearTimeout(searchDebounceTimer);
   paginationState = null;
 }
 
-/** 同步顶部搜索框容器的 has-value 展开状态 */
-export function syncNavbarSearchState(value: string): void {
-  const container = byId('navbar_search_input_container');
-  container?.classList.toggle('has-value', value.trim().length > 0);
+/** 更新同一页的所有搜索入口，保留正在输入的光标位置。 */
+function syncSearchInputs(value: string): void {
+  for (const id of [...navbarInputIds, 'leftbar_search_input', 'search_page_input']) {
+    const input = byId<HTMLInputElement>(id);
+    if (input && input.value !== value) input.value = value;
+  }
 }
 
-/** 同步顶部、侧边栏与搜索页输入框的值 */
-export function syncSearchInputs(value: string): void {
-  const navInput = byId<HTMLInputElement>('navbar_search_input');
-  if (navInput && navInput.value !== value) {
-    navInput.value = value;
-  }
-  syncNavbarSearchState(value);
-
-  const leftInput = byId<HTMLInputElement>('leftbar_search_input');
-  if (leftInput && leftInput.value !== value) {
-    leftInput.value = value;
+/** 顶栏和侧栏共用提交逻辑。在搜索页内直接复用已加载的索引。 */
+function submitSearch(input: HTMLInputElement): void {
+  const q = input.value.trim();
+  if (!q) {
+    input.focus();
+    return;
   }
 
+  setMobileMenuOpen(false);
+  setDrawerOpen(false);
   const pageInput = byId<HTMLInputElement>('search_page_input');
-  if (pageInput && pageInput.value !== value) {
-    pageInput.value = value;
+  if (pageInput) {
+    void executeSearchPageQuery(q, true);
+    pageInput.focus({ preventScroll: true });
+    pageInput.scrollIntoView({ block: 'center' });
+    return;
   }
 
-  const clearBtn = byId('leftbar_search_clear');
-  if (clearBtn) {
-    const hasSearch = value.trim().length > 0;
-    clearBtn.classList.toggle('hidden', !hasSearch);
-    clearBtn.classList.toggle('flex', hasSearch);
-  }
-}
-
-/** 导航至全站搜索页 `/search?q=...` */
-function navigateToSearchPage(rawQuery: string): void {
-  const q = rawQuery.trim();
-  const targetUrl = q ? `/search?q=${encodeURIComponent(q)}` : '/search';
-
-  try {
-    void navigate(targetUrl);
-  } catch {
+  const targetUrl = `/search?q=${encodeURIComponent(q)}`;
+  void navigate(targetUrl).catch(() => {
     window.location.href = targetUrl;
-  }
+  });
 }
 
 /** 尝试动态加载生产构建生成的 Pagefind 运行时模块 */
@@ -144,8 +132,7 @@ async function loadPagefind(): Promise<PagefindModule | null> {
 async function fetchIndex(): Promise<SearchIndexEntry[]> {
   const response = await fetch('/search-index.json');
   if (!response.ok) throw new Error(`搜索索引加载失败（HTTP ${response.status}）`);
-  const data = await response.json();
-  return Array.isArray(data) ? data : [];
+  return response.json();
 }
 
 function loadFallbackIndex(): Promise<SearchIndexEntry[]> {
@@ -205,23 +192,17 @@ async function searchWithFallback(query: string): Promise<SearchResultItem[]> {
 
   if (tokens.length === 0) return [];
 
-  const terms = [...new Set(tokens)].sort((a, b) => b.length - a.length);
-  const highlight = new RegExp(terms.map(escapeRegExp).join('|'), 'gi');
+  // 短英文词按单词匹配，避免把代码中的 build 当作 UI。中文及长词保留子串检索。
+  const patterns = [...new Set(tokens)]
+    .sort((a, b) => b.length - a.length)
+    .map((term) => /^[a-z]{1,2}$/.test(term) ? `\\b${term}\\b` : escapeRegExp(term));
+  const terms = patterns.map((pattern) => new RegExp(pattern, 'i'));
+  const highlight = new RegExp(patterns.join('|'), 'gi');
   const matched: SearchResultItem[] = [];
   for (const entry of index) {
-    const haystack = [
-      entry.title,
-      entry.categories.join(' '),
-      entry.tags.join(' '),
-      entry.excerpt,
-      entry.plainText,
-    ]
-      .join(' ')
-      .toLowerCase();
-
-    if (!terms.every((token) => haystack.includes(token))) {
-      continue;
-    }
+    // 不为每个检索词重新拼接整篇正文。
+    const fields = [entry.title, entry.excerpt, ...entry.categories, ...entry.tags, entry.plainText];
+    if (!terms.every((pattern) => fields.some((field) => pattern.test(field)))) continue;
 
     const metaParts: string[] = [];
     if (entry.date) metaParts.push(entry.date);
@@ -364,6 +345,7 @@ function renderSearchResults(
 
 /** 在搜索请求失败时显示明确错误提示 */
 function renderSearchError(): void {
+  currentQuery = undefined;
   const resultsEl = byId('argon-search-results');
   const summaryEl = byId('argon-search-summary');
   const emptyEl = byId('argon-search-empty');
@@ -383,9 +365,13 @@ function renderSearchError(): void {
 
 /** 在 `/search` 页面执行全站检索并同步浏览器地址栏 `?q=` 参数 */
 async function executeSearchPageQuery(query: string, updateUrl = false): Promise<void> {
-  const requestId = ++activeRequestId;
+  window.clearTimeout(searchDebounceTimer);
   const trimmed = query.trim();
   syncSearchInputs(query);
+  // 输入防抖和表单提交可能紧接着发生，保留正在加载的请求及已展开的分页。
+  if (trimmed === currentQuery) return;
+  currentQuery = trimmed;
+  const requestId = ++activeRequestId;
 
   if (updateUrl && normalizePath(window.location.pathname) === '/search') {
     const url = new URL(window.location.href);
@@ -423,7 +409,6 @@ async function executeSearchPageQuery(query: string, updateUrl = false): Promise
       }));
 
       paginationState = {
-        query: trimmed,
         totalCount: hits.length,
         shownCount: mapped.length,
         pagefindHits: hits,
@@ -442,7 +427,6 @@ async function executeSearchPageQuery(query: string, updateUrl = false): Promise
 
     const initialItems = fallbackItems.slice(0, SEARCH_PAGE_SIZE);
     paginationState = {
-      query: trimmed,
       totalCount: fallbackItems.length,
       shownCount: initialItems.length,
       fallbackItems,
@@ -466,106 +450,36 @@ export function initSearchAndFilter(): void {
     syncSearchInputs(initialQuery);
   }
 
-  const navContainer = byId('navbar_search_input_container');
-  const navForm = byId<HTMLFormElement>('navbar_search_form');
-  const navInput = byId<HTMLInputElement>('navbar_search_input');
-  const navSearchBtn = byId<HTMLButtonElement>('navbar_search_btn');
-
-  if (markElementBound(navInput) && navInput) {
-    navInput.addEventListener('focus', () => {
-      navContainer?.classList.add('is-open');
-    });
-    navInput.addEventListener('blur', () => {
-      navContainer?.classList.remove('is-open');
-    });
-    navInput.addEventListener('input', () => {
-      syncNavbarSearchState(navInput.value);
-    });
-  }
-
-  if (markElementBound(navSearchBtn) && navSearchBtn) {
-    navSearchBtn.addEventListener('click', (event) => {
-      const value = (navInput?.value || '').trim();
-      if (!value) {
-        event.preventDefault();
-        navContainer?.classList.add('is-open');
-        navInput?.focus();
-      }
-    });
-  }
-
-  if (markElementBound(navForm) && navForm) {
-    navForm.addEventListener('submit', (event) => {
+  for (const id of navbarInputIds) {
+    const input = byId<HTMLInputElement>(id);
+    if (!markElementBound(input)) continue;
+    input.form?.addEventListener('submit', (event) => {
       event.preventDefault();
-      const q = (navInput?.value || '').trim();
-      if (!q) {
-        navContainer?.classList.add('is-open');
-        navInput?.focus();
-        return;
-      }
-      navigateToSearchPage(q);
-    });
-  }
-
-  const mobileSearchForm = byId<HTMLFormElement>('navbar_mobile_search_form');
-  if (markElementBound(mobileSearchForm) && mobileSearchForm) {
-    mobileSearchForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const mobileInput = mobileSearchForm.querySelector<HTMLInputElement>('input');
-      const q = (mobileInput?.value || '').trim();
-      if (q) {
-        navigateToSearchPage(q);
-      } else {
-        mobileInput?.focus();
-      }
+      submitSearch(input);
     });
   }
 
   const leftInput = byId<HTMLInputElement>('leftbar_search_input');
-  if (markElementBound(leftInput) && leftInput) {
-    leftInput.addEventListener('input', () => {
-      const clearBtn = byId('leftbar_search_clear');
-      if (clearBtn) {
-        const hasSearch = leftInput.value.trim().length > 0;
-        clearBtn.classList.toggle('hidden', !hasSearch);
-        clearBtn.classList.toggle('flex', hasSearch);
-      }
-    });
+  if (markElementBound(leftInput)) {
     leftInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
+      if (event.key === 'Enter' && !event.isComposing) {
         event.preventDefault();
-        const q = leftInput.value.trim();
-        if (q) {
-          navigateToSearchPage(q);
-        }
+        submitSearch(leftInput);
       }
     });
-  }
-
-  const leftTrigger = byId<HTMLButtonElement>('leftbar_search_trigger');
-  if (markElementBound(leftTrigger) && leftTrigger) {
-    leftTrigger.addEventListener('click', () => {
-      const q = (leftInput?.value || '').trim();
-      if (!q) {
-        leftInput?.focus();
-        return;
-      }
-      navigateToSearchPage(q);
-    });
-  }
-
-  const clearBtn = byId('leftbar_search_clear');
-  if (markElementBound(clearBtn) && clearBtn) {
-    clearBtn.addEventListener('click', () => {
-      syncSearchInputs('');
-      if (byId('argon-search-page')) {
-        void executeSearchPageQuery('', true);
-      }
+    byId('leftbar_search_trigger')?.addEventListener('click', () => submitSearch(leftInput));
+    byId('leftbar_search_clear')?.addEventListener('click', () => {
+      if (searchPageEl) void executeSearchPageQuery('', true);
+      else syncSearchInputs('');
     });
   }
 
   const pageInput = byId<HTMLInputElement>('search_page_input');
-  if (markElementBound(pageInput) && pageInput) {
+  if (markElementBound(pageInput)) {
+    pageInput.form?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void executeSearchPageQuery(pageInput.value, true);
+    });
     pageInput.addEventListener('input', () => {
       window.clearTimeout(searchDebounceTimer);
       searchDebounceTimer = window.setTimeout(() => {

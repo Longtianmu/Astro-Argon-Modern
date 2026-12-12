@@ -8,7 +8,6 @@ export interface TestOverrides {
   hideWave?: boolean;
   frostedGlass?: boolean;
   cardRadius?: number;
-  primaryColor?: string;
   colorMode?: string;
   font?: EffectivePreferences['font'];
   cardShadow?: EffectivePreferences['cardShadow'];

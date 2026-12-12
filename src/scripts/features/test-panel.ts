@@ -1,8 +1,8 @@
 /**
- * 左下角开发测试切换面板：管理 sessionStorage 临时覆盖项、开发预览选项与全量偏好重置。
+ * 左下角开发测试切换面板。主题色在标签页之间共享，其他预览项仅在当前标签页生效。
  */
 
-import { preferenceIds, SESSION_KEYS, type EffectivePreferences } from '@/config/preferences';
+import { preferenceIds, SESSION_KEYS, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
 import {
   byId,
   markElementBound,
@@ -12,8 +12,10 @@ import {
 } from '../core/dom';
 import {
   readTestOverrides,
+  removeLocalStorage,
   removeSessionStorage,
   type TestOverrides,
+  writeLocalStorage,
   writeSessionStorage,
 } from '../core/storage';
 
@@ -27,8 +29,14 @@ function updateTestOverrides(patch: Partial<TestOverrides>): void {
   applyPreferences();
 }
 
-/** 仅清除 sessionStorage 中的开发测试预览覆盖，不影响访客 localStorage 偏好 */
+function previewPrimaryColor(color: string): void {
+  writeLocalStorage(STORAGE_KEYS.testPrimaryColor, color);
+  applyPreferences();
+}
+
+/** 清除开发预览，恢复访客偏好。 */
 function resetTestOverrides(): void {
+  removeLocalStorage(STORAGE_KEYS.testPrimaryColor);
   removeSessionStorage(SESSION_KEYS.testOverrides);
   setDrawerOpen(false);
   applyPreferences();
@@ -84,11 +92,11 @@ export function initTestPanel(): void {
   if (!byId(preferenceIds.testPanel)) return;
 
   const testColorInput = byId<HTMLInputElement>('argon-test-color-input');
-  if (!markElementBound(testColorInput) || !testColorInput) return;
+  if (!markElementBound(testColorInput)) return;
 
   testColorInput.addEventListener('input', () => {
     if (/^#[0-9a-f]{6}$/i.test(testColorInput.value)) {
-      updateTestOverrides({ primaryColor: testColorInput.value });
+      previewPrimaryColor(testColorInput.value);
     }
   });
 }
@@ -162,7 +170,7 @@ export function handleTestPanelClick(target: HTMLElement): boolean {
   const colorBtn = target.closest<HTMLButtonElement>('[data-test-color]');
   if (colorBtn) {
     const hex = colorBtn.getAttribute('data-test-color');
-    if (hex) updateTestOverrides({ primaryColor: hex });
+    if (hex) previewPrimaryColor(hex);
     return true;
   }
 

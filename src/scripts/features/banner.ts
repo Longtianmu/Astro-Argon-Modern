@@ -20,18 +20,23 @@ export async function initBannerTyping(): Promise<void> {
   title.textContent = '';
   if (subtitle) subtitle.textContent = '';
 
-  titleTyping = new Typed(title, {
-    strings: [title.dataset.typedTitle!],
+  const typing = {
     contentType: 'text',
     typeSpeed: 80,
+    cursorChar: '',
+    autoInsertCss: false,
+  } as const;
+
+  titleTyping = new Typed(title, {
+    ...typing,
+    strings: [title.dataset.typedTitle!],
     onComplete(instance) {
       instance.cursor.hidden = true;
       if (!subtitle) return;
       const strings: string[] = JSON.parse(subtitle.dataset.typedStrings!);
       subtitleTyping = new Typed(subtitle, {
+        ...typing,
         strings,
-        contentType: 'text',
-        typeSpeed: 55,
         backSpeed: 30,
         backDelay: 2200,
         loop: strings.length > 1,

@@ -7,6 +7,12 @@ import { markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
 let fullscreenBlock: HTMLElement | null = null;
 let fullscreenPlaceholder: Comment | null = null;
 
+/** 全屏时即使原先折叠，代码仍然可见。 */
+function syncFoldState(block: HTMLElement): void {
+  const expanded = !block.classList.contains('is-folded') || block.classList.contains('is-fullscreen');
+  block.querySelector('[data-code-action="fold"]')?.setAttribute('aria-expanded', String(expanded));
+}
+
 /** 退出当前处于全屏状态的代码块并精准归还至原 DOM 占位处 */
 export function exitFullscreenCodeblock(): void {
   const activeBlock =
@@ -14,6 +20,7 @@ export function exitFullscreenCodeblock(): void {
   if (!activeBlock) return;
 
   activeBlock.classList.remove('is-fullscreen');
+  syncFoldState(activeBlock);
   activeBlock
     .querySelector<HTMLButtonElement>('[data-code-action="fullscreen"]')
     ?.classList.remove('is-active');
@@ -40,6 +47,7 @@ function enterFullscreenCodeblock(block: HTMLElement): void {
   document.body.appendChild(block);
 
   block.classList.add('is-fullscreen');
+  syncFoldState(block);
   block
     .querySelector<HTMLButtonElement>('[data-code-action="fullscreen"]')
     ?.classList.add('is-active');
@@ -95,6 +103,7 @@ function handleCodeAction(
   if (action === 'fold') {
     const folded = block.classList.toggle('is-folded');
     button.classList.toggle('is-active', folded);
+    syncFoldState(block);
     return;
   }
 
@@ -110,8 +119,20 @@ function handleCodeAction(
 /** 初始化页面内所有 `.argon-codeblock` 代码块的工具栏交互 */
 export function initCodeblocks(): void {
   const blocks = queryAll<HTMLElement>('.argon-codeblock');
+  let nextId = 1;
   for (const block of blocks) {
     if (!markElementBound(block)) continue;
+
+    const pre = block.querySelector('pre');
+    const fold = block.querySelector('[data-code-action="fold"]');
+    if (pre && fold) {
+      if (!pre.id) {
+        while (document.getElementById('argon-code-' + nextId)) nextId++;
+        pre.id = 'argon-code-' + nextId++;
+      }
+      fold.setAttribute('aria-controls', pre.id);
+      syncFoldState(block);
+    }
 
     block.addEventListener('click', (event) => {
       const target = event.target as HTMLElement | null;

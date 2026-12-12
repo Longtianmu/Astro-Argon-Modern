@@ -1,7 +1,4 @@
-/**
- * 顶部导航栏滚动状态、页面切换进度条、移动端菜单与侧边栏抽屉控制模块。
- */
-
+/** 导航栏、页面切换进度与侧栏抽屉。 */
 import { byId, markElementBound, syncBodyScrollLock } from '../core/dom';
 
 export const desktopQuery = '(min-width: 901px)';
@@ -10,8 +7,40 @@ let progressTimer: number | undefined;
 let progressSafetyTimer: number | undefined;
 let isNavigating = false;
 
+/** 在 Astro 等待正文时突出被点击的预览卡。连续跳转时随导航一起取消。 */
+function showPostLoading({ sourceElement, signal }: DocumentEventMap['astro:before-preparation']): void {
+  const card = sourceElement?.closest('.post-title a')?.closest<HTMLElement>('[data-post-card]');
+  const list = card?.closest('.argon-post-list');
+  if (!card || !list || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // 模拟卡片向列表首位收拢，同时让 Astro 记录点击前的滚动位置。
+  const from = card.getBoundingClientRect();
+  const to = list.getBoundingClientRect();
+  const x = to.left + (to.width - from.width) / 2 - from.left;
+  const y = to.top + window.scrollY - from.top;
+
+  const loading = document.createElement('div');
+  loading.className = 'post-loading';
+  loading.setAttribute('aria-hidden', 'true');
+  for (let i = 8; i > 0; i--) {
+    const dot = document.createElement('span');
+    dot.style.animationDelay = `${i * 100}ms`;
+    loading.append(dot);
+  }
+
+  card.setAttribute('aria-busy', 'true');
+  card.style.translate = `${x}px ${y}px`;
+  card.append(loading);
+  signal.addEventListener('abort', () => {
+    card.removeAttribute('aria-busy');
+    card.style.removeProperty('translate');
+    loading.remove();
+  }, { once: true });
+}
+
 /** 在页面跳转开始时启动顶部细进度条动画 */
-export function startTopProgress(): void {
+export function startTopProgress(event: DocumentEventMap['astro:before-preparation']): void {
+  showPostLoading(event);
   isNavigating = true;
   const bar = byId('argon-top-progress');
   if (!bar) return;
@@ -25,9 +54,7 @@ export function startTopProgress(): void {
   }, 150);
 
   // 防止路由跳转异常中断时进度条长期悬停
-  progressSafetyTimer = window.setTimeout(() => {
-    finishTopProgress();
-  }, 8000);
+  progressSafetyTimer = window.setTimeout(finishTopProgress, 8000);
 }
 
 /** 在新页面加载完成后收尾并隐藏顶部进度条 */
@@ -50,31 +77,32 @@ export function finishTopProgress(): void {
   }, 160);
 }
 
-/** 判断当前视口与布局是否处于侧边栏抽屉模式 */
 function isDrawerModeActive(): boolean {
   return !window.matchMedia(desktopQuery).matches || window.__argonPreferences?.layoutMode === 'single';
 }
 
-/** 控制移动端或桌面单栏模式下的左侧边栏抽屉开关 */
+/** 只在开关状态变化时移动焦点，避免页面初始化时抢走焦点。 */
 export function setDrawerOpen(open: boolean): void {
   const effectiveOpen = open && isDrawerModeActive();
-  document.documentElement.classList.toggle('argon-drawer-open', effectiveOpen);
+  const root = document.documentElement;
+  if (root.classList.contains('argon-drawer-open') === effectiveOpen) return;
+  root.classList.toggle('argon-drawer-open', effectiveOpen);
   syncBodyScrollLock();
-  byId('fabtn_open_sidebar')?.setAttribute('aria-expanded', String(effectiveOpen));
+  const toggle = byId('fabtn_open_sidebar');
+  toggle?.setAttribute('aria-expanded', String(effectiveOpen));
+  const focusTarget = effectiveOpen ? byId('leftbar-drawer-close') : toggle;
+  focusTarget?.focus({ preventScroll: true });
 }
 
-/** 控制移动端顶部折叠菜单的展开与收起 */
 export function setMobileMenuOpen(open: boolean): void {
-  const mobileBtn = byId('navbar-mobile-toggle');
-  const mobilePanel = byId('navbar-mobile-panel');
-  const header = byId('navbar-main');
-  if (!mobileBtn || !mobilePanel || !header) return;
-
-  mobileBtn.setAttribute('aria-expanded', String(open));
-  mobilePanel.classList.toggle('hidden', !open);
-  header.classList.toggle('navbar-menu-open', open);
-  mobileBtn.querySelector('.mobile-icon-bars')?.classList.toggle('hidden', open);
-  mobileBtn.querySelector('.mobile-icon-close')?.classList.toggle('hidden', !open);
+  const panel = byId<HTMLDialogElement>('navbar-mobile-panel');
+  if (!panel || panel.open === open) return;
+  if (open) {
+    panel.showModal();
+    byId('navbar-mobile-toggle')?.setAttribute('aria-expanded', 'true');
+  } else {
+    panel.close();
+  }
 }
 
 /** 从横幅标题区到首张卡片逐渐加深顶栏，越过前三成后开启模糊。 */
@@ -98,36 +126,29 @@ export function updateNavbarScroll(progress: number | undefined): void {
   header.classList.toggle('navbar-blurred', progress > 0.3);
 }
 
-/** 监听桌面断点切换：窗口拉宽至 >900px 时清理移动端菜单状态与非单栏模式下的抽屉锁死 */
+/** 进入桌面布局时，只有单栏模式仍使用抽屉。 */
 export function initNavbarBreakpointWatcher(): void {
-  if (!window.matchMedia) return;
   const mq = window.matchMedia(desktopQuery);
   mq.addEventListener('change', (event) => {
-    if (event.matches) {
-      setMobileMenuOpen(false);
-      if (window.__argonPreferences?.layoutMode !== 'single') {
-        setDrawerOpen(false);
-      }
-    }
+    if (!event.matches) return;
+    setMobileMenuOpen(false);
+    if (window.__argonPreferences?.layoutMode !== 'single') setDrawerOpen(false);
   });
 }
 
-/** 初始化顶部导航栏与移动端折叠菜单事件 */
 export function initNavbar(): void {
   const mobileBtn = byId('navbar-mobile-toggle');
-  const mobilePanel = byId('navbar-mobile-panel');
-  const header = byId('navbar-main');
+  const panel = byId<HTMLDialogElement>('navbar-mobile-panel');
+  if (!panel || !markElementBound(mobileBtn)) return;
 
-  if (!mobileBtn || !mobilePanel || !header || !markElementBound(mobileBtn)) {
-    return;
-  }
-
-  mobileBtn.addEventListener('click', () => {
-    setMobileMenuOpen(mobileBtn.getAttribute('aria-expanded') !== 'true');
+  mobileBtn.addEventListener('click', () => setMobileMenuOpen(true));
+  panel.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a')) panel.close();
   });
 
-  mobilePanel.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => setMobileMenuOpen(false));
+  // 原生 close 事件覆盖按钮、Escape 和链接跳转。
+  panel.addEventListener('close', () => {
+    mobileBtn.setAttribute('aria-expanded', String(panel.open));
   });
 }
 

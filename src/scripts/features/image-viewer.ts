@@ -9,7 +9,10 @@ export function initImageViewer(): void {
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog || event.target === preview) dialog.close();
   });
-  dialog.addEventListener('close', () => preview.removeAttribute('src'));
+  dialog.addEventListener('close', async () => {
+    await Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished));
+    if (!dialog.open) preview.removeAttribute('src');
+  });
 
   for (const image of queryAll<HTMLImageElement>('#argon-article-body .post-content img')) {
     if (image.closest('a, button, summary, [role="button"]')) continue;
