@@ -47,7 +47,8 @@ export function resolvePosts(entries: SourcePost[]): PostItem[] {
       throw new Error(`文章 "${seen.get(href)}" 与 "${post.id}" 生成了相同路径：${href}`);
     }
     seen.set(href, post.id);
-    return { ...post, categories: refs, tags: resolveTags(post.tags), href, dateSegment };
+    const title = post.title.trim() || '无标题';
+    return { ...post, title, categories: refs, tags: resolveTags(post.tags), href, dateSegment };
   });
 }
 

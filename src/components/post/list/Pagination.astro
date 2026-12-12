@@ -47,7 +47,7 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
 {
   totalPages > 1 && (
     <nav id="argon-pagination" class="mt-6 flex justify-center" aria-label="分页导航">
-      <ul class="pagination inline-flex flex-wrap items-center justify-center gap-1.5">
+      <ul class="pagination inline-flex flex-wrap items-center justify-center gap-1.5 [--argon-card-radius:9999px]">
         {currentPage > 1 && (
           <li class="page-item">
             <a
