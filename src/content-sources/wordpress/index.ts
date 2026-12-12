@@ -1,7 +1,7 @@
 /** WordPress REST API。索引只取元数据，卡片和详情按 ID 成批读取正文。 */
 import siteConfig from '@/config';
 import { buildExcerptFromPlain } from '@/utils/text';
-import { pageHref } from '@/utils/url';
+import { decodeSegment, pageHref } from '@/utils/url';
 
 import { resolvePosts } from '../taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SourcePost } from '../types';
@@ -52,7 +52,7 @@ function toPost(post: WordPressPost) {
     .filter((term) => term.taxonomy === kind)
     .map((term) => ({
       name: plainText(term.name),
-      slug: decodeURIComponent(term.slug),
+      slug: decodeSegment(term.slug),
       sourceUrl: term.link,
     }));
   const cover = post._embedded?.['wp:featuredmedia']?.[0];
@@ -60,7 +60,7 @@ function toPost(post: WordPressPost) {
 
   return {
     id: String(post.id),
-    slug: decodeURIComponent(post.slug),
+    slug: decodeSegment(post.slug),
     sourceUrl: post.link,
     title: plainText(post.title.rendered),
     ...dates,
@@ -134,14 +134,16 @@ export async function loadPosts(includeBody: boolean): Promise<PostItem[]> {
     await writeCache('search', texts);
   }
 
-  // 分类改名可能只影响路由，正文版本不变。点击新搜索结果时应能找到对应的文章。
+  // 分类改名会改变路由，修改标题或正文则可能只改变版本。
   const resolved = resolvePosts(posts);
   const metadata = await readCache<ContentIndex>('metadata');
   if (metadata) {
-    const routes = new Map(resolved.map(({ id, href }) => [id, href]));
-    if (routes.size !== metadata.posts.length || metadata.posts.some(({ id, href }) => routes.get(id) !== href)) {
-      await invalidateMetadata();
-    }
+    const latest = new Map(resolved.map((post) => [post.id, post]));
+    const stale = metadata.posts.some(({ id, href, updatedAt }) => {
+      const post = latest.get(id);
+      return post?.href !== href || post.updatedAt?.getTime() !== updatedAt?.getTime();
+    });
+    if (stale || latest.size !== metadata.posts.length) await invalidateMetadata();
   }
   return resolved;
 }
@@ -179,7 +181,7 @@ async function loadPages(): Promise<PageItem[]> {
     id: String(id),
     sourceUrl: link,
     updatedAt: new Date(modified_gmt + 'Z'),
-    href: pageHref(slug, String(id), Boolean(parent)),
+    href: pageHref(encodeURIComponent(decodeSegment(slug)), String(id), Boolean(parent)),
   }));
 }
 
@@ -216,36 +218,39 @@ export async function loadIndex(): Promise<CachedIndex> {
   return index;
 }
 
+/** 正文已被修改时，沿用刚失效的索引会把旧标题和摘要配到新正文上。 */
+async function visiblePosts(entries: PostItem[]) {
+  const { bodies, modified } = await loadBodies(entries);
+  const latest = modified ? new Map((await loadIndex()).posts.map((post) => [post.id, post])) : undefined;
+  return entries.flatMap((entry) => {
+    const post = latest ? latest.get(entry.id) : entry;
+    const html = bodies.get(entry.id);
+    return post && html !== undefined ? [{ post, html }] : [];
+  });
+}
+
 export async function loadPreviews(posts: PostItem[]): Promise<PostItem[]> {
-  const { bodies } = await loadBodies(posts);
-  const previews: PostItem[] = [];
-  for (const post of posts) {
-    const html = bodies.get(post.id);
-    if (html === undefined) continue;
+  const visible = await visiblePosts(posts);
+  return visible.map(({ post, html }) => {
     const { text, metrics } = parsePreview(html, post);
-    previews.push({
-      ...post,
-      excerpt: post.excerpt || buildExcerptFromPlain(text),
-      metrics,
-    });
-  }
-  return previews;
+    return { ...post, excerpt: post.excerpt || buildExcerptFromPlain(text), metrics };
+  });
 }
 
 async function renderArticle(body: string, link: string, dates: PostDates, routes: ContentRoutes) {
   const { parseArticle } = await import('./html');
   const hasLanguage = /<(?:pre|code)\b[^>]*(?:\blang(?:uage)?-|\bdata-lang(?:uage)?=)/i.test(body);
   const highlight = hasLanguage ? (await import('./code')).highlight : undefined;
-  return parseArticle(body, link, dates, routes, mediaProxy, highlight);
+  const renderMath = body.includes('katex') ? (await import('katex')).renderToString : undefined;
+  return parseArticle(body, link, dates, routes, mediaProxy, highlight, renderMath);
 }
 
-export async function renderPost(post: PostItem, data: ContentRoutes) {
-  const { bodies } = await loadBodies([post]);
-  const body = bodies.get(post.id);
-  if (body === undefined || !post.sourceUrl) return null;
-
-  const article = await renderArticle(body, post.sourceUrl, post, data);
-  return { ...article, excerpt: post.excerpt || article.excerpt };
+export async function renderPost(entry: PostItem, data: ContentRoutes) {
+  const [current] = await visiblePosts([entry]);
+  if (!current?.post.sourceUrl) return null;
+  const { post, html } = current;
+  const article = await renderArticle(html, current.post.sourceUrl, post, data);
+  return { ...article, post, excerpt: post.excerpt || article.excerpt };
 }
 
 /** 独立页面与文章共用 HTML 清理、站内链接、图片和目录处理。 */

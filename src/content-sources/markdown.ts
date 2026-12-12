@@ -62,11 +62,12 @@ export async function loadIndex(): Promise<ContentIndex> {
   return { posts, pages: routes };
 }
 
-export async function renderPost({ id, metrics, excerpt }: PostItem) {
+export async function renderPost(post: PostItem) {
+  const { id, metrics, excerpt } = post;
   const entry = await getEntry('posts', id);
   if (!entry) throw new Error(`找不到 Markdown 文章：${id}`);
   const { Content, headings } = await render(entry);
-  return { Content, headings, metrics, excerpt };
+  return { Content, headings, post, metrics, excerpt };
 }
 
 export async function renderPage(id: string) {

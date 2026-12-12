@@ -25,11 +25,12 @@ interface Props {
 const data = Astro.props.data ?? await getHomepageData();
 const path = normalizePath(Astro.url.pathname);
 const index = Astro.props.index ?? data.chronological.findIndex((post) => normalizePath(post.href) === path);
-const post = data.chronological[index];
-if (!post) return new Response(null, { status: 404 });
+const entry = data.chronological[index];
+if (!entry) return new Response(null, { status: 404 });
 
-const body = await renderPostContent(post, data);
+const body = await renderPostContent(entry, data);
 if (!body) return new Response(null, { status: 404 });
+const { post } = body;
 const adjacent = { prev: data.chronological[index + 1], next: data.chronological[index - 1] };
 ---
 

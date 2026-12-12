@@ -36,7 +36,7 @@ export async function loadBodies(posts: Item[]) {
     if (hit !== undefined) bodies.set(String(posts[i].id), hit);
   }
   const missing = posts.filter((post) => !bodies.has(String(post.id)));
-  let changed = false;
+  let modified = false;
 
   async function fetchBatch(batch: Item[]) {
     const requested = new Map(batch.map((post) => [String(post.id), post]));
@@ -51,10 +51,12 @@ export async function loadBodies(posts: Item[]) {
       const item = requested.get(key);
       if (!item || content.protected !== false || typeof content.rendered !== 'string') continue;
       bodies.set(key, content.rendered);
+      if (item.updatedAt && Date.parse(modified_gmt + 'Z') !== item.updatedAt.getTime()) {
+        modified = true;
+        continue;
+      }
       const slot = bodySlot('post', item);
-      if (!slot) continue;
-      if (Date.parse(modified_gmt + 'Z') !== slot.modified) changed = true;
-      else if (slots.some((candidate) => candidate?.key === slot.key)) {
+      if (slot && slots.some((candidate) => candidate?.key === slot.key)) {
         writes.push(writeCache(slot.key, content.rendered, slot.expiresAt));
       }
     }
@@ -71,9 +73,9 @@ export async function loadBodies(posts: Item[]) {
     for (const item of expired) bodies.delete(String(item.id));
     await fetchBatch(expired);
   }
-  if (posts.some((item) => !bodies.has(String(item.id)))) changed = true;
+  const changed = modified || posts.some((item) => !bodies.has(String(item.id)));
   if (changed) await invalidateMetadata();
-  return { bodies, changed };
+  return { bodies, changed, modified };
 }
 
 export async function loadPageBody(id: string, data: ContentRoutes) {

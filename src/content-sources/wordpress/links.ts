@@ -28,12 +28,17 @@ export function mediaUrl(src: string, base: URL, proxy?: MediaProxy) {
   return proxy ? proxy.href(url) : url.href;
 }
 
-export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, proxy?: MediaProxy) {
+function routeMap(posts: PostItem[], pages: PageItem[], base: URL, proxy?: MediaProxy) {
   const links = new Map<string, string>();
+  const seen = new Set<string>();
   function add({ sourceUrl, href }: { sourceUrl?: string; href: string }) {
-    if (!sourceUrl) return;
+    if (!sourceUrl || seen.has(sourceUrl)) return;
+    seen.add(sourceUrl);
     const url = new URL(sourceUrl);
-    links.set(normalizePath(url.pathname) + url.search, href);
+    const path = normalizePath(url.pathname) + url.search;
+    links.set(path, href);
+    // REST 与公开站点可能使用两个域名，仅映射索引里已知的外域地址。
+    if (!isLocal(url, base, proxy)) links.set(url.origin + path, href);
   }
 
   for (const post of posts) {
@@ -47,18 +52,28 @@ export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, 
     links.set('/?page_id=' + page.id, page.href);
   }
   links.set('/', '/');
+  return links;
+}
 
+export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, proxy?: MediaProxy) {
+  let links: Map<string, string> | undefined;
   function href(value: string, download = false): string | undefined {
     const url = tryParseUrl(value, base);
     if (!url || url.username || url.password) return;
     if (url.protocol === 'mailto:' || url.protocol === 'tel:') return url.href;
     if (!['https:', 'http:'].includes(url.protocol)) return;
-    if (!isLocal(url, base, proxy)) return url.href;
-    if (!isPublicPath(url)) return;
-
     const fragment = url.hash ? '#wp-' + url.hash.slice(1) : '';
     if (value.startsWith('#')) return fragment;
     const path = normalizePath(url.pathname);
+    const local = isLocal(url, base, proxy);
+    if (local && !isPublicPath(url)) return;
+    links ??= routeMap(posts, pages, base, proxy);
+    if (!local) {
+      const canonical = links.get(url.origin + path + url.search);
+      if (canonical) return canonical + fragment;
+      const page = links.get(url.origin + path);
+      return page ? page + url.search + fragment : url.href;
+    }
     const target = links.get(path + url.search);
     if (target) return target + fragment;
     if (path === '/') {
