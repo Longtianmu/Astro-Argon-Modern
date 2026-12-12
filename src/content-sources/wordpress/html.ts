@@ -5,6 +5,7 @@ import { fromHtml } from 'hast-util-from-html';
 import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
 import { toText } from 'hast-util-to-text';
+import type { renderToString } from 'katex';
 import { SKIP, visit } from 'unist-util-visit';
 
 import { slugify } from '@/utils/slug';
@@ -12,7 +13,7 @@ import { buildExcerptFromPlain } from '@/utils/text';
 
 import { h, textNode } from '../pipeline/hast';
 import { extractCodeLanguage, wrapCodeblock } from '../pipeline/rehype-codeblock';
-import { articleSummary } from '../pipeline/summary';
+import { articleSummary, formulaSource } from '../pipeline/summary';
 import type { ContentRoutes } from '../types';
 import { expandShortcodes, prepareArgonBlock, restoreArgonBlock, type PostDates } from './argon';
 import type { highlight } from './code';
@@ -40,7 +41,7 @@ const schema: Schema = {
       [
         'className', /^wp-/, /^align/, /^has-text-align-/, /^alert\b/, /^collapse-block\b/,
         'gallery', 'gallery-item', 'is-cropped', 'hide-border-left', /^admonition\b/, /^github-info-card\b/,
-        /^argon-hidden-text\b/, 'argon-noshortcode',
+        /^argon-hidden-text\b/, 'argon-noshortcode', 'katex', 'katex-display',
       ],
     ],
     'argon-github': [
@@ -86,6 +87,7 @@ export function parseArticle(
   data: ContentRoutes,
   proxy?: MediaProxy,
   highlightCode?: typeof highlight,
+  renderMath?: typeof renderToString,
 ) {
   const tree = fromHtml(html, { fragment: true });
   const links = wordpressLinks(data.posts, data.pages ?? [], new URL(link), proxy);
@@ -101,6 +103,8 @@ export function parseArticle(
     }
     prepareArgonBlock(node);
     restoreMedia(node);
+    const formula = formulaSource(node);
+    if (formula !== undefined) node.children = [textNode(formula)];
   });
 
   const clean = sanitize(tree, schema) as Root;
@@ -117,6 +121,15 @@ export function parseArticle(
     }
     const props = node.properties;
     const classes = Array.isArray(props.className) ? props.className : [];
+    const displayMode = classes.includes('katex-display');
+    if (renderMath && node.tagName === 'span' && (displayMode || classes.includes('katex'))) {
+      const [tex] = node.children;
+      if (tex?.type !== 'text' || node.children.length !== 1) return;
+      const formula = renderMath(tex.value, { displayMode, throwOnError: false });
+      const [rendered] = fromHtml(formula, { fragment: true }).children;
+      if (rendered.type === 'element') Object.assign(node, rendered);
+      return SKIP;
+    }
     if (node.tagName === 'a' && typeof props.href === 'string') {
       if (!classes.includes('argon-ref-link') && !classes.includes('argon-ref-back')) {
         props.href = links.href(props.href, props.download !== undefined || classes.includes('wp-block-file__button'));

@@ -4,7 +4,7 @@ import { SKIP, visit } from 'unist-util-visit';
 
 import { scanShortcodes } from '@/utils/shortcodes';
 
-import { expandArgonShortcodes, normalizeLegacyCollapse } from '../pipeline/shortcodes/rehype-shortcodes';
+import { expandArgonShortcodes, normalizeLegacyBlock } from '../pipeline/shortcodes/rehype-shortcodes';
 import { createIconNode } from '../pipeline/shortcodes/renderers';
 import type { SourcePost } from '../types';
 
@@ -13,7 +13,7 @@ export type PostDates = Pick<SourcePost, 'publishedAt' | 'updatedAt'>;
 /** 清理前保留原主题的容器结构，属性仍由 HTML 白名单控制。 */
 export function prepareArgonBlock(node: Element) {
   if (node.properties.className?.includes('github-info-card')) node.tagName = 'argon-github';
-  else normalizeLegacyCollapse(node);
+  else normalizeLegacyBlock(node);
 }
 
 /** 只在清理后补充交互属性和本地图标。 */

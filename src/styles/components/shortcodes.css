@@ -101,7 +101,7 @@ argon-collapse[data-open="true"] > .argon-collapse-header > .argon-collapse-care
   transition: grid-template-rows var(--argon-fold);
 }
 
-argon-collapse[data-open="true"] > .argon-collapse-body {
+argon-collapse:is(:not(:defined), [data-open="true"]) > .argon-collapse-body {
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -110,7 +110,7 @@ argon-collapse[data-open="true"] > .argon-collapse-body {
   transition: padding-block var(--argon-fold);
 }
 
-argon-collapse[data-open="true"] > .argon-collapse-body > .argon-collapse-body-inner {
+argon-collapse:is(:not(:defined), [data-open="true"]) > .argon-collapse-body > .argon-collapse-body-inner {
   padding-block: 20px;
 }
 
@@ -331,17 +331,17 @@ argon-hidden:has(> p) {
   display: block;
 }
 
-argon-hidden.argon-hidden-blur {
+argon-hidden.argon-hidden-blur:where(:defined) {
   filter: blur(4px);
 }
 
-argon-hidden.argon-hidden-background {
+argon-hidden.argon-hidden-background:where(:defined) {
   background: #000;
   color: transparent;
 }
 
 /* 遮罩内的 strong、链接等也要跟随父级文字颜色。 */
-.argon-prose .argon-hidden-background * {
+.argon-prose .argon-hidden-background:defined * {
   color: inherit;
   border-color: transparent;
 }

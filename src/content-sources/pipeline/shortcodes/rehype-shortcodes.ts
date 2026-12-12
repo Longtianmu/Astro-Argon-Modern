@@ -43,7 +43,8 @@ interface ReferenceTracker {
 }
 
 const skippedTags = new Set(['pre', 'code', 'kbd', 'samp', 'script', 'style', 'argon-hidden', 'argon-github']);
-const skippedClasses = new Set(['katex', 'argon-hidden-text', 'github-info-card', 'argon-noshortcode']);
+const skippedClasses = new Set(['katex', 'katex-display', 'argon-hidden-text', 'github-info-card', 'argon-noshortcode']);
+const hiddenTags = new Set(['hide', 'hidden', 'spoiler']);
 const blockElements = new Set([
   'argon-collapse', 'argon-github', 'blockquote', 'details', 'div', 'figure', 'hr', 'ol',
   'p', 'pre', 'section', 'table', 'ul', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -58,10 +59,22 @@ function isBlock(node: ElementContent): boolean {
   return node.type === 'element' && blockElements.has(node.tagName);
 }
 
-/** 原主题的折叠块用原生 details，保留已渲染的内容与展开状态。 */
-export function normalizeLegacyCollapse(node: Element): void {
+/** 保留剧透内的标题语义，但不将它们收录到公开目录。 */
+function hideFromToc(block: Element) {
+  visit(block, 'element', (node) => {
+    if (!/^h[1-6]$/.test(node.tagName)) return;
+    node.properties.role = 'heading';
+    node.properties.ariaLevel = Number(node.tagName[1]);
+    node.tagName = 'div';
+  });
+}
+
+/** 将原主题已经渲染的折叠块与剧透块接入本地渲染流程。 */
+export function normalizeLegacyBlock(node: Element): void {
   const classes = node.properties.className;
-  if (classes?.includes('collapse-block') && node.tagName !== 'details') {
+  if (classes?.includes('argon-hidden-text') || node.tagName === 'argon-hidden') {
+    hideFromToc(node);
+  } else if (classes?.includes('collapse-block') && node.tagName !== 'details') {
     node.tagName = 'details';
     node.properties.open = !classes.includes('collapsed');
   } else if (classes?.includes('collapse-block-title')) {
@@ -141,7 +154,7 @@ function buildPairedShortcode(
   tag: string,
   attrs: Record<string, string>,
   innerNodes: ElementContent[],
-  tracker: ReferenceTracker,
+  tracker: ReferenceTracker | undefined,
 ): Element {
   if (tag === 'noshortcode') {
     const wrapper = innerNodes.some(isBlock) ? 'div' : 'span';
@@ -161,10 +174,14 @@ function buildPairedShortcode(
   if (tag === 'progressbar') {
     return renderProgressbarHast(attrs, innerText(innerNodes));
   }
-  if (tag === 'hidden' || tag === 'hide' || tag === 'spoiler') {
-    return renderHiddenHast(attrs, innerNodes);
+  if (hiddenTags.has(tag)) {
+    const block = renderHiddenHast(attrs, innerNodes);
+    hideFromToc(block);
+    return block;
   }
   if (tag === 'ref') {
+    // 剧透内的注释随原文揭示，不能移到公开的文末脚注。
+    if (!tracker) return h('sup', {}, innerNodes);
     return registerReference(attrs, innerText(innerNodes), tracker);
   }
   const content = splitParagraph(h('p', {}, innerNodes));
@@ -284,18 +301,20 @@ interface Frame {
   close: Marker;
   parent: ElementContent[];
   literal: boolean;
+  tracker?: ReferenceTracker;
 }
 
-function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker: ReferenceTracker): ElementContent[] {
+function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: ReferenceTracker): ElementContent[] {
   const parts = liftBoundaries(nodes);
   const pairs = matchPairs(parts.filter(isMarker));
   const stack: Frame[] = [];
   let output: ElementContent[] = [];
   for (const part of parts) {
     const frame = stack.at(-1);
+    const references = frame ? frame.tracker : tracker;
     if (frame && part === frame.close) {
       const { tag, attributes } = frame.open;
-      const element = buildPairedShortcode(tag, parseShortcodeAttributes(attributes), output, tracker);
+      const element = buildPairedShortcode(tag, parseShortcodeAttributes(attributes), output, references);
       output = frame.parent;
       output.push(element);
       stack.pop();
@@ -308,13 +327,14 @@ function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker: Re
         output.push(element ?? textNode(part.raw));
       } else if (close && part.tag !== 'timeline_item') {
         const literal = ['noshortcode', 'timeline', 'sfriendlinks', 'friendlinks'].includes(part.tag);
-        stack.push({ open: part, close, parent: output, literal });
+        const tracker = hiddenTags.has(part.tag) ? undefined : references;
+        stack.push({ open: part, close, parent: output, literal, tracker });
         output = [];
       } else {
         output.push(textNode(part.raw));
       }
     } else if (part.type === 'element' && !isProtected(part)) {
-      part.children = expandNodes(part.children, dates, tracker);
+      part.children = expandNodes(part.children, dates, references);
       if (part.tagName === 'p') output.push(...splitParagraph(part));
       else output.push(part);
     } else {
@@ -334,7 +354,7 @@ export function expandArgonShortcodes(root: Root, dates: ShortcodeDates): void {
 export function rehypeArgonShortcodes() {
   return (root: Root, file?: VFileLike): void => {
     visit(root, 'element', (node) => {
-      normalizeLegacyCollapse(node);
+      normalizeLegacyBlock(node);
       const classes = node.properties.className;
       if (classes?.includes('reference-list') && !classes.includes('argon-references-list')) {
         classes.push('argon-references-list');
