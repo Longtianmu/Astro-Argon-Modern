@@ -1,7 +1,7 @@
 /** 站点配置在构建阶段校验，输入与解析结果的类型均从这里推导。 */
 import { z } from 'astro/zod';
 
-import { parseHttpUrl, tryParseUrl } from '../utils/url.ts';
+import { parseHttpUrl, siteHref, tryParseUrl } from '../utils/url.ts';
 import { colorModes, fontOptions, layoutOptions, maxCardRadius, shadowOptions } from './preferences.ts';
 
 function validLocale(value: string) {
@@ -22,10 +22,7 @@ function validTimeZone(value: string) {
   }
 }
 
-// 全站菜单和图片从站点根目录解析，保留完整外链、当前页锚点和查询链接。
-const siteLink = z.string().trim().min(1).transform((value) =>
-  /^(?:[/#?]|[a-z][\w+.-]*:)/i.test(value) ? value : '/' + value,
-);
+const siteLink = z.string().trim().min(1).transform(siteHref);
 const optionalImage = siteLink.or(z.literal('')).optional();
 
 const navigationLink = siteLink.refine((value) => {

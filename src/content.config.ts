@@ -7,6 +7,7 @@ import { z } from 'astro/zod';
 
 import { siteConfig } from './config';
 import { parsePostDate } from './utils/date';
+import { siteHref } from './utils/url';
 
 const postDate = z.union([z.date(), z.string(), z.number()]).transform(parsePostDate).pipe(z.date());
 
@@ -43,7 +44,7 @@ const pageFields = {
   title: z.string(),
   // 显式定义 slug，避免触发 Astro 对旧版自动 slug 的兼容警告。
   slug: z.string().trim().min(1).nullable().default(null),
-  excerpt: z.string().optional(),
+  excerpt: z.string().nullish().transform((value) => value?.trim() || undefined),
 };
 
 const pages = defineCollection({
@@ -58,7 +59,7 @@ const posts = defineCollection({
     publishedAt: postDate,
     updatedAt: postDate.optional(),
     /** ./ 和 ../ 开头的本地图像交给 Astro 处理，保留 public 路径及外部 URL。 */
-    cover: z.union([z.string().regex(/^(?!\.\.?\/)/), image()]).optional(),
+    cover: z.union([z.string().trim().regex(/^(?!\.\.?\/)/).transform(siteHref), image()]).optional(),
     coverSrcset: z.string().optional(),
     categories: z.array(z.string()).default(['未分类']),
     tags: z.array(z.string()).default([]),

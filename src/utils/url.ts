@@ -13,6 +13,11 @@ export function normalizePath(pathname: string): string {
   return cleaned || '/';
 }
 
+/** 站内公开路径以根目录为基准，保留外链、锚点和查询参数。 */
+export function siteHref(value: string) {
+  return !value || /^(?:[/#?]|[a-z][\w+.-]*:)/i.test(value) ? value : '/' + value;
+}
+
 /**
  * 按路径段边界判断导航菜单项是否匹配当前页面路径。
  * 忽略外链、锚点与带查询参数的筛选链接，避免 `/posts/foo` 误匹配 `/posts/foo-bar`。
