@@ -2,6 +2,8 @@
  * Argon 短代码客户端交互模块：注册自定义元素、GitHub 卡片异步拉取、时间兜底格式化与脚注跳转展开。
  */
 
+import { formatPhpDate } from '@/utils/date';
+import { parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound, queryAll } from '../core/dom';
 import { readSessionStorage, writeSessionStorage } from '../core/storage';
 
@@ -41,23 +43,6 @@ export function expandAncestorCollapse(target: HTMLElement | null): void {
     }
     current = current.parentElement;
   }
-}
-
-/** 按 PHP 风格格式串格式化日期（支持 Y,m,n,d,j,H,G,i,s） */
-function formatPhpDate(date: Date, format: string): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const tokens: Record<string, string> = {
-    Y: String(date.getFullYear()),
-    m: pad(date.getMonth() + 1),
-    n: String(date.getMonth() + 1),
-    d: pad(date.getDate()),
-    j: String(date.getDate()),
-    H: pad(date.getHours()),
-    G: String(date.getHours()),
-    i: pad(date.getMinutes()),
-    s: pad(date.getSeconds()),
-  };
-  return format.replace(/[YmndjHGis]/g, (token) => tokens[token] ?? token);
 }
 
 /** 注册 `<argon-collapse>`、`<argon-hidden>` 与 `<argon-github>` 自定义元素 */
@@ -137,8 +122,8 @@ function registerShortcodeElements(): void {
 
         if (descEl) {
           descEl.textContent = data.description;
-          const homepage = data.homepage && URL.parse(data.homepage);
-          if (homepage && ['http:', 'https:'].includes(homepage.protocol) && !descEl.closest('a')) {
+          const homepage = parseHttpUrl(data.homepage);
+          if (homepage && !descEl.closest('a')) {
             const link = document.createElement('a');
             link.href = homepage.href;
             link.textContent = homepage.href;
@@ -215,9 +200,9 @@ function hydratePostTimes(): void {
     const iso = kind === 'modified' ? updatedRaw : publishedRaw;
     if (!iso) return;
 
-    const date = new Date(iso);
-    if (!Number.isNaN(date.getTime())) {
-      timeEl.textContent = formatPhpDate(date, format);
+    const formatted = formatPhpDate(iso, format);
+    if (formatted) {
+      timeEl.textContent = formatted;
       timeEl.removeAttribute('data-time-empty');
     }
   });

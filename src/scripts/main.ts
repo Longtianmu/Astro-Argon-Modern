@@ -2,20 +2,27 @@
  * 客户端交互生命周期总入口：统一管理 Astro 视图过渡钩子、全局事件委派与各功能模块初始化。
  */
 
+import { preferenceIds, type EffectivePreferences } from '@/config/preferences';
 import { byId } from './core/dom';
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
+import { initImageViewer } from './features/image-viewer';
 import {
   finishTopProgress,
   handleDrawerClick,
   initNavbar,
   initNavbarBreakpointWatcher,
+  measureNavbarScroll,
   setDrawerOpen,
   setMobileMenuOpen,
   startTopProgress,
   updateNavbarScroll,
 } from './features/navbar';
-import { handleBackToTopClick, updateScrollProgress } from './features/scroll-progress';
+import {
+  handleBackToTopClick,
+  measureReadingProgress,
+  updateScrollProgress,
+} from './features/scroll-progress';
 import { destroySearch, initSearchAndFilter } from './features/search';
 import { initShortcodes } from './features/shortcodes';
 import {
@@ -31,27 +38,45 @@ import {
   setSettingsPopupOpen,
   syncSettingsPopupUI,
 } from './features/theme';
-import { initArticleToc, initSidebarTabs, updateActiveTocHeading } from './features/toc';
+import {
+  initArticleToc,
+  initSidebarTabs,
+  measureActiveTocHeading,
+  updateActiveTocHeading,
+} from './features/toc';
 
 declare global {
   interface Window {
     __applyArgonPreferences?: (doc?: Document) => void;
     __argonClientInitialized?: boolean;
+    __argonPreferences?: EffectivePreferences;
+  }
+  interface WindowEventMap {
+    'argon:state-change': CustomEvent<EffectivePreferences>;
   }
 }
 
-/** 同步页面滚动相关的导航栏状态与阅读进度指示器 */
-function syncScrollUI(): void {
-  const scrollTop = window.scrollY || document.documentElement.scrollTop;
-  updateNavbarScroll(scrollTop);
-  updateScrollProgress(scrollTop);
-  updateActiveTocHeading();
+let scrollFrame: number | undefined;
+
+/** 同一帧先读完所有几何信息，再更新导航栏、阅读进度和目录。 */
+function scheduleScrollUI(): void {
+  if (scrollFrame !== undefined) return;
+  scrollFrame = window.requestAnimationFrame(() => {
+    scrollFrame = undefined;
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const navbar = measureNavbarScroll(scrollTop);
+    const progress = measureReadingProgress();
+    const heading = measureActiveTocHeading();
+    updateNavbarScroll(navbar);
+    updateScrollProgress(scrollTop, progress);
+    updateActiveTocHeading(heading);
+  });
 }
 
-/** 同步访客阅读设置弹窗与开发测试面板的激活状态 */
-function syncAllPreferenceUI(): void {
-  syncSettingsPopupUI();
-  if (import.meta.env.DEV) syncTestPanelUI();
+function syncAllPreferenceUI(state = window.__argonPreferences): void {
+  if (!state) return;
+  syncSettingsPopupUI(state);
+  if (import.meta.env.DEV) syncTestPanelUI(state);
 }
 
 /** 在每次页面加载或视图过渡完成后初始化当前页面的交互组件 */
@@ -59,17 +84,18 @@ function initPageFeatures(): void {
   finishTopProgress();
   setDrawerOpen(false);
   setSettingsPopupOpen(false);
-  syncScrollUI();
   syncAllPreferenceUI();
   void initBannerTyping();
   initArticleToc();
   initCodeblocks();
   initShortcodes();
+  initImageViewer();
   initSearchAndFilter();
   initNavbar();
   initSidebarTabs();
   initSettingsPopup();
   if (import.meta.env.DEV) initTestPanel();
+  scheduleScrollUI();
 }
 
 /** 点击弹窗外部区域时关闭已打开的设置弹窗或开发测试面板 */
@@ -78,20 +104,19 @@ function closePopupsOnOutsideClick(target: HTMLElement): void {
     setMobileMenuOpen(false);
   }
 
-  const settingsPopup = byId('fabtn_blog_settings_popup');
+  const settingsPopup = byId(preferenceIds.settings);
   if (
     settingsPopup?.getAttribute('data-open') === 'true' &&
-    !target.closest('#fabtn_blog_settings_popup, #fabtn_toggle_blog_settings_popup, .theme-color-picker-box')
+    !target.closest(`#${preferenceIds.settings}, #${preferenceIds.settingsToggle}, .theme-color-picker-box`)
   ) {
     setSettingsPopupOpen(false);
   }
 
   if (import.meta.env.PROD) return;
-  const testPanel = byId('argon-test-switcher-panel');
+  const testPanel = byId(preferenceIds.testPanel);
   if (
     testPanel?.getAttribute('data-open') === 'true' &&
-    !target.closest('#argon-test-switcher-panel') &&
-    !target.closest('#argon-test-switcher-btn')
+    !target.closest(`#${preferenceIds.testPanel}, #${preferenceIds.testToggle}`)
   ) {
     setTestPanelOpen(false);
   }
@@ -103,12 +128,17 @@ export function bootstrapClient(): void {
   window.__argonClientInitialized = true;
 
   initNavbarBreakpointWatcher();
-  window.addEventListener('scroll', syncScrollUI, { passive: true });
-  window.addEventListener('resize', syncScrollUI);
-  window.addEventListener('argon:state-change', syncAllPreferenceUI);
+  window.addEventListener('scroll', scheduleScrollUI, { passive: true });
+  window.addEventListener('resize', scheduleScrollUI);
+  window.addEventListener('argon:state-change', (event) => {
+    syncAllPreferenceUI(event.detail);
+    scheduleScrollUI();
+  });
 
   document.addEventListener('astro:before-preparation', startTopProgress);
   document.addEventListener('astro:before-swap', () => {
+    if (scrollFrame !== undefined) window.cancelAnimationFrame(scrollFrame);
+    scrollFrame = undefined;
     destroyBannerTyping();
     destroyColorPicker();
     destroySearch();

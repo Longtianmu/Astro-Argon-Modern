@@ -4,26 +4,24 @@
 
 import { byId } from '../core/dom';
 
-/** 根据当前滚动位置更新阅读进度百分比与回到顶部按钮显隐状态 */
-export function updateScrollProgress(scrollTop: number): void {
-  const topBtn = byId('fabtn_back_to_top');
-  if (topBtn) {
-    topBtn.classList.toggle('fabtn-hidden', scrollTop <= 400);
-  }
-
-  const progressEl = byId('fabtn_reading_progress');
-  if (!progressEl) return;
-
+/** 正文未到视口顶部或整篇可见时隐藏进度。 */
+export function measureReadingProgress(): number | null {
   const article = byId('argon-article-body');
-  if (!article) return;
-
+  if (!article) return null;
   const { height, top } = article.getBoundingClientRect();
   const distance = height - window.innerHeight;
-  progressEl.hidden = distance <= 0 || top > 0;
-  if (progressEl.hidden) return;
+  if (distance <= 0 || top > 0) return null;
+  return Math.min(100, Math.round((-top / distance) * 100));
+}
 
-  const percent = Math.min(100, Math.round((-top / distance) * 100));
-  progressEl.textContent = `${percent}%`;
+export function updateScrollProgress(scrollTop: number, percent: number | null): void {
+  byId('fabtn_back_to_top')?.classList.toggle('fabtn-hidden', scrollTop <= 400);
+  const progress = byId('fabtn_reading_progress');
+  if (!progress) return;
+  if (progress.hidden !== (percent === null)) progress.hidden = percent === null;
+  if (percent !== null && progress.textContent !== `${percent}%`) {
+    progress.textContent = `${percent}%`;
+  }
 }
 
 /** 处理回到顶部悬浮按钮的点击事件 */

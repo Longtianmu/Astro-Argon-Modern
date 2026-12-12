@@ -2,6 +2,7 @@
  * 左下角开发测试切换面板：管理 sessionStorage 临时覆盖项、开发预览选项与全量偏好重置。
  */
 
+import { preferenceIds, SESSION_KEYS, type EffectivePreferences } from '@/config/preferences';
 import {
   byId,
   markElementBound,
@@ -10,21 +11,14 @@ import {
   setColorSwatchActive,
 } from '../core/dom';
 import {
-  isAmoledRendered,
-  readSessionStorage,
+  readTestOverrides,
   removeSessionStorage,
-  SESSION_KEYS,
   type TestOverrides,
   writeSessionStorage,
 } from '../core/storage';
 
 import { desktopQuery, setDrawerOpen } from './navbar';
 import { applyPreferences } from './theme';
-
-/** 读取当前会话中的开发测试覆盖项 */
-function readTestOverrides(): TestOverrides {
-  return readSessionStorage<TestOverrides>(SESSION_KEYS.testOverrides, {});
-}
 
 /** 合并更新开发测试覆盖项并立即刷新全局主题状态 */
 function updateTestOverrides(patch: Partial<TestOverrides>): void {
@@ -42,70 +36,39 @@ function resetTestOverrides(): void {
 
 /** 控制开发测试面板的展开与收起 */
 export function setTestPanelOpen(open: boolean): void {
-  const panel = byId('argon-test-switcher-panel');
-  const button = byId('argon-test-switcher-btn');
+  const panel = byId(preferenceIds.testPanel);
+  const button = byId(preferenceIds.testToggle);
   if (!panel) return;
 
   panel.setAttribute('data-open', String(open));
   button?.setAttribute('aria-expanded', String(open));
 }
 
-/** 将当前文档布局与主题状态同步到开发测试面板控件 */
-export function syncTestPanelUI(): void {
-  if (!byId('argon-test-switcher-panel')) return;
+/** 将已生效的偏好同步到开发测试面板。 */
+export function syncTestPanelUI(state: EffectivePreferences): void {
+  const panel = byId(preferenceIds.testPanel);
+  if (!panel) return;
 
-  const root = document.documentElement;
-  const layoutMode = root.getAttribute('data-layout') || 'double';
-  const postCols = root.getAttribute('data-post-columns') || '1';
-  const hideWave = root.getAttribute('data-hide-wave') === 'true';
-  const frosted = root.classList.contains('frosted');
-  const radiusPx = parseFloat(root.style.getPropertyValue('--argon-card-radius'));
-  const radius = Number.isNaN(radiusPx) ? 6 : radiusPx;
+  const selections = {
+    layout: state.layoutMode,
+    cols: state.postColumns,
+    wave: state.hideWave ? 'hide' : 'show',
+    frosted: String(state.frostedGlass),
+    radius: String(state.cardRadius),
+    colormode: state.colorMode === 'dark' && state.amoledPref ? 'amoled' : state.colorMode,
+    font: state.font,
+    shadow: state.cardShadow,
+    filter: state.filter,
+  };
+  for (const [key, value] of Object.entries(selections)) {
+    const attr = `data-test-${key}`;
+    queryAll<HTMLButtonElement>(`[${attr}]`, panel).forEach((button) => {
+      setButtonActive(button, button.getAttribute(attr) === value);
+    });
+  }
 
-  const colorMode = root.getAttribute('data-color-mode') || 'light';
-  const effectiveColorMode = colorMode === 'dark' && isAmoledRendered() ? 'amoled' : colorMode;
-  const isSerif = root.classList.contains('use-serif');
-  const isBigShadow = root.classList.contains('card-shadow-big');
-  const filter = root.getAttribute('data-argon-filter') || 'off';
-  const primary = root.style.getPropertyValue('--themecolor').trim().toLowerCase();
-
-  queryAll<HTMLButtonElement>('[data-test-layout]').forEach((button) => {
-    setButtonActive(button, button.getAttribute('data-test-layout') === layoutMode);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-cols]').forEach((button) => {
-    setButtonActive(button, button.getAttribute('data-test-cols') === postCols);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-wave]').forEach((button) => {
-    setButtonActive(button, (button.getAttribute('data-test-wave') === 'hide') === hideWave);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-frosted]').forEach((button) => {
-    setButtonActive(button, (button.getAttribute('data-test-frosted') === 'true') === frosted);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-radius]').forEach((button) => {
-    setButtonActive(button, Number(button.getAttribute('data-test-radius')) === radius);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-colormode]').forEach((button) => {
-    setButtonActive(button, button.getAttribute('data-test-colormode') === effectiveColorMode);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-font]').forEach((button) => {
-    setButtonActive(button, (button.getAttribute('data-test-font') === 'serif') === isSerif);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-shadow]').forEach((button) => {
-    setButtonActive(button, (button.getAttribute('data-test-shadow') === 'big') === isBigShadow);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-filter]').forEach((button) => {
-    setButtonActive(button, button.getAttribute('data-test-filter') === filter);
-  });
-
-  queryAll<HTMLButtonElement>('[data-test-color]').forEach((button) => {
+  const primary = state.primaryColor.toLowerCase();
+  queryAll<HTMLButtonElement>('[data-test-color]', panel).forEach((button) => {
     const hex = (button.getAttribute('data-test-color') || '').toLowerCase();
     setColorSwatchActive(button, hex === primary);
   });
@@ -118,7 +81,7 @@ export function syncTestPanelUI(): void {
 
 /** 绑定开发测试面板中的自定义主题色输入控件 */
 export function initTestPanel(): void {
-  if (!byId('argon-test-switcher-panel')) return;
+  if (!byId(preferenceIds.testPanel)) return;
 
   const testColorInput = byId<HTMLInputElement>('argon-test-color-input');
   if (!markElementBound(testColorInput) || !testColorInput) return;
@@ -132,10 +95,10 @@ export function initTestPanel(): void {
 
 /** 处理开发测试面板内的按钮点击事件（外部点击关闭由 main.ts 统一调度） */
 export function handleTestPanelClick(target: HTMLElement): boolean {
-  const testPanel = byId('argon-test-switcher-panel');
+  const testPanel = byId(preferenceIds.testPanel);
   if (!testPanel) return false;
 
-  if (target.closest('#argon-test-switcher-btn')) {
+  if (target.closest(`#${preferenceIds.testToggle}`)) {
     setTestPanelOpen(testPanel.getAttribute('data-open') !== 'true');
     return true;
   }
@@ -147,7 +110,7 @@ export function handleTestPanelClick(target: HTMLElement): boolean {
 
   if (target.closest('#argon-test-drawer-btn')) {
     const isDesktop = window.matchMedia(desktopQuery).matches;
-    if (isDesktop && document.documentElement.getAttribute('data-layout') !== 'single') {
+    if (isDesktop && window.__argonPreferences?.layoutMode !== 'single') {
       updateTestOverrides({ layoutMode: 'single' });
     }
     const nextOpen = !document.documentElement.classList.contains('argon-drawer-open');

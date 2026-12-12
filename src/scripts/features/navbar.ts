@@ -52,9 +52,7 @@ export function finishTopProgress(): void {
 
 /** 判断当前视口与布局是否处于侧边栏抽屉模式 */
 function isDrawerModeActive(): boolean {
-  return (
-    !window.matchMedia(desktopQuery).matches || document.documentElement.getAttribute('data-layout') === 'single'
-  );
+  return !window.matchMedia(desktopQuery).matches || window.__argonPreferences?.layoutMode === 'single';
 }
 
 /** 控制移动端或桌面单栏模式下的左侧边栏抽屉开关 */
@@ -80,16 +78,22 @@ export function setMobileMenuOpen(open: boolean): void {
 }
 
 /** 从横幅标题区到首张卡片逐渐加深顶栏，越过前三成后开启模糊。 */
-export function updateNavbarScroll(scrollTop: number): void {
-  const header = byId('navbar-main');
+export function measureNavbarScroll(scrollTop: number): number | undefined {
   const banner = byId('banner_container');
   const content = byId('argon-page-content');
-  if (!header || !banner || !content) return;
+  if (!banner || !content) return;
 
   const start = banner.offsetTop - 75;
   const end = content.offsetTop - 75;
-  const progress = Math.min(1, Math.max(0, (scrollTop - start) / Math.max(1, end - start)));
-  header.style.setProperty('--navbar-opacity', String(progress * 0.65));
+  return Math.min(1, Math.max(0, (scrollTop - start) / Math.max(1, end - start)));
+}
+
+export function updateNavbarScroll(progress: number | undefined): void {
+  const header = byId('navbar-main');
+  if (!header || progress === undefined) return;
+  const opacity = String(progress * 0.65);
+  if (header.style.getPropertyValue('--navbar-opacity') === opacity) return;
+  header.style.setProperty('--navbar-opacity', opacity);
   header.classList.toggle('navbar-scrolled', progress > 0);
   header.classList.toggle('navbar-blurred', progress > 0.3);
 }
@@ -101,7 +105,7 @@ export function initNavbarBreakpointWatcher(): void {
   mq.addEventListener('change', (event) => {
     if (event.matches) {
       setMobileMenuOpen(false);
-      if (document.documentElement.getAttribute('data-layout') !== 'single') {
+      if (window.__argonPreferences?.layoutMode !== 'single') {
         setDrawerOpen(false);
       }
     }

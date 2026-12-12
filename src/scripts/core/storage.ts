@@ -1,22 +1,5 @@
-/**
- * 本地存储键名、开发覆盖项接口与安全的存储读写工具模块。
- */
-
-/** 访客阅读偏好在 localStorage 中使用的键名集合（供 ThemeInitScript 与客户端模块共享） */
-export const STORAGE_KEYS = {
-  colorMode: 'argon-color-mode',
-  amoledDark: 'argon-amoled-dark',
-  font: 'argon-font',
-  cardShadow: 'argon-card-shadow',
-  cardRadius: 'argon-card-radius',
-  filter: 'argon-filter',
-  primaryColor: 'argon-primary-color',
-} as const;
-
-/** 开发测试面板在 sessionStorage 中使用的键名集合 */
-export const SESSION_KEYS = {
-  testOverrides: 'argon-dev-test-overrides',
-} as const;
+/** 访客偏好与开发测试会话的存储读写。 */
+import { SESSION_KEYS, type EffectivePreferences } from '@/config/preferences';
 
 /** 开发测试面板覆盖配置项 */
 export interface TestOverrides {
@@ -27,18 +10,9 @@ export interface TestOverrides {
   cardRadius?: number;
   primaryColor?: string;
   colorMode?: string;
-  font?: 'sans' | 'serif';
-  cardShadow?: 'default' | 'big';
-  filter?: 'off' | 'sunset' | 'dark' | 'grayscale';
-}
-
-/** 安全读取 localStorage 字符串值 */
-export function readLocalStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
+  font?: EffectivePreferences['font'];
+  cardShadow?: EffectivePreferences['cardShadow'];
+  filter?: EffectivePreferences['filter'];
 }
 
 /** 安全写入 localStorage 字符串值 */
@@ -87,9 +61,14 @@ export function removeSessionStorage(key: string): void {
   }
 }
 
+export function readTestOverrides(): TestOverrides {
+  const value = readSessionStorage<TestOverrides | null>(SESSION_KEYS.testOverrides, null);
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
 /** 清除开发测试覆盖项中的指定字段，确保访客在设置弹窗中的操作不被会话覆盖项锁死 */
 export function clearTestOverrideKeys(...keys: Array<keyof TestOverrides>): void {
-  const current = readSessionStorage<TestOverrides>(SESSION_KEYS.testOverrides, {});
+  const current = readTestOverrides();
   let changed = false;
   for (const key of keys) {
     if (key in current) {
@@ -104,14 +83,4 @@ export function clearTestOverrideKeys(...keys: Array<keyof TestOverrides>): void
   } else {
     writeSessionStorage(SESSION_KEYS.testOverrides, current);
   }
-}
-
-/** 判断当前文档是否实际处于 AMOLED 纯黑渲染态 */
-export function isAmoledRendered(): boolean {
-  return document.documentElement.classList.contains('amoled-dark');
-}
-
-/** 判断当前生效的 AMOLED 偏好是否为开启（与当前是否处于日间/夜间解耦） */
-export function isAmoledPreferred(): boolean {
-  return document.documentElement.getAttribute('data-amoled-pref') === 'true';
 }

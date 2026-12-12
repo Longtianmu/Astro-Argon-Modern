@@ -18,10 +18,13 @@ export function exitFullscreenCodeblock(): void {
     .querySelector<HTMLButtonElement>('[data-code-action="fullscreen"]')
     ?.classList.remove('is-active');
 
-  if (fullscreenPlaceholder && fullscreenPlaceholder.parentNode) {
-    fullscreenPlaceholder.parentNode.insertBefore(activeBlock, fullscreenPlaceholder);
-    fullscreenPlaceholder.remove();
+  if (fullscreenPlaceholder?.isConnected) {
+    fullscreenPlaceholder.replaceWith(activeBlock);
+  } else if (fullscreenBlock && activeBlock.parentNode === document.body) {
+    // 原文章已卸载，避免全屏副本留在新页面底部。
+    activeBlock.remove();
   }
+  fullscreenPlaceholder?.remove();
 
   fullscreenBlock = null;
   fullscreenPlaceholder = null;

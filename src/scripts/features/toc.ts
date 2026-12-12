@@ -10,10 +10,13 @@ const TOC_ACTIVE_OFFSET = 108;
 
 let cachedLinks: HTMLAnchorElement[] = [];
 let cachedHeadings: HTMLElement[] = [];
+let activeSlug: string | undefined;
 
 /** 高亮指定 slug 对应的目录项 */
-function setActiveSlug(tocLinks: HTMLAnchorElement[], slug: string): void {
-  tocLinks.forEach((link) => {
+export function updateActiveTocHeading(slug: string | undefined): void {
+  if (!slug || slug === activeSlug) return;
+  activeSlug = slug;
+  cachedLinks.forEach((link) => {
     const active = link.getAttribute('data-toc-link') === slug;
     if (active === link.hasAttribute('aria-current')) return;
     if (active) link.setAttribute('aria-current', 'location');
@@ -45,7 +48,7 @@ function collectTocTargets(): { links: HTMLAnchorElement[]; headings: HTMLElemen
 }
 
 /** 基于当前滚动位置确定性地高亮当前所在章节标题（兼容上下滚动与短小节） */
-export function updateActiveTocHeading(): void {
+export function measureActiveTocHeading(): string | undefined {
   if (cachedLinks.length === 0 || cachedHeadings.length === 0) return;
 
   const nearBottom =
@@ -54,8 +57,7 @@ export function updateActiveTocHeading(): void {
   if (nearBottom) {
     for (let i = cachedHeadings.length - 1; i >= 0; i--) {
       if (cachedHeadings[i].getBoundingClientRect().top < window.innerHeight * 0.85) {
-        setActiveSlug(cachedLinks, cachedHeadings[i].id);
-        return;
+        return cachedHeadings[i].id;
       }
     }
   }
@@ -69,7 +71,7 @@ export function updateActiveTocHeading(): void {
     }
   }
 
-  setActiveSlug(cachedLinks, activeHeading.id);
+  return activeHeading.id;
 }
 
 /** 初始化单篇文章目录的点击平滑跳转与初始高亮（支持解码中文 URL Hash 与自动展开折叠框） */
@@ -77,6 +79,7 @@ export function initArticleToc(): void {
   const { links, headings } = collectTocTargets();
   cachedLinks = links;
   cachedHeadings = headings;
+  activeSlug = undefined;
 
   if (links.length === 0 || headings.length === 0) return;
 
@@ -90,7 +93,7 @@ export function initArticleToc(): void {
       event.preventDefault();
       expandAncestorCollapse(heading);
       heading.scrollIntoView({ behavior: 'smooth' });
-      setActiveSlug(links, slug);
+      updateActiveTocHeading(slug);
       window.history.replaceState(window.history.state, '', `#${encodeURIComponent(slug)}`);
     });
   });
@@ -106,13 +109,10 @@ export function initArticleToc(): void {
     const matched = headings.find((h) => h.id === decodedHash);
     if (matched) {
       expandAncestorCollapse(matched);
-      setActiveSlug(links, matched.id);
+      updateActiveTocHeading(matched.id);
       matched.scrollIntoView({ behavior: 'smooth' });
-      return;
     }
   }
-
-  updateActiveTocHeading();
 }
 
 /** 绑定左侧边栏文章目录与站点概览的标签页切换 */

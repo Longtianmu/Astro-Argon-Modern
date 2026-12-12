@@ -1,12 +1,11 @@
 /** 访客的外观偏好与右下角设置面板。 */
 import type Pickr from '@simonwep/pickr';
 
+import { preferenceIds, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
 import { byId, markElementBound, queryAll, setButtonActive } from '../core/dom';
 import {
   clearTestOverrideKeys,
-  isAmoledPreferred,
   removeLocalStorage,
-  STORAGE_KEYS,
   writeLocalStorage,
 } from '../core/storage';
 
@@ -16,14 +15,11 @@ export function applyPreferences(doc: Document = document): void {
 
 let colorPicker: Pickr | undefined;
 
-function currentColor(): string {
-  return document.documentElement.style.getPropertyValue('--themecolor').trim();
-}
-
 /** 取色器挂在 body 下，以免被设置面板的滚动区域裁切。 */
 async function initColorPicker(el: HTMLElement): Promise<void> {
   const { default: Pickr } = await import('@simonwep/pickr');
-  if (!el.isConnected) return;
+  const primary = window.__argonPreferences?.primaryColor;
+  if (!el.isConnected || !primary) return;
 
   const picker = Pickr.create({
     el,
@@ -34,7 +30,7 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
     lockOpacity: true,
     comparison: false,
     adjustableNumbers: false,
-    default: currentColor(),
+    default: primary,
     swatches: el.dataset.swatches?.split(','),
     components: {
       palette: true,
@@ -77,10 +73,10 @@ export function destroyColorPicker(): void {
 }
 
 export function setSettingsPopupOpen(open: boolean): void {
-  const popup = byId('fabtn_blog_settings_popup');
+  const popup = byId(preferenceIds.settings);
   if (!popup) return;
   popup.setAttribute('data-open', String(open));
-  byId('fabtn_toggle_blog_settings_popup')?.setAttribute('aria-expanded', String(open));
+  byId(preferenceIds.settingsToggle)?.setAttribute('aria-expanded', String(open));
   if (open) {
     const el = byId('theme-color-picker');
     if (markElementBound(el)) void initColorPicker(el);
@@ -89,37 +85,34 @@ export function setSettingsPopupOpen(open: boolean): void {
   }
 }
 
-export function syncSettingsPopupUI(): void {
-  const root = document.documentElement;
+export function syncSettingsPopupUI(state: EffectivePreferences): void {
   const nightMode = byId<HTMLSelectElement>('argon-night-mode');
   const darkSwitch = byId<HTMLInputElement>('blog_setting_darkmode_switch');
   if (nightMode && darkSwitch) {
-    nightMode.value = root.dataset.colorMode === 'system'
+    nightMode.value = state.colorMode === 'system'
       ? 'system'
-      : isAmoledPreferred() ? 'amoled' : 'dark';
-    darkSwitch.checked = root.classList.contains('darkmode');
+      : state.amoledPref ? 'amoled' : 'dark';
+    darkSwitch.checked = state.isDark;
   }
 
   const radius = byId<HTMLInputElement>('blog_setting_card_radius');
   if (radius) {
-    radius.value = String(parseFloat(root.style.getPropertyValue('--argon-card-radius')));
+    radius.value = String(state.cardRadius);
     radius.style.setProperty('--progress', `${radius.valueAsNumber / Number(radius.max) * 100}%`);
     radius.setAttribute('aria-valuetext', `${radius.value} px`);
   }
 
-  const isSerif = root.classList.contains('use-serif');
-  const isBigShadow = root.classList.contains('card-shadow-big');
   queryAll<HTMLButtonElement>('[data-setting-font]').forEach((button) => {
-    setButtonActive(button, (button.dataset.settingFont === 'serif') === isSerif);
+    setButtonActive(button, button.dataset.settingFont === state.font);
   });
   queryAll<HTMLButtonElement>('[data-setting-shadow]').forEach((button) => {
-    setButtonActive(button, (button.dataset.settingShadow === 'big') === isBigShadow);
+    setButtonActive(button, button.dataset.settingShadow === state.cardShadow);
   });
   queryAll<HTMLButtonElement>('[data-setting-filter]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.settingFilter === root.dataset.argonFilter));
+    button.setAttribute('aria-pressed', String(button.dataset.settingFilter === state.filter));
   });
 
-  const primary = currentColor().toUpperCase();
+  const primary = state.primaryColor.toUpperCase();
   if (colorPicker && !colorPicker.isOpen() && colorPicker.getColor().toHEXA().toString() !== primary) {
     colorPicker.setColor(primary, true);
     colorPicker.applyColor(true);
@@ -155,8 +148,8 @@ export function initSettingsPopup(): void {
 }
 
 export function handleSettingsClick(target: HTMLElement): boolean {
-  const popup = byId('fabtn_blog_settings_popup');
-  if (target.closest('#fabtn_toggle_blog_settings_popup, #blog-settings-close') && popup) {
+  const popup = byId(preferenceIds.settings);
+  if (target.closest(`#${preferenceIds.settingsToggle}, #blog-settings-close`) && popup) {
     setSettingsPopupOpen(popup.dataset.open !== 'true');
     return true;
   }
