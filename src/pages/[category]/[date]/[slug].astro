@@ -1,66 +1,46 @@
 ---
-/**
- * 文章详情页动态路由（`分类名/日期/文章名`）：静态生成每篇文章的详情页面、目录树及上下篇导航。
- */
+/** 文章详情，静态构建和按需渲染使用相同的公开路径。 */
 import siteConfig from '@/config';
-import {
-  getAdjacentPostsMap,
-  getPosts,
-  getSidebarData,
-  renderPostContent,
-  type AdjacentPosts as AdjacentPostsData,
-  type PostItem,
-  type SidebarData,
-} from '@/content-sources';
+import { getHomepageData, renderPostContent, type HomepageData } from '@/content-sources';
+import { normalizePath } from '@/utils/url';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import ArticleContent from '@/components/post/detail/ArticleContent.astro';
 import AdjacentPosts from '@/components/post/detail/AdjacentPosts.astro';
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
-  const [sidebarData, adjacentMap] = await Promise.all([
-    getSidebarData(posts),
-    Promise.resolve(getAdjacentPostsMap(posts)),
-  ]);
-
-  return posts.map((post) => ({
-    params: {
-      category: post.categorySlug,
-      date: post.dateSegment,
-      slug: post.slug,
-    },
-    props: {
-      post,
-      sidebarData,
-      adjacent: adjacentMap.get(post.id) ?? {},
-    },
+  const data = await getHomepageData();
+  return data.chronological.map((post, index) => ({
+    params: { category: post.categories[0].slug, date: post.dateSegment, slug: post.slug },
+    props: { data, index },
   }));
 }
 
-export interface Props {
-  /** 当前文章数据 */
-  post: PostItem;
-  /** 侧边栏统计与聚合数据 */
-  sidebarData: SidebarData;
-  /** 上一篇与下一篇文章引用 */
-  adjacent: AdjacentPostsData;
+interface Props {
+  data?: HomepageData;
+  index?: number;
 }
 
-const { post, sidebarData, adjacent } = Astro.props;
-const { Content, headings } = await renderPostContent(post);
+const data = Astro.props.data ?? await getHomepageData();
+const path = normalizePath(Astro.url.pathname);
+const index = Astro.props.index ?? data.chronological.findIndex((post) => normalizePath(post.href) === path);
+const post = data.chronological[index];
+if (!post) return new Response(null, { status: 404 });
+
+const body = await renderPostContent(post, data);
+if (!body) return new Response(null, { status: 404 });
+const adjacent = { prev: data.chronological[index + 1], next: data.chronological[index - 1] };
 ---
 
 <PageLayout
   title={`${post.title} - ${siteConfig.site.title}`}
   description={post.excerpt}
-  data={sidebarData}
-  tocHeadings={headings}
-  isArticle={true}
+  data={data}
+  tocHeadings={body.headings}
+  isArticle
 >
-  <ArticleContent post={post}>
-    <Content />
+  <ArticleContent post={{ ...post, metrics: body.metrics }}>
+    {'html' in body ? <Fragment set:html={body.html} /> : <body.Content />}
   </ArticleContent>
-
   <AdjacentPosts adjacent={adjacent} />
 </PageLayout>

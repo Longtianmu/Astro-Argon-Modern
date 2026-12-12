@@ -13,14 +13,10 @@ export interface Props {
 }
 
 const { data } = Astro.props;
-const { posts, categories, tags, stats } = data;
-
-const chronologicalPosts = [...posts].sort(
-  (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug),
-);
+const { chronological, categories, tags, stats } = data;
 
 const yearMap = new Map<number, PostItem[]>();
-for (const post of chronologicalPosts) {
+for (const post of chronological) {
   const y = getDateYear(post.publishedAt);
   const list = yearMap.get(y) ?? [];
   list.push(post);
@@ -122,7 +118,7 @@ const yearBuckets = Array.from(yearMap.entries())
 
                     {post.categories[0] && (
                       <span class="shrink-0 text-xs text-[var(--argon-text-muted)]">
-                        {post.categories[0]}
+                        {post.categories[0].name}
                       </span>
                     )}
                   </a>

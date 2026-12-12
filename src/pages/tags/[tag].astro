@@ -1,76 +1,25 @@
 ---
-/**
- * 标签归档列表页路由：基于统一标签索引直接生成各标签列表页与对应文章集合。
- */
-import siteConfig from '@/config';
-import {
-  getPosts,
-  getSidebarData,
-  getTaxonomyIndex,
-  type SidebarData,
-  type TaxonomyItem,
-} from '@/content-sources';
-
-import PageLayout from '@/layouts/PageLayout.astro';
-import Icon from '@/components/ui/Icon.astro';
-import PostCard from '@/components/post/list/PostCard.astro';
+import { getHomepageData, type HomepageData, type TaxonomyItem } from '@/content-sources';
+import { normalizePath } from '@/utils/url';
+import TaxonomyLayout from '@/layouts/TaxonomyLayout.astro';
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
-  const [{ tags }, sidebarData] = await Promise.all([
-    Promise.resolve(getTaxonomyIndex(posts)),
-    getSidebarData(posts),
-  ]);
-
-  return tags.map((tag) => ({
-    params: { tag: tag.slug },
-    props: { tag, sidebarData },
+  const data = await getHomepageData();
+  return data.tags.map((term) => ({
+    params: { tag: term.slug },
+    props: { data, term },
   }));
 }
 
-export interface Props {
-  /** 当前标签聚合项（内含关联文章列表） */
-  tag: TaxonomyItem;
-  /** 侧边栏统计与聚合数据 */
-  sidebarData: SidebarData;
+interface Props {
+  data?: HomepageData;
+  term?: TaxonomyItem;
 }
 
-const { tag, sidebarData } = Astro.props;
-const { posts } = tag;
+const data = Astro.props.data ?? await getHomepageData();
+const path = normalizePath(Astro.url.pathname);
+const term = Astro.props.term ?? data.tags.find((item) => normalizePath(item.href) === path);
+if (!term) return new Response(null, { status: 404 });
 ---
 
-<PageLayout
-  title={`标签：#${tag.name} - ${siteConfig.site.title}`}
-  description={`查看包含「#${tag.name}」标签的 ${posts.length} 篇文章。`}
-  data={sidebarData}
-  isArticle={false}
->
-  <section aria-label={`标签：#${tag.name}`}>
-    <header class="argon-card mb-5 flex items-center justify-between gap-4 px-6 py-4">
-      <div class="flex items-center gap-3">
-        <span class="argon-accent-soft inline-flex h-9 w-9 items-center justify-center rounded-lg">
-          <Icon name="ni ni-tag" class="h-4.5 w-4.5" />
-        </span>
-        <div>
-          <h1 class="text-base font-bold text-[var(--argon-text)] sm:text-lg">
-            标签：#{tag.name}
-          </h1>
-          <p class="text-xs text-[var(--argon-text-muted)]">
-            共收录 {posts.length} 篇文章
-          </p>
-        </div>
-      </div>
-
-      <a
-        href="/"
-        class="text-xs font-medium text-[var(--themecolor)] transition-opacity hover:opacity-80"
-      >
-        返回首页
-      </a>
-    </header>
-
-    <div class="argon-post-list">
-      {posts.map((post) => <PostCard post={post} />)}
-    </div>
-  </section>
-</PageLayout>
+<TaxonomyLayout data={data} term={term} kind="tag" />

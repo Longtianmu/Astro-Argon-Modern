@@ -1,65 +1,40 @@
 ---
-/**
- * 博客首页分页路由：静态生成第 2 页及后续分页的文章列表视图。
- */
+/** 首页第 2 页及后续分页。 */
 import siteConfig from '@/config';
-import { getHomepageData, type HomepageData, type PostItem } from '@/content-sources';
+import { getHomepageData, type HomepageData } from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
-import PostCard from '@/components/post/list/PostCard.astro';
+import PostList from '@/components/post/list/PostList.astro';
 import Pagination from '@/components/post/list/Pagination.astro';
 
 export async function getStaticPaths() {
-  const homepageData = await getHomepageData();
-  const { posts } = homepageData;
-  const pageSize = siteConfig.pagination.pageSize;
-  const totalPages = Math.max(1, Math.ceil(posts.length / pageSize));
-
-  const paths = [];
-  for (let page = 2; page <= totalPages; page += 1) {
-    const start = (page - 1) * pageSize;
-    paths.push({
-      params: { page: String(page) },
-      props: {
-        currentPage: page,
-        totalPages,
-        posts: posts.slice(start, start + pageSize),
-        homepageData,
-      },
-    });
-  }
-  return paths;
+  const data = await getHomepageData();
+  const totalPages = Math.ceil(data.posts.length / siteConfig.pagination.pageSize);
+  return Array.from({ length: totalPages - 1 }, (_, index) => ({
+    params: { page: String(index + 2) },
+    props: { data },
+  }));
 }
 
-export interface Props {
-  /** 当前页码 */
-  currentPage: number;
-  /** 总页数 */
-  totalPages: number;
-  /** 当前页切片文章列表 */
-  posts: PostItem[];
-  /** 首页聚合数据（用于侧边栏） */
-  homepageData: HomepageData;
+interface Props {
+  data?: HomepageData;
 }
 
-const { currentPage, totalPages, posts, homepageData } = Astro.props;
+const currentPage = Number(Astro.params.page);
+if (!Number.isInteger(currentPage) || currentPage < 2 || String(currentPage) !== Astro.params.page) {
+  return new Response(null, { status: 404 });
+}
+const data = Astro.props.data ?? await getHomepageData();
+const { pageSize } = siteConfig.pagination;
+const totalPages = Math.ceil(data.posts.length / pageSize);
+if (currentPage > totalPages) return new Response(null, { status: 404 });
+
+const posts = data.posts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 ---
 
-<PageLayout
-  title={`第 ${currentPage} 页 - ${siteConfig.site.title}`}
-  description={siteConfig.site.description}
-  data={homepageData}
-  isArticle={false}
->
+<PageLayout title={`第 ${currentPage} 页 - ${siteConfig.site.title}`} data={data}>
   <section aria-label={`第 ${currentPage} 页文章列表`}>
-    <div class="argon-post-list">
-      {posts.map((post) => <PostCard post={post} />)}
-    </div>
-
-    <Pagination
-      currentPage={currentPage}
-      totalPages={totalPages}
-      baseUrl="/"
-    />
+    <PostList posts={posts} />
+    <Pagination currentPage={currentPage} totalPages={totalPages} />
   </section>
 </PageLayout>

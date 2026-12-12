@@ -1,0 +1,35 @@
+---
+/** 分类与标签归档共用页头和文章列表。 */
+import siteConfig from '@/config';
+import type { SidebarData, TaxonomyItem } from '@/content-sources';
+
+import PostList from '@/components/post/list/PostList.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PageLayout from './PageLayout.astro';
+
+interface Props {
+  data: SidebarData;
+  term: TaxonomyItem;
+  kind: 'category' | 'tag';
+}
+
+const { data, term, kind } = Astro.props;
+const title = `${kind === 'category' ? '分类' : '标签'}： ${term.name}`;
+---
+
+<PageLayout
+  title={`${title} - ${siteConfig.site.title}`}
+  description={`${title}，共收录 ${term.count} 篇文章。`}
+  data={data}
+>
+  <header slot="page-header" class="page-information-card argon-card p-6">
+    <h1 class="text-[28px] leading-normal">{title}</h1>
+    <p class="mt-4 flex items-center gap-2 leading-[1.7] text-[var(--argon-text-secondary)] opacity-80">
+      <Icon name="fa fa-file-o" class="h-4 w-3.5" />
+      {term.count} 篇文章
+    </p>
+  </header>
+  <section aria-label={title}>
+    <PostList posts={term.posts} />
+  </section>
+</PageLayout>

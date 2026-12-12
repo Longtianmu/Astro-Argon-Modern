@@ -1,76 +1,25 @@
 ---
-/**
- * 分类归档列表页路由：基于统一分类索引直接生成各分类列表页与对应文章集合。
- */
-import siteConfig from '@/config';
-import {
-  getPosts,
-  getSidebarData,
-  getTaxonomyIndex,
-  type SidebarData,
-  type TaxonomyItem,
-} from '@/content-sources';
-
-import PageLayout from '@/layouts/PageLayout.astro';
-import Icon from '@/components/ui/Icon.astro';
-import PostCard from '@/components/post/list/PostCard.astro';
+import { getHomepageData, type HomepageData, type TaxonomyItem } from '@/content-sources';
+import { normalizePath } from '@/utils/url';
+import TaxonomyLayout from '@/layouts/TaxonomyLayout.astro';
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
-  const [{ categories }, sidebarData] = await Promise.all([
-    Promise.resolve(getTaxonomyIndex(posts)),
-    getSidebarData(posts),
-  ]);
-
-  return categories.map((cat) => ({
-    params: { category: cat.slug },
-    props: { category: cat, sidebarData },
+  const data = await getHomepageData();
+  return data.categories.map((term) => ({
+    params: { category: term.slug },
+    props: { data, term },
   }));
 }
 
-export interface Props {
-  /** 当前分类聚合项（内含关联文章列表） */
-  category: TaxonomyItem;
-  /** 侧边栏统计与聚合数据 */
-  sidebarData: SidebarData;
+interface Props {
+  data?: HomepageData;
+  term?: TaxonomyItem;
 }
 
-const { category, sidebarData } = Astro.props;
-const { posts } = category;
+const data = Astro.props.data ?? await getHomepageData();
+const path = normalizePath(Astro.url.pathname);
+const term = Astro.props.term ?? data.categories.find((item) => normalizePath(item.href) === path);
+if (!term) return new Response(null, { status: 404 });
 ---
 
-<PageLayout
-  title={`分类：${category.name} - ${siteConfig.site.title}`}
-  description={`查看「${category.name}」分类下的 ${posts.length} 篇文章。`}
-  data={sidebarData}
-  isArticle={false}
->
-  <section aria-label={`分类：${category.name}`}>
-    <header class="argon-card mb-5 flex items-center justify-between gap-4 px-6 py-4">
-      <div class="flex items-center gap-3">
-        <span class="argon-accent-soft inline-flex h-9 w-9 items-center justify-center rounded-lg">
-          <Icon name="ni ni-folder-17" class="h-4.5 w-4.5" />
-        </span>
-        <div>
-          <h1 class="text-base font-bold text-[var(--argon-text)] sm:text-lg">
-            分类：{category.name}
-          </h1>
-          <p class="text-xs text-[var(--argon-text-muted)]">
-            共收录 {posts.length} 篇文章
-          </p>
-        </div>
-      </div>
-
-      <a
-        href="/"
-        class="text-xs font-medium text-[var(--themecolor)] transition-opacity hover:opacity-80"
-      >
-        返回首页
-      </a>
-    </header>
-
-    <div class="argon-post-list">
-      {posts.map((post) => <PostCard post={post} />)}
-    </div>
-  </section>
-</PageLayout>
+<TaxonomyLayout data={data} term={term} kind="category" />

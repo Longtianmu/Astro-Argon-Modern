@@ -1,6 +1,6 @@
 ---
 /**
- * 顶部导航栏搜索框：采用 Argon `.input-group-alternative` 胶囊样式，支持点击按钮聚焦展开与关键词提交。
+ * 顶部导航栏搜索框：点击按钮聚焦展开并提交关键词。
  */
 import Icon from '@/components/ui/Icon.astro';
 
@@ -17,19 +17,19 @@ const { placeholder } = Astro.props;
   action="/search"
   method="get"
   role="search"
-  class="navbar-search hidden lg:flex"
+  class="navbar-search hidden min-[901px]:flex"
 >
   <div
     id="navbar_search_input_container"
-    class="input-group-alternative flex h-9 items-center gap-2 px-3 text-white"
+    class="input-group-alternative flex items-center gap-2 px-3 text-white"
   >
     <button
       type="submit"
       id="navbar_search_btn"
       aria-label="搜索"
-      class="inline-flex shrink-0 cursor-pointer items-center justify-center text-white/85 transition-colors hover:text-white focus:outline-none"
+      class="inline-flex shrink-0 cursor-pointer items-center justify-center transition-opacity hover:opacity-80"
     >
-      <Icon name="fa fa-search" class="h-3.5 w-3.5" />
+      <Icon name="fa fa-search" class="h-4 w-4" />
     </button>
     <input
       id="navbar_search_input"
@@ -38,7 +38,7 @@ const { placeholder } = Astro.props;
       placeholder={placeholder}
       aria-label={placeholder}
       autocomplete="off"
-      class="w-full min-w-0 border-0 bg-transparent text-xs text-white placeholder:text-white/75 focus:outline-none"
+      class="w-full min-w-0 border-0 bg-transparent text-sm focus:outline-none"
     />
   </div>
 </form>

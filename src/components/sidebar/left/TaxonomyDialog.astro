@@ -1,0 +1,27 @@
+---
+/** 站点概览弹窗按名称排列，右栏和归档页继续按文章数排列。 */
+import type { TaxonomyItem } from '@/content-sources';
+
+interface Props {
+  id: string;
+  title: string;
+  terms: TaxonomyItem[];
+}
+
+const { id, title, terms } = Astro.props;
+const sortedTerms = [...terms].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+---
+
+<dialog id={id} class="taxonomy-dialog argon-thin-scrollbar" aria-labelledby={`${id}_title`}>
+  <header class="flex items-center justify-between border-b border-[var(--argon-border-strong)] p-5">
+    <h2 id={`${id}_title`} class="text-xl leading-[1.1]">{title}</h2>
+    <button type="button" class="taxonomy-dialog-close" aria-label="关闭">×</button>
+  </header>
+  <div class="flex flex-wrap p-6">
+    {sortedTerms.map((term) => (
+      <a class="taxonomy-badge" href={term.href}>
+        {term.name} <span class="text-xs leading-none opacity-70">{term.count}</span>
+      </a>
+    ))}
+  </div>
+</dialog>
