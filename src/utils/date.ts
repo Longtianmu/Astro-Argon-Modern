@@ -2,7 +2,7 @@
  * 日期格式化工具模块，统一使用固定时区提取年月日，避免 UTC 与本地时区混用导致的跨年或偏移问题。
  */
 
-const DEFAULT_TIME_ZONE = 'Asia/Shanghai';
+import { siteTimeZone } from '../config/site.config.ts';
 
 interface DateParts {
   year: number;
@@ -13,15 +13,15 @@ interface DateParts {
 /**
  * 按统一时区提取日期的年、月、日片段。
  */
-function getDateParts(date: Date, timeZone = DEFAULT_TIME_ZONE): DateParts {
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
+const dateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: siteTimeZone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
-  const parts = formatter.formatToParts(date);
+function getDateParts(date: Date): DateParts {
+  const parts = dateFormatter.formatToParts(date);
   const year = Number(parts.find((part) => part.type === 'year')?.value ?? date.getUTCFullYear());
   const month = parts.find((part) => part.type === 'month')?.value ?? '01';
   const day = parts.find((part) => part.type === 'day')?.value ?? '01';
@@ -52,13 +52,28 @@ export function formatMonthDay(date: Date): string {
   return `${month}-${day}`;
 }
 
+function dateTimeFormatter(timeZone: string) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+}
+
+const siteDateTime = dateTimeFormatter(siteTimeZone);
+
 /**
- * 按指定时区（默认 `Asia/Shanghai`）与 PHP `date()` 常用格式符（`Y, m, n, d, j, H, G, i, s`）格式化日期时间。
+ * 按指定时区与 PHP `date()` 常用格式符（`Y, m, n, d, j, H, G, i, s`）格式化日期时间。
  */
 export function formatPhpDate(
   dateInput: Date | string | number | undefined,
   format = 'Y-n-d G:i:s',
-  timeZone = DEFAULT_TIME_ZONE,
+  timeZone = siteTimeZone,
 ): string {
   if (dateInput === undefined || dateInput === null || dateInput === '') {
     return '';
@@ -69,17 +84,7 @@ export function formatPhpDate(
     return '';
   }
 
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-
+  const formatter = timeZone === siteTimeZone ? siteDateTime : dateTimeFormatter(timeZone);
   const parts = formatter.formatToParts(date);
   const readPart = (type: Intl.DateTimeFormatPartTypes, fallback: string): string =>
     parts.find((part) => part.type === type)?.value ?? fallback;

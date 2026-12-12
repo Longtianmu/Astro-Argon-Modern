@@ -1,5 +1,5 @@
 /**
- * 通用工具函数统一导出入口。
+ * 浏览器与服务端共用的工具。
  */
 
 export { hexToRgb } from './color';
@@ -10,12 +10,5 @@ export {
   getDateYear,
 } from './date';
 export { slugify } from './slug';
-export {
-  buildExcerpt,
-  buildExcerptFromPlain,
-  computeReadingMetrics,
-  computeReadingMetricsFromPlain,
-  stripMarkdown,
-} from './text';
 export type { ReadingMetrics } from './text';
 export { isPathActive, normalizePath } from './url';
