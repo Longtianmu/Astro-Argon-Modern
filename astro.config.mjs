@@ -3,6 +3,8 @@
  */
 
 // @ts-check
+import { parseArgs } from 'node:util';
+
 import cloudflare from '@astrojs/cloudflare';
 import { unified } from '@astrojs/markdown-remark';
 import tailwindcss from '@tailwindcss/vite';
@@ -21,8 +23,10 @@ import {
   remarkArgonShortcodes,
 } from './src/content-sources/pipeline/shortcodes/index.ts';
 
-// Astro 选择适配器时还没有加载 .env。只读取内容源，把同一个开关交给 Vite。
-const { CONTENT_SOURCE } = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), 'CONTENT_SOURCE');
+// 选择适配器早于 Vite 加载环境文件，显式 --mode 与 NODE_ENV 可以不同。
+const { values: { mode } } = parseArgs({ options: { mode: { type: 'string' } }, strict: false });
+const envMode = typeof mode === 'string' ? mode : process.env.NODE_ENV ?? 'development';
+const { CONTENT_SOURCE } = loadEnv(envMode, process.cwd(), 'CONTENT_SOURCE');
 const contentSource = siteConfigSchema.shape.contentSource.parse(CONTENT_SOURCE ?? siteConfig.contentSource);
 const wordpress = contentSource === 'wordpress';
 export default defineConfig({
@@ -31,6 +35,7 @@ export default defineConfig({
   // 动态页在点击时取最新正文，避免仅悬停就触发 Worker 回源。
   prefetch: wordpress ? false : undefined,
   output: wordpress ? 'server' : 'static',
+  prerenderConflictBehavior: 'error',
   adapter: wordpress ? cloudflare({ imageService: 'passthrough' }) : undefined,
   integrations: [wordpress ? {
     name: 'wordpress',
@@ -60,6 +65,12 @@ export default defineConfig({
     },
   },
   vite: {
+    build: {
+      // 让浏览器按实际字形加载字体，避免将各语种子集内联到公共 CSS。
+      assetsInlineLimit(file) {
+        if (/\.woff2?$/i.test(file)) return false;
+      },
+    },
     plugins: [
       tailwindcss(),
       wordpress && {

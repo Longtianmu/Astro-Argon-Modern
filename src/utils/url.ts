@@ -1,13 +1,15 @@
+/** 旧站的短名可能含有非 UTF-8 转义，保留原值供路由统一编码。 */
+export function decodeSegment(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 /** 解码路径后去除尾斜杠，根路径保留为 /。 */
 export function normalizePath(pathname: string): string {
-  let decoded = pathname;
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    // 非法百分号编码时保留原字符串，避免运行时抛出 URIError
-  }
-
-  const cleaned = decoded.replace(/\/+$/, '');
+  const cleaned = decodeSegment(pathname).replace(/\/+$/, '');
   return cleaned || '/';
 }
 
@@ -31,7 +33,7 @@ export function isPathActive(currentPath: string, itemHref: string): boolean {
 
 /** 顶层独立页面使用短名，子页面及与固定路由重名的页面使用独立命名空间。 */
 export function pageHref(slug: string, id: string, nested: boolean) {
-  return nested || slug === 'archives' || slug === 'search' ? '/pages/' + id : '/' + slug;
+  return nested || ['archives', 'search', '404'].includes(slug) ? '/pages/' + id : '/' + slug;
 }
 
 /** 解析可选的外部输入，具体协议由各使用场景决定。 */
