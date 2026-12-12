@@ -102,12 +102,12 @@ WP_ORIGIN=https://example.invalid
 
 | 环境变量 | 必填 | 说明 |
 | --- | --- | --- |
-| `WP_ORIGIN` | 是 | WordPress 源站地址（生产环境需使用 HTTPS） |
+| `WP_ORIGIN` | 是 | WordPress 源站地址。公网使用 HTTPS，固定目标的 `VPC_SERVICE` 可使用 HTTP |
 | `WP_CACHE_TTL` | 否 | 元数据与路由缓存秒数（默认 `60`，`0` 为关闭） |
 | `WP_PUBLIC_WINDOW` | 否 | 公开正文缓存秒数（默认 `0`，每次请求校验公开状态；设为 `30` 可减少回源） |
 | `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | 否 | 源站启用 Cloudflare Access 时成对填写 |
 | `WP_USERNAME` / `WP_APP_PASSWORD` | 否 | REST 接口需要认证时成对填写 |
-| `WP_MEDIA_SECRET` | 否 | 媒体代理签名密钥（开启 `proxy` 模式或内网 `WP_VPC` 且未配 Access 时必填） |
+| `WP_MEDIA_SECRET` | 否 | 媒体代理签名密钥。未配 Access 时，`proxy` 模式和使用私网绑定的 `auto` 模式需要此项 |
 
 > 菜单读取（`wordpress.navigation`）默认优先抓取原站首页导航并在缺失时回退到本地菜单；媒体加载（`wordpress.media`）默认自动决定直连或走 `/wp-media/` 签名代理。这两项都可以在配置页调整。
 
@@ -157,6 +157,12 @@ CONTENT_SOURCE=markdown npm run deploy:pages -- --project-name my-blog --branch 
 - **GitHub Pages**：通过 GitHub Actions 发布 `dist/`。若部署在 `/仓库名/` 子路径下，目前导航、搜索和媒体链接仍按根路径拼接，详见[子路径说明](.agents/skills/deploy-cloudflare/references/static-hosts.md)。
 
 ### WordPress 动态站 → Cloudflare Workers
+
+使用 [Workers VPC Service](https://developers.cloudflare.com/workers-vpc/configuration/vpc-services/) 时，在构建使用的 `wrangler.jsonc` 中加上 `vpc_services`，绑定名用 `VPC_SERVICE`，填入自己的 `service_id`。保留 Astro 自动生成的入口。旧绑定 `WP_VPC` 仍支持 HTTPS，不要同时配置两个绑定。
+
+如果隧道连接的是 HTTP 源站，可以用 `WP_ORIGIN=http://wordpress.example.com` 指定 WordPress 使用的主机名。实际 IP 和端口由 VPC Service 决定。将非标准内网端口写进主机名可能触发 WordPress 首页重定向，导致菜单缺失。使用独立的 `WP_MEDIA_SECRET` 签名媒体，避免把原公网入口的 Access 凭据传给内网服务。
+
+要在本机测试真实 VPC，在绑定上加 `"remote": true`。构建后运行 `npx wrangler dev --config dist/server/wrangler.json --env-file /path/to/test.env --ip 127.0.0.1`，测试文件只包含本次需要的运行时变量。`npm run preview` 默认关闭远程绑定。
 
 在 [wrangler.jsonc](wrangler.jsonc) 中确认 Worker 名称，配置好 `WP_ORIGIN` 与所需凭据后先执行类型检查和试跑：
 

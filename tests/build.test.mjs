@@ -98,7 +98,7 @@ test('WordPress 检查入口文件和 ASSETS 目录，并拒绝两端的本地�
   }
 });
 
-test('公开源站可匿名访问，HTTP 仅供本机开发使用', () => {
+test('公开源站可匿名访问，未绑定 VPC Service 时 HTTP 仅供本机开发使用', () => {
   const deploy = (env, options) => readWordPressEnv({
     WP_ORIGIN: wordpressOrigin, WP_MEDIA_SECRET: mediaSecret, ...env,
   }, options);
@@ -108,4 +108,19 @@ test('公开源站可匿名访问，HTTP 仅供本机开发使用', () => {
   assert.throws(() => deploy({ WP_ORIGIN: 'http://example.org' }), /HTTPS/);
   assert.throws(() => deploy({ WP_CACHE_TTL: '-1' }), /WP_CACHE_TTL/);
   assert.equal(deploy({ WP_ORIGIN: 'http://localhost' }, { development: true }).origin.hostname, 'localhost');
+});
+
+test('VPC Service 可使用 WordPress 的 HTTP 主机名，缺少绑定或签名密钥时拒绝回源', () => {
+  const env = { WP_ORIGIN: 'http://wordpress.invalid', WP_MEDIA_SECRET: mediaSecret };
+  const service = { fetch() { throw new Error('配置阶段不能请求源站'); } };
+  const runtime = { ...env, VPC_SERVICE: service };
+  assert.equal(readWordPressEnv(runtime).vpc, service);
+  assert.equal(readWordPressEnv(env, { binding: 'VPC_SERVICE' }).origin.origin, env.WP_ORIGIN);
+  assert.equal(readWordPressEnv({ ...runtime, WP_ORIGIN: 'http://10.0.0.5:8080' }).origin.port, '8080');
+  assert.throws(() => readWordPressEnv(env), /HTTPS/);
+  assert.throws(() => readWordPressEnv({ ...env, VPC_SERVICE: 'true' }), /fetch/);
+  assert.throws(() => readWordPressEnv({ ...env, WP_VPC: service }), /HTTPS/);
+  assert.throws(() => readWordPressEnv({ ...runtime, WP_VPC: service }), /只能配置一个/);
+  assert.throws(() => readWordPressEnv({ ...runtime, WP_MEDIA_SECRET: '' }), /WP_MEDIA_SECRET/);
+  assert.equal(readWordPressEnv({ ...env, WP_ORIGIN: wordpressOrigin, WP_VPC: service }).vpc, service);
 });

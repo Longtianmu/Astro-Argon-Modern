@@ -43,7 +43,11 @@ export default defineConfig({
   prefetch: wordpress ? false : undefined,
   output: wordpress ? 'server' : 'static',
   prerenderConflictBehavior: 'error',
-  adapter: wordpress ? cloudflare({ imageService: 'passthrough' }) : undefined,
+  adapter: wordpress ? cloudflare({
+    imageService: 'passthrough',
+    // 构建和类型检查不建立远程绑定会话。保留 Wrangler 配置中的 remote 供显式开发使用。
+    remoteBindings: cliCommand === 'dev',
+  }) : undefined,
   integrations: [wordpress ? {
     name: 'wordpress',
     hooks: {

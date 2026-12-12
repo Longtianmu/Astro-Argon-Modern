@@ -4,7 +4,8 @@ import { env } from 'cloudflare:workers';
 import { readWordPressEnv } from './wordpress-env';
 
 const devSource = import.meta.env.WORDPRESS_DEV_SOURCE;
-export const vpc = env.WP_VPC;
-const variables = devSource === 'vite' ? { ...import.meta.env, WP_VPC: vpc } : env;
-export const { origin, access, restAuth, cacheTtl, publicWindow, mediaSecret } =
+const variables = devSource === 'vite'
+  ? { ...import.meta.env, VPC_SERVICE: env.VPC_SERVICE, WP_VPC: env.WP_VPC }
+  : env;
+export const { origin, vpc, access, restAuth, cacheTtl, publicWindow, mediaSecret } =
   readWordPressEnv(variables, { development: Boolean(devSource) });

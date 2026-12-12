@@ -13,6 +13,7 @@ declare module 'cloudflare:workers' {
     WP_CACHE_TTL?: string;
     WP_PUBLIC_WINDOW?: string;
     WP_MEDIA_SECRET?: string;
+    VPC_SERVICE?: Pick<typeof globalThis, 'fetch'>;
     WP_VPC?: Pick<typeof globalThis, 'fetch'>;
     WP_USERNAME?: string;
     WP_APP_PASSWORD?: string;

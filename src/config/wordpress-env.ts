@@ -3,15 +3,30 @@ import { parseHttpUrl } from '../utils/url.ts';
 import { rawSiteConfig } from './site.config.ts';
 
 type Variables = typeof import('cloudflare:workers').env;
+type Options = { development?: boolean; binding?: 'VPC_SERVICE' | 'WP_VPC' };
 
-export function readWordPressEnv(env: Variables, { development = false, hasVpc = Boolean(env.WP_VPC) } = {}) {
-  const origin = parseHttpUrl(env.WP_ORIGIN);
+export function parseWordPressOrigin(value?: string) {
+  const origin = parseHttpUrl(value);
   if (!origin || origin.href !== origin.origin + '/' || origin.username || origin.password) {
     throw new Error('请配置 WP_ORIGIN，填写 WordPress 源站地址（仅协议、域名及可选端口）。');
   }
+  return origin;
+}
+
+export function readWordPressEnv(env: Variables, { development = false, binding }: Options = {}) {
+  const origin = parseWordPressOrigin(env.WP_ORIGIN);
+  if (env.VPC_SERVICE && env.WP_VPC) throw new Error('VPC_SERVICE 和 WP_VPC 只能配置一个。');
+  const vpc = env.VPC_SERVICE ?? env.WP_VPC;
+  if (vpc !== undefined && typeof vpc?.fetch !== 'function') {
+    throw new Error('VPC_SERVICE 或 WP_VPC 必须是支持 fetch 的 Worker 绑定。');
+  }
+  // VPC Service 固定连接目标和端口，URL 的主机名用于 WordPress 虚拟主机。
+  // 构建时检查生成配置，运行时缺少真实绑定则禁止通过普通 fetch 请求 HTTP。
+  const viaService = binding === 'VPC_SERVICE' || Boolean(env.VPC_SERVICE);
+  const viaVpc = Boolean(binding || vpc);
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
-  if (origin.protocol !== 'https:' && !(development && local)) {
-    throw new Error('WP_ORIGIN 必须使用 HTTPS。');
+  if (origin.protocol !== 'https:' && !(development && local) && !viaService) {
+    throw new Error('WP_ORIGIN 必须使用 HTTPS。HTTP 私网回源需要 VPC_SERVICE 绑定。');
   }
 
   const settings = rawSiteConfig.wordpress;
@@ -27,7 +42,7 @@ export function readWordPressEnv(env: Variables, { development = false, hasVpc =
 
   // Wrangler 会保留旧版本的 Secrets，部署脚本通过该清单标记本次实际启用的凭据。
   const active = env.WP_ACTIVE_SECRETS?.split(',');
-  function secret(key: keyof Omit<Variables, 'WP_VPC'>) {
+  function secret(key: keyof Omit<Variables, 'VPC_SERVICE' | 'WP_VPC'>) {
     if (active && !active.includes(key)) return;
     return env[key];
   }
@@ -41,9 +56,9 @@ export function readWordPressEnv(env: Variables, { development = false, hasVpc =
 
   // 私网源站的媒体必须走代理；公网源站仅在配置了签名密钥时自动启用代理。
   const mediaSecret = settings.media === 'direct' ? undefined : secret('WP_MEDIA_SECRET') || access?.secret;
-  if (!mediaSecret && (settings.media === 'proxy' || (settings.media === 'auto' && hasVpc))) {
+  if (!mediaSecret && (settings.media === 'proxy' || (settings.media === 'auto' && viaVpc))) {
     throw new Error('使用 WordPress 媒体代理需要配置 WP_MEDIA_SECRET 或 Cloudflare Access 服务凭据。');
   }
 
-  return { origin, cacheTtl, publicWindow, access, restAuth, mediaSecret };
+  return { origin, vpc, cacheTtl, publicWindow, access, restAuth, mediaSecret };
 }

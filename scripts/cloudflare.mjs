@@ -13,7 +13,7 @@ import { loadEnv } from 'vite';
 
 import { checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
 import { rawSiteConfig } from '../src/config/site.config.ts';
-import { readWordPressEnv } from '../src/config/wordpress-env.ts';
+import { parseWordPressOrigin, readWordPressEnv } from '../src/config/wordpress-env.ts';
 import { publishPages } from './pages.mjs';
 
 const workerConfig = 'dist/server/wrangler.json';
@@ -34,10 +34,15 @@ function contentSource() {
 }
 
 function workerBindings(env, config) {
-  const hasVpc = ['vpc_services', 'vpc_networks', 'services'].some((key) =>
-    config[key]?.some(({ binding }) => binding === 'WP_VPC'),
-  );
-  const { origin, access, restAuth, mediaSecret, cacheTtl, publicWindow } = readWordPressEnv(env, { hasVpc });
+  const service = config.vpc_services?.find(({ binding }) => binding === 'VPC_SERVICE');
+  const other = [...(config.vpc_networks ?? []), ...(config.services ?? [])];
+  if ((service && !service.service_id?.trim()) || other.some(({ binding }) => binding === 'VPC_SERVICE')) {
+    throw new Error('VPC_SERVICE 必须在 vpc_services 中配置 service_id。');
+  }
+  const legacy = [...(config.vpc_services ?? []), ...other].some(({ binding }) => binding === 'WP_VPC');
+  if (service && legacy) throw new Error('VPC_SERVICE 和 WP_VPC 只能配置一个。');
+  const binding = service ? 'VPC_SERVICE' : legacy ? 'WP_VPC' : undefined;
+  const { origin, access, restAuth, mediaSecret, cacheTtl, publicWindow } = readWordPressEnv(env, { binding });
   const secrets = {};
   if (mediaSecret && env.WP_MEDIA_SECRET) secrets.WP_MEDIA_SECRET = mediaSecret;
   if (access) {
@@ -79,7 +84,8 @@ function runWithBindings(args, flag, name, contents) {
 
 function deployWordPress(dryRun) {
   const env = loadEnv('production', process.cwd(), ['WP_', 'CF_ACCESS_']);
-  const { origin } = readWordPressEnv(env);
+  // 此时还没有 Astro 的最终绑定配置。构建后由 workerBindings 校验回源协议和签名密钥。
+  const origin = parseWordPressOrigin(env.WP_ORIGIN);
   if (!dryRun && /(^|\.)invalid\.?$/i.test(origin.hostname)) {
     throw new Error('示例 WP_ORIGIN 仅供 deploy:check 试跑。');
   }
