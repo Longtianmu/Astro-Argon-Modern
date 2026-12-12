@@ -199,7 +199,9 @@ function showPreview() {
 // 只改变控件的可见性，切换内容源、栏目或开关时保留草稿。
 function updateVisibility() {
   const source = overrides.source ?? draft.contentSource;
-  for (const group of form.querySelectorAll('[data-source]')) group.hidden = group.dataset.source !== source;
+  for (const group of form.querySelectorAll('[data-source]')) {
+    group.hidden = group.dataset.source !== source && !group.contains(document.activeElement);
+  }
   for (const group of form.querySelectorAll('[data-when]')) {
     group.hidden = !read(group.dataset.when) && !group.contains(document.activeElement);
   }

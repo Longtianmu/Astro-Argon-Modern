@@ -17,7 +17,7 @@ import { loadEnv } from 'vite';
 import { buildOutputIntegration } from './integrations/build-output.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig, siteConfigSchema } from './src/config/index.ts';
-import { devVarsFile } from './src/config/site-files.ts';
+import { devVarsFile, settingsFile } from './src/config/site-files.ts';
 import { siteInputPath } from './src/config/site-input.ts';
 import { wrapTables } from './src/content-sources/pipeline/hast.ts';
 import { argonCodeblockTransformer, codeThemes } from './src/content-sources/pipeline/rehype-codeblock.ts';
@@ -48,15 +48,23 @@ export default defineConfig({
     // 构建和类型检查不建立远程绑定会话。保留 Wrangler 配置中的 remote 供显式开发使用。
     remoteBindings: cliCommand === 'dev',
   }) : undefined,
-  integrations: [wordpress ? {
+  integrations: [{
+    name: 'site-settings',
+    hooks: {
+      // 首次保存也要重新选择配置文件、内容源和适配器。
+      'astro:config:setup': ({ addWatchFile }) => addWatchFile(settingsFile),
+    },
+  }, wordpress ? {
     name: 'wordpress',
     hooks: {
-      'astro:config:setup': ({ command, updateConfig, injectRoute, injectScript, addMiddleware }) => {
+      'astro:config:setup': ({ command, updateConfig, injectRoute, injectScript, addMiddleware, logger }) => {
         // 避免 Wrangler 再读默认 .env 覆盖 Vite 的模式选择，或在构建时复制预览变量。
         if (command === 'dev' || command === 'build') process.env.CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV = 'false';
         if (command === 'dev') {
           // .dev.vars 由 Wrangler 独占读取，只向 Vite 传递来源标记。
-          const source = devVarsFile(CLOUDFLARE_ENV) ? 'wrangler' : 'vite';
+          const file = devVarsFile(CLOUDFLARE_ENV);
+          const source = file ? 'wrangler' : 'vite';
+          if (file) logger.info(`WordPress 开发环境使用 ${file}，覆盖 .env 中的回源设置。`);
           updateConfig({ vite: { define: { 'import.meta.env.WORDPRESS_DEV_SOURCE': JSON.stringify(source) } } });
         }
         injectScript('page-ssr', 'import "@/styles/components/wordpress.css";');
