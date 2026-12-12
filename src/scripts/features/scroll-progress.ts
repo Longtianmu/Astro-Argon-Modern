@@ -8,33 +8,22 @@ import { byId } from '../core/dom';
 export function updateScrollProgress(scrollTop: number): void {
   const topBtn = byId('fabtn_back_to_top');
   if (topBtn) {
-    topBtn.classList.toggle('fabtn-hidden', scrollTop <= 160);
+    topBtn.classList.toggle('fabtn-hidden', scrollTop <= 400);
   }
 
   const progressEl = byId('fabtn_reading_progress');
   if (!progressEl) return;
 
-  const articleEl = byId('argon-article-body');
-  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-  let pct = 0;
+  const article = byId('argon-article-body');
+  if (!article) return;
 
-  if (articleEl) {
-    const rect = articleEl.getBoundingClientRect();
-    const articleBottom = rect.top + scrollTop + articleEl.offsetHeight;
-    const targetScroll = articleBottom - window.innerHeight;
+  const { height, top } = article.getBoundingClientRect();
+  const distance = height - window.innerHeight;
+  progressEl.hidden = distance <= 0 || top > 0;
+  if (progressEl.hidden) return;
 
-    if (targetScroll > 0) {
-      pct = Math.min(100, Math.max(0, Math.round((scrollTop / targetScroll) * 100)));
-    } else {
-      pct =
-        docHeight > 0 ? Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))) : 100;
-    }
-  } else {
-    pct =
-      docHeight > 0 ? Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))) : 100;
-  }
-
-  progressEl.textContent = `${pct}%`;
+  const percent = Math.min(100, Math.round((-top / distance) * 100));
+  progressEl.textContent = `${percent}%`;
 }
 
 /** 处理回到顶部悬浮按钮的点击事件 */

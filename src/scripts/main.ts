@@ -25,6 +25,7 @@ import {
   syncTestPanelUI,
 } from './features/test-panel';
 import {
+  destroyColorPicker,
   handleSettingsClick,
   initSettingsPopup,
   setSettingsPopupOpen,
@@ -50,7 +51,7 @@ function syncScrollUI(): void {
 /** 同步访客阅读设置弹窗与开发测试面板的激活状态 */
 function syncAllPreferenceUI(): void {
   syncSettingsPopupUI();
-  syncTestPanelUI();
+  if (import.meta.env.DEV) syncTestPanelUI();
 }
 
 /** 在每次页面加载或视图过渡完成后初始化当前页面的交互组件 */
@@ -60,7 +61,7 @@ function initPageFeatures(): void {
   setSettingsPopupOpen(false);
   syncScrollUI();
   syncAllPreferenceUI();
-  initBannerTyping();
+  void initBannerTyping();
   initArticleToc();
   initCodeblocks();
   initShortcodes();
@@ -68,20 +69,24 @@ function initPageFeatures(): void {
   initNavbar();
   initSidebarTabs();
   initSettingsPopup();
-  initTestPanel();
+  if (import.meta.env.DEV) initTestPanel();
 }
 
 /** 点击弹窗外部区域时关闭已打开的设置弹窗或开发测试面板 */
 function closePopupsOnOutsideClick(target: HTMLElement): void {
+  if (target.id === 'navbar-mobile-panel') {
+    setMobileMenuOpen(false);
+  }
+
   const settingsPopup = byId('fabtn_blog_settings_popup');
   if (
     settingsPopup?.getAttribute('data-open') === 'true' &&
-    !target.closest('#fabtn_blog_settings_popup') &&
-    !target.closest('#fabtn_toggle_blog_settings_popup')
+    !target.closest('#fabtn_blog_settings_popup, #fabtn_toggle_blog_settings_popup, .theme-color-picker-box')
   ) {
     setSettingsPopupOpen(false);
   }
 
+  if (import.meta.env.PROD) return;
   const testPanel = byId('argon-test-switcher-panel');
   if (
     testPanel?.getAttribute('data-open') === 'true' &&
@@ -99,17 +104,19 @@ export function bootstrapClient(): void {
 
   initNavbarBreakpointWatcher();
   window.addEventListener('scroll', syncScrollUI, { passive: true });
+  window.addEventListener('resize', syncScrollUI);
   window.addEventListener('argon:state-change', syncAllPreferenceUI);
 
   document.addEventListener('astro:before-preparation', startTopProgress);
   document.addEventListener('astro:before-swap', () => {
     destroyBannerTyping();
+    destroyColorPicker();
     destroySearch();
     exitFullscreenCodeblock();
     setMobileMenuOpen(false);
     setDrawerOpen(false);
     setSettingsPopupOpen(false);
-    setTestPanelOpen(false);
+    if (import.meta.env.DEV) setTestPanelOpen(false);
   });
   document.addEventListener('astro:page-load', initPageFeatures);
 
@@ -120,18 +127,18 @@ export function bootstrapClient(): void {
     closePopupsOnOutsideClick(target);
 
     if (handleSettingsClick(target)) return;
-    if (handleTestPanelClick(target)) return;
+    if (import.meta.env.DEV && handleTestPanelClick(target)) return;
     if (handleDrawerClick(target)) return;
     handleBackToTopClick(target);
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !document.querySelector('dialog[open], .theme-color-picker-box.visible')) {
       exitFullscreenCodeblock();
       setMobileMenuOpen(false);
       setDrawerOpen(false);
       setSettingsPopupOpen(false);
-      setTestPanelOpen(false);
+      if (import.meta.env.DEV) setTestPanelOpen(false);
     }
   });
 }

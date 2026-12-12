@@ -8,9 +8,9 @@ import { readSessionStorage, writeSessionStorage } from '../core/storage';
 /** GitHub 仓库缓存数据结构 */
 interface GithubRepoCache {
   description: string;
-  stars: number;
-  forks: number;
-  language: string;
+  stars: number | string;
+  forks: number | string;
+  homepage?: string;
 }
 
 /** 同步单个 `<argon-collapse>` 直属折叠体 `.argon-collapse-body` 的 `inert` 属性 */
@@ -27,6 +27,7 @@ function syncCollapseInert(collapseEl: HTMLElement, isOpen: boolean): void {
 export function expandAncestorCollapse(target: HTMLElement | null): void {
   let current: HTMLElement | null = target;
   while (current) {
+    if (current instanceof HTMLDetailsElement) current.open = true;
     if (current.tagName.toLowerCase() === 'argon-collapse') {
       if (current.getAttribute('data-open') !== 'true') {
         current.setAttribute('data-open', 'true');
@@ -111,34 +112,43 @@ function registerShortcodeElements(): void {
     class ArgonGithubElement extends HTMLElement {
       connectedCallback(): void {
         if (!markElementBound(this)) return;
-        const getDataMode = this.getAttribute('data-getdata') || 'frontend';
-        if (getDataMode === 'backend') return;
+        // Argon PHP 可将服务端取得的数据放入属性，Gutenberg 则只输出仓库名和空占位。
+        if (this.dataset.getdata === 'backend') {
+          const { description, homepage, stars, forks } = this.dataset;
+          if (stars || forks || description || homepage) {
+            this.applyRepoStats({ description: description ?? '', homepage, stars: stars ?? '-', forks: forks ?? '-' });
+            return;
+          }
+        }
 
-        const author = (this.getAttribute('data-author') || '').trim();
-        const project = (this.getAttribute('data-project') || '').trim();
+        const author = this.dataset.author?.trim();
+        const project = this.dataset.project?.trim();
         if (!author || !project) return;
 
+        const description = this.querySelector('.github-info-card-description');
+        if (description && !description.textContent.trim()) description.textContent = 'Loading...';
         void this.populateRepoStats(author, project);
       }
 
       private applyRepoStats(data: GithubRepoCache): void {
-        const descEl = this.querySelector<HTMLElement>('.argon-github-desc');
-        const starsEl = this.querySelector<HTMLElement>('[data-field="stars"]');
-        const forksEl = this.querySelector<HTMLElement>('[data-field="forks"]');
-        const langEl = this.querySelector<HTMLElement>('[data-field="language"]');
+        const descEl = this.querySelector('.github-info-card-description');
+        const starsEl = this.querySelector('.github-info-card-stars');
+        const forksEl = this.querySelector('.github-info-card-forks');
 
-        if (descEl && data.description) {
+        if (descEl) {
           descEl.textContent = data.description;
+          const homepage = data.homepage && URL.parse(data.homepage);
+          if (homepage && ['http:', 'https:'].includes(homepage.protocol) && !descEl.closest('a')) {
+            const link = document.createElement('a');
+            link.href = homepage.href;
+            link.textContent = homepage.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            descEl.append(' ', link);
+          }
         }
-        if (starsEl) {
-          starsEl.textContent = `★ ${data.stars}`;
-        }
-        if (forksEl) {
-          forksEl.textContent = `⑂ ${data.forks}`;
-        }
-        if (langEl && data.language) {
-          langEl.textContent = data.language;
-        }
+        if (starsEl) starsEl.textContent = String(data.stars);
+        if (forksEl) forksEl.textContent = String(data.forks);
       }
 
       private async populateRepoStats(author: string, project: string): Promise<void> {
@@ -150,32 +160,34 @@ function registerShortcodeElements(): void {
         }
 
         const controller = new AbortController();
-        const timer = window.setTimeout(() => controller.abort(), 4000);
+        const timer = window.setTimeout(() => controller.abort(), 10000);
 
         try {
-          const response = await fetch(`https://api.github.com/repos/${author}/${project}`, {
+          const repo = `${encodeURIComponent(author)}/${encodeURIComponent(project)}`;
+          const response = await fetch(`https://api.github.com/repos/${repo}`, {
             signal: controller.signal,
             headers: { Accept: 'application/vnd.github+json' },
           });
-          if (!response.ok) return;
+          if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
 
           const json = (await response.json()) as {
             description?: string | null;
+            homepage?: string | null;
             stargazers_count?: number;
             forks_count?: number;
-            language?: string | null;
           };
 
           const payload: GithubRepoCache = {
             description: json.description || '',
+            homepage: json.homepage || '',
             stars: Number(json.stargazers_count ?? 0),
             forks: Number(json.forks_count ?? 0),
-            language: json.language || '',
           };
           writeSessionStorage(cacheKey, payload);
           this.applyRepoStats(payload);
         } catch {
-          // 离线、超时或限流时静默保留静态兜底内容
+          // 仓库链接始终可用，网络异常时结束加载状态。
+          this.applyRepoStats({ description: '获取 Repo 信息失败', stars: '-', forks: '-' });
         } finally {
           window.clearTimeout(timer);
         }

@@ -1,50 +1,44 @@
-/**
- * 顶部横幅副标题打字机动画初始化与销毁模块。
- */
+/** Argon 先打出标题，再显示副标题。多条副标题依次轮播。 */
+import type Typed from 'typed.js';
 
-import Typed from 'typed.js';
+let titleTyping: Typed | undefined;
+let subtitleTyping: Typed | undefined;
 
-import { byId } from '../core/dom';
-
-let typedInstance: Typed | null = null;
-
-/** 销毁当前活跃的打字机实例 */
 export function destroyBannerTyping(): void {
-  if (typedInstance) {
-    typedInstance.destroy();
-    typedInstance = null;
-  }
+  titleTyping?.destroy();
+  subtitleTyping?.destroy();
+  titleTyping = subtitleTyping = undefined;
 }
 
-/** 读取横幅上的文案列表并初始化打字机效果 */
-export function initBannerTyping(): void {
-  destroyBannerTyping();
+export async function initBannerTyping(): Promise<void> {
+  const title = document.querySelector<HTMLElement>('#banner [data-typed-title]');
+  if (!title || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const el = byId('argon-banner-typed');
-  if (!el) return;
+  const { default: Typed } = await import('typed.js');
+  if (!title.isConnected) return;
+  const subtitle = document.querySelector<HTMLElement>('#banner [data-typed-strings]');
+  title.textContent = '';
+  if (subtitle) subtitle.textContent = '';
 
-  const raw = el.getAttribute('data-typed-strings');
-  let strings: string[] = [];
-
-  try {
-    const parsed = raw ? JSON.parse(raw) : [];
-    if (Array.isArray(parsed)) {
-      strings = parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
-    }
-  } catch {
-    strings = [];
-  }
-
-  if (strings.length === 0) return;
-
-  el.textContent = '';
-  typedInstance = new Typed(el, {
-    strings,
-    typeSpeed: 55,
-    backSpeed: 30,
-    backDelay: 2200,
-    startDelay: 0,
-    loop: strings.length > 1,
-    smartBackspace: true,
+  titleTyping = new Typed(title, {
+    strings: [title.dataset.typedTitle!],
+    contentType: 'text',
+    typeSpeed: 80,
+    onComplete(instance) {
+      instance.cursor.hidden = true;
+      if (!subtitle) return;
+      const strings: string[] = JSON.parse(subtitle.dataset.typedStrings!);
+      subtitleTyping = new Typed(subtitle, {
+        strings,
+        contentType: 'text',
+        typeSpeed: 55,
+        backSpeed: 30,
+        backDelay: 2200,
+        loop: strings.length > 1,
+        onComplete(instance) {
+          if (strings.length === 1) instance.cursor.hidden = true;
+        },
+      });
+    },
   });
 }

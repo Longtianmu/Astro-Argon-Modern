@@ -18,7 +18,7 @@ import {
   writeSessionStorage,
 } from '../core/storage';
 
-import { setDrawerOpen } from './navbar';
+import { desktopQuery, setDrawerOpen } from './navbar';
 import { applyPreferences } from './theme';
 
 /** 读取当前会话中的开发测试覆盖项 */
@@ -59,7 +59,7 @@ export function syncTestPanelUI(): void {
   const postCols = root.getAttribute('data-post-columns') || '1';
   const hideWave = root.getAttribute('data-hide-wave') === 'true';
   const frosted = root.classList.contains('frosted');
-  const radiusPx = parseInt(root.style.getPropertyValue('--argon-card-radius'), 10);
+  const radiusPx = parseFloat(root.style.getPropertyValue('--argon-card-radius'));
   const radius = Number.isNaN(radiusPx) ? 6 : radiusPx;
 
   const colorMode = root.getAttribute('data-color-mode') || 'light';
@@ -146,7 +146,7 @@ export function handleTestPanelClick(target: HTMLElement): boolean {
   }
 
   if (target.closest('#argon-test-drawer-btn')) {
-    const isDesktop = window.innerWidth >= 1024;
+    const isDesktop = window.matchMedia(desktopQuery).matches;
     if (isDesktop && document.documentElement.getAttribute('data-layout') !== 'single') {
       updateTestOverrides({ layoutMode: 'single' });
     }
@@ -162,7 +162,7 @@ export function handleTestPanelClick(target: HTMLElement): boolean {
   if (layoutBtn) {
     const value = layoutBtn.getAttribute('data-test-layout');
     if (value) {
-      if (value !== 'single' && window.innerWidth >= 1024) {
+      if (value !== 'single' && window.matchMedia(desktopQuery).matches) {
         setDrawerOpen(false);
       }
       updateTestOverrides({ layoutMode: value });
