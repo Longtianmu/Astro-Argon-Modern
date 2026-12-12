@@ -17,11 +17,12 @@ function post(id) {
   };
 }
 
-test('缓存命中时复用菜单与路由，重新核对正文的发布状态和修改时间', async (t) => {
+async function setup(t, ttl = 60) {
   const storage = new Map();
   const cache = {
     async match(key) { return storage.get(key)?.clone(); },
     async put(key, response) { storage.set(key, response); },
+    async delete(key) { return storage.delete(key); },
   };
   const original = globalThis.caches;
   globalThis.caches = { async open() { return cache; } };
@@ -29,10 +30,12 @@ test('缓存命中时复用菜单与路由，重新核对正文的发布状态�
 
   const posts = [post(1), post(2), post(3), post(4)];
   const requests = [];
+  const failures = new Set();
   t.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(url.origin, 'https://example.org');
     if (url.pathname === '/') {
       requests.push('menu');
+      if (failures.has('menu')) return new Response(null, { status: 503 });
       return new Response('<header><div class="site-title">博客</div></header>', {
         headers: { 'Content-Type': 'text/html' },
       });
@@ -41,6 +44,7 @@ test('缓存命中时复用菜单与路由，重新核对正文的发布状态�
     assert.equal(query.get('status'), 'publish');
     if (url.pathname.endsWith('/pages')) {
       requests.push('pages');
+      if (failures.has('pages')) return new Response(null, { status: 503 });
       return Response.json([]);
     }
     const include = query.get('include');
@@ -59,10 +63,17 @@ test('缓存命中时复用菜单与路由，重新核对正文的发布状态�
       name: 'worker-test-env',
       resolveId(id) { if (id === 'cloudflare:workers') return '\0worker-test-env'; },
       load(id) {
-        if (id === '\0worker-test-env') return "export const env = { WP_ORIGIN: 'https://example.org' }";
+        if (id === '\0worker-test-env') {
+          return `export const env = { WP_ORIGIN: 'https://example.org', WP_CACHE_TTL: '${ttl}' }`;
+        }
       },
     }],
   });
+  return { wp, posts, requests, failures, storage };
+}
+
+test('缓存命中时复用菜单与路由，重新核对正文的发布状态和修改时间', async (t) => {
+  const { wp, posts, requests } = await setup(t);
   await wp.loadIndex();
   assert.deepEqual(requests.splice(0).sort(), ['menu', 'metadata', 'pages']);
   const cached = await wp.loadIndex();
@@ -81,6 +92,55 @@ test('缓存命中时复用菜单与路由，重新核对正文的发布状态�
   const fresh = await wp.loadPosts(true);
   assert.deepEqual(fresh.map((item) => item.plainText), ['已修改', '正文 3']);
   assert.deepEqual(requests.splice(0), ['metadata', '2']);
+  assert.deepEqual((await wp.loadIndex()).posts.map((post) => post.id), ['2', '3']);
   assert.equal(await wp.renderPost(cached.posts[0], cached), null);
   assert.equal(await wp.renderPost(cached.posts[3], cached), null);
+});
+
+test('卡片或详情发现文章已加密或撤下时，使旧归档失效', async (t) => {
+  const { wp, posts } = await setup(t);
+  const first = await wp.loadIndex();
+  posts[0].content.protected = true;
+  assert.equal((await wp.loadPreviews(first.posts)).length, 3);
+  const next = await wp.loadIndex();
+  assert.deepEqual(next.posts.map((post) => post.id), ['2', '3', '4']);
+  posts.pop();
+  assert.equal(await wp.renderPost(next.posts[2], next), null);
+  assert.deepEqual((await wp.loadIndex()).posts.map((post) => post.id), ['2', '3']);
+});
+
+for (const resource of ['menu', 'pages']) {
+  test(`${resource} 失败时短暂降级，重试复用文章且不延长缓存`, async (t) => {
+    const { wp, requests, failures, storage } = await setup(t);
+    t.mock.method(console, 'warn', () => {});
+    let now = 10000;
+    t.mock.method(Date, 'now', () => now);
+    failures.add(resource);
+    const first = await wp.loadIndex();
+    assert.equal(first.posts.length, 4);
+    if (resource === 'pages') assert.equal(first.pages, undefined);
+    else assert.deepEqual(first.menus.navbar, []);
+    assert.deepEqual(requests.splice(0).sort(), ['menu', 'metadata', 'pages']);
+    await wp.loadIndex();
+    assert.deepEqual(requests, []);
+    failures.clear();
+    now += 5000;
+    const recovered = await wp.loadIndex();
+    assert.deepEqual(recovered.pages, []);
+    assert.equal(recovered.menus.brandText, '博客');
+    assert.deepEqual(requests.splice(0).sort(), resource === 'menu' ? ['menu'] : ['menu', 'pages']);
+    assert.equal([...storage.values()][0].headers.get('Cache-Control'), 'max-age=55');
+    await wp.loadIndex();
+    assert.deepEqual(requests, []);
+  });
+}
+
+test('WP_CACHE_TTL=0 时不缓存文章或搜索结果', async (t) => {
+  const { wp, posts, storage } = await setup(t, 0);
+  await wp.loadIndex();
+  await wp.loadPosts(true);
+  posts.pop();
+  assert.equal((await wp.loadIndex()).posts.length, 3);
+  assert.equal((await wp.loadPosts(true)).length, 3);
+  assert.equal(storage.size, 0);
 });

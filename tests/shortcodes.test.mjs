@@ -3,13 +3,16 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import { fromHtml } from 'hast-util-from-html';
 import rehypeRaw from 'rehype-raw';
 import { runnerImport } from 'vite';
+
+import { siteTimeZone } from '../src/config/site.config.ts';
 
 const config = { configFile: false, resolve: { alias: { '@': resolve('src') } } };
 const { module: shortcodes } = await runnerImport('./src/content-sources/pipeline/shortcodes/index.ts', config);
 const { module: wordpress } = await runnerImport('./src/content-sources/wordpress/html.ts', config);
-const { module: text } = await runnerImport('./src/utils/text.ts', config);
+const { module: summary } = await runnerImport('./src/content-sources/pipeline/summary.ts', config);
 const markdown = await createMarkdownProcessor({
   smartypants: false,
   remarkPlugins: [shortcodes.remarkArgonShortcodes],
@@ -61,13 +64,20 @@ for (const [name, render] of Object.entries(sources)) {
     assert.match(html, /<div class="argon-friend-card">.*无链接/s);
     assert.match(html, /src="[^"]*\/media\/sample\.mp4"/);
     assert.doesNotMatch(html, /(?:href|src|poster)="ftp:/);
-    assert.match(html, /2026-01-01 00:00/);
+    const expected = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: siteTimeZone, dateStyle: 'short', timeStyle: 'short',
+    }).format(dates.publishedAt);
+    assert.ok(html.includes(expected));
   });
 }
 
-test('搜索纯文本去除短代码参数，保留比较符号和嵌套正文', () => {
-  const source = '[alert title="说明 [1]"]A & B < 5 > 2 [alert]正文[/alert][/alert] <em>尾</em>';
-  assert.equal(text.stripMarkdown(source), 'A & B < 5 > 2 正文 尾');
+test('检索可收录行内代码和整段代码，摘要和阅读统计保持不变', () => {
+  const html = '<p>正文 <code>sampleId</code></p><pre><code>runExample()</code></pre><script>ignore()</script>';
+  const tree = fromHtml(html, { fragment: true });
+  const result = summary.articleSummary(tree, true);
+  assert.equal(result.plainText, '正文 sampleId runExample()');
+  assert.equal(result.text, '正文');
+  assert.deepEqual(result.metrics, summary.articleSummary(tree).metrics);
 });
 
 test('Markdown 不跨引用或列表边界吞掉正文', async () => {
