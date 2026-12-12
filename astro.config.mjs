@@ -3,6 +3,7 @@
  */
 
 // @ts-check
+import cloudflare from '@astrojs/cloudflare';
 import { unified } from '@astrojs/markdown-remark';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
@@ -17,10 +18,26 @@ import {
   remarkArgonShortcodes,
 } from './src/content-sources/pipeline/shortcodes/index.ts';
 
-// https://astro.build/config
+const wordpress = siteConfig.contentSource === 'wordpress';
 export default defineConfig({
   site: siteConfig.site.url,
-  integrations: [pagefindIntegration()],
+  session: false,
+  output: wordpress ? 'server' : 'static',
+  adapter: wordpress ? cloudflare({ imageService: 'passthrough' }) : undefined,
+  integrations: wordpress ? [{
+    name: 'wordpress-routes',
+    hooks: {
+      'astro:config:setup': ({ injectRoute }) => {
+        injectRoute({
+          pattern: '/wp-content/uploads/[...path]',
+          entrypoint: './src/endpoints/wordpress-image.ts',
+        });
+        for (const pattern of ['/[wpPage]', '/pages/[wpPageId]']) {
+          injectRoute({ pattern, entrypoint: './src/endpoints/wordpress-page.astro' });
+        }
+      },
+    },
+  }] : [pagefindIntegration()],
   markdown: {
     processor: unified({
       smartypants: false,
@@ -38,5 +55,9 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    define: {
+      'process.env.CONTENT_SOURCE': JSON.stringify(siteConfig.contentSource),
+      'import.meta.env.WORDPRESS': wordpress,
+    },
   },
 });

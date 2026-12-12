@@ -21,7 +21,7 @@ const postDate = z.preprocess(
  * 博客文章集合，从 `siteConfig.markdown.postsDir` 加载全部 Markdown 文件。
  */
 const posts = defineCollection({
-  loader: glob({
+  loader: siteConfig.contentSource === 'wordpress' ? async () => [] : glob({
     pattern: '**/*.md',
     base: siteConfig.markdown.postsDir,
     generateId: ({ entry }) => entry.replace(/\.md$/i, ''),
