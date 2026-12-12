@@ -91,9 +91,11 @@ WP_ORIGIN=https://example.invalid
 
 `wordpress.navigation` 默认是 `source`，意思是直接去抓你原网站首页上访客看得到的菜单（不管是 Argon 主题自带的、旧版还是新版区块菜单都能认）。如果原网站没抓到，顶部菜单和左侧菜单会各自退回使用本地配置。不想让它每次去抓首页，可以改成 `local`。菜单旁边显示的标题优先用 `navbar.brandText`，没填就用原网站菜单上的名字，再没有就用本地设置的站名。
 
-`wordpress.cacheTtl` 决定文章信息、页面网址、导航和搜索文字缓存多少秒，默认是 60 秒，填 `0` 关闭缓存。菜单或独立页接口短暂故障时，已取得的文章列表仍可使用。开启缓存时，失败的接口会在 5 秒或缓存到期后重试，以较早者为准。
+`wordpress.cacheTtl` 决定文章信息、页面网址、导航和搜索文字缓存多少秒，默认是 60 秒。可用 `WP_CACHE_TTL` 覆盖，填 `0` 关闭缓存。菜单或独立页接口短暂故障时，已取得的文章列表仍可使用。开启缓存时，失败的接口会在 5 秒或缓存到期后重试，以较早者为准。
 
-打开列表或详情才会读取对应正文，鼠标悬停不会预取动态页面。每次向服务器请求搜索索引时会重新核对公开状态。在同一个搜索页内输入和按回车会复用已加载的索引，刷新页面可重新获取。Worker 发现文章撤下或加密后，会让当前缓存中的归档和导航失效。在发现变化之前，标题可能保留到缓存到期。
+打开列表或详情才会读取对应正文，鼠标悬停不会预取动态页面。默认情况下（`WP_PUBLIC_WINDOW=0`），每次请求正文或搜索索引都会重新核对公开状态。Worker 发现文章撤下或加密后，会让当前缓存中的归档和导航失效。在发现变化之前，标题可能保留到缓存到期。
+
+在本机 `.env.local` 或部署环境中设置 `WP_PUBLIC_WINDOW=30` 可启用正文缓存。各数据中心独立刷新。列表、详情、独立页面和搜索共用目录的截止时间，以 `WP_PUBLIC_WINDOW` 和 `WP_CACHE_TTL` 中较短者为准，命中不会续期。**撤稿或设密后，窗口内的新请求仍可能读到旧正文和检索文字**。需要逐次核验时设为 `0`。搜索接口对浏览器返回 `no-store`，已打开的搜索页会复用下载到内存中的索引，刷新后重新获取。此设置不缓存整页 HTML。
 
 文章、页面和菜单里原本指向原网站的链接，会自动换成新博客里的地址。图片和附件怎么发给访客，通过 `wordpress.media` 来选：
 
@@ -139,7 +141,7 @@ CONTENT_SOURCE=wordpress npm run deploy:check
 CONTENT_SOURCE=wordpress npm run deploy
 ```
 
-[部署脚本](scripts/cloudflare.mjs) 使用 Astro 生成的 `dist/server/wrangler.json` 发布 Worker，公开目录为 `dist/client/`。脚本传递 `WP_ORIGIN` 和本次生效的 `WP_CACHE_TTL`，并将启用的 Access 凭据、WordPress 登录凭据和媒体签名密钥写入 Workers Secrets。脚本自动生成 `WP_ACTIVE_SECRETS`，Worker 只启用本次发布的机密。Cloudflare 会保留省略的旧机密，彻底停用时可以在后台删除。
+[部署脚本](scripts/cloudflare.mjs) 使用 Astro 生成的 `dist/server/wrangler.json` 发布 Worker，公开目录为 `dist/client/`。脚本传递 `WP_ORIGIN`、`WP_CACHE_TTL` 和 `WP_PUBLIC_WINDOW`，并将启用的 Access 凭据、WordPress 登录凭据和媒体签名密钥写入 Workers Secrets。脚本自动生成 `WP_ACTIVE_SECRETS`，Worker 只启用本次发布的机密。Cloudflare 会保留省略的旧机密，彻底停用时可以在后台删除。
 
 切换 `WP_ORIGIN` 时，请同步更新本地或 CI 中的源站凭据。预览状态默认保存在项目根目录的 `.wrangler/state`。请勿把整个 WordPress 构建目录作为公开资源上传。
 

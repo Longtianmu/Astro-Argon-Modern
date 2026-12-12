@@ -1,15 +1,19 @@
-/** 仅缓存公开内容的派生索引。独立的 Cache Storage 空间与站点 HTTP 缓存隔离。 */
+/** 仅在 Worker 内复用公开数据，独立于浏览器和站点的 HTTP 缓存。 */
 import siteConfig from '@/config';
-import { cacheTtl as ttl, origin } from '@/config/worker';
+import { cacheTtl, origin, publicWindow } from '@/config/worker';
 import { mediaProxy } from './proxy';
 
-type IndexName = 'metadata' | 'search';
-const enabled = ttl > 0 && typeof caches !== 'undefined';
+type CacheKey = 'metadata' | 'search' | `texts/${string}` | `body/${string}`;
+const enabled = cacheTtl > 0 && typeof caches !== 'undefined';
+export const reuseBodies = enabled && publicWindow > 0;
+export const indexTtl = reuseBodies ? Math.min(cacheTtl, publicWindow) : cacheTtl;
 
-function cacheKey(name: IndexName) {
-  const key = new URL('/__argon/wordpress/v3/' + name, siteConfig.site.url);
+function cacheKey(name: CacheKey) {
+  const key = new URL('/__argon/wordpress/v4/' + name, siteConfig.site.url);
   key.searchParams.set('source', origin.origin);
   key.searchParams.set('zone', siteConfig.site.timeZone);
+  key.searchParams.set('ttl', String(indexTtl));
+  key.searchParams.set('mode', reuseBodies ? 'window' : 'strict');
   if (name === 'metadata') {
     key.searchParams.set('media', mediaProxy.revision);
     key.searchParams.set('navigation', siteConfig.wordpress.navigation);
@@ -17,30 +21,35 @@ function cacheKey(name: IndexName) {
   return key.href;
 }
 
-export async function readIndex<T>(name: IndexName): Promise<T | undefined> {
-  if (!enabled) return;
+export async function readCache<T>(name: CacheKey, expiresAt = Infinity): Promise<T | undefined> {
+  if (!enabled || Date.now() >= expiresAt) return;
   try {
     const cache = await caches.open('argon-wordpress');
     const response = await cache.match(cacheKey(name));
     if (!response) return;
-    return JSON.parse(await response.text(), (key, value) => {
+    const data = JSON.parse(await response.text(), (key, value) => {
       if ((key === 'publishedAt' || key === 'updatedAt') && typeof value === 'string') return new Date(value);
       return value;
     });
+    if (Date.now() < expiresAt) return data;
   } catch (error) {
-    console.warn('读取 WordPress 索引缓存失败', error);
+    console.warn('读取 WordPress 缓存失败', error);
   }
 }
 
-export async function writeIndex(name: IndexName, value: unknown, maxAge = ttl) {
-  if (!enabled || maxAge < 1) return;
+/** 正文、检索文字和辅助接口重试沿用首次核验的截止时间，命中不续期。 */
+export async function writeCache(name: CacheKey, value: unknown, expiresAt?: number) {
+  if (!enabled) return;
   try {
     const cache = await caches.open('argon-wordpress');
+    // HTTP 有效期只支持整数秒，读取时另查绝对时限，避免 1 秒配置始终无法命中。
+    const maxAge = expiresAt === undefined ? indexTtl : Math.ceil((expiresAt - Date.now()) / 1000);
+    if (maxAge < 1) return;
     await cache.put(cacheKey(name), Response.json(value, {
-      headers: { 'Cache-Control': 'max-age=' + Math.min(ttl, maxAge) },
+      headers: { 'Cache-Control': 'max-age=' + Math.min(indexTtl, maxAge) },
     }));
   } catch (error) {
-    console.warn('写入 WordPress 索引缓存失败', error);
+    console.warn('写入 WordPress 缓存失败', error);
   }
 }
 

@@ -35,10 +35,11 @@ export default defineConfig({
   integrations: [wordpress ? {
     name: 'wordpress',
     hooks: {
-      'astro:config:setup': ({ command, injectRoute, injectScript }) => {
+      'astro:config:setup': ({ command, injectRoute, injectScript, addMiddleware }) => {
         // 构建不将 .env 转为预览配置，遗留的 .dev.vars 由下方 Vite 钩子处理。
         if (command === 'build') process.env.CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV = 'false';
         injectScript('page-ssr', 'import "@/styles/components/wordpress.css";');
+        addMiddleware({ order: 'pre', entrypoint: new URL('./src/content-sources/wordpress/unavailable.ts', import.meta.url) });
         injectRoute({
           pattern: '/wp-media/[token]/[...path]',
           entrypoint: './src/endpoints/wordpress-media.ts',

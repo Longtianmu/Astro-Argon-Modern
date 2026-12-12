@@ -19,6 +19,11 @@ export function readWordPressEnv(env: Variables, { development = false } = {}) {
   if (!Number.isSafeInteger(cacheTtl) || cacheTtl < 0) {
     throw new Error('WP_CACHE_TTL 请填写非负整数，单位为秒。');
   }
+  // 只有显式允许短暂保留旧正文时，才可跳过逐请求的公开状态核验。
+  const publicWindow = Number(env.WP_PUBLIC_WINDOW || 0);
+  if (!Number.isSafeInteger(publicWindow) || publicWindow < 0) {
+    throw new Error('WP_PUBLIC_WINDOW 请填写非负整数，单位为秒。');
+  }
 
   // Wrangler 保留旧版本的 Secrets。脚本发布时只启用本次提供的凭据。
   const active = env.WP_ACTIVE_SECRETS?.split(',');
@@ -40,5 +45,5 @@ export function readWordPressEnv(env: Variables, { development = false } = {}) {
     throw new Error('使用 WordPress 媒体代理需要配置 WP_MEDIA_SECRET 或 Cloudflare Access 服务凭据。');
   }
 
-  return { origin, cacheTtl, access, restAuth, mediaSecret };
+  return { origin, cacheTtl, publicWindow, access, restAuth, mediaSecret };
 }

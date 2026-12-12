@@ -20,7 +20,7 @@ function run(name, args) {
 
 function deployWordPress(deploy) {
   const env = loadEnv('production', process.cwd(), ['WP_', 'CF_ACCESS_']);
-  const { origin, access, restAuth, mediaSecret, cacheTtl } = readWordPressEnv(env);
+  const { origin, access, restAuth, mediaSecret, cacheTtl, publicWindow } = readWordPressEnv(env);
   if (!access && (env.CF_ACCESS_CLIENT_ID || env.CF_ACCESS_CLIENT_SECRET)) {
     console.warn('Access 凭据未配齐，已跳过这组认证。');
   }
@@ -44,6 +44,7 @@ function deployWordPress(deploy) {
     ...deploy, '--config', workerConfig,
     '--var', `WP_ORIGIN:${origin.origin}`,
     '--var', `WP_CACHE_TTL:${cacheTtl}`,
+    '--var', `WP_PUBLIC_WINDOW:${publicWindow}`,
     '--var', `WP_ACTIVE_SECRETS:${keys.join(',') || 'none'}`,
   ];
   if (!keys.length) return run('wrangler', args);
