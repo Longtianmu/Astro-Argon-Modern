@@ -165,7 +165,7 @@
 }
 
 .setting-options button:hover {
-  background: var(--themecolor);
+  background: var(--argon-accent-solid);
   color: #fff;
 }
 

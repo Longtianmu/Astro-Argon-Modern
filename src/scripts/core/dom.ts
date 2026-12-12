@@ -16,8 +16,9 @@ export function markElementBound(element: HTMLElement | null): element is HTMLEl
   return true;
 }
 
-/** 切换选项按钮的激活高亮样式 */
+/** 同步选项按钮的选中状态与高亮样式。 */
 export function setButtonActive(button: HTMLButtonElement, active: boolean): void {
+  button.setAttribute('aria-pressed', String(active));
   button.classList.toggle('argon-accent-bg', active);
   button.classList.toggle('!text-white', active);
   button.classList.toggle('!border-transparent', active);
