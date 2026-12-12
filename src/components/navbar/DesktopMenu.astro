@@ -16,41 +16,45 @@ const currentPath = Astro.url.pathname;
 <ul id="toolbar_menu" class="hidden items-center gap-2 min-[901px]:flex">
   {
     menus.map((item) => {
-      const Trigger = item.href ? 'a' : 'button';
       const hasChildren = Boolean(item.children?.length);
       const { active, current } = menuState(currentPath, item);
       const triggerClass = [
-        'inline-flex items-center gap-2.5 rounded py-4 px-5 text-[0.9rem] leading-normal transition-colors hover:text-white/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+        'inline-flex cursor-pointer items-center gap-2.5 rounded py-4 text-[0.9rem] leading-normal transition-colors hover:text-white/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
         active ? 'font-semibold text-white' : 'text-white/95',
       ];
+      const label = (
+        <>
+          {item.icon && <Icon name={item.icon} class="h-3.5 w-3.5 opacity-90" />}
+          <span>{item.label}</span>
+        </>
+      );
 
       return (
-        <li class="argon-nav-dropdown relative">
-          <Trigger
-            type={item.href ? undefined : 'button'}
-            href={item.href}
-            target={item.external ? '_blank' : undefined}
-            rel={item.external ? 'noopener noreferrer' : undefined}
-            aria-current={current ? 'page' : undefined}
-            aria-haspopup={hasChildren ? 'true' : undefined}
-            class:list={['cursor-pointer', ...triggerClass]}
-          >
-            {item.icon && <Icon name={item.icon} class="h-3.5 w-3.5 opacity-90" />}
-            <span>{item.label}</span>
-            {hasChildren && (
-              <Icon
-                name="fa fa-angle-down"
-                class="argon-dropdown-chevron h-3.5 w-3.5 opacity-80 transition-transform duration-200"
-              />
-            )}
-          </Trigger>
-
+        <li class="relative flex items-center">
+          {item.href && (
+            <a
+              href={item.href}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener noreferrer' : undefined}
+              aria-current={current ? 'page' : undefined}
+              class:list={[...triggerClass, hasChildren ? 'pl-5' : 'px-5']}
+            >{label}</a>
+          )}
           {item.children?.length ? (
-            <div class="argon-dropdown-panel absolute top-full left-0 pt-1.5">
-              <ul class="argon-card min-w-[176px] overflow-hidden py-1.5 text-[var(--argon-text)] shadow-lg">
-                <MenuItems menus={item.children} />
-              </ul>
-            </div>
+            <details class="argon-nav-dropdown" name="navbar-dropdown">
+              <summary
+                class:list={[...triggerClass, 'list-none', item.href ? 'justify-center w-10' : 'px-5']}
+                aria-label={item.href ? `${item.label}子菜单` : undefined}
+              >
+                {!item.href && label}
+                <Icon name="fa fa-angle-down" class="h-3.5 w-3.5 opacity-80 transition-transform duration-200" />
+              </summary>
+              <div class="argon-dropdown-panel absolute top-full left-0 pt-1.5">
+                <ul class="argon-card argon-thin-scrollbar max-h-[calc(100dvh-96px)] min-w-[176px] overflow-y-auto overscroll-contain py-1.5 text-[var(--argon-text)] shadow-lg">
+                  <MenuItems menus={item.children} />
+                </ul>
+              </div>
+            </details>
           ) : null}
         </li>
       );

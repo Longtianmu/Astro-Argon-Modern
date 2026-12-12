@@ -5,6 +5,7 @@ import { destroyBannerTyping, initBannerTyping } from './features/banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
 import { initImageViewer } from './features/image-viewer';
 import {
+  closeDesktopMenu,
   finishTopProgress,
   handleDrawerClick,
   initNavbar,
@@ -99,6 +100,7 @@ function initPageFeatures(restoredScrollY?: number): void {
 
 /** 点击弹窗外部区域时关闭已打开的设置弹窗或开发测试面板 */
 function closePopupsOnOutsideClick(target: HTMLElement): void {
+  closeDesktopMenu(target);
   if (target.id === 'navbar-mobile-panel') {
     setMobileMenuOpen(false);
   }
@@ -172,6 +174,7 @@ function bootstrapClient(): void {
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !document.querySelector('dialog[open], .theme-color-picker-box.visible')) {
+      closeDesktopMenu();
       setDrawerOpen(false);
       setSettingsPopupOpen(false);
       if (import.meta.env.DEV) setTestPanelOpen(false);

@@ -118,23 +118,17 @@
 
 /* === 桌面端下拉菜单 === */
 .argon-nav-dropdown > .argon-dropdown-panel {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(10px) perspective(200px) rotateX(-2deg);
-  transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+  transition: opacity 0.25s, transform 0.25s;
 }
 
-.argon-nav-dropdown:hover > .argon-dropdown-panel,
-.argon-nav-dropdown:focus-within > .argon-dropdown-panel {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0);
+@starting-style {
+  .argon-nav-dropdown[open] > .argon-dropdown-panel {
+    opacity: 0;
+    transform: translateY(10px) perspective(200px) rotateX(-2deg);
+  }
 }
 
-.argon-nav-dropdown:hover .argon-dropdown-chevron,
-.argon-nav-dropdown:focus-within .argon-dropdown-chevron,
+.argon-nav-dropdown[open] > summary > svg,
 .argon-menu-group[open] > summary > svg {
   transform: rotate(180deg);
 }

@@ -152,10 +152,29 @@ export function initNavbarBreakpointWatcher(): void {
 }
 
 export function initNavbar(): void {
+  for (const menu of queryAll<HTMLDetailsElement>('.argon-nav-dropdown')) {
+    if (!markElementBound(menu)) continue;
+    // 触屏和键盘使用原生 summary，鼠标悬停在父链接上也能打开子菜单。
+    const item = menu.parentElement!;
+    item.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') menu.open = true;
+    });
+    item.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse' && !menu.matches(':focus-within')) menu.open = false;
+    });
+    item.addEventListener('focusout', (event) => {
+      if (!item.contains(event.relatedTarget as Node | null)) menu.open = false;
+    });
+  }
+
   const mobileBtn = byId('navbar-mobile-toggle');
   const panel = byId<HTMLDialogElement>('navbar-mobile-panel');
   if (!panel || !markElementBound(mobileBtn)) return;
 
+  // 在链接事件到达 Astro 路由前解除正文的 inert，让锚点能接收焦点。
+  byId('leftbar')?.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a')) setDrawerOpen(false);
+  });
   mobileBtn.addEventListener('click', () => setMobileMenuOpen(true));
   panel.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('a')) panel.close();
@@ -165,6 +184,13 @@ export function initNavbar(): void {
   panel.addEventListener('close', () => {
     mobileBtn.setAttribute('aria-expanded', String(panel.open));
   });
+}
+
+export function closeDesktopMenu(target?: HTMLElement): void {
+  const menu = document.querySelector<HTMLDetailsElement>('.argon-nav-dropdown[open]');
+  if (!menu || (target && menu.contains(target))) return;
+  if (!target && menu.matches(':focus-within')) menu.querySelector('summary')?.focus();
+  menu.open = false;
 }
 
 /** 关闭分类或标签弹窗时保留抽屉，选择词条跳转时一并收起。 */
@@ -189,12 +215,7 @@ export function handleDrawerClick(target: HTMLElement): boolean {
     return true;
   }
 
-  if (
-    target.closest('#argon-drawer-backdrop') ||
-    target.closest('#leftbar-drawer-close') ||
-    (document.documentElement.classList.contains('argon-drawer-open') &&
-      target.closest('#leftbar a'))
-  ) {
+  if (target.closest('#argon-drawer-backdrop, #leftbar-drawer-close')) {
     setDrawerOpen(false);
   }
 
