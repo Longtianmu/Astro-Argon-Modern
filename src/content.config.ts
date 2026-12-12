@@ -1,29 +1,35 @@
 import { existsSync } from 'node:fs';
 
 import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 import { siteConfig } from './config';
+import { parsePostDate } from './utils/date';
 
-// Markdown 日期不带时区时按 UTC 解释，带偏移的时间戳保留原本的时间点。
-const postDate = z.preprocess(
-  (value) => typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value)
-    ? `${value.replace(' ', 'T')}Z`
-    : value,
-  z.coerce.date(),
-);
+const postDate = z.union([z.date(), z.string(), z.number()]).transform(parsePostDate).pipe(z.date());
 
 function markdownFiles(base: string) {
-  if (import.meta.env.WORDPRESS || !existsSync(base)) return async () => [];
-  return glob({
+  if (import.meta.env.WORDPRESS) return async () => [];
+  const files = glob({
     pattern: '**/*.md',
     base,
     // 摘要、搜索和正文使用同一份预渲染 HTML，无需额外保留 Markdown 原文。
     retainBody: false,
     generateId: ({ entry }) => entry.replace(/\.md$/i, ''),
   });
+  return {
+    ...files,
+    async load(context) {
+      // 开发时交给 glob 监听尚未创建的目录，构建时跳过缺省集合。
+      if (!context.watcher && !existsSync(base)) return;
+      // 短代码在集合加载时已渲染，切换时区也需要更新未改动的 Markdown。
+      return files.load({
+        ...context,
+        generateDigest: (contents) => context.generateDigest({ contents, timeZone: siteConfig.site.timeZone }),
+      });
+    },
+  } satisfies Loader;
 }
 
 const pageFields = {

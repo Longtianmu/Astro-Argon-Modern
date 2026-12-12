@@ -1,7 +1,18 @@
 /** 站点配置在构建阶段校验，输入与解析结果的类型均从这里推导。 */
 import { z } from 'astro/zod';
 
+import { parseHttpUrl, tryParseUrl } from '../utils/url.ts';
 import { colorModes, layoutOptions, maxCardRadius } from './preferences.ts';
+
+// 全站菜单在任意文章下都从站点根目录解析，保留当前页的锚点和查询链接。
+const siteLink = z.string().trim().min(1).transform((value) =>
+  /^(?:[/#?]|[a-z][\w+.-]*:)/i.test(value) ? value : '/' + value,
+);
+
+const navigationLink = siteLink.refine((value) => {
+  const url = tryParseUrl(value, 'https://example.invalid/');
+  return url && ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol);
+}, '请填写站内路径、HTTP、HTTPS、邮件或电话链接。');
 
 const menuLabel = {
   label: z.string().min(1),
@@ -11,7 +22,7 @@ const menuLabel = {
 // 顶栏与侧栏共用菜单结构。分组可以有自己的链接，叶子只指定一种目标。
 const menuGroup = z.strictObject({
   ...menuLabel,
-  href: z.string().min(1).optional(),
+  href: navigationLink.optional(),
   external: z.boolean().optional(),
 });
 
@@ -35,7 +46,7 @@ const menuItemSchema: z.ZodType<NavMenuItem, NavMenuItem> = z.union([
 
 const socialLinkSchema = z.object({
   label: z.string().min(1),
-  href: z.string().min(1),
+  href: navigationLink,
   icon: z.string().min(1),
 });
 
@@ -108,7 +119,10 @@ export const siteConfigSchema = z.object({
   leftbar: z.object({
     searchPlaceholder: z.string(),
     /** 配置归档时间轴后，站点概览中的文章数才可点击。 */
-    archiveUrl: z.string().min(1).optional(),
+    archiveUrl: siteLink.refine(
+      (value) => parseHttpUrl(value, 'https://example.invalid/'),
+      '归档链接请填写站内路径或 HTTP、HTTPS 网址。',
+    ).optional(),
     menus: z.array(menuItemSchema),
     socialLinks: z.array(socialLinkSchema),
   }),

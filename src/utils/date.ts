@@ -9,6 +9,15 @@ const dateOptions = {
 } as const;
 const dateFormatter = new Intl.DateTimeFormat('en-CA', dateOptions);
 
+/** 无时区的文章时间统一按 UTC 解释，集合字段和短代码共用。 */
+export function parsePostDate(value: Date | string | number): Date {
+  if (value instanceof Date) return value;
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value)) {
+    return new Date(value.replace(' ', 'T') + 'Z');
+  }
+  return new Date(value);
+}
+
 export function formatDate(date: Date): string {
   const { year, month, day } = Object.fromEntries(
     dateFormatter.formatToParts(date).map(({ type, value }) => [type, value]),
@@ -30,7 +39,7 @@ export function formatPhpDate(
   format = 'Y-n-d G:i:s',
 ): string {
   if (input == null || input === '') return '';
-  const date = input instanceof Date ? input : new Date(input);
+  const date = parsePostDate(input);
   if (Number.isNaN(date.getTime())) return '';
 
   const { year, month, day, hour, minute, second } = Object.fromEntries(
