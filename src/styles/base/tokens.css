@@ -1,13 +1,11 @@
 /* === 基础设计令牌与亮色模式变量 === */
 :root {
-  --themecolor: #5e72e4;
   --themecolor-dark: color-mix(in srgb, var(--themecolor) 82%, #000000);
   --themecolor-light: hsl(from var(--themecolor) h s calc(l + 10));
   --argon-accent-hover: color-mix(in srgb, var(--themecolor) 8%, transparent);
   --argon-accent-hover-strong: color-mix(in srgb, var(--themecolor) 10%, transparent);
   --argon-accent-tint: color-mix(in srgb, var(--themecolor) 12%, transparent);
 
-  --argon-card-radius: 4px;
   --argon-widget: #fff;
   --argon-gradient: linear-gradient(150deg,
     var(--themecolor-light) 15%,

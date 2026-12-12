@@ -115,12 +115,6 @@
   border: 1px solid var(--argon-border);
 }
 
-.argon-prose pre.wp-block-code {
-  background-color: var(--argon-border);
-  border-color: var(--argon-border-strong);
-  padding: 14px;
-}
-
 .argon-prose pre code {
   background: transparent;
   padding: 0;
@@ -162,7 +156,7 @@
   border-top: 1px solid var(--argon-border);
 }
 
-/* === WordPress 图文区块与 Argon 旧版短代码 === */
+/* === 正文媒体与 Argon 短代码 === */
 .argon-prose :is(img, video) {
   max-width: 100%;
   height: auto;
@@ -170,8 +164,8 @@
   border-radius: var(--argon-card-radius);
 }
 
-.argon-prose :is(.wp-block-image, .wp-block-gallery) {
-  margin-block: 1.25rem;
+.argon-prose img[aria-haspopup="dialog"] {
+  cursor: zoom-in;
 }
 
 .argon-prose figure:not(.argon-codeblock) figcaption {
@@ -179,16 +173,6 @@
   color: var(--argon-text-muted);
   font-size: 0.875rem;
   text-align: center;
-}
-
-.argon-prose :is(.wp-block-gallery, .gallery) {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-  gap: 1rem;
-}
-
-.argon-prose .wp-block-table {
-  overflow-x: auto;
 }
 
 /* Argon 使用字体图标，这里的图形已由服务端从本地库解析。 */
@@ -353,26 +337,4 @@ details[open] > summary .collapse-icon {
 html.amoled-dark .github-info-card {
   background: #000;
   border-color: #222;
-}
-
-.argon-prose .wp-block-file {
-  font-size: 13px;
-}
-
-.argon-prose .wp-block-file__button {
-  display: inline-block;
-  margin-left: 0.75em;
-  padding: 0.5em 1em;
-  border: 0;
-  border-radius: 2em;
-  color: #fff;
-  background: #32373c;
-}
-
-.argon-prose .has-text-align-center {
-  text-align: center;
-}
-
-.argon-prose .has-text-align-right {
-  text-align: right;
 }

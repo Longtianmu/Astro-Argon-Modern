@@ -1,0 +1,104 @@
+/* Gutenberg 区块及经典编辑器输出的图片和附件样式。 */
+.argon-prose pre.wp-block-code {
+  background-color: var(--argon-border);
+  border-color: var(--argon-border-strong);
+  padding: 14px;
+}
+
+.argon-prose :is(.wp-block-image, .wp-block-gallery) {
+  margin-block: 1.25rem;
+}
+
+.argon-prose :is(.wp-block-image, img).alignleft {
+  margin-inline: 0 auto;
+  width: fit-content;
+}
+
+.argon-prose :is(.wp-block-image, img).alignright {
+  margin-inline: auto 0;
+  width: fit-content;
+}
+
+.argon-prose .wp-block-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: clamp(200px, 36vw, 430px);
+  padding: 1.5rem;
+  border-radius: var(--argon-card-radius);
+  color: white;
+  background: var(--argon-surface-muted);
+}
+
+.argon-prose .wp-block-cover :is(.wp-block-cover__image-background, .wp-block-cover__video-background) {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.argon-prose .wp-block-cover__background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(0 0 0 / 40%);
+}
+
+.argon-prose .wp-block-cover__inner-container {
+  width: 100%;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 55%);
+}
+
+.argon-prose .wp-block-cover__inner-container :is(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+}
+
+.argon-prose :is(.wp-block-gallery, .gallery) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 1rem;
+}
+
+.argon-prose .wp-block-gallery > figure {
+  margin: 0;
+}
+
+.argon-prose .wp-block-gallery.is-cropped img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.argon-prose .wp-block-gallery > figcaption {
+  grid-column: 1 / -1;
+}
+
+.argon-prose .wp-block-table {
+  overflow-x: auto;
+}
+
+.argon-prose .wp-block-file {
+  font-size: 13px;
+}
+
+.argon-prose .wp-block-file__button {
+  display: inline-block;
+  margin-left: 0.75em;
+  padding: 0.5em 1em;
+  border: 0;
+  border-radius: 2em;
+  color: #fff;
+  background: #32373c;
+}
+
+.argon-prose .has-text-align-center {
+  text-align: center;
+}
+
+.argon-prose .has-text-align-right {
+  text-align: right;
+}
