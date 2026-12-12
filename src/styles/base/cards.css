@@ -174,7 +174,7 @@ html.frosted .argon-card {
 }
 
 .argon-accent-bg {
-  background-color: var(--themecolor);
+  background-color: var(--argon-accent-solid);
 }
 
 .argon-accent-text {

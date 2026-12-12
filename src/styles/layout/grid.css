@@ -79,7 +79,8 @@ html.argon-drawer-open #argon-drawer-backdrop {
 /* 脚本禁用时将抽屉菜单放到正文下方，链接仍可直接访问。 */
 @media (scripting: none) {
   #fabtn_open_sidebar, #navbar-mobile-toggle, #leftbar-drawer-close,
-  #float_action_buttons, #leftbar_search_container, #leftbar_part2_inner_nav {
+  #float_action_buttons, #leftbar_search_container, #leftbar_part2_inner_nav,
+  #navbar_search_form, #argon-search-summary, #argon-search-page-form {
     display: none;
   }
 

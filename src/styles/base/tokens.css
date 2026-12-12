@@ -26,7 +26,8 @@
   --argon-text-muted: #58687c;
   --argon-title-color: oklch(from var(--themecolor) min(l, 0.6) c h);
   /* 小字号链接和选中项沿用主题色相，限制亮度和色度以适配卡片底色。 */
-  --argon-accent-text: oklch(from var(--themecolor) min(l, 0.48) min(c, 0.14) h);
+  --argon-accent-solid: oklch(from var(--themecolor) min(l, 0.48) min(c, 0.14) h);
+  --argon-accent-text: var(--argon-accent-solid);
 
   --argon-shadow: 0 2px 5px rgb(0 0 0 / 8%), 0 1px 3px rgb(0 0 0 / 3%);
   --argon-shadow-hover: 0 15px 35px rgba(50, 50, 93, 0.1), 0 5px 15px rgba(0, 0, 0, 0.07);

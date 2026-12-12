@@ -52,6 +52,7 @@ function registerShortcodeElements(): void {
         const setRevealed = (revealed: boolean) => {
           this.dataset.revealed = String(revealed);
           this.setAttribute('aria-pressed', String(revealed));
+          this.ariaLabel = revealed ? null : this.title;
           for (const child of this.children) child.toggleAttribute('inert', !revealed);
         };
 

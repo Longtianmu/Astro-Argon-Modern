@@ -279,7 +279,8 @@ export function renderHiddenHast(
       ariaPressed: 'false',
       title: tip,
     },
-    innerChildren,
+    // 纯文本也放进可设 inert 的节点，揭示前读屏只读出外层提示。
+    innerChildren.map((child) => child.type === 'text' && child.value.trim() ? h('span', {}, [child]) : child),
   );
 }
 
@@ -291,6 +292,7 @@ export function restoreLegacyHidden(node: Element) {
   const tip = typeof title === 'string' ? title : '';
   const hidden = renderHiddenHast({ type, tip }, node.children);
   node.tagName = hidden.tagName;
+  node.children = hidden.children;
   Object.assign(node.properties, hidden.properties);
 }
 
