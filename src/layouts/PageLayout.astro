@@ -1,7 +1,7 @@
 ---
-/**
- * 页面主框架布局：组合顶部导航栏、横幅、多栏主网格（左侧边栏、主内容区、右侧边栏）、页脚及悬浮工具。
- */
+import type { MarkdownHeading } from 'astro';
+
+import siteConfig from '@/config';
 import type { SidebarData } from '@/content-sources';
 
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -9,22 +9,17 @@ import Navbar from '@/components/navbar/Navbar.astro';
 import Banner, { type Props as BannerProps } from '@/components/banner/Banner.astro';
 import Footer from '@/components/footer/Footer.astro';
 import ImageViewer from '@/components/post/detail/ImageViewer.astro';
-import LeftSidebar, { type TocHeading } from '@/components/sidebar/left/LeftSidebar.astro';
+import LeftSidebar from '@/components/sidebar/left/LeftSidebar.astro';
 import RightSidebar from '@/components/sidebar/right/RightSidebar.astro';
 import FloatingButtons from '@/components/floating/FloatingButtons.astro';
 import TestPanel from '@/components/dev-panel/TestPanel.astro';
 
 export interface Props {
-  /** 页面标题 */
   title?: string;
-  /** 页面描述 */
   description?: string;
-  /** 侧边栏所需统计与聚合数据 */
   data: SidebarData;
-  /** 可选自定义横幅属性 */
   banner?: BannerProps;
-  /** 文章页标题目录列表 */
-  tocHeadings?: TocHeading[];
+  tocHeadings?: MarkdownHeading[];
   /** 当前是否为文章详情页（控制阅读进度徽章显示） */
   isArticle?: boolean;
 }
@@ -51,7 +46,7 @@ const { title, description, data, banner, tocHeadings, isArticle = false } = Ast
         <Footer />
       </main>
 
-      <RightSidebar data={data} />
+      {(import.meta.env.DEV || siteConfig.layout.mode === 'triple') && <RightSidebar data={data} />}
     </div>
   </div>
 

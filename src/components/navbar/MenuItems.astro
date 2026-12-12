@@ -43,13 +43,13 @@ const spacing = {
   return (
     <li class:list={{ 'leftbar-menu-item': variant === 'sidebar' }}>
       {item.children?.length ? (
-        <details open={active || undefined} class="[&[open]>summary>svg]:rotate-180">
+        <details open={active || undefined} class="argon-menu-group">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 pr-3">
             {link}
             <Icon name="fa fa-angle-down" class="h-3.5 w-3.5 text-[var(--argon-text-muted)] transition-transform" />
           </summary>
           <ul class="ml-4 border-l border-[var(--argon-border)]">
-            <Astro.self menus={item.children} />
+            <Astro.self menus={item.children} variant={variant} />
           </ul>
         </details>
       ) : link}

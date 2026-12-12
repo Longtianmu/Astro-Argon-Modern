@@ -19,11 +19,11 @@ const { site, leftbar } = siteConfig;
 
 <div id="leftbar_part1" class="argon-card overflow-hidden">
   <div id="leftbar_banner" class="relative flex items-center justify-center px-5">
-    <span id="leftbar_banner_title" class="text-xl leading-normal">{site.title}</span>
+    <span id="leftbar_banner_title" class="min-w-0 wrap-anywhere text-xl leading-normal">{site.title}</span>
     <button
       type="button"
       id="leftbar-drawer-close"
-      class="sr-only text-white focus-visible:not-sr-only focus-visible:absolute focus-visible:right-3"
+      class="-mr-2 ml-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/15 focus-visible:outline-2"
       aria-label="关闭侧边栏"
     >
       <Icon name="ni ni-fat-remove" class="h-4 w-4" />

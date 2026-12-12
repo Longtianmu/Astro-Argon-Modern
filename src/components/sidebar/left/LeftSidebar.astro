@@ -1,21 +1,15 @@
 ---
-/**
- * 左侧边栏主容器：包含移动端抽屉遮罩、顶部菜单卡片以及下半部分的目录/站点概览卡片。
- */
+import type { MarkdownHeading } from 'astro';
 import type { SidebarData } from '@/content-sources';
 
 import MenuCard from './MenuCard.astro';
 import OverviewTab from './OverviewTab.astro';
 import TaxonomyDialog from './TaxonomyDialog.astro';
-import TocTab, { type TocHeading } from './TocTab.astro';
-
-export type { TocHeading };
+import TocTab from './TocTab.astro';
 
 export interface Props {
-  /** 侧边栏统计与聚合数据 */
   data: Pick<SidebarData, 'stats' | 'categories' | 'tags' | 'menus'>;
-  /** 文章页传入的标题目录列表 */
-  tocHeadings?: TocHeading[];
+  tocHeadings?: MarkdownHeading[];
 }
 
 const { data, tocHeadings = [] } = Astro.props;
@@ -33,7 +27,7 @@ const hasToc = tocHeadings.length > 0;
 
   <div id="leftbar_part2" class="argon-card argon-thin-scrollbar overflow-y-auto p-5 pb-[30px]">
     {hasToc && <TocTab headings={tocHeadings} />}
-    <OverviewTab stats={data.stats} hiddenByDefault={hasToc} asTabPanel={hasToc} />
+    <OverviewTab stats={data.stats} asTabPanel={hasToc} />
   </div>
 </aside>
 

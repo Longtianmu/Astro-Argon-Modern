@@ -1,7 +1,5 @@
 ---
-/**
- * 移动端折叠导航菜单：在小屏设备上点击顶部切换按钮后展开，按配置渲染搜索框并支持多级子菜单折叠。
- */
+/** 使用原生对话框管理移动菜单的焦点与 Escape 关闭。 */
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
@@ -9,7 +7,6 @@ import Icon from '@/components/ui/Icon.astro';
 import MenuItems from './MenuItems.astro';
 
 export interface Props {
-  /** 解析后的导航菜单项列表 */
   menus: ResolvedNavMenuItem[];
 }
 
@@ -17,33 +14,45 @@ const { menus } = Astro.props;
 const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 ---
 
-<div id="navbar-mobile-panel" class="hidden min-[901px]:hidden">
+<dialog id="navbar-mobile-panel" class="argon-dialog" aria-label="移动导航">
   <div class="argon-card p-6 text-[var(--argon-text)]">
-    {/* 移动端搜索框 */}
-    {
-      enableSearch && (
+    <div class="mb-4 flex items-center gap-2">
+      {enableSearch && (
         <form
           id="navbar_mobile_search_form"
           action="/search"
           method="get"
           role="search"
-          class="mb-4 flex h-[46px] items-center gap-3 rounded bg-[var(--argon-widget)] px-3 shadow-[var(--argon-shadow)]"
+          class="flex h-[46px] min-w-0 flex-1 items-center gap-3 rounded bg-[var(--argon-widget)] px-3 shadow-[var(--argon-shadow)]"
         >
           <Icon name="fa fa-search" class="h-3.5 w-3.5 shrink-0 text-[var(--argon-text-muted)]" />
           <input
+            id="navbar_mobile_search_input"
             name="q"
-            type="search"
+            type="text"
+            role="searchbox"
+            inputmode="search"
+            enterkeyhint="search"
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             autocomplete="off"
             class="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] focus:outline-none"
           />
         </form>
-      )
-    }
+      )}
+      <form method="dialog" class="ml-auto">
+        <button
+          type="submit"
+          class="inline-flex size-11 cursor-pointer items-center justify-center rounded hover:bg-[var(--argon-surface-muted)]"
+          aria-label="关闭导航菜单"
+        >
+          <Icon name="ni ni-fat-remove" class="h-5 w-5" />
+        </button>
+      </form>
+    </div>
 
     <ul>
       <MenuItems menus={menus} variant="mobile" />
     </ul>
   </div>
-</div>
+</dialog>

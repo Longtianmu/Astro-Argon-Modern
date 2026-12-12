@@ -4,6 +4,7 @@ import siteConfig from '@/config';
 import { getHomepageData, renderPageContent, type HomepageData, type PageItem } from '@/content-sources';
 import PageLayout from '@/layouts/PageLayout.astro';
 import { normalizePath } from '@/utils/url';
+import 'katex/dist/katex.min.css';
 
 export async function getStaticPaths() {
   const data = await getHomepageData();

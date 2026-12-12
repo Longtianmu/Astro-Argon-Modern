@@ -2,7 +2,7 @@
 import Icon from '@/components/ui/Icon.astro';
 ---
 
-<dialog id="argon-image-viewer" aria-label="查看大图">
+<dialog id="argon-image-viewer" class="argon-dialog" aria-label="查看大图">
   <form method="dialog">
     <button type="submit" aria-label="关闭大图"><Icon name="fa fa-times" class="h-5 w-5" /></button>
   </form>
@@ -14,8 +14,7 @@ import Icon from '@/components/ui/Icon.astro';
     overflow: hidden;
   }
 
-  dialog[open] {
-    display: grid;
+  dialog {
     place-items: center;
     width: 100vw;
     height: 100dvh;
@@ -23,6 +22,10 @@ import Icon from '@/components/ui/Icon.astro';
     max-height: none;
     background: transparent;
     cursor: zoom-out;
+  }
+
+  dialog[open] {
+    display: grid;
   }
 
   dialog::backdrop {
@@ -33,6 +36,17 @@ import Icon from '@/components/ui/Icon.astro';
     max-width: 96vw;
     max-height: 94dvh;
     object-fit: contain;
+    transition: transform 0.3s ease-out;
+  }
+
+  dialog:not([open]) img {
+    transform: scale(0.85);
+  }
+
+  @starting-style {
+    dialog[open] img {
+      transform: scale(0.85);
+    }
   }
 
   form {

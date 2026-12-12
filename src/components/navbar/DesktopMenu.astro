@@ -1,7 +1,4 @@
 ---
-/**
- * 桌面端水平导航菜单：渲染顶部主导航链接、纯分组下拉触发器、当前路由激活态与悬浮下拉子菜单。
- */
 import type { ResolvedNavMenuItem } from '@/content-sources';
 import { isMenuActive } from '@/content-sources/menus';
 import { isPathActive } from '@/utils';
@@ -10,7 +7,6 @@ import Icon from '@/components/ui/Icon.astro';
 import MenuItems from './MenuItems.astro';
 
 export interface Props {
-  /** 解析后的顶部导航菜单项列表 */
   menus: ResolvedNavMenuItem[];
 }
 
@@ -21,7 +17,8 @@ const currentPath = Astro.url.pathname;
 <ul id="toolbar_menu" class="hidden items-center gap-2 min-[901px]:flex">
   {
     menus.map((item) => {
-      const hasChildren = Boolean(item.children && item.children.length > 0);
+      const Trigger = item.href ? 'a' : 'button';
+      const hasChildren = Boolean(item.children?.length);
       const isActive = isMenuActive(currentPath, item);
       const triggerClass = [
         'inline-flex items-center gap-2.5 rounded py-4 px-5 text-[0.9rem] leading-normal transition-colors hover:text-white/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
@@ -30,48 +27,32 @@ const currentPath = Astro.url.pathname;
 
       return (
         <li class="argon-nav-dropdown relative">
-          {item.href ? (
-            <a
-              href={item.href}
-              target={item.external ? '_blank' : undefined}
-              rel={item.external ? 'noopener noreferrer' : undefined}
-              aria-current={isPathActive(currentPath, item.href) ? 'page' : undefined}
-              aria-haspopup={hasChildren ? 'true' : undefined}
-              class:list={triggerClass}
-            >
-              {item.icon && <Icon name={item.icon} class="h-3.5 w-3.5 opacity-90" />}
-              <span>{item.label}</span>
-              {hasChildren && (
-                <Icon
-                  name="fa fa-angle-down"
-                  class="argon-dropdown-chevron h-3.5 w-3.5 opacity-80 transition-transform duration-200"
-                />
-              )}
-            </a>
-          ) : (
-            <button
-              type="button"
-              aria-haspopup={hasChildren ? 'true' : undefined}
-              class:list={['cursor-pointer', ...triggerClass]}
-            >
-              {item.icon && <Icon name={item.icon} class="h-3.5 w-3.5 opacity-90" />}
-              <span>{item.label}</span>
-              {hasChildren && (
-                <Icon
-                  name="fa fa-angle-down"
-                  class="argon-dropdown-chevron h-3.5 w-3.5 opacity-80 transition-transform duration-200"
-                />
-              )}
-            </button>
-          )}
+          <Trigger
+            type={item.href ? undefined : 'button'}
+            href={item.href}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener noreferrer' : undefined}
+            aria-current={item.href && isPathActive(currentPath, item.href) ? 'page' : undefined}
+            aria-haspopup={hasChildren ? 'true' : undefined}
+            class:list={['cursor-pointer', ...triggerClass]}
+          >
+            {item.icon && <Icon name={item.icon} class="h-3.5 w-3.5 opacity-90" />}
+            <span>{item.label}</span>
+            {hasChildren && (
+              <Icon
+                name="fa fa-angle-down"
+                class="argon-dropdown-chevron h-3.5 w-3.5 opacity-80 transition-transform duration-200"
+              />
+            )}
+          </Trigger>
 
-          {hasChildren && (
+          {item.children?.length ? (
             <div class="argon-dropdown-panel absolute top-full left-0 pt-1.5">
               <ul class="argon-card min-w-[176px] overflow-hidden py-1.5 text-[var(--argon-text)] shadow-lg">
-                <MenuItems menus={item.children!} />
+                <MenuItems menus={item.children} />
               </ul>
             </div>
-          )}
+          ) : null}
         </li>
       );
     })

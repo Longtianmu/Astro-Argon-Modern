@@ -1,23 +1,17 @@
 ---
-/**
- * 左侧边栏站点概览面板：展示作者头像、简介、文章/分类/标签统计以及社交链接图标。
- */
+/** 左栏站点概览，文章有目录时可与目录切换。 */
 import siteConfig from '@/config';
 import type { SiteStats } from '@/content-sources';
 
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
-  /** 站点文章、分类与标签统计数据 */
   stats: SiteStats;
-  /** 当存在文章目录时默认隐藏概览面板 */
-  hiddenByDefault?: boolean;
-  /** 是否作为标签页面板渲染（存在文章目录标签切换时启用） */
-  asTabPanel?: boolean;
+  asTabPanel: boolean;
 }
 
-const { stats, hiddenByDefault = false, asTabPanel = false } = Astro.props;
-const { site, leftbar } = siteConfig;
+const { stats, asTabPanel } = Astro.props;
+const { site: { author }, leftbar } = siteConfig;
 const PostCount = leftbar.archiveUrl ? 'a' : 'span';
 ---
 
@@ -26,23 +20,29 @@ const PostCount = leftbar.archiveUrl ? 'a' : 'span';
   role={asTabPanel ? 'tabpanel' : undefined}
   aria-labelledby={asTabPanel ? 'leftbar_tab_overview' : undefined}
   data-leftbar-panel="overview"
-  class:list={['text-center', { hidden: hiddenByDefault }]}
+  class:list={['text-center', { hidden: asTabPanel }]}
 >
   <div
     id="leftbar_overview_author_image"
     class="mx-auto h-[100px] w-[100px] overflow-hidden rounded-full shadow-sm"
   >
-    <img src={site.author.avatar} alt={site.author.name} class="h-full w-full object-cover" />
+    <img src={author.avatar} alt={author.name} class="h-full w-full object-cover" />
   </div>
   <h6 id="leftbar_overview_author_name" class="mt-[15px] text-lg leading-normal text-[var(--argon-text)]">
-    {site.author.name}
+    {author.name}
   </h6>
-  {site.author.bio && (
+  {author.bio && (
     <p
       id="leftbar_overview_author_description"
       class="mt-1.5 text-sm leading-normal text-[var(--argon-text-secondary)]"
     >
-      {site.author.bio}
+      {author.bio}
+    </p>
+  )}
+  {author.location && (
+    <p class="mt-1.5 flex items-center justify-center gap-1 text-sm text-[var(--argon-text-secondary)]">
+      <Icon name="fa fa-map-marker" class="h-3.5 w-3.5" />
+      {author.location}
     </p>
   )}
 

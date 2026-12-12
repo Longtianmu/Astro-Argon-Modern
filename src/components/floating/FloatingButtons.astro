@@ -33,7 +33,6 @@ const { showSettingsButton } = siteConfig.theme;
           aria-label="博客设置"
           aria-controls={preferenceIds.settings}
           aria-expanded="false"
-          title="博客设置"
         >
           <Icon name="fa fa-cog" class="h-3.5 w-3.5" />
         </button>
@@ -44,8 +43,10 @@ const { showSettingsButton } = siteConfig.theme;
       isArticle && (
         <div
           id="fabtn_reading_progress"
-          class="fabtn argon-card inline-flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--argon-text-secondary)] select-none"
-          title="文章阅读进度"
+          class="fabtn fabtn-hidden argon-card inline-flex items-center justify-center font-mono text-[11px] font-semibold select-none"
+          role="progressbar"
+          aria-label="文章阅读进度"
+          aria-valuenow="0"
         >
           0%
         </div>
@@ -55,9 +56,8 @@ const { showSettingsButton } = siteConfig.theme;
     <button
       type="button"
       id="fabtn_back_to_top"
-      class="fabtn fabtn-hidden argon-card inline-flex cursor-pointer items-center justify-center text-[var(--argon-text-secondary)] hover:text-[var(--themecolor)]"
+      class="fabtn fabtn-hidden argon-card inline-flex cursor-pointer items-center justify-center"
       aria-label="回到顶部"
-      title="回到顶部"
     >
       <Icon name="fa fa-angle-up" class="h-4.5 w-4.5" />
     </button>

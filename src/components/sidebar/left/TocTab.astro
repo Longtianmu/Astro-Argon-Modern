@@ -1,19 +1,8 @@
 ---
-/**
- * 左侧边栏文章目录面板：提供目录与站点概览标签页切换，并渲染分层级标题锚点树。
- */
-export interface TocHeading {
-  /** 正文标题层级（1-6 级） */
-  depth: number;
-  /** 标题锚点标识 */
-  slug: string;
-  /** 标题文本 */
-  text: string;
-}
+import type { MarkdownHeading } from 'astro';
 
-export interface Props {
-  /** 文章标题列表 */
-  headings: TocHeading[];
+interface Props {
+  headings: MarkdownHeading[];
 }
 
 const { headings } = Astro.props;

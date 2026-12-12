@@ -1,7 +1,5 @@
 ---
-/**
- * 顶部主导航栏容器：集成站点品牌、桌面端水平菜单、搜索框与移动端折叠菜单切换按钮。
- */
+/** 顶栏与移动导航共用菜单和搜索配置。 */
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
@@ -11,7 +9,6 @@ import MobileMenu from './MobileMenu.astro';
 import SearchBox from './SearchBox.astro';
 
 export interface Props {
-  /** 解析后的顶部导航菜单列表 */
   menus: ResolvedNavMenuItem[];
   brandText?: string;
 }
@@ -36,7 +33,6 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
       <Icon name="fa fa-bars" class="h-4.5 w-4.5" />
     </button>
 
-    {/* 左侧品牌名与桌面端菜单 */}
     <div class="flex min-w-0 items-center gap-4">
       <a
         href="/"
@@ -48,24 +44,19 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
       <DesktopMenu menus={menus} />
     </div>
 
-    {/* 右侧搜索框与移动端菜单切换按钮 */}
     <div class="navbar-tools flex items-center gap-2.5">
       {enableSearch && <SearchBox placeholder={searchPlaceholder} />}
 
       <button
         type="button"
         id="navbar-mobile-toggle"
-        class="navbar-toggler inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded text-white/95 transition-colors hover:bg-white/15 hover:text-white focus:outline-none min-[901px]:hidden"
+        class="navbar-toggler inline-flex size-11 cursor-pointer items-center justify-center rounded text-white/95 transition-colors hover:bg-white/15 hover:text-white min-[901px]:hidden"
         aria-label={enableSearch ? '搜索与导航' : '展开导航菜单'}
+        aria-haspopup="dialog"
         aria-expanded="false"
         aria-controls="navbar-mobile-panel"
       >
-        <span class="mobile-icon-bars">
-          <Icon name={enableSearch ? 'fa fa-search' : 'fa fa-ellipsis-h'} class="h-4.5 w-4.5" />
-        </span>
-        <span class="mobile-icon-close hidden">
-          <Icon name="ni ni-fat-remove" class="h-5 w-5" />
-        </span>
+        <Icon name={enableSearch ? 'fa fa-search' : 'fa fa-ellipsis-h'} class="h-4.5 w-4.5" />
       </button>
     </div>
   </nav>

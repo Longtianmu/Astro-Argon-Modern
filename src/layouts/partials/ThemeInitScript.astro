@@ -59,7 +59,16 @@ const sessionKeys = SESSION_KEYS;
       try {
         var raw = sessionStorage.getItem(sessionKeys.testOverrides);
         var value = raw && JSON.parse(raw);
-        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+        // 旧版预览色保存在当前标签页，首次加载时移到同源共享的开发专用键。
+        if (value.primaryColor) {
+          if (!safeGet(storageKeys.testPrimaryColor)) {
+            localStorage.setItem(storageKeys.testPrimaryColor, value.primaryColor);
+          }
+          delete value.primaryColor;
+          sessionStorage.setItem(sessionKeys.testOverrides, JSON.stringify(value));
+        }
+        return value;
       } catch (_) {
         return {};
       }
@@ -105,7 +114,8 @@ const sessionKeys = SESSION_KEYS;
         var storedColor = safeGet(storageKeys.primaryColor);
         if (storedColor && /^#[0-9a-fA-F]{6}$/.test(storedColor)) primary = storedColor;
       }
-      if (dev.primaryColor && /^#[0-9a-fA-F]{6}$/.test(dev.primaryColor)) primary = dev.primaryColor;
+      var previewColor = cfg.enableTestSwitcher && safeGet(storageKeys.testPrimaryColor);
+      if (previewColor && /^#[0-9a-fA-F]{6}$/.test(previewColor)) primary = previewColor;
 
       return Object.freeze({
         layoutMode: layout,
@@ -153,6 +163,12 @@ const sessionKeys = SESSION_KEYS;
 
     if (!window.__argonHeadListenersBound) {
       window.__argonHeadListenersBound = true;
+      var preferenceKeys = Object.values(storageKeys);
+      window.addEventListener('storage', function (event) {
+        if (event.key === null || preferenceKeys.includes(event.key)) {
+          applyArgonPreferences(document);
+        }
+      });
       document.addEventListener('astro:before-swap', function (e) {
         applyArgonPreferences(e.newDocument);
       });
