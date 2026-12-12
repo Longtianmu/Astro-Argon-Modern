@@ -6,6 +6,8 @@ interface ImportMetaEnv {
 declare module 'cloudflare:workers' {
   export const env: {
     WP_ORIGIN?: string;
+    WP_CACHE_TTL?: string;
+    WP_MEDIA_SECRET?: string;
     WP_VPC?: Pick<typeof globalThis, 'fetch'>;
     WP_USERNAME?: string;
     WP_APP_PASSWORD?: string;

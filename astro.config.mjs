@@ -8,11 +8,12 @@ import { unified } from '@astrojs/markdown-remark';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import rehypeKatex from 'rehype-katex';
+import rehypeRaw from 'rehype-raw';
 import remarkMath from 'remark-math';
 
 import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig } from './src/config/index.ts';
-import { argonCodeblockTransformer } from './src/content-sources/pipeline/rehype-codeblock.ts';
+import { argonCodeblockTransformer, codeThemes } from './src/content-sources/pipeline/rehype-codeblock.ts';
 import {
   rehypeArgonShortcodes,
   remarkArgonShortcodes,
@@ -25,16 +26,14 @@ export default defineConfig({
   output: wordpress ? 'server' : 'static',
   adapter: wordpress ? cloudflare({ imageService: 'passthrough' }) : undefined,
   integrations: wordpress ? [{
-    name: 'wordpress-routes',
+    name: 'wordpress',
     hooks: {
-      'astro:config:setup': ({ injectRoute }) => {
+      'astro:config:setup': ({ injectRoute, injectScript }) => {
+        injectScript('page-ssr', 'import "@/styles/components/wordpress.css";');
         injectRoute({
-          pattern: '/wp-content/uploads/[...path]',
-          entrypoint: './src/endpoints/wordpress-image.ts',
+          pattern: '/wp-media/[token]/[...path]',
+          entrypoint: './src/endpoints/wordpress-media.ts',
         });
-        for (const pattern of ['/[wpPage]', '/pages/[wpPageId]']) {
-          injectRoute({ pattern, entrypoint: './src/endpoints/wordpress-page.astro' });
-        }
       },
     },
   }] : [pagefindIntegration()],
@@ -42,13 +41,10 @@ export default defineConfig({
     processor: unified({
       smartypants: false,
       remarkPlugins: [remarkArgonShortcodes, remarkMath],
-      rehypePlugins: [rehypeKatex, rehypeArgonShortcodes],
+      rehypePlugins: [rehypeKatex, rehypeRaw, rehypeArgonShortcodes],
     }),
     shikiConfig: {
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark',
-      },
+      themes: codeThemes,
       defaultColor: false,
       transformers: [argonCodeblockTransformer()],
     },
