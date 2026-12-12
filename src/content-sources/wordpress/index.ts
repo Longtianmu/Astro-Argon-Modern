@@ -1,11 +1,17 @@
 /** WordPress REST API。索引只取元数据，卡片和详情按 ID 成批读取正文。 */
+import siteConfig from '@/config';
 import { buildExcerptFromPlain } from '@/utils/text';
+import { pageHref } from '@/utils/url';
 
-import type { HomepageData, PageItem, PostItem, SourcePost } from '../types';
+import { resolvePosts } from '../taxonomy';
+import type { ContentIndex, ContentRoutes, PageItem, PostItem, SourcePost } from '../types';
+import type { PostDates } from './argon';
+import { readIndex, writeIndex } from './cache';
 import { requestPublished } from './client';
-import { parseArticle, parsePreview, plainText } from './html';
-import { mediaUrl } from './media';
+import { featuredImage, type FeaturedImage } from './media';
 import { loadMenuDocument, resolveMenus } from './navigation';
+import { mediaProxy } from './proxy';
+import { parsePreview, plainText } from './text';
 
 const pageSize = 100;
 
@@ -28,7 +34,7 @@ interface WordPressPost {
   sticky: boolean;
   _embedded?: {
     'wp:term'?: WordPressTerm[][];
-    'wp:featuredmedia'?: { source_url: string }[];
+    'wp:featuredmedia'?: FeaturedImage[];
   };
 }
 
@@ -39,7 +45,7 @@ function postDates(post: Pick<WordPressPost, 'date_gmt' | 'modified_gmt'>) {
   };
 }
 
-function toPost(post: WordPressPost): SourcePost {
+function toPost(post: WordPressPost) {
   const dates = postDates(post);
   const terms = post._embedded?.['wp:term']?.flat() ?? [];
   const taxonomy = (kind: string) => terms
@@ -49,7 +55,8 @@ function toPost(post: WordPressPost): SourcePost {
       slug: decodeURIComponent(term.slug),
       sourceUrl: term.link,
     }));
-  const cover = post._embedded?.['wp:featuredmedia']?.[0]?.source_url;
+  const cover = post._embedded?.['wp:featuredmedia']?.[0];
+  const excerpt = plainText(post.excerpt.rendered, dates);
 
   return {
     id: String(post.id),
@@ -57,41 +64,73 @@ function toPost(post: WordPressPost): SourcePost {
     sourceUrl: post.link,
     title: plainText(post.title.rendered),
     ...dates,
-    excerpt: plainText(post.excerpt.rendered, dates),
-    cover: cover ? mediaUrl(cover, new URL(post.link)) : undefined,
+    // 默认截断标记表示 WordPress 已自动生成摘要，等读取正文后按站点规则截取。
+    excerpt: excerpt.endsWith('[…]') ? '' : excerpt,
+    ...(cover?.source_url && featuredImage(cover, new URL(post.link), mediaProxy)),
     categories: taxonomy('category'),
     tags: taxonomy('post_tag'),
     pinned: post.sticky,
-    plainText: post.content.rendered ? plainText(post.content.rendered, dates) : undefined,
   };
 }
 
-async function listPublished<T extends Pick<WordPressPost, 'content'>>(
+async function listPublished<T extends Pick<WordPressPost, 'id' | 'content'>>(
   resource: 'posts' | 'pages',
   params: Record<string, string>,
 ) {
-  const items: T[] = [];
-  let totalPages = 1;
-  for (let page = 1; page <= totalPages; page++) {
+  async function readPage(page: number) {
     const response = await requestPublished(resource, {
       per_page: String(pageSize),
       page: String(page),
       ...params,
     });
-    totalPages = Number(response.headers.get('X-WP-TotalPages') ?? 1);
-    const batch = await response.json() as T[];
-    items.push(...batch.filter((item) => !item.content.protected));
+    const totalPages = Number(response.headers.get('X-WP-TotalPages') ?? 1);
+    if (!Number.isSafeInteger(totalPages) || totalPages < 0) throw new Error('WordPress 分页信息无效');
+    const items = await response.json() as T[];
+    return { totalPages, items };
   }
-  return items;
+
+  const { totalPages, items } = await readPage(1);
+  // 文章、独立页面和首页导航会同时加载，每个集合最多并行读取两页。
+  for (let page = 2; page <= totalPages; page += 2) {
+    const batch = [readPage(page)];
+    if (page < totalPages) batch.push(readPage(page + 1));
+    for (const result of await Promise.all(batch)) items.push(...result.items);
+  }
+  const unique = new Map(items.map((item) => [item.id, item]));
+  return Array.from(unique.values()).filter((item) => !item.content.protected);
 }
 
 export async function loadPosts(includeBody: boolean): Promise<SourcePost[]> {
+  // 搜索每次确认公开状态，首次随索引读正文，后续只取新增或修改的文章。
+  const cached = includeBody ? await readIndex<Record<string, string>>('search') : undefined;
   const fields = 'id,slug,link,date_gmt,modified_gmt,title,excerpt,sticky,_links,_embedded';
-  const posts = await listPublished<WordPressPost>('posts', {
-    _embed: 'wp:term,wp:featuredmedia',
-    _fields: fields + (includeBody ? ',content' : ',content.protected'),
+  const items = await listPublished<WordPressPost>('posts', {
+    _embed: includeBody ? 'wp:term' : 'wp:term,wp:featuredmedia',
+    _fields: fields + (includeBody && !cached ? ',content' : ',content.protected'),
   });
-  return posts.map(toPost);
+  if (!includeBody) return items.map(toPost);
+
+  const version = (item: WordPressPost) => item.id + ':' + item.modified_gmt;
+  const changed = cached ? items.filter((item) => !(version(item) in cached)) : [];
+  const bodies = await loadBodies(changed);
+  const texts: Record<string, string> = {};
+  const posts: SourcePost[] = [];
+  for (const item of items) {
+    const key = version(item);
+    const body = cached ? bodies.get(String(item.id)) : item.content.rendered;
+    if (cached?.[key] === undefined && body === undefined) continue;
+    const post = toPost(item);
+    texts[key] = cached?.[key] ?? plainText(body ?? '', post);
+    posts.push({ ...post, plainText: texts[key] });
+  }
+  if (!cached || changed.length || Object.keys(cached).length !== posts.length) {
+    await writeIndex('search', texts);
+  }
+  return posts;
+}
+
+export async function loadSearchPosts() {
+  return resolvePosts(await loadPosts(true));
 }
 
 async function loadPages(): Promise<PageItem[]> {
@@ -100,25 +139,32 @@ async function loadPages(): Promise<PageItem[]> {
   return pages.map(({ id, link, parent, slug }) => ({
     id: String(id),
     sourceUrl: link,
-    // 子页面可能重名，归档和搜索已由 Astro 占用。
-    href: parent || slug === 'archives' || slug === 'search' ? `/pages/${id}` : `/${slug}`,
+    href: pageHref(slug, String(id), Boolean(parent)),
   }));
 }
 
-/** 首页导航和公开页面索引与文章列表并行获取，文章路由生成后再解析菜单链接。 */
-export async function loadNavigation() {
-  const [pages, document] = await Promise.all([
+/** 同一快照中的导航、独立页面与文章链接使用同一套地址映射。 */
+export async function loadIndex(): Promise<ContentIndex> {
+  const cached = await readIndex<ContentIndex>('metadata');
+  if (cached) return cached;
+  const useSourceMenu = siteConfig.wordpress.navigation === 'source';
+  const [entries, pages, document] = await Promise.all([
+    loadPosts(false),
     loadPages().catch((error) => {
       console.warn('无法读取 WordPress 独立页面索引', error);
       return undefined;
     }),
-    loadMenuDocument(),
+    useSourceMenu ? loadMenuDocument() : undefined,
   ]);
-  return { pages, resolveMenus: (posts: PostItem[]) => resolveMenus(document, posts, pages ?? []) };
+  const posts = resolvePosts(entries);
+  const index = { posts, pages, menus: resolveMenus(document, posts, pages ?? []) };
+  // 允许源站导航短暂不可用，下一次请求重新尝试。
+  if (pages && (!useSourceMenu || document)) await writeIndex('metadata', index);
+  return index;
 }
 
 /** 只查询公开列表，撤稿或新加密码的正文不会进入页面。 */
-async function loadBodies(posts: PostItem[]) {
+async function loadBodies(posts: { id: string | number }[]) {
   const bodies = new Map<string, string>();
   for (let start = 0; start < posts.length; start += pageSize) {
     const ids = posts.slice(start, start + pageSize).map((post) => post.id);
@@ -142,27 +188,33 @@ export async function loadPreviews(posts: PostItem[]): Promise<PostItem[]> {
     const html = bodies.get(post.id);
     if (html === undefined) continue;
     const { text, metrics } = parsePreview(html, post);
-    // WordPress 自动摘要只有约 55 字。Argon 默认截取 175 字，手写摘要优先。
-    const autoExcerpt = !post.excerpt || post.excerpt.endsWith('[…]');
     previews.push({
       ...post,
-      excerpt: autoExcerpt ? buildExcerptFromPlain(text, 175) : post.excerpt,
+      excerpt: post.excerpt || buildExcerptFromPlain(text),
       metrics,
     });
   }
   return previews;
 }
 
-export async function renderPost(post: PostItem, data: HomepageData) {
+async function renderArticle(body: string, link: string, dates: PostDates, routes: ContentRoutes) {
+  const { parseArticle } = await import('./html');
+  const hasLanguage = /<(?:pre|code)\b[^>]*(?:\blang(?:uage)?-|\bdata-lang(?:uage)?=)/i.test(body);
+  const highlight = hasLanguage ? (await import('./code')).highlight : undefined;
+  return parseArticle(body, link, dates, routes, mediaProxy, highlight);
+}
+
+export async function renderPost(post: PostItem, data: ContentRoutes) {
   const bodies = await loadBodies([post]);
   const body = bodies.get(post.id);
   if (body === undefined || !post.sourceUrl) return null;
 
-  return parseArticle(body, post.sourceUrl, post, data);
+  const article = await renderArticle(body, post.sourceUrl, post, data);
+  return { ...article, excerpt: post.excerpt || article.excerpt };
 }
 
 /** 独立页面与文章共用 HTML 清理、站内链接、图片和目录处理。 */
-export async function renderPage(id: string, data: HomepageData) {
+export async function renderPage(id: string, data: ContentRoutes) {
   const response = await requestPublished('pages', {
     include: id,
     _fields: 'link,title,content,date_gmt,modified_gmt',
@@ -173,6 +225,6 @@ export async function renderPage(id: string, data: HomepageData) {
 
   return {
     title: plainText(page.title.rendered),
-    ...parseArticle(page.content.rendered ?? '', page.link, postDates(page), data),
+    ...await renderArticle(page.content.rendered ?? '', page.link, postDates(page), data),
   };
 }

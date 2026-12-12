@@ -4,9 +4,12 @@ import { fromHtml } from 'hast-util-from-html';
 import { toText } from 'hast-util-to-text';
 import { EXIT, visit } from 'unist-util-visit';
 
+import { origin } from '@/config/worker';
+
 import type { PageItem, PostItem, ResolvedNavMenuItem, SidebarData } from '../types';
-import { fetchOrigin, origin } from './client';
-import { resolveLink, wordpressLinks } from './links';
+import { fetchOrigin } from './client';
+import { wordpressLinks, type WordPressLinks } from './links';
+import { mediaProxy } from './proxy';
 
 export async function loadMenuDocument() {
   try {
@@ -48,7 +51,7 @@ function menuIcon(label: Element) {
   return classes.join(' ');
 }
 
-function menuItems(list: Element | undefined, links: Map<string, string>): ResolvedNavMenuItem[] {
+function menuItems(list: Element | undefined, links: WordPressLinks): ResolvedNavMenuItem[] {
   if (!list) return [];
   const items: ResolvedNavMenuItem[] = [];
   for (const item of list.children) {
@@ -68,7 +71,7 @@ function menuItems(list: Element | undefined, links: Map<string, string>): Resol
     );
     const children = menuItems(submenu, links);
     const raw = link.properties.href;
-    const href = typeof raw === 'string' && raw && raw !== '#' ? resolveLink(raw, origin, links) : undefined;
+    const href = typeof raw === 'string' && raw && raw !== '#' ? links.href(raw) : undefined;
     if (!label || (!href && !children.length)) continue;
     items.push({
       label,
@@ -96,7 +99,7 @@ export function resolveMenus(document: Root | undefined, posts: PostItem[], page
     node.tagName === 'ul' && (nav.properties.id !== 'navbar-main' || hasClass(node, 'navbar-nav-hover')),
   );
   const sidebar = find(document, (node) => node.properties.id === 'leftbar_part1_menu');
-  const links = wordpressLinks(posts, pages);
+  const links = wordpressLinks(posts, pages, origin, mediaProxy);
   return {
     brandText: brand ? toText(brand).trim() || undefined : undefined,
     navbar: menuItems(primary, links),

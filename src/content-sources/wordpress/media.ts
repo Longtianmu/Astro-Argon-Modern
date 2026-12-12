@@ -1,40 +1,86 @@
-/** 以文章原始链接解析相对路径，上传图片改用本站的同源路由。 */
+/** 将 WordPress 的封面、懒加载属性和图文区块还原成浏览器原生媒体元素。 */
 import type { Element } from 'hast';
 
-import siteConfig from '@/config';
+import { h } from '../pipeline/hast';
+import { mediaUrl, type MediaProxy, type WordPressLinks } from './links';
 
-const publicHost = new URL(siteConfig.site.url).hostname;
-
-export function isUploadedImage(path: string): boolean {
-  return path.startsWith('/wp-content/uploads/') && /\.(?:avif|gif|jpe?g|png|svg|webp|ico)$/i.test(path);
+interface ImageSize {
+  source_url: string;
+  width: number;
+  height: number;
 }
 
-export function isLocal(url: URL, base: URL): boolean {
-  return url.hostname === base.hostname || url.hostname === publicHost;
+export interface FeaturedImage {
+  source_url: string;
+  media_details?: { width: number; height: number; sizes?: Record<string, ImageSize> };
 }
 
-export function publicUrl(url: URL, base: URL): string {
-  return isLocal(url, base) && isUploadedImage(url.pathname) ? url.pathname : url.href;
-}
+export function featuredImage(image: FeaturedImage, base: URL, proxy: MediaProxy) {
+  const cover = mediaUrl(image.source_url, base, proxy);
+  const details = image.media_details;
+  if (!cover || !details?.sizes) return { cover };
 
-export function mediaUrl(src: string, base: URL): string | undefined {
-  const url = URL.parse(src, base);
-  if (url && ['https:', 'http:'].includes(url.protocol)) return publicUrl(url, base);
-}
-
-export function restoreImage({ tagName, properties }: Element, base: URL) {
-  const src = properties.dataOriginal || properties.dataSrc || properties.dataLazySrc || properties.src || properties.dataFullUrl;
-  if (typeof src === 'string') {
-    properties.src = mediaUrl(src, base);
-    if (tagName === 'img') properties.loading = 'lazy';
+  // WordPress 的缩略图可能已裁切。只把同一构图的不同分辨率交给浏览器选择。
+  const sizes = new Map<number, string>();
+  for (const size of Object.values(details.sizes)) {
+    if (Math.abs(size.height - size.width * details.height / details.width) > 1) continue;
+    const src = mediaUrl(size.source_url, base, proxy);
+    if (src && size.width) sizes.set(size.width, src);
   }
+  sizes.set(details.width, cover);
+  if (sizes.size < 2) return { cover };
+  const coverSrcset = Array.from(sizes, ([width, src]) => src + ' ' + width + 'w').join(', ');
+  return { cover, coverSrcset };
+}
 
-  const srcset = properties.dataSrcset ?? properties.dataLazySrcset ?? properties.srcSet;
-  if (typeof srcset === 'string') {
-    properties.srcSet = srcset.split(/,\s*/).map((candidate) => {
-      const [url, descriptor] = candidate.trim().split(/\s+/);
-      const resolved = mediaUrl(url, base);
-      return resolved && [resolved, descriptor].filter(Boolean).join(' ');
-    }).filter(Boolean).join(', ');
+const backgroundImage = /(?:^|;)\s*background-image\s*:\s*url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)'"]+))\s*\)/i;
+
+/** 清理远程 HTML 前只提取结构信息，原始 CSS 和插件属性仍由清理器移除。 */
+export function restoreMedia(node: Element) {
+  const props = node.properties;
+  if (node.tagName === 'div' || node.tagName === 'figure') {
+    const match = typeof props.style === 'string' && backgroundImage.exec(props.style);
+    const src = props.dataBg || props.dataBackgroundImage || (match && (match[1] || match[2] || match[3]));
+    if (typeof src === 'string' && src) {
+      const classes = Array.isArray(props.className) ? props.className : [];
+      if (!classes.includes('wp-block-cover')) props.className = [...classes, 'wp-block-cover'];
+      node.children.unshift(h('img', { className: ['wp-block-cover__image-background'], src, alt: '' }));
+    }
+  }
+  if (!['img', 'source', 'audio', 'video'].includes(node.tagName)) return;
+  const original = props.src?.startsWith('data:') ? undefined : props.src;
+  const src = props.dataOriginal || props.dataOriginalSrc || props.dataSrc || props.dataLazySrc || original || props.dataFullUrl;
+  const srcset = props.dataSrcset || props.dataLazySrcset;
+  if (typeof src === 'string') props.src = src;
+  if (typeof srcset === 'string') props.srcSet = srcset;
+  if (typeof props.dataSizes === 'string') props.sizes = props.dataSizes;
+  if (node.tagName === 'img' && typeof props.style === 'string') {
+    const width = /(?:^|;)\s*width:\s*(\d+)px\b/i.exec(props.style);
+    if (width) props.width = Number(width[1]);
+  }
+}
+
+/** 在短代码展开后统一处理原始元素及新生成的头像、音视频和封面。 */
+export function resolveMedia(node: Element, links: WordPressLinks) {
+  const props = node.properties;
+  if (typeof props.src === 'string') props.src = links.media(props.src);
+  if (typeof props.poster === 'string') props.poster = links.media(props.poster);
+  if (node.tagName === 'img') {
+    if (props.className?.some((name) => name === 'wp-block-cover__image-background' || name === 'wp-smiley')) {
+      props.dataNoPreview = '';
+    }
+    if (typeof props.dataFullUrl === 'string') props.dataFullUrl = links.media(props.dataFullUrl);
+    props.loading = 'lazy';
+    props.decoding = 'async';
+  }
+  if (typeof props.srcSet === 'string') {
+    // 逗号也可以属于图片变换参数，如 ?resize=640,360。
+    const candidates: string[] = [];
+    for (const candidate of props.srcSet.split(/,\s+|,(?=(?:https?:)?\/)/i)) {
+      const [raw, descriptor] = candidate.trim().split(/\s+/);
+      const src = links.media(raw);
+      if (src) candidates.push(descriptor ? src + ' ' + descriptor : src);
+    }
+    props.srcSet = candidates.join(', ') || undefined;
   }
 }
