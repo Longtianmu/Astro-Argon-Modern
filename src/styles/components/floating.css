@@ -1,16 +1,9 @@
-/* === 抽屉模式的侧边栏悬浮开关 === */
-@media (min-width: 1024px) {
-  html:not([data-layout="single"]) #fabtn_open_sidebar {
-    display: none;
-  }
-}
-
 /* === 右下角悬浮操作按钮组 === */
-#float_action_buttons {
-  z-index: 40;
-}
-
 .fabtn {
+  width: 42px;
+  height: 42px;
+  color: var(--themecolor);
+  background-color: var(--argon-widget);
   transition: transform 0.18s ease, box-shadow 0.2s ease, color 0.15s ease;
 }
 
@@ -32,31 +25,253 @@
   opacity: 0;
   pointer-events: none;
   height: 0 !important;
-  margin-top: -0.375rem;
+  margin-top: -8px;
+  visibility: hidden;
   transform: scale(0.85);
 }
 
 /* === 访客阅读设置弹出面板 === */
 #fabtn_blog_settings_popup {
-  position: absolute;
-  right: calc(100% + 0.75rem);
-  bottom: 0;
+  position: fixed;
+  right: 85px;
+  bottom: 35px;
+  width: 350px;
+  padding: 45px 26px 27px;
+  max-height: calc(100dvh - 70px);
+  overflow-y: auto;
+  color: var(--argon-text-secondary);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: scale(0.95) translateY(8px);
-  transform-origin: bottom right;
-  transition:
-    opacity 0.22s ease,
-    transform 0.22s ease,
-    visibility 0.22s ease;
+  transform: translateX(10px);
+  transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
 }
 
 #fabtn_blog_settings_popup[data-open="true"] {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: scale(1) translateY(0);
+  transform: none;
+}
+
+#blog_setting_body {
+  display: grid;
+  gap: 16px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setting-night {
+  padding-bottom: 8px;
+}
+
+#argon-night-mode {
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+}
+
+#blog_setting_darkmode_switch {
+  appearance: none;
+  width: 50px;
+  height: 24px;
+  border: 1px solid #cad1d7;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+#blog_setting_darkmode_switch::before {
+  content: "";
+  display: block;
+  margin: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ddd;
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+#blog_setting_darkmode_switch:checked {
+  border-color: var(--themecolor);
+}
+
+#blog_setting_darkmode_switch:checked::before {
+  background: var(--themecolor);
+  transform: translateX(26px);
+}
+
+.setting-options {
+  display: flex;
+  border: 1px solid var(--themecolor);
+  border-radius: 4px;
+  overflow: hidden;
+  color: var(--themecolor);
+}
+
+.setting-options button {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 3px 10px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.setting-options button + button {
+  border-left: 1px solid var(--themecolor);
+}
+
+.setting-options button:hover {
+  background: var(--themecolor);
+  color: #fff;
+}
+
+#blog_setting_filters {
+  display: flex;
+  gap: 9px;
+}
+
+[data-setting-filter] {
+  cursor: pointer;
+  font-size: 14px;
+  width: min(50px, 13vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition: box-shadow 0.2s;
+}
+
+[data-setting-filter]:hover { box-shadow: var(--argon-shadow); }
+[data-setting-filter="off"] { background: var(--argon-accent-hover); color: var(--themecolor); }
+[data-setting-filter="sunset"] { background: #ffffc8; color: #6e5a00; }
+[data-setting-filter="dark"] { background: rgb(80 80 80 / 70%); color: #eee; }
+[data-setting-filter="grayscale"] { background: rgb(200 200 200 / 80%); color: #333; }
+[data-setting-filter][aria-pressed="true"] { border: 1px solid currentColor; }
+[data-setting-filter="dark"][aria-pressed="true"] { border-color: #111; }
+
+.setting-radius {
+  min-height: 35px;
+  gap: 20px;
+  padding-right: 8px;
+}
+
+#argon-radius-reset {
+  cursor: pointer;
+}
+
+#blog_setting_card_radius {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  transform: translateY(2px);
+  cursor: pointer;
+  background: linear-gradient(to right, var(--themecolor) var(--progress), var(--argon-border-strong) var(--progress))
+    center / 100% 5px no-repeat;
+}
+
+#blog_setting_card_radius::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--themecolor);
+}
+
+#blog_setting_card_radius::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--themecolor);
+}
+
+.setting-color {
+  margin-top: 4px;
+  min-height: 32px;
+}
+
+#theme-color-picker {
+  width: 32px;
+  height: 32px;
+  border-radius: 2px;
+  background: var(--themecolor);
+}
+
+.setting-color .pickr {
+  display: flex;
+}
+
+.theme-color-picker-box {
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  color-scheme: light;
+}
+
+html.darkmode .fabtn {
+  color: var(--argon-text-secondary);
+}
+
+#fabtn_toggle_blog_settings_popup[aria-expanded="true"] {
+  color: white;
+  background: hsl(from var(--themecolor) h s calc(l - 10));
+}
+
+#float_action_buttons:has([data-open="true"]) {
+  z-index: 65;
+}
+
+#float_action_buttons:has([data-open="true"]) .fabtn:not([aria-expanded]) {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+/* 横屏时按钮上方空间不足，Pickr 的自动定位会把面板放到视口下方。 */
+@media (max-height: 450px) {
+  #fabtn_blog_settings_popup {
+    bottom: 8px;
+    max-height: calc(100dvh - 16px);
+    padding-block: 30px 12px;
+  }
+
+  #blog_setting_body {
+    gap: 10px;
+  }
+
+  .theme-color-picker-box {
+    top: 8px !important;
+  }
+
+  .theme-color-picker-box[data-theme="monolith"] .pcr-selection .pcr-color-palette {
+    height: clamp(4em, 100dvh - 15em, 8em);
+  }
+}
+
+/* 小屏预览时，底部开发工具栏会挡住取色器的操作按钮。 */
+@media (max-height: 450px), (max-width: 450px) {
+  body:has(#fabtn_blog_settings_popup[data-open="true"]) astro-dev-toolbar {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  #float_action_buttons:not(:hover, :has([data-open="true"])) {
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 450px) {
+  #fabtn_blog_settings_popup {
+    inset: auto 0 0;
+    z-index: 1;
+    width: 100%;
+    border-radius: var(--argon-card-radius) var(--argon-card-radius) 0 0;
+    padding-bottom: calc(27px + env(safe-area-inset-bottom));
+    transform: translateY(15px);
+  }
 }
 
 /* === 左下角开发测试切换面板 === */

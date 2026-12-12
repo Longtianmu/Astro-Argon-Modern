@@ -98,7 +98,11 @@ html.darkmode .astro-code span {
 }
 
 /* === 代码块正文、行号与交互状态 === */
+.argon-codeblock pre,
 .argon-prose .argon-codeblock pre {
+  font-size: 0.85rem;
+  line-height: 1.65;
+  overflow: auto;
   margin-block: 0;
   border: 0;
   border-radius: 0;
@@ -137,7 +141,7 @@ html.darkmode .astro-code span {
   word-break: break-word;
 }
 
-.argon-codeblock.is-folded pre {
+.argon-codeblock.is-folded:not(.is-fullscreen) pre {
   display: none;
 }
 

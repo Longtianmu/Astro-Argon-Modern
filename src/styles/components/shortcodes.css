@@ -335,90 +335,42 @@ argon-collapse[data-open="true"] > .argon-collapse-body > .argon-collapse-body-i
 
 /* === 隐藏内容 [hidden] / [hide] / [spoiler] === */
 argon-hidden.argon-hidden {
-  display: inline;
-  padding: 0.08rem 0.35rem;
-  border-radius: 4px;
   cursor: pointer;
-  transition: filter 0.22s ease, background-color 0.22s ease, color 0.22s ease;
+  border-radius: 1px;
+  transition: filter 0.3s, background-color 0.3s, color 0.3s;
+}
+
+argon-hidden:has(> p) {
+  display: block;
 }
 
 argon-hidden.argon-hidden-blur {
-  filter: blur(5px);
-}
-
-argon-hidden.argon-hidden-blur:hover,
-argon-hidden.argon-hidden-blur[data-revealed="true"] {
-  filter: blur(0);
+  filter: blur(4px);
 }
 
 argon-hidden.argon-hidden-background {
-  background-color: var(--argon-text);
+  background: #000;
   color: transparent;
 }
 
-argon-hidden.argon-hidden-background:hover,
-argon-hidden.argon-hidden-background[data-revealed="true"] {
-  background-color: rgba(var(--themecolor-rgbstr), 0.12);
-  color: var(--argon-text);
+/* 遮罩内的 strong、链接等也要跟随父级文字颜色。 */
+.argon-prose .argon-hidden-background * {
+  color: inherit;
+  border-color: transparent;
 }
 
-/* === GitHub 仓库卡片 [github] === */
-argon-github.argon-github {
-  display: block;
-  margin-block: 1.25rem;
+argon-hidden[data-revealed="true"] {
+  filter: none;
+  background: transparent;
+  color: inherit;
 }
 
-argon-github.argon-github-mini {
-  max-width: 24rem;
-}
-
-.argon-github-card {
-  display: block;
-  padding: 0.95rem 1.1rem;
-  border-radius: var(--argon-card-radius);
-  border: 1px solid var(--argon-border);
-  background-color: var(--argon-surface-muted);
-  color: var(--argon-text);
-  text-decoration: none;
-  box-shadow: var(--argon-shadow);
-  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.argon-github-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--argon-shadow-hover);
-  border-color: rgba(var(--themecolor-rgbstr), 0.4);
-}
-
-.argon-github-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.98rem;
-}
-
-.argon-github-icon {
-  display: inline-flex;
-  color: var(--themecolor);
-}
-
-.argon-github-author {
-  color: var(--argon-text-secondary);
-}
-
-.argon-github-desc {
-  margin-block: 0.45rem;
-  font-size: 0.86rem;
-  color: var(--argon-text-secondary);
-}
-
-.argon-github-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.9rem;
-  font-size: 0.78rem;
-  color: var(--argon-text-muted);
-  font-variant-numeric: tabular-nums;
+@media (hover: hover) {
+  argon-hidden.argon-hidden:hover:not(:focus) {
+    filter: none;
+    background: transparent;
+    color: inherit;
+  }
 }
 
 /* === 视频与音频卡片 [video] / [audio] === */
