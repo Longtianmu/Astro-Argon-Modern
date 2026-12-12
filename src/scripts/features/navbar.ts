@@ -169,16 +169,17 @@ export function initNavbar(): void {
 
 /** 关闭分类或标签弹窗时保留抽屉，选择词条跳转时一并收起。 */
 export function handleDrawerClick(target: HTMLElement): boolean {
-  const trigger = target.closest('.site-state button')?.getAttribute('aria-controls');
-  if (trigger) {
-    byId<HTMLDialogElement>(trigger)?.showModal();
+  // 支持原生 commandfor 的浏览器在禁用脚本时也能打开弹窗。
+  const trigger = target.closest<HTMLButtonElement>('.site-state button[commandfor]');
+  if (trigger && !trigger.commandForElement) {
+    byId<HTMLDialogElement>(trigger.getAttribute('commandfor')!)?.showModal();
     return true;
   }
 
   const dialog = target.closest<HTMLDialogElement>('.taxonomy-dialog');
   if (dialog) {
     const link = target.closest('a');
-    if (link || target === dialog || target.closest('button')) dialog.close();
+    if (link || target === dialog) dialog.close();
     if (link) setDrawerOpen(false);
     return true;
   }

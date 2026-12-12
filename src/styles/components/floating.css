@@ -46,6 +46,7 @@
 
 #fabtn_reading_progress {
   height: 30px;
+  color: var(--argon-accent-text);
 }
 
 #fabtn_reading_progress::after {
@@ -89,6 +90,7 @@
   visibility: visible;
   pointer-events: auto;
   transform: none;
+  transition-property: opacity, transform;
 }
 
 #blog_setting_body {
@@ -147,7 +149,7 @@
   border: 1px solid var(--themecolor);
   border-radius: 4px;
   overflow: hidden;
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
 }
 
 .setting-options button {
@@ -182,7 +184,7 @@
 }
 
 [data-setting-filter]:hover { box-shadow: var(--argon-shadow); }
-[data-setting-filter="off"] { background: var(--argon-accent-hover); color: var(--themecolor); }
+[data-setting-filter="off"] { background: var(--argon-accent-hover); color: var(--argon-accent-text); }
 [data-setting-filter="sunset"] { background: #ffffc8; color: #6e5a00; }
 [data-setting-filter="dark"] { background: rgb(80 80 80 / 70%); color: #eee; }
 [data-setting-filter="grayscale"] { background: rgb(200 200 200 / 80%); color: #333; }

@@ -15,6 +15,13 @@ export function applyPreferences(doc: Document = document): void {
 
 let colorPicker: Pickr | undefined;
 
+function syncPickerColor(color = window.__argonPreferences?.primaryColor): void {
+  if (!colorPicker || colorPicker.isOpen() || !color) return;
+  if (colorPicker.getColor().toHEXA().toString() === color.toUpperCase()) return;
+  colorPicker.setColor(color, true);
+  colorPicker.applyColor(true);
+}
+
 function setPrimaryColor(color?: string): void {
   if (color) writeLocalStorage(STORAGE_KEYS.primaryColor, color);
   else removeLocalStorage(STORAGE_KEYS.primaryColor);
@@ -62,6 +69,8 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
     if (!picker.isOpen()) return;
     setPrimaryColor(color.toHEXA().toString());
   });
+  // 编辑时保留输入，关闭后再同步其他标签页的选色。
+  picker.on('hide', () => syncPickerColor());
   picker.on('save', () => picker.hide());
   picker.on('cancel', () => {
     picker.hide();
@@ -78,12 +87,15 @@ export function destroyColorPicker(): void {
 export function setSettingsPopupOpen(open: boolean): void {
   const popup = byId(preferenceIds.settings);
   if (!popup) return;
+  const trigger = byId(preferenceIds.settingsToggle);
   popup.setAttribute('data-open', String(open));
-  byId(preferenceIds.settingsToggle)?.setAttribute('aria-expanded', String(open));
+  trigger?.setAttribute('aria-expanded', String(open));
   if (open) {
+    byId('blog-settings-close')?.focus({ preventScroll: true });
     const el = byId('theme-color-picker');
     if (markElementBound(el)) void initColorPicker(el);
   } else {
+    if (popup.contains(document.activeElement)) trigger?.focus({ preventScroll: true });
     colorPicker?.hide();
   }
 }
@@ -115,11 +127,7 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
     button.setAttribute('aria-pressed', String(button.dataset.settingFilter === state.filter));
   });
 
-  const primary = state.primaryColor.toUpperCase();
-  if (colorPicker && !colorPicker.isOpen() && colorPicker.getColor().toHEXA().toString() !== primary) {
-    colorPicker.setColor(primary, true);
-    colorPicker.applyColor(true);
-  }
+  syncPickerColor(state.primaryColor);
 }
 
 export function initSettingsPopup(): void {

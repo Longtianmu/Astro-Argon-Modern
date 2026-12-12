@@ -53,11 +53,17 @@ const PostCount = leftbar.archiveUrl ? 'a' : 'span';
         <span class="site-state-item-count">{stats.postCount}</span>
         <span class="site-state-item-name">文章</span>
       </PostCount>
-      <button type="button" class="site-state-item site-state-categories" aria-haspopup="dialog" aria-controls="blog_categories">
+      <button
+        type="button" class="site-state-item site-state-categories"
+        aria-haspopup="dialog" aria-controls="blog_categories" command="show-modal" commandfor="blog_categories"
+      >
         <span class="site-state-item-count">{stats.categoryCount}</span>
         <span class="site-state-item-name">分类</span>
       </button>
-      <button type="button" class="site-state-item site-state-tags" aria-haspopup="dialog" aria-controls="blog_tags">
+      <button
+        type="button" class="site-state-item site-state-tags"
+        aria-haspopup="dialog" aria-controls="blog_tags" command="show-modal" commandfor="blog_tags"
+      >
         <span class="site-state-item-count">{stats.tagCount}</span>
         <span class="site-state-item-name">标签</span>
       </button>

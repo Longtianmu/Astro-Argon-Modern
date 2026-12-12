@@ -56,12 +56,7 @@ html.darkmode .site-state-item-name {
 
 #leftbar_part2_inner_nav button,
 #leftbar_catalog a[aria-current] {
-  color: var(--themecolor);
-}
-
-html.darkmode #leftbar_part2_inner_nav button,
-html.darkmode #leftbar_catalog a[aria-current] {
-  color: var(--themecolor-light);
+  color: var(--argon-accent-text);
 }
 
 /* 与原版标签页的淡入同步，未选中的面板仍由 hidden 移出布局。 */

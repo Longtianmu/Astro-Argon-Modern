@@ -178,12 +178,12 @@ html.frosted .argon-card {
 }
 
 .argon-accent-text {
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
 }
 
 .argon-accent-soft {
   background-color: var(--argon-accent-tint);
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
 }
 
 /* === 细滚动条样式 === */

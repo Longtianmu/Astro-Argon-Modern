@@ -83,6 +83,11 @@ html.argon-drawer-open #argon-drawer-backdrop {
     display: none;
   }
 
+  #leftbar_overview.hidden {
+    display: block;
+    margin-top: 1rem;
+  }
+
   .argon-leftbar {
     position: static;
     grid-row: 2;

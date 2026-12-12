@@ -53,7 +53,7 @@
 }
 
 :where(.argon-prose) a {
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
   text-decoration: none;
   border-bottom: 1px solid transparent;
   transition: border-color 0.15s ease;

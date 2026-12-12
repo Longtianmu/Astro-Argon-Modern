@@ -16,7 +16,9 @@ const sortedTerms = [...terms].sort((a, b) => a.name.localeCompare(b.name, siteC
 <dialog id={id} class="argon-dialog taxonomy-dialog argon-thin-scrollbar" aria-labelledby={`${id}_title`}>
   <header class="flex items-center justify-between border-b border-[var(--argon-border-strong)] p-5">
     <h2 id={`${id}_title`} class="text-xl leading-[1.1]">{title}</h2>
-    <button type="button" class="taxonomy-dialog-close" aria-label="关闭">×</button>
+    <form method="dialog" class="flex">
+      <button type="submit" class="taxonomy-dialog-close" aria-label="关闭">×</button>
+    </form>
   </header>
   <div class="flex flex-wrap p-6">
     {sortedTerms.map((term) => (

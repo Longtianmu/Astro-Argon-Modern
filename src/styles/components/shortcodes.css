@@ -300,7 +300,7 @@ argon-collapse[data-open="true"] > .argon-collapse-header > .argon-collapse-care
   margin-bottom: 0.3rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -334,6 +334,11 @@ argon-hidden.argon-hidden-block {
   display: block;
 }
 
+argon-hidden:not(.argon-hidden-block):has(img, video, audio) {
+  display: inline-block;
+  max-width: 100%;
+}
+
 @media not (scripting: none) {
   argon-hidden.argon-hidden-blur {
     filter: blur(4px);
@@ -344,10 +349,13 @@ argon-hidden.argon-hidden-block {
     color: transparent;
   }
 
-  /* 遮罩内的 strong、链接等也要跟随父级文字颜色。 */
-  .argon-prose .argon-hidden-background:not([data-revealed="true"]) * {
-    color: inherit;
-    border-color: transparent;
+  /* 脚本接管前也只允许操作外层开关，图片和链接保留原有占位。 */
+  argon-hidden[data-revealed="false"] > * {
+    pointer-events: none;
+  }
+
+  .argon-hidden-background[data-revealed="false"] > * {
+    visibility: hidden;
   }
 }
 
@@ -358,10 +366,8 @@ argon-hidden[data-revealed="true"] {
 }
 
 @media (hover: hover) {
-  argon-hidden.argon-hidden:hover:not(:focus) {
+  argon-hidden.argon-hidden-blur:hover:not(:focus) {
     filter: none;
-    background: transparent;
-    color: inherit;
   }
 }
 
@@ -402,7 +408,7 @@ argon-hidden[data-revealed="true"] {
 .argon-post-time {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
 }
 
 /* === 参考文献与脚注 [ref] === */
@@ -500,7 +506,7 @@ argon-hidden[data-revealed="true"] {
   align-items: center;
   justify-content: center;
   background-color: rgba(var(--themecolor-rgbstr), 0.15);
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
   font-weight: 700;
   font-size: 1rem;
 }

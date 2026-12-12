@@ -216,7 +216,7 @@ function buildResultCard(item: SearchResultItem): HTMLElement {
   const heading = document.createElement('h2');
   heading.className = 'text-lg font-bold text-[var(--argon-text)]';
   const link = document.createElement('a');
-  link.className = 'hover:text-[var(--themecolor)] transition-colors';
+  link.className = 'hover:text-[var(--argon-accent-text)] transition-colors';
   const url = parseHttpUrl(item.url, window.location.href);
   if (url) link.href = url.href;
   link.textContent = item.title || item.url;
@@ -250,7 +250,7 @@ function syncLoadMoreButton(resultsEl: HTMLElement): void {
   button.id = 'argon-search-load-more';
   button.type = 'button';
   button.className =
-    'argon-card px-5 py-2 text-sm font-semibold text-[var(--themecolor)] hover:bg-[var(--argon-surface-muted)] transition-colors cursor-pointer';
+    'argon-card argon-accent-text px-5 py-2 text-sm font-semibold hover:bg-[var(--argon-surface-muted)] transition-colors cursor-pointer';
   button.textContent = `加载更多（剩余 ${remaining} 篇）`;
   button.addEventListener('click', () => {
     button.disabled = true;

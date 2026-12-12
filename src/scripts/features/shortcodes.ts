@@ -49,17 +49,22 @@ function registerShortcodeElements(): void {
       connectedCallback(): void {
         if (!markElementBound(this)) return;
 
-        const toggleRevealed = () => {
-          const next = this.getAttribute('data-revealed') !== 'true';
-          this.setAttribute('data-revealed', String(next));
-          this.setAttribute('aria-pressed', String(next));
+        const setRevealed = (revealed: boolean) => {
+          this.dataset.revealed = String(revealed);
+          this.setAttribute('aria-pressed', String(revealed));
+          for (const child of this.children) child.toggleAttribute('inert', !revealed);
         };
 
-        this.addEventListener('click', toggleRevealed);
+        setRevealed(this.dataset.revealed === 'true');
+        this.addEventListener('click', (event) => {
+          // 展开后，链接、内嵌控件和嵌套剧透各自处理点击。
+          const action = (event.target as Element).closest('argon-hidden, a, button, summary, input, audio, video');
+          if (action === this) setRevealed(this.dataset.revealed !== 'true');
+        });
         this.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
+          if (event.target === this && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
-            toggleRevealed();
+            this.click();
           }
         });
       }
