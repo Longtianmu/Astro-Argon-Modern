@@ -49,64 +49,30 @@ export interface PageItem {
   href: string;
 }
 
-/**
- * 分类或标签统计项，关联其下属全部文章。
- */
 export interface TaxonomyItem extends TaxonomyRef {
   /** 关联的文章数量（与 `posts.length` 保持一致） */
   count: number;
-  /** 该分类或标签下属的文章列表 */
   posts: PostItem[];
 }
 
-/**
- * 解析后的导航链接项。
- */
-export interface ResolvedMenuLink {
-  /** 菜单显示文本 */
-  label: string;
-  /** 解析后的目标路由或外链地址 */
-  href: string;
-  /** 可选图标类名 */
-  icon?: string;
-  /** 是否为外部链接 */
-  external?: boolean;
-}
-
-/**
- * 解析后的顶部导航栏菜单项（支持可选链接与下拉子菜单）。
- */
+/** 顶栏和侧栏共用的菜单项。纯分组可以省略链接。 */
 export interface ResolvedNavMenuItem {
-  /** 菜单显示文本 */
   label: string;
-  /** 可选目标路由或外链地址（纯分组下拉菜单可省略） */
   href?: string;
-  /** 可选图标类名 */
   icon?: string;
-  /** 是否为外部链接 */
   external?: boolean;
-  /** 下拉子菜单列表 */
   children?: ResolvedNavMenuItem[];
 }
 
-/**
- * 站点内容总体统计数据。
- */
 export interface SiteStats {
-  /** 文章总数 */
   postCount: number;
-  /** 分类总数 */
   categoryCount: number;
-  /** 标签总数 */
   tagCount: number;
 }
 
 export type TaxonomySummary = Pick<TaxonomyItem, 'name' | 'href' | 'count'>;
-export type RecentPost = Pick<PostItem, 'title' | 'href' | 'publishedAt'>;
+export type RecentPost = Pick<PostItem, 'title' | 'href' | 'dateSegment'>;
 
-/**
- * 侧边栏与全局导航所需的汇总数据。
- */
 export interface SidebarData {
   /** 站点文章、分类与标签数量统计 */
   stats: SiteStats;
@@ -116,7 +82,6 @@ export interface SidebarData {
   tags: TaxonomySummary[];
   /** 按发布时间倒序排列的最近文章（最多 5 篇） */
   recentPosts: RecentPost[];
-  /** 解析后的顶部导航栏与左侧边栏菜单 */
   menus: {
     brandText?: string;
     navbar: ResolvedNavMenuItem[];
@@ -144,9 +109,6 @@ export interface HomepageData extends ContentRoutes {
   chronological: PostItem[];
 }
 
-/**
- * 文章详情页上下篇导航数据。
- */
 export interface AdjacentPosts {
   /** 时间顺序上更早的一篇文章（对应上一篇） */
   prev?: PostItem;

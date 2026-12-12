@@ -1,10 +1,11 @@
 /** 统一生成分类、标签和文章的公开地址。 */
+import siteConfig from '@/config';
 import { formatDate } from '@/utils/date';
 import { slugify } from '@/utils/slug';
 
 import type { PostItem, SourcePost, TaxonomyItem, TaxonomyRef, Term } from './types';
 
-/** 同名本地词条共用链接，重名后缀由词条字典序决定，与文章排序无关。 */
+/** 固定词条排序规则，站点切换语言后仍给重名短链接分配相同后缀。 */
 function termResolver(terms: Term[], prefix: 'categories' | 'tags') {
   const refs = new Map<string, TaxonomyRef>();
   const used = new Set<string>();
@@ -61,6 +62,6 @@ export function groupByTerm(posts: PostItem[], key: 'categories' | 'tags'): Taxo
     }
   }
   return Array.from(groups.values()).sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'),
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, siteConfig.site.lang),
   );
 }

@@ -7,22 +7,23 @@ import { fromHtml } from 'hast-util-from-html';
 
 import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
-import { buildExcerptFromPlain, markdownSummary } from '@/utils/text';
+import { buildExcerptFromPlain } from '@/utils/text';
 import { pageHref } from '@/utils/url';
 
 import { articleSummary } from './pipeline/summary';
 import { resolvePosts } from './taxonomy';
 import type { ContentIndex, PostItem, SourcePost } from './types';
 
-function summary(entry: CollectionEntry<'posts' | 'pages'>) {
-  return entry.rendered
-    ? articleSummary(fromHtml(entry.rendered.html, { fragment: true }))
-    : markdownSummary(entry.body ?? '');
+function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false) {
+  const html = entry.rendered?.html ?? '';
+  return articleSummary(fromHtml(html, { fragment: true }), includeCode);
 }
 
 async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
   const { id, data } = entry;
-  const { text: plainText, metrics } = summary(entry);
+  // 保留已有文件名地址，仅规范化显式短名和会干扰静态路由的保留字符。
+  const name = data.slug ?? id.split('/').at(-1)!;
+  const { text, metrics, plainText } = summary(entry, true);
   let { cover, coverSrcset } = data;
   if (cover && typeof cover !== 'string') {
     const image = await getImage({ src: cover, widths: [480, 900, 1800] });
@@ -32,12 +33,12 @@ async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
   return {
     ...data,
     id,
-    slug: data.slug ? slugify(data.slug) : id.split('/').at(-1)!,
+    slug: data.slug || /[#?%]/.test(name) ? slugify(name) : name,
     cover,
     coverSrcset,
     categories: data.categories.map((name) => ({ name })),
     tags: data.tags.map((name) => ({ name })),
-    excerpt: data.excerpt ?? buildExcerptFromPlain(plainText),
+    excerpt: data.excerpt ?? buildExcerptFromPlain(text),
     plainText,
     metrics,
   };

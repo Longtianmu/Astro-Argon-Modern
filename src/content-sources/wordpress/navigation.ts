@@ -91,7 +91,8 @@ export function resolveMenus(document: Root | undefined, posts: PostItem[], page
   const brand = find(scope, (node) =>
     hasClass(node, 'navbar-title') || hasClass(node, 'wp-block-site-title') || hasClass(node, 'site-title'),
   );
-  const nav = find(scope, (node) =>
+  // 经典主题可能把主导航放在 header 的同级。
+  const nav = find(document, (node) =>
     node.properties.id === 'navbar-main' || node.properties.id === 'site-navigation' ||
     hasClass(node, 'main-navigation') || hasClass(node, 'wp-block-navigation'),
   ) ?? (header && find(header, (node) => node.tagName === 'nav'));

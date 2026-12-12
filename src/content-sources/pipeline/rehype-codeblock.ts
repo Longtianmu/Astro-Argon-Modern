@@ -101,7 +101,7 @@ export function wrapCodeblock(preNode: Element): Element {
     ]),
   ]);
   return h('figure', { className: ['argon-codeblock'], dataCodeLang: langUpper }, [
-    h('figcaption', { className: ['argon-code-header'] }, [title, actions]),
+    h('figcaption', { className: ['argon-code-header'], dataPagefindIgnore: '' }, [title, actions]),
     preNode,
   ]);
 }

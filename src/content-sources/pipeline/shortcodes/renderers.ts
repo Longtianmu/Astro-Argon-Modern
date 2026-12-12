@@ -307,6 +307,7 @@ export function renderHiddenHast(
     {
       className: ['argon-hidden', `argon-hidden-${mode}`],
       dataRevealed: 'false',
+      dataPagefindIgnore: '',
       tabIndex: 0,
       role: 'button',
       ariaPressed: 'false',

@@ -6,18 +6,19 @@ import { toText } from 'hast-util-to-text';
 import { articleSummary } from '../pipeline/summary';
 import { expandShortcodes, type PostDates } from './argon';
 
-function articleText(tree: Root): string {
-  return toText(tree).replace(/\s+/g, ' ').trim();
-}
-
-function textTree(html: string, dates?: PostDates): Root {
+function textTree(html: string, dates: PostDates): Root {
   const tree = fromHtml(html, { fragment: true });
-  if (dates && html.includes('[')) expandShortcodes(tree, dates);
+  if (html.includes('[')) expandShortcodes(tree, dates);
   return tree;
 }
 
-export function plainText(html: string, dates?: PostDates): string {
-  return articleText(textTree(html, dates));
+export function plainText(html: string): string {
+  const text = /[<&]/.test(html) ? toText(fromHtml(html, { fragment: true })) : html;
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+export function searchText(html: string, dates: PostDates): string {
+  return articleSummary(textTree(html, dates), true).plainText;
 }
 
 export function parsePreview(html: string, dates: PostDates) {

@@ -19,11 +19,15 @@ import type { highlight } from './code';
 import { wordpressLinks, type MediaProxy } from './links';
 import { resolveMedia, restoreMedia } from './media';
 
+const idPrefix = 'wp-';
+const headingTag = /^h[1-6]$/;
+
 // Argon 区块只需要纯色背景和左边框，正文中的其他内联样式仍由清理器移除。
 const blockColor = /^(?:background-color|border-left-color):\s*#(?:[\da-f]{6}|[\da-f]{8});?$/i;
 const schema: Schema = {
   ...defaultSchema,
-  clobberPrefix: 'wp-',
+  clobberPrefix: idPrefix,
+  protocols: { ...defaultSchema.protocols, href: ['http', 'https', 'mailto', 'tel'] },
   strip: ['script', 'style', 'noscript', 'iframe'],
   tagNames: [
     ...defaultSchema.tagNames!, 'figure', 'figcaption', 'mark', 'u', 'abbr', 'time', 'cite',
@@ -87,8 +91,14 @@ export function parseArticle(
   const links = wordpressLinks(data.posts, data.pages ?? [], new URL(link), proxy);
   const headings: MarkdownHeading[] = [];
   const ids = new Set<string>();
+  const reservedHeadings = new Set<string>();
 
   visit(tree, 'element', (node) => {
+    // 先为显式锚点预留清理后的 ID，避免前面的自动标题抢占后面的链接目标。
+    if (node.properties.id) {
+      const target = headingTag.test(node.tagName) ? reservedHeadings : ids;
+      target.add(idPrefix + node.properties.id);
+    }
     prepareArgonBlock(node);
     restoreMedia(node);
   });
@@ -117,15 +127,16 @@ export function parseArticle(
 
     restoreArgonBlock(node);
 
-    if (!/^h[1-6]$/.test(node.tagName)) return;
+    if (!headingTag.test(node.tagName)) return;
     const text = toText(node).trim();
     if (!text) return;
-    const id = String(node.properties.id || `wp-${slugify(text)}`);
+    const id = String(props.id || idPrefix + slugify(text));
+    if (props.id) reservedHeadings.delete(id);
     let slug = id;
     let suffix = 2;
-    while (ids.has(slug)) slug = `${id}-${suffix++}`;
+    while (ids.has(slug) || reservedHeadings.has(slug)) slug = `${id}-${suffix++}`;
     ids.add(slug);
-    node.properties.id = slug;
+    props.id = slug;
     headings.push({ depth: Number(node.tagName[1]), text, slug });
   });
 

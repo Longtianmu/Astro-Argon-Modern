@@ -74,9 +74,9 @@ export function resolveMedia(node: Element, links: WordPressLinks) {
     props.decoding = 'async';
   }
   if (typeof props.srcSet === 'string') {
-    // 逗号也可以属于图片变换参数，如 ?resize=640,360。
+    // 描述符后可紧跟下一个相对地址（1x,./b.jpg），URL 内的 ?resize=640,360 要保留。
     const candidates: string[] = [];
-    for (const candidate of props.srcSet.split(/,\s+|,(?=(?:https?:)?\/)/i)) {
+    for (const candidate of props.srcSet.split(/,\s+|(?<=\s[\d.]+[wx]),|,(?=(?:https?:)?\/)/i)) {
       const [raw, descriptor] = candidate.trim().split(/\s+/);
       const src = links.media(raw);
       if (src) candidates.push(descriptor ? src + ' ' + descriptor : src);

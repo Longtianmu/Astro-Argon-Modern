@@ -47,7 +47,7 @@ async function buildHomepageData(): Promise<HomepageData> {
       },
       categories: categories.map(termSummary),
       tags: tags.map(termSummary),
-      recentPosts: chronological.slice(0, 5).map(({ title, href, publishedAt }) => ({ title, href, publishedAt })),
+      recentPosts: chronological.slice(0, 5).map(({ title, href, dateSegment }) => ({ title, href, dateSegment })),
       menus: resolveMenus(siteConfig, posts, categories, tags, index.menus),
     },
   };
