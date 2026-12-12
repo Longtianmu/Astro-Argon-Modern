@@ -36,7 +36,7 @@ export const maxCardRadius = 30;
 export type LayoutMode = (typeof layoutOptions)[number]['value'];
 export type ColorMode = (typeof colorModes)[number]['value'];
 
-/** 访客阅读偏好在 localStorage 中使用的键名集合（供 ThemeInitScript 与客户端模块共享） */
+/** 同源标签页共享的外观偏好，开发预览色与访客选色分别保存。 */
 export const STORAGE_KEYS = {
   colorMode: 'argon-color-mode',
   amoledDark: 'argon-amoled-dark',
@@ -45,6 +45,7 @@ export const STORAGE_KEYS = {
   cardRadius: 'argon-card-radius',
   filter: 'argon-filter',
   primaryColor: 'argon-primary-color',
+  testPrimaryColor: 'argon-dev-primary-color',
 } as const;
 
 /** 开发测试面板在 sessionStorage 中使用的键名集合 */

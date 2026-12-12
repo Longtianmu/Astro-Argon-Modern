@@ -1,14 +1,13 @@
 /** 站长配置。内容源只决定从哪里读取内容，站点资料与主题由两种模式共用。 */
 import type { SiteConfigInput } from './schema.ts';
 
-export const siteTimeZone = 'Asia/Shanghai';
-
 const title = "Argon Blog";
 const subtitle = '记录与分享';
 const description = `${title} – ${subtitle}`;
 
 const site = {
   lang: 'zh-CN',
+  timeZone: 'Asia/Shanghai',
   title,
   subtitle,
   description,
@@ -20,13 +19,16 @@ const site = {
   },
 };
 
+// 时间短代码在浏览器也会用到时区，单独导出以避免引入校验模块。
+export const siteTimeZone = site.timeZone;
+
 const home = { label: '首页', href: '/', icon: 'fa fa-home' };
 const archives = { label: '文章归档', href: '/archives', icon: 'fa fa-archive' };
 
 export const rawSiteConfig: SiteConfigInput = {
   site,
 
-  // 启动或构建时可用 CONTENT_SOURCE 覆盖。连接地址和凭据由 Worker 运行时提供。
+  // 默认内容源。命令行和 .env 中的 CONTENT_SOURCE 优先。
   contentSource: 'markdown',
   markdown: {
     postsDir: './content/posts',
@@ -39,9 +41,7 @@ export const rawSiteConfig: SiteConfigInput = {
   },
   pagination: { pageSize: 10 },
 
-  // 主题视觉配置（包含站长固定外观选项与访客设置弹窗开关）
   theme: {
-    // 站长固定外观选项
     primaryColor: '#ff8112',
     immersionColor: true,
     defaultColorMode: 'light',
@@ -50,7 +50,7 @@ export const rawSiteConfig: SiteConfigInput = {
     dayBgImage: undefined,
     nightBgImage: undefined,
 
-    // 访客设置弹窗交互开关（对应 #fabtn_blog_settings_popup）
+    // 访客可调整的外观选项
     showSettingsButton: true,
     allowUserColorPicker: true,
     enableAmoledDark: true,
@@ -70,14 +70,12 @@ export const rawSiteConfig: SiteConfigInput = {
     ],
   },
 
-  // 页面整体栏位布局（仅由站长配置决定，不向访客开放切换）
   layout: {
     mode: 'double',
     postListColumns: 1,
     showBannerWave: false,
   },
 
-  // 顶部横幅（Banner）展示与打字机动画配置
   banner: {
     title,
     subtitles: [],
@@ -85,7 +83,7 @@ export const rawSiteConfig: SiteConfigInput = {
     coverImage: undefined,
   },
 
-  // 默认链接只指向固定路由。需要时还可按 post、category 或 tag 引用自己的内容。
+  // 两栏菜单都支持用 children 分组，用 href、post、category 或 tag 指定链接。
   navbar: {
     brandText: title,
     enableSearch: true,
@@ -116,5 +114,3 @@ export const rawSiteConfig: SiteConfigInput = {
   },
   dev: { enableTestSwitcher: true },
 };
-
-export default rawSiteConfig;
