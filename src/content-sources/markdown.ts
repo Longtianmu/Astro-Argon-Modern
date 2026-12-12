@@ -21,7 +21,7 @@ function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false)
 
 async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
   const { id, data } = entry;
-  // 保留已有文件名地址，仅规范化显式短名和会干扰静态路由的保留字符。
+  // 保留原有的文件名作为 slug，仅规范化手动指定的 slug 和会干扰静态路由的保留字符。
   const name = data.slug ?? id.split('/').at(-1)!.normalize();
   const { text, metrics, plainText } = summary(entry, true);
   let { cover, coverSrcset } = data;

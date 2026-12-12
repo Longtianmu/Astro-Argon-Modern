@@ -205,7 +205,7 @@
   font-weight: 700;
 }
 
-/* 已渲染的 Argon 区块和本地短代码共用标题色。 */
+/* 已渲染的 Argon 区块和本地短代码共用同一套标题色。 */
 .collapse-block-primary, .admonition-primary, .argon-collapse.argon-sc-indigo { --block-color: #7889e8; }
 .collapse-block-success, .admonition-success, .argon-collapse.argon-sc-green { --block-color: #4fd69c; }
 .collapse-block-danger, .admonition-danger, .argon-collapse.argon-sc-red { --block-color: #f75676; }

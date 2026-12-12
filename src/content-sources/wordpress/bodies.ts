@@ -1,10 +1,10 @@
-/** 只有本轮公开目录中的对象可以复用正文。路由、模板和客户端无需知道缓存版本。 */
+/** 仅缓存并复用本轮公开目录中的文章正文，避免将缓存版本暴露给路由、模板或客户端。 */
 import type { ContentIndex, ContentRoutes } from '../types';
 import { invalidateMetadata, readCache, writeCache } from './cache';
 import { requestPublished } from './client';
 
 export const pageSize = 100;
-// 每篇最多一次 match 和一次 put。大列表和全文搜索的其余部分仍按 100 篇批量取。
+// 每篇文章最多执行一次 match 和一次 put；大列表与全文搜索的其余文章仍按每批 100 篇请求。
 const maxCachedBodies = 10;
 type Item = { id: string | number; updatedAt?: Date; sourceUrl?: string };
 type Body = { id: number; link: string; modified_gmt: string; content: { protected: boolean; rendered?: string } };
@@ -67,7 +67,7 @@ export async function loadBodies(posts: Item[]) {
   for (let start = 0; start < missing.length; start += pageSize) {
     await fetchBatch(missing.slice(start, start + pageSize));
   }
-  // 等待缺项时可能越过截止时间。只重查此前命中的部分，撤稿项不能沿用旧值。
+  // 等待缺项时可能已超过截止时间，只重新校验此前命中的文章，撤稿文章不能沿用旧缓存。
   const expired = posts.slice(0, hits.length).filter((_, i) =>
     hits[i] !== undefined && slots[i]!.expiresAt <= Date.now());
   if (expired.length) {

@@ -1,4 +1,4 @@
-/** 仅在 Worker 内复用公开数据，独立于浏览器和站点的 HTTP 缓存。 */
+/** 仅在 Worker 内缓存公开数据，与浏览器和站点的 HTTP 缓存头相互独立。 */
 import siteConfig from '@/config';
 import { cacheTtl, origin, publicWindow } from '@/config/worker';
 import { mediaProxy } from './proxy';
@@ -37,7 +37,7 @@ export async function readCache<T>(name: CacheKey, expiresAt = Infinity): Promis
   }
 }
 
-/** 正文、检索文字和辅助接口重试沿用首次核验的截止时间，命中不续期。 */
+/** 正文、检索文本和辅助接口重试共用首次校验的截止时间，命中缓存不续期。 */
 export async function writeCache(name: CacheKey, value: unknown, expiresAt?: number) {
   if (!enabled) return;
   try {

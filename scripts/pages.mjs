@@ -1,4 +1,4 @@
-/** Pages 的项目管理和发布核验。资源上传由锁定版本的 Wrangler 负责。 */
+/** Cloudflare Pages 项目管理与发布后状态校验（文件上传由 Wrangler 执行）。 */
 import { setTimeout as delay } from 'node:timers/promises';
 
 export async function publishPages(
@@ -17,7 +17,7 @@ export async function publishPages(
       body: body && JSON.stringify(body),
     });
     const data = await response.json().catch(() => null);
-    // 只有明确的项目不存在才允许进入建站流程。避免输出含绑定或环境变量的完整响应。
+    // 仅在确认项目不存在时返回 null 以触发创建流程，不打印完整响应以免泄露环境变量或绑定。
     const code = data?.errors?.[0]?.code;
     if (!body && route === path && response.status === 404 && code === 8000007) return null;
     if (!response.ok || !data?.success || !data.result) {
@@ -58,7 +58,7 @@ export async function publishPages(
     try {
       return await api(route);
     } catch {
-      throw new Error(`已提交 Pages 部署 ${id}，回查失败。请先查部署历史，勿重复上传。`);
+      throw new Error(`已提交 Pages 部署 ${id}，但查询状态失败。请先查看部署历史，勿重复上传。`);
     }
   }
 

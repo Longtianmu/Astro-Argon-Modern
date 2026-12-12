@@ -12,7 +12,7 @@ export function buildExcerptFromPlain(plain: string, maxLength = 175): string {
   return `${plain.slice(0, maxLength).trim()}...`;
 }
 
-/** 汉字逐字计数，其他词组和代码行分别计时。 */
+/** 汉字逐字计数，英文单词和代码行分别按各自速度计算时长。 */
 export function readingMetrics(
   text: string,
   lines: number,

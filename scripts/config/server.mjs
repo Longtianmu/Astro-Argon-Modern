@@ -22,7 +22,7 @@ function revision(text) {
   return '"' + createHash('sha256').update(text).digest('hex') + '"';
 }
 
-// 输出只包含校验过的站点字段，避免忽略手工添加的未知字段并在下次保存时将其删除。
+// 仅保留通过 Schema 校验的字段，遇到未知字段时直接报错。
 function validate(input) {
   const result = siteConfigSchema.safeParse(input);
   if (!result.success) {
@@ -102,7 +102,7 @@ export function createConfigServer({ file = settingsFile, readEnv = () => ({}) }
       const checked = validate(input);
       if (checked.error) return json(422, checked);
 
-      // 在一次事件循环中比对磁盘版本并替换文件，避免重叠保存和部分写入。
+      // 在同一事件循环中完成版本比对和原子替换，防止并发保存或写入不完整。
       const current = readSiteFile(file);
       if (req.headers['if-match'] !== revision(current.text)) {
         return json(412, { error: '其他窗口已修改配置。本次未保存，请复制需要保留的更改后刷新。' });

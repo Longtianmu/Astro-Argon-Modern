@@ -1,4 +1,4 @@
-/** 经典菜单接口需要额外权限，区块导航列表也可能包含未使用的菜单。读取访客看到的导航。 */
+/** 经典菜单接口需要额外权限，区块导航接口也可能包含未启用的菜单，因此直接抓取访客可见的首页导航。 */
 import type { Element, Root } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toText } from 'hast-util-to-text';
@@ -56,7 +56,7 @@ function menuItems(list: Element | undefined, links: WordPressLinks): ResolvedNa
   const items: ResolvedNavMenuItem[] = [];
   for (const item of list.children) {
     if (item.type !== 'element') continue;
-    // WordPress 使用 li > a + ul，Argon 的下拉菜单使用 div > a。
+    // WordPress 原生菜单使用 li > a + ul，Argon 主题的下拉菜单使用 div > a。
     const parts = item.children.filter((child) => child.type === 'element');
     const link = item.tagName === 'a' ? item : parts.find((child) =>
       child.tagName === 'a' || hasClass(child, 'wp-block-navigation-item__content'),

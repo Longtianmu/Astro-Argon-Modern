@@ -1,4 +1,4 @@
-/** Astro 开发服务读取当前模式的服务端变量，构建后的 Worker 使用运行时绑定。 */
+/** Astro 开发服务读取当前模式的环境变量，构建后的 Worker 使用运行时绑定。 */
 import { env } from 'cloudflare:workers';
 
 import { readWordPressEnv } from './wordpress-env';

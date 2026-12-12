@@ -1,4 +1,4 @@
-/** WordPress REST API。索引只取元数据，卡片和详情按 ID 成批读取正文。 */
+/** 对接 WordPress REST API：索引阶段仅拉取元数据，列表卡片和详情页再按 ID 批量获取正文。 */
 import siteConfig from '@/config';
 import { buildExcerptFromPlain } from '@/utils/text';
 import { decodeSegment, pageHref } from '@/utils/url';
@@ -108,7 +108,7 @@ async function listPublished<T extends Pick<WordPressPost, 'id' | 'content'>>(
 
 export async function loadPosts(includeBody: boolean, retry = true): Promise<PostItem[]> {
   if (includeBody && reuseBodies) return searchFromIndex();
-  // 严格模式下每次搜索都核验公开状态，后续只取新增或修改的正文。
+  // 严格模式下每次搜索都重新校验公开状态，后续只拉取新增或有修改的正文。
   const cached = includeBody ? await readCache<Record<string, string>>('search') : undefined;
   const fields = 'id,slug,link,date_gmt,modified_gmt,title,excerpt,sticky,_links,_embedded';
   const items = await listPublished<WordPressPost>('posts', {
@@ -162,7 +162,7 @@ async function searchFromIndex(retry = true): Promise<PostItem[]> {
   let texts = await readCache<Record<string, string>>(key, expiresAt);
   if (!texts) {
     const { bodies, changed } = await loadBodies(posts);
-    // 读取期间发生修改或撤稿时按新目录重试一次，避免把新正文和旧路由组装成搜索缓存。
+    // 读取期间若文章发生修改或撤稿，按新目录重试一次，避免把新正文和旧路由混入同一份搜索缓存。
     if (changed && retry) return searchFromIndex(false);
     texts = {};
     for (const post of posts) {

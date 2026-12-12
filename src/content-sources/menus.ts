@@ -4,7 +4,7 @@ import { slugify } from '@/utils/slug';
 
 import type { PostItem, ResolvedNavMenuItem, SidebarData, TaxonomyItem } from './types';
 
-/** 优先使用内容源的文章 ID，短名相同时要求明确指定 ID。 */
+/** 优先按文章 ID 匹配；slug 重名时要求明确指定 ID。 */
 function resolvePostTarget(target: string, posts: PostItem[], dynamic: boolean) {
   const normalized = target.trim();
   const exactById = posts.find((post) => post.id === normalized);
@@ -21,7 +21,7 @@ function resolvePostTarget(target: string, posts: PostItem[], dynamic: boolean) 
   throw new Error(`菜单引用文章 "${target}" 不存在，请运行 npm run config 检查导航菜单。`);
 }
 
-/** 先匹配展示名称和源站原始短名，再尝试按本地规则生成的短名。 */
+/** 依次尝试匹配展示名称、源站原始 slug，以及按本地规则规范化后的 slug。 */
 function resolveTaxonomyTarget(target: string, items: TaxonomyItem[]) {
   const raw = target.trim();
   const normalized = raw.toLowerCase();
@@ -41,7 +41,7 @@ export function resolveMenus(
   tags: TaxonomyItem[],
   source?: SidebarData['menus'],
 ): SidebarData['menus'] {
-  // 动态源会独立撤稿或删除词条。跳过失效引用，静态构建仍报告配置错误。
+  // 动态源可能会独立撤稿或删除分类，因此直接跳过失效引用；静态构建则继续报告配置错误。
   const dynamic = source !== undefined;
   function resolveItems(items: NavMenuItem[]): ResolvedNavMenuItem[] {
     return items.map(resolveItem).filter((item) => item !== undefined);

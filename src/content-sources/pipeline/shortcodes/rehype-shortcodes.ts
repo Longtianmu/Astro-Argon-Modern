@@ -152,7 +152,7 @@ function buildPairedShortcode(
     return renderHiddenHast(attrs, innerNodes);
   }
   if (tag === 'ref') {
-    // 剧透内的注释随原文揭示，不能移到公开的文末脚注。
+    // 剧透块内的脚注随原文一起隐藏或展开，不能移到公开的文末脚注区。
     if (!tracker) return h('sup', {}, innerNodes);
     return registerReference(attrs, visibleText(innerNodes), tracker);
   }

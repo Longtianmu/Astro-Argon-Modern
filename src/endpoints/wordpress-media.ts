@@ -1,4 +1,4 @@
-/** 媒体在 Worker 中流式转发。仅透传范围和缓存协商头，下载文件不能作为本站页面执行。 */
+/** 在 Worker 中流式转发源站媒体，仅透传 Range 和缓存协商头，下载文件不允许作为本站页面执行。 */
 import type { APIRoute } from 'astro';
 
 import { fetchMedia, mediaTarget } from '@/content-sources/wordpress/proxy';

@@ -81,7 +81,7 @@ function deployWordPress(dryRun) {
   const env = loadEnv('production', process.cwd(), ['WP_', 'CF_ACCESS_']);
   const { origin } = readWordPressEnv(env);
   if (!dryRun && /(^|\.)invalid\.?$/i.test(origin.hostname)) {
-    throw new Error('占位 WP_ORIGIN 仅供 deploy:check 试跑。');
+    throw new Error('示例 WP_ORIGIN 仅供 deploy:check 试跑。');
   }
   run('astro', ['build']);
   const config = checkWorkerOutput(resolve('dist/client'), resolve('dist/server'));
@@ -109,7 +109,7 @@ function pagesToken() {
 }
 
 function uploadPages(project, branch, accountId, token) {
-  // 用独立工作目录隔离 Worker 的配置重定向、Functions、Git 分支和 Wrangler 项目缓存。
+  // 在临时目录运行 Wrangler，避免当前仓库的 Worker 配置、Functions 或本地缓存干扰 Pages 上传。
   const cwd = mkdtempSync(join(tmpdir(), 'argon-pages-'));
   const output = join(cwd, 'events.ndjson');
   try {
@@ -160,7 +160,7 @@ function previewVariable([key, value]) {
 
 function preview(args) {
   if (!existsSync(workerConfig)) {
-    // 临时覆盖内容源构建后，预览仍应匹配这次生成的静态页面。
+    // 没有生成 Worker 配置时按静态站预览，避免受当前环境变量影响。
     process.env.CONTENT_SOURCE = 'markdown';
     return run('astro', ['preview', ...args]);
   }
@@ -185,7 +185,7 @@ function preview(args) {
     env: { ...process.env, CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false' },
   });
 
-  // Vite 已合并进程变量和生产环境文件。只把 WordPress 绑定交给本地 Worker。
+  // Vite 已合并进程变量和生产环境文件，这里只筛选并传入 WordPress 所需的绑定。
   const env = loadEnv('production', process.cwd(), ['WP_', 'CF_ACCESS_']);
   const config = JSON.parse(readFileSync(workerConfig, 'utf8'));
   const { vars, secrets } = workerBindings(env, config);

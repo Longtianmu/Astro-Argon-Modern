@@ -22,9 +22,9 @@ function markdownFiles(base: string) {
   return {
     ...files,
     async load(context) {
-      // 开发时交给 glob 监听尚未创建的目录，构建时跳过缺省集合。
+      // 开发时交给 glob 监听尚未创建的目录，构建时跳过不存在的目录。
       if (!context.watcher && !existsSync(base)) return;
-      // 短代码在集合加载时已渲染，切换时区也需要更新未改动的 Markdown。
+      // 短代码在集合加载阶段就已渲染，因此切换时区时也需要让未修改的 Markdown 重新失效。
       return files.load({
         ...context,
         generateDigest: (contents) => context.generateDigest({ contents, timeZone: siteConfig.site.timeZone }),
@@ -35,7 +35,7 @@ function markdownFiles(base: string) {
 
 const pageFields = {
   title: z.string(),
-  // 显式声明缺省值，避免读取 Astro 对旧版自动 slug 的兼容属性。
+  // 显式定义 slug，避免触发 Astro 对旧版自动 slug 的兼容警告。
   slug: z.string().trim().min(1).nullable().default(null),
   excerpt: z.string().optional(),
 };

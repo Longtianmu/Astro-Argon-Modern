@@ -1,4 +1,4 @@
-/** 旧站的短名可能含有非 UTF-8 转义，保留原值供路由统一编码。 */
+/** 旧站的 slug 可能含有非 UTF-8 转义字符，保留原值供路由统一编码。 */
 export function decodeSegment(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -31,7 +31,7 @@ export function isPathActive(currentPath: string, itemHref: string): boolean {
   return curr === target || curr.startsWith(`${target}/`);
 }
 
-/** 顶层独立页面使用短名，子页面及与固定路由重名的页面使用独立命名空间。 */
+/** 顶层独立页面直接使用 slug，子页面及与固定路由重名的页面放入独立命名空间。 */
 export function pageHref(slug: string, id: string, nested: boolean) {
   return nested || ['archives', 'search', '404'].includes(slug) ? '/pages/' + id : '/' + slug;
 }

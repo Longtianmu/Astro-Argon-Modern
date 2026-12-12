@@ -311,7 +311,7 @@ export function renderGithubHast(attrs: Record<string, string>): Element | null 
   };
   const link = { target: '_blank', rel: ['noopener', 'noreferrer'] };
 
-  // 与 Argon PHP 和 Gutenberg 存档共用卡片样式和交互。纯文本短代码没有后端统计值。
+  // 与 Argon PHP 和 Gutenberg 区块共用卡片样式与交互，纯文本短代码没有后端统计数据。
   return h('argon-github', {
     className: ['github-info-card', `github-info-card-${size}`],
     dataAuthor: author,

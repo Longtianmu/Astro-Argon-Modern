@@ -1,4 +1,4 @@
-/** WordPress 原主题的成品区块和 wpautop 包装，统一转换为本地短代码结构。 */
+/** 将 WordPress 原主题已渲染的区块和 wpautop 包装统一转换为本地短代码结构。 */
 import type { Element, Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 

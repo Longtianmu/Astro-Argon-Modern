@@ -1,4 +1,4 @@
-/** 无法复核公开状态时禁止缓存错误页，保留真正的撤稿、设密和未知地址的 404。 */
+/** 无法确认公开状态时返回 503 并禁止缓存，避免误缓存；真正的撤稿、加密或不存在路径仍返回 404。 */
 import type { MiddlewareHandler } from 'astro';
 import { ContentUnavailable } from '../errors.ts';
 

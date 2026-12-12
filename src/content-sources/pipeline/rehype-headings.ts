@@ -14,7 +14,7 @@ export function visitPublicHeadings(article: Root, collect: (node: Element, text
   });
 }
 
-/** Astro 为公开标题生成唯一 ID。共享属性使 ID 写回原节点，正文保留完整标题与图片。 */
+/** Astro 会为标题生成唯一 ID；通过共享引用将 ID 写回原节点，同时保留正文中的完整标题与图片。 */
 export function rehypeHeadingOutline() {
   return (article: Root) => {
     const children: Element[] = [];

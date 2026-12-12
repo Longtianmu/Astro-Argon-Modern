@@ -1,4 +1,4 @@
-/** 保留技术名词中符号的含义。纯符号名称用码点生成稳定的短名。 */
+/** 保留技术名词中符号的含义，纯符号标题用 Unicode 码点生成稳定的 slug。 */
 export function slugify(value: string): string {
   const trimmed = value.trim();
   const normalized = trimmed

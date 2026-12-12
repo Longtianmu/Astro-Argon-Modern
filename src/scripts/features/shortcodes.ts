@@ -71,7 +71,7 @@ function registerShortcodeElements(): void {
     class ArgonGithubElement extends HTMLElement {
       connectedCallback(): void {
         if (!markElementBound(this)) return;
-        // Argon PHP 可将服务端取得的数据放入属性，Gutenberg 则只输出仓库名和空占位。
+        // Argon PHP 会在服务端把统计数据写入属性，Gutenberg 区块则只输出仓库名和空占位。
         if (this.dataset.getdata === 'backend') {
           const { description, homepage, stars, forks } = this.dataset;
           if (stars || forks || description || homepage) {
