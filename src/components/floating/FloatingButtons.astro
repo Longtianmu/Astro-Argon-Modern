@@ -3,6 +3,7 @@
  * 右下角悬浮功能按钮组：集成博客设置弹窗开关、文章阅读进度与回到顶部按钮。
  */
 import siteConfig from '@/config';
+import { preferenceIds } from '@/config/preferences';
 
 import Icon from '@/components/ui/Icon.astro';
 import SettingsPopup from './SettingsPopup.astro';
@@ -27,10 +28,10 @@ const { showSettingsButton } = siteConfig.theme;
       showSettingsButton && (
         <button
           type="button"
-          id="fabtn_toggle_blog_settings_popup"
+          id={preferenceIds.settingsToggle}
           class="fabtn argon-card inline-flex cursor-pointer items-center justify-center"
           aria-label="博客设置"
-          aria-controls="fabtn_blog_settings_popup"
+          aria-controls={preferenceIds.settings}
           aria-expanded="false"
           title="博客设置"
         >

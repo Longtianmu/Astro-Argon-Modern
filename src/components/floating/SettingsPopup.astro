@@ -1,14 +1,14 @@
 ---
 /** 访客外观偏好，窄屏下从底部打开。 */
 import siteConfig from '@/config';
-import { filterModes, fontOptions, shadowOptions } from '@/config/preference-options';
+import { filterModes, fontOptions, maxCardRadius, preferenceIds, shadowOptions } from '@/config/preferences';
 import Icon from '@/components/ui/Icon.astro';
 
 const { allowUserColorPicker, enableAmoledDark, presetColors, cardRadius } = siteConfig.theme;
 ---
 
 <div
-  id="fabtn_blog_settings_popup"
+  id={preferenceIds.settings}
   data-open="false"
   class="argon-card argon-thin-scrollbar"
   role="dialog"
@@ -65,7 +65,7 @@ const { allowUserColorPicker, enableAmoledDark, presetColors, cardRadius } = sit
         id="blog_setting_card_radius"
         aria-label="卡片圆角"
         min="0"
-        max="30"
+        max={maxCardRadius}
         step="0.5"
         value={cardRadius}
       />

@@ -1,13 +1,13 @@
 ---
 /** 首页、分页、分类和标签页共用的卡片列表。 */
-import { getPostPreviews, type PostItem } from '@/content-sources';
+import type { PostItem } from '@/content-sources';
 import PostCard from './PostCard.astro';
 
 interface Props {
   posts: PostItem[];
 }
 
-const posts = await getPostPreviews(Astro.props.posts);
+const { posts } = Astro.props;
 ---
 
 <div class="argon-post-list">

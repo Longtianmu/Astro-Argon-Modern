@@ -1,12 +1,21 @@
 ---
 /**
  * 首屏主题与开发测试状态初始化脚本：在 `<head>` 中同步执行，防止明暗模式、主色调与布局闪烁。
- * 存储键名统一从 `@/scripts/core/storage` 导入并注入，保证单一事实来源。
+ * 同步生成偏好快照，供设置面板和页面切换复用。
  */
 import siteConfig from '@/config';
-import { SESSION_KEYS, STORAGE_KEYS } from '@/scripts/core/storage';
+import {
+  colorModes, filterModes, fontOptions, layoutOptions, maxCardRadius, shadowOptions,
+  SESSION_KEYS, STORAGE_KEYS,
+} from '@/config/preferences';
 
 const runtimeConfig = {
+  layouts: layoutOptions.map(({ value }) => value),
+  modes: colorModes.map(({ value }) => value).filter((mode) => mode !== 'amoled'),
+  fonts: fontOptions.map(({ value }) => value),
+  shadows: shadowOptions.map(({ value }) => value),
+  filters: filterModes.map(({ value }) => value),
+  maxCardRadius,
   layoutMode: siteConfig.layout.mode,
   postColumns: String(siteConfig.layout.postListColumns),
   showBannerWave: siteConfig.layout.showBannerWave,
@@ -28,7 +37,6 @@ const sessionKeys = SESSION_KEYS;
     window.__ARGON_CONFIG__ = runtimeConfig;
 
     function hexToRgb(hex) {
-      if (typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex)) return '94, 114, 228';
       return (
         parseInt(hex.slice(1, 3), 16) +
         ', ' +
@@ -50,45 +58,29 @@ const sessionKeys = SESSION_KEYS;
       if (!window.__ARGON_CONFIG__.enableTestSwitcher) return {};
       try {
         var raw = sessionStorage.getItem(sessionKeys.testOverrides);
-        return raw ? JSON.parse(raw) || {} : {};
+        var value = raw && JSON.parse(raw);
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
       } catch (_) {
         return {};
       }
     }
 
-    function applyArgonPreferences(targetDoc) {
-      var doc = targetDoc || document;
-      var root = doc.documentElement;
+    function preference(options, override, key) {
+      if (options.includes(override)) return override;
+      var saved = safeGet(key);
+      return options.includes(saved) ? saved : options[0];
+    }
+
+    function resolvePreferences() {
       var cfg = window.__ARGON_CONFIG__;
       var dev = readDevOverrides();
-      var layouts = ['single', 'double', 'double-reverse', 'triple'];
-
-      var layout =
-        dev.layoutMode && layouts.indexOf(dev.layoutMode) !== -1 ? dev.layoutMode : cfg.layoutMode;
-      root.setAttribute('data-layout', layout);
-      root.setAttribute(
-        'data-post-columns',
-        dev.postColumns === '1' || dev.postColumns === '2' ? dev.postColumns : cfg.postColumns,
-      );
-      root.setAttribute(
-        'data-hide-wave',
-        (typeof dev.hideWave === 'boolean' ? dev.hideWave : !cfg.showBannerWave) ? 'true' : 'false',
-      );
-      root.classList.toggle(
-        'frosted',
-        typeof dev.frostedGlass === 'boolean' ? dev.frostedGlass : Boolean(cfg.frostedGlass),
-      );
-
+      var layout = cfg.layouts.includes(dev.layoutMode) ? dev.layoutMode : cfg.layoutMode;
       var radius = Number(dev.cardRadius ?? safeGet(storageKeys.cardRadius) ?? cfg.cardRadius);
-      if (!(radius >= 0 && radius <= 30)) radius = cfg.cardRadius;
-      root.style.setProperty('--argon-card-radius', radius + 'px');
+      if (!(radius >= 0 && radius <= cfg.maxCardRadius)) radius = cfg.cardRadius;
 
       var baseMode = cfg.defaultColorMode === 'amoled' ? 'dark' : cfg.defaultColorMode;
       var storedMode = safeGet(storageKeys.colorMode);
-      var colorMode =
-        storedMode === 'light' || storedMode === 'dark' || storedMode === 'system'
-          ? storedMode
-          : baseMode;
+      var colorMode = cfg.modes.includes(storedMode) ? storedMode : baseMode;
 
       var storedAmoled = safeGet(storageKeys.amoledDark);
       var amoledPref = cfg.enableAmoledDark
@@ -102,55 +94,57 @@ const sessionKeys = SESSION_KEYS;
       if (dev.colorMode === 'amoled') {
         colorMode = 'dark';
         amoledPref = true;
-      } else if (
-        dev.colorMode === 'light' ||
-        dev.colorMode === 'dark' ||
-        dev.colorMode === 'system'
-      ) {
+      } else if (cfg.modes.includes(dev.colorMode)) {
         colorMode = dev.colorMode;
         amoledPref = false;
       }
 
-      root.setAttribute('data-color-mode', colorMode);
-      root.setAttribute('data-amoled-pref', amoledPref ? 'true' : 'false');
-
-      var prefersDark =
-        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      var isDark = colorMode === 'dark' || (colorMode === 'system' && prefersDark);
-      root.classList.toggle('darkmode', isDark);
-      root.classList.toggle('amoled-dark', isDark && amoledPref);
-
-      var fontMode =
-        dev.font === 'sans' || dev.font === 'serif' ? dev.font : safeGet(storageKeys.font);
-      root.classList.toggle('use-serif', fontMode === 'serif');
-
-      var cardShadow =
-        dev.cardShadow === 'default' || dev.cardShadow === 'big'
-          ? dev.cardShadow
-          : safeGet(storageKeys.cardShadow);
-      root.classList.toggle('card-shadow-big', cardShadow === 'big');
-
-      var filters = ['off', 'sunset', 'dark', 'grayscale'];
-      var storedFilter = safeGet(storageKeys.filter);
-      var activeFilter =
-        dev.filter && filters.indexOf(dev.filter) !== -1
-          ? dev.filter
-          : storedFilter && filters.indexOf(storedFilter) !== -1
-            ? storedFilter
-            : 'off';
-      root.setAttribute('data-argon-filter', activeFilter);
-
+      var prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
       var primary = cfg.primaryColor;
       if (cfg.allowUserColorPicker) {
         var storedColor = safeGet(storageKeys.primaryColor);
         if (storedColor && /^#[0-9a-fA-F]{6}$/.test(storedColor)) primary = storedColor;
       }
       if (dev.primaryColor && /^#[0-9a-fA-F]{6}$/.test(dev.primaryColor)) primary = dev.primaryColor;
-      root.style.setProperty('--themecolor', primary);
-      root.style.setProperty('--themecolor-rgbstr', hexToRgb(primary));
+
+      return Object.freeze({
+        layoutMode: layout,
+        postColumns: dev.postColumns === '1' || dev.postColumns === '2' ? dev.postColumns : cfg.postColumns,
+        hideWave: typeof dev.hideWave === 'boolean' ? dev.hideWave : !cfg.showBannerWave,
+        frostedGlass: typeof dev.frostedGlass === 'boolean' ? dev.frostedGlass : Boolean(cfg.frostedGlass),
+        cardRadius: radius,
+        colorMode,
+        amoledPref,
+        isDark: colorMode === 'dark' || (colorMode === 'system' && prefersDark),
+        font: preference(cfg.fonts, dev.font, storageKeys.font),
+        cardShadow: preference(cfg.shadows, dev.cardShadow, storageKeys.cardShadow),
+        filter: preference(cfg.filters, dev.filter, storageKeys.filter),
+        primaryColor: primary,
+      });
+    }
+
+    function applyArgonPreferences(targetDoc) {
+      var doc = targetDoc || document;
+      var root = doc.documentElement;
+      var state = resolvePreferences();
+      window.__argonPreferences = state;
+      root.dataset.layout = state.layoutMode;
+      root.dataset.postColumns = state.postColumns;
+      root.dataset.hideWave = String(state.hideWave);
+      root.dataset.colorMode = state.colorMode;
+      root.dataset.amoledPref = String(state.amoledPref);
+      root.dataset.argonFilter = state.filter;
+      root.classList.toggle('frosted', state.frostedGlass);
+      root.classList.toggle('darkmode', state.isDark);
+      root.classList.toggle('amoled-dark', state.isDark && state.amoledPref);
+      root.classList.toggle('use-serif', state.font === 'serif');
+      root.classList.toggle('card-shadow-big', state.cardShadow === 'big');
+      root.style.setProperty('--argon-card-radius', state.cardRadius + 'px');
+      root.style.setProperty('--themecolor', state.primaryColor);
+      root.style.setProperty('--themecolor-rgbstr', hexToRgb(state.primaryColor));
 
       if (doc === document) {
-        window.dispatchEvent(new CustomEvent('argon:state-change'));
+        window.dispatchEvent(new CustomEvent('argon:state-change', { detail: state }));
       }
     }
 

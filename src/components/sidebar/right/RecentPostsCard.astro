@@ -2,14 +2,14 @@
 /**
  * 右侧边栏近期文章卡片：吸顶展示最新发布的文章标题与发布日期。
  */
-import type { PostItem } from '@/content-sources';
+import type { RecentPost } from '@/content-sources';
 import { formatDate } from '@/utils';
 
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
   /** 近期发布的文章列表 */
-  posts: PostItem[];
+  posts: RecentPost[];
 }
 
 const { posts } = Astro.props;

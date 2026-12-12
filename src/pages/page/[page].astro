@@ -1,7 +1,7 @@
 ---
 /** 首页第 2 页及后续分页。 */
 import siteConfig from '@/config';
-import { getHomepageData, type HomepageData } from '@/content-sources';
+import { getHomepageData, getPostPage, type HomepageData } from '@/content-sources';
 
 import PageLayout from '@/layouts/PageLayout.astro';
 import PostList from '@/components/post/list/PostList.astro';
@@ -25,14 +25,11 @@ if (!Number.isInteger(currentPage) || currentPage < 2 || String(currentPage) !==
   return new Response(null, { status: 404 });
 }
 const data = Astro.props.data ?? await getHomepageData();
-const { pageSize } = siteConfig.pagination;
-const totalPages = Math.ceil(data.posts.length / pageSize);
+const { posts, totalPages } = await getPostPage(data.posts, currentPage);
 if (currentPage > totalPages) return new Response(null, { status: 404 });
-
-const posts = data.posts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 ---
 
-<PageLayout title={`第 ${currentPage} 页 - ${siteConfig.site.title}`} data={data}>
+<PageLayout title={`第 ${currentPage} 页 - ${siteConfig.site.title}`} data={data.sidebar}>
   <section aria-label={`第 ${currentPage} 页文章列表`}>
     <PostList posts={posts} />
     <Pagination currentPage={currentPage} totalPages={totalPages} />

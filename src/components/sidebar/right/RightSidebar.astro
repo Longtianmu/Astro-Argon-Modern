@@ -12,7 +12,7 @@ import RecentPostsCard from './RecentPostsCard.astro';
 
 export interface Props {
   /** 侧边栏所需的聚合数据 */
-  data: SidebarData;
+  data: Pick<SidebarData, 'categories' | 'tags' | 'recentPosts'>;
 }
 
 const { data } = Astro.props;

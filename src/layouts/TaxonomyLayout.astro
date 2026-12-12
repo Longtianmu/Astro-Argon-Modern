@@ -1,8 +1,9 @@
 ---
 /** 分类与标签归档共用页头和文章列表。 */
 import siteConfig from '@/config';
-import type { SidebarData, TaxonomyItem } from '@/content-sources';
+import { getPostPage, type SidebarData, type TaxonomyItem } from '@/content-sources';
 
+import Pagination from '@/components/post/list/Pagination.astro';
 import PostList from '@/components/post/list/PostList.astro';
 import Icon from '@/components/ui/Icon.astro';
 import PageLayout from './PageLayout.astro';
@@ -11,14 +12,16 @@ interface Props {
   data: SidebarData;
   term: TaxonomyItem;
   kind: 'category' | 'tag';
+  currentPage?: number;
 }
 
-const { data, term, kind } = Astro.props;
+const { data, term, kind, currentPage = 1 } = Astro.props;
+const { posts, totalPages } = await getPostPage(term.posts, currentPage);
 const title = `${kind === 'category' ? '分类' : '标签'}： ${term.name}`;
 ---
 
 <PageLayout
-  title={`${title} - ${siteConfig.site.title}`}
+  title={`${title}${currentPage > 1 ? ` - 第 ${currentPage} 页` : ''} - ${siteConfig.site.title}`}
   description={`${title}，共收录 ${term.count} 篇文章。`}
   data={data}
 >
@@ -30,6 +33,7 @@ const title = `${kind === 'category' ? '分类' : '标签'}： ${term.name}`;
     </p>
   </header>
   <section aria-label={title}>
-    <PostList posts={term.posts} />
+    <PostList posts={posts} />
+    <Pagination baseUrl={term.href} currentPage={currentPage} totalPages={totalPages} />
   </section>
 </PageLayout>

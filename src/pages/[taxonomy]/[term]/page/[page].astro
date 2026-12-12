@@ -1,0 +1,40 @@
+---
+/** 分类与标签归档的第 2 页及后续分页，首页沿用词条原地址。 */
+import siteConfig from '@/config';
+import { getHomepageData, type HomepageData, type TaxonomyItem } from '@/content-sources';
+import TaxonomyLayout from '@/layouts/TaxonomyLayout.astro';
+import { normalizePath } from '@/utils/url';
+
+export async function getStaticPaths() {
+  const data = await getHomepageData();
+  return (['categories', 'tags'] as const).flatMap((taxonomy) =>
+    data[taxonomy].flatMap((term) => {
+      const total = Math.ceil(term.count / siteConfig.pagination.pageSize);
+      return Array.from({ length: total - 1 }, (_, index) => ({
+        params: { taxonomy, term: term.slug, page: String(index + 2) },
+        props: { data, term },
+      }));
+    }),
+  );
+}
+
+interface Props {
+  data?: HomepageData;
+  term?: TaxonomyItem;
+}
+
+const { taxonomy, page } = Astro.params;
+const currentPage = Number(page);
+if ((taxonomy !== 'categories' && taxonomy !== 'tags') ||
+  !Number.isSafeInteger(currentPage) || currentPage < 2 || String(currentPage) !== page) {
+  return new Response(null, { status: 404 });
+}
+const data = Astro.props.data ?? await getHomepageData();
+const path = normalizePath(Astro.url.pathname).replace(/\/page\/\d+$/, '');
+const term = Astro.props.term ?? data[taxonomy].find((item) => normalizePath(item.href) === path);
+if (!term || currentPage > Math.ceil(term.count / siteConfig.pagination.pageSize)) {
+  return new Response(null, { status: 404 });
+}
+---
+
+<TaxonomyLayout data={data.sidebar} term={term} kind={taxonomy === 'tags' ? 'tag' : 'category'} currentPage={currentPage} />

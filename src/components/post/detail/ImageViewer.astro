@@ -1,0 +1,54 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+---
+
+<dialog id="argon-image-viewer" aria-label="查看大图">
+  <form method="dialog">
+    <button type="submit" aria-label="关闭大图"><Icon name="fa fa-times" class="h-5 w-5" /></button>
+  </form>
+  <img alt="" decoding="async" />
+</dialog>
+
+<style>
+  :global(html:has(#argon-image-viewer[open])) {
+    overflow: hidden;
+  }
+
+  dialog[open] {
+    display: grid;
+    place-items: center;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    background: transparent;
+    cursor: zoom-out;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 82%);
+  }
+
+  img {
+    max-width: 96vw;
+    max-height: 94dvh;
+    object-fit: contain;
+  }
+
+  form {
+    position: fixed;
+    inset: 1rem 1rem auto auto;
+    z-index: 1;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: white;
+    background: rgb(0 0 0 / 55%);
+    cursor: pointer;
+  }
+</style>

@@ -4,17 +4,18 @@
 
 import type { APIRoute } from 'astro';
 
-import { getPosts } from '@/content-sources';
+import { getSearchPosts } from '@/content-sources';
+import { buildExcerptFromPlain } from '@/utils/text';
 
 /**
  * 导出全部已发布文章的检索摘要数据。
  */
 export const GET: APIRoute = async () => {
-  const posts = await getPosts(true);
+  const posts = await getSearchPosts();
   const payload = posts.map((post) => ({
     title: post.title,
     href: post.href,
-    excerpt: post.excerpt,
+    excerpt: post.excerpt || buildExcerptFromPlain(post.plainText ?? ''),
     date: post.dateSegment,
     categories: post.categories.map((term) => term.name),
     tags: post.tags.map((term) => term.name),
@@ -25,6 +26,7 @@ export const GET: APIRoute = async () => {
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
+      ...(import.meta.env.WORDPRESS && { 'Cache-Control': 'no-store' }),
     },
   });
 };

@@ -13,7 +13,7 @@ export type { TocHeading };
 
 export interface Props {
   /** 侧边栏统计与聚合数据 */
-  data: SidebarData;
+  data: Pick<SidebarData, 'stats' | 'categories' | 'tags' | 'menus'>;
   /** 文章页传入的标题目录列表 */
   tocHeadings?: TocHeading[];
 }

@@ -14,7 +14,7 @@ const homepageData = await getHomepageData();
 <PageLayout
   title={`站内搜索 - ${siteConfig.site.title}`}
   description={`搜索「${siteConfig.site.title}」的全部文章标题、正文、分类与标签。`}
-  data={homepageData}
+  data={homepageData.sidebar}
   isArticle={false}
 >
   <section id="argon-search-page" aria-label="站内搜索" class="space-y-5">

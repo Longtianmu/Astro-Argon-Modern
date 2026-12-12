@@ -3,7 +3,9 @@
  * 左下角开发调试切换面板：用于在开发期实时预览不同栏位布局、列数、毛玻璃、圆角、色彩模式与主题色。
  */
 import siteConfig from '@/config';
-import { colorModes, filterModes, fontOptions, shadowOptions } from '@/config/preference-options';
+import {
+  colorModes, filterModes, fontOptions, layoutOptions, preferenceIds, shadowOptions,
+} from '@/config/preferences';
 
 import Icon from '@/components/ui/Icon.astro';
 import OptionGroup from './OptionGroup.astro';
@@ -11,12 +13,6 @@ import OptionGroup from './OptionGroup.astro';
 const enabled = import.meta.env.DEV && siteConfig.dev.enableTestSwitcher;
 const presetColors = siteConfig.theme.presetColors;
 
-const layoutOptions = [
-  { value: 'single', label: '单栏' },
-  { value: 'double', label: '双栏' },
-  { value: 'double-reverse', label: '双栏反转' },
-  { value: 'triple', label: '三栏' },
-];
 const colOptions = [{ value: '1', label: '单列' }, { value: '2', label: '双列' }];
 const waveOptions = [{ value: 'show', label: '显示' }, { value: 'hide', label: '隐藏' }];
 const frostedOptions = [{ value: 'false', label: '关闭' }, { value: 'true', label: '开启' }];
@@ -30,7 +26,7 @@ const radiusOptions = ['0', '4', '6', '12', '18'].map((v) => ({
 {enabled && (
   <div id="argon-test-switcher" class="fixed bottom-5 left-5 z-[60] flex flex-col items-start">
     <div
-      id="argon-test-switcher-panel"
+      id={preferenceIds.testPanel}
       data-open="false"
       class="argon-card argon-thin-scrollbar max-h-[calc(100vh-5.5rem)] w-[316px] max-w-[calc(100vw-2.5rem)] overflow-y-auto p-4 shadow-2xl"
       role="dialog"
@@ -132,11 +128,11 @@ const radiusOptions = ['0', '4', '6', '12', '18'].map((v) => ({
 
     <button
       type="button"
-      id="argon-test-switcher-btn"
+      id={preferenceIds.testToggle}
       class="argon-card inline-flex h-9 cursor-pointer items-center gap-1.5 px-3 text-xs font-semibold text-[var(--argon-text-secondary)] shadow-md transition-colors hover:text-[var(--themecolor)]"
       aria-label="展开全功能测试切换器"
       aria-expanded="false"
-      aria-controls="argon-test-switcher-panel"
+      aria-controls={preferenceIds.testPanel}
       title="展开全功能测试切换器"
     >
       <Icon name="fa fa-sliders" class="h-3.5 w-3.5 text-[var(--themecolor)]" />

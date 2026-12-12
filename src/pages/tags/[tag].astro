@@ -22,4 +22,4 @@ const term = Astro.props.term ?? data.tags.find((item) => normalizePath(item.hre
 if (!term) return new Response(null, { status: 404 });
 ---
 
-<TaxonomyLayout data={data} term={term} kind="tag" />
+<TaxonomyLayout data={data.sidebar} term={term} kind="tag" />

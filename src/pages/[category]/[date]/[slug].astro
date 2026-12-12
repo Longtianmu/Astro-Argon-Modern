@@ -34,12 +34,12 @@ const adjacent = { prev: data.chronological[index + 1], next: data.chronological
 
 <PageLayout
   title={`${post.title} - ${siteConfig.site.title}`}
-  description={post.excerpt}
-  data={data}
+  description={body.excerpt}
+  data={data.sidebar}
   tocHeadings={body.headings}
   isArticle
 >
-  <ArticleContent post={{ ...post, metrics: body.metrics }}>
+  <ArticleContent post={{ ...post, metrics: body.metrics, excerpt: body.excerpt }}>
     {'html' in body ? <Fragment set:html={body.html} /> : <body.Content />}
   </ArticleContent>
   <AdjacentPosts adjacent={adjacent} />

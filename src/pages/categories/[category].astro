@@ -22,4 +22,4 @@ const term = Astro.props.term ?? data.categories.find((item) => normalizePath(it
 if (!term) return new Response(null, { status: 404 });
 ---
 
-<TaxonomyLayout data={data} term={term} kind="category" />
+<TaxonomyLayout data={data.sidebar} term={term} kind="category" />

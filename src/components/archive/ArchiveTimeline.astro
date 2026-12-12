@@ -9,11 +9,12 @@ import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
   /** 首页聚合数据（包含全部文章、分类、标签及统计） */
-  data: HomepageData;
+  data: Pick<HomepageData, 'chronological' | 'sidebar'>;
 }
 
 const { data } = Astro.props;
-const { chronological, categories, tags, stats } = data;
+const { chronological, sidebar } = data;
+const { categories, tags, stats } = sidebar;
 
 const yearMap = new Map<number, PostItem[]>();
 for (const post of chronological) {

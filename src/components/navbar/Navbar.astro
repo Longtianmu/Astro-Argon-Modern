@@ -16,7 +16,7 @@ export interface Props {
   brandText?: string;
 }
 
-const { menus, brandText = siteConfig.navbar.brandText } = Astro.props;
+const { menus, brandText } = Astro.props;
 const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 ---
 

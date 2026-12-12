@@ -13,7 +13,15 @@ const { post, detail = false } = Astro.props;
 
 <header class:list={['post-header', { 'has-cover': post.cover }]}>
   {post.cover && (
-    <img class="post-thumbnail" src={post.cover} alt="" loading={detail ? 'eager' : 'lazy'} />
+    <img
+      class="post-thumbnail"
+      src={post.cover}
+      srcset={post.coverSrcset}
+      sizes={post.coverSrcset && '(max-width: 900px) 100vw, 900px'}
+      alt=""
+      loading={detail ? 'eager' : 'lazy'}
+      decoding="async"
+    />
   )}
   <div class="post-heading">
     {detail ? (

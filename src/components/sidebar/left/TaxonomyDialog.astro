@@ -1,11 +1,11 @@
 ---
 /** 站点概览弹窗按名称排列，右栏和归档页继续按文章数排列。 */
-import type { TaxonomyItem } from '@/content-sources';
+import type { TaxonomySummary } from '@/content-sources';
 
 interface Props {
   id: string;
   title: string;
-  terms: TaxonomyItem[];
+  terms: TaxonomySummary[];
 }
 
 const { id, title, terms } = Astro.props;
