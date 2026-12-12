@@ -1,96 +1,56 @@
-/**
- * 站点内容源统一门面模块：根据 `siteConfig.contentSource` 分发至对应内容适配器，
- * 避免页面与 UI 组件直接硬编码依赖具体的 Markdown 或 WordPress 实现。
- */
-
+/** 内容入口。页面只消费标准文章和索引，正文由对应的内容源按需渲染。 */
 import siteConfig from '@/config';
 
-import {
-  getAdjacentPosts as getMarkdownAdjacentPosts,
-  getMarkdownAdjacentPostsMap,
-  getMarkdownHomepageData,
-  getMarkdownPosts,
-  getMarkdownSidebarData,
-  getMarkdownTaxonomyIndex,
-  renderMarkdownPostContent,
-  type AdjacentPosts,
-  type HomepageData,
-  type PostItem,
-  type ResolvedMenuLink,
-  type ResolvedNavMenuItem,
-  type SidebarData,
-  type SiteStats,
-  type TaxonomyIndexResult,
-  type TaxonomyItem,
-  type TaxonomyRef,
-} from './markdown';
+import { resolveMenus } from './menus';
+import { groupByTerm, resolvePosts } from './taxonomy';
+import type { HomepageData, PostItem } from './types';
 
-export type {
-  AdjacentPosts,
-  HomepageData,
-  PostItem,
-  ResolvedMenuLink,
-  ResolvedNavMenuItem,
-  SidebarData,
-  SiteStats,
-  TaxonomyIndexResult,
-  TaxonomyItem,
-  TaxonomyRef,
-};
+export type * from './types';
 
-function assertSupportedContentSource(): void {
-  if (siteConfig.contentSource === 'wordpress') {
-    throw new Error(
-      'WordPress 内容源适配器尚未实现，请在 src/config/site.config.ts 中将 contentSource 设为 "markdown"。',
-    );
-  }
+function loadSource() {
+  return import.meta.env.WORDPRESS ? import('./wordpress') : import('./markdown');
 }
 
-/** 获取排序后的全部文章列表 */
-export async function getPosts(): Promise<PostItem[]> {
-  assertSupportedContentSource();
-  return getMarkdownPosts();
+export async function getPosts(includeBody = false): Promise<PostItem[]> {
+  const source = await loadSource();
+  return resolvePosts(await source.loadPosts(includeBody));
 }
 
-/** 获取分类与标签单源聚合索引 */
-export async function getTaxonomyIndex(
-  existingPosts?: PostItem[],
-): Promise<TaxonomyIndexResult> {
-  assertSupportedContentSource();
-  return getMarkdownTaxonomyIndex(existingPosts);
-}
-
-/** 获取侧边栏所需的站点统计、分类、标签与近期文章 */
-export async function getSidebarData(existingPosts?: PostItem[]): Promise<SidebarData> {
-  assertSupportedContentSource();
-  return getMarkdownSidebarData(existingPosts);
-}
-
-/** 获取首页与归档页所需的完整聚合数据 */
 export async function getHomepageData(): Promise<HomepageData> {
-  assertSupportedContentSource();
-  return getMarkdownHomepageData();
+  const source = await loadSource();
+  const [entries, navigation] = await Promise.all([
+    source.loadPosts(false),
+    'loadNavigation' in source ? source.loadNavigation() : undefined,
+  ]);
+  const chronological = resolvePosts(entries).sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id),
+  );
+  const posts = [...chronological].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  const categories = groupByTerm(posts, 'categories');
+  const tags = groupByTerm(posts, 'tags');
+
+  return {
+    posts,
+    chronological,
+    pages: navigation?.pages,
+    categories,
+    tags,
+    stats: {
+      postCount: posts.length,
+      categoryCount: categories.length,
+      tagCount: tags.length,
+    },
+    recentPosts: chronological.slice(0, 5),
+    menus: navigation?.resolveMenus(posts) ?? resolveMenus(siteConfig, posts, categories, tags),
+  };
 }
 
-/** 单次排序生成全站文章上下篇映射表（以 `post.id` 为键） */
-export function getAdjacentPostsMap(
-  posts: PostItem[],
-): Map<string, AdjacentPosts> {
-  assertSupportedContentSource();
-  return getMarkdownAdjacentPostsMap(posts);
+export async function getPostPreviews(posts: PostItem[]) {
+  const source = await loadSource();
+  return 'loadPreviews' in source ? source.loadPreviews(posts) : posts;
 }
 
-/** 根据文章唯一 `postId` 获取上一篇与下一篇文章引用 */
-export async function getAdjacentPosts(
-  postId: string,
-  existingPosts?: PostItem[],
-): Promise<AdjacentPosts> {
-  assertSupportedContentSource();
-  return getMarkdownAdjacentPosts(postId, existingPosts);
-}
-
-/** 渲染单篇文章正文与标题目录数据 */
-export async function renderPostContent(post: PostItem) {
-  assertSupportedContentSource();
-  return renderMarkdownPostContent(post);
+export async function renderPostContent(post: PostItem, data: HomepageData) {
+  const source = await loadSource();
+  return source.renderPost(post, data);
 }

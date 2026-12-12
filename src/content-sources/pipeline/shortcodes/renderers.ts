@@ -3,6 +3,9 @@
  * 并为 Remark 容器节点与 Rehype 行内节点提供单一模板来源。
  */
 
+import type { Element } from 'hast';
+import { fromHtml } from 'hast-util-from-html';
+
 import { resolveIconSvg } from '../../../icons/index.ts';
 import { formatPhpDate } from '../../../utils/date.ts';
 import {
@@ -80,20 +83,14 @@ export function textNode(value: string): HastNode {
 }
 
 /**
- * 将图标名称解析为内联 SVG raw 节点；未找到时返回 `null`。
+ * 只解析本地图标库中的 SVG，两个内容源均可直接序列化节点。
  */
-export function createIconRawNode(rawName?: string): HastNode | null {
-  if (!rawName || !rawName.trim()) {
-    return null;
-  }
-  const resolved = resolveIconSvg(rawName);
-  if (!resolved) {
-    return null;
-  }
-  return {
-    type: 'raw',
-    value: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${resolved.viewBox}" fill="currentColor" aria-hidden="true">${resolved.body}</svg>`,
-  };
+export function createIconNode(rawName?: string): Element | null {
+  const icon = rawName && resolveIconSvg(rawName);
+  if (!icon) return null;
+  const svg = `<svg viewBox="${icon.viewBox}" fill="currentColor" aria-hidden="true">${icon.body}</svg>`;
+  const [node] = fromHtml(svg, { fragment: true }).children;
+  return node.type === 'element' ? node : null;
 }
 
 /**
@@ -113,7 +110,7 @@ export function resolveCollapseMeta(attrs: Record<string, string>): {
         ? !parseBooleanAttr(attrs.collapsed, true)
         : false;
   const title = attrs.title || '点击展开';
-  const iconNode = createIconRawNode(attrs.icon);
+  const iconNode = createIconNode(attrs.icon);
 
   const headerChildren: HastNode[] = [];
   if (iconNode) {
@@ -174,7 +171,7 @@ export function resolveAlertMeta(
   const color = normalizeShortcodeColor(attrs.color ?? attrs.type, defaultColor);
   const defaultIcon = isWarning ? 'exclamation-triangle' : 'info-circle';
   const iconNode =
-    createIconRawNode(attrs.icon) ?? createIconRawNode(defaultIcon);
+    createIconNode(attrs.icon) ?? createIconNode(defaultIcon);
   const title = attrs.title ?? (isWarning ? '警告' : '');
 
   return { color, iconNode, title };
@@ -364,61 +361,40 @@ export function renderGithubHast(attrs: Record<string, string>): HastNode | null
   }
 
   const size = (attrs.size || '').trim().toLowerCase() === 'mini' ? 'mini' : 'full';
-  const getdata =
-    (attrs.getdata || '').trim().toLowerCase() === 'backend' ? 'backend' : 'frontend';
-  const iconNode = createIconRawNode('fa fa-github');
+  const repo = `${author}/${project}`;
+  const href = `https://github.com/${encodeURIComponent(author)}/${encodeURIComponent(project)}`;
+  const icon = (name: string) => {
+    const svg = createIconNode(name);
+    return h('i', {}, svg ? [svg] : []);
+  };
+  const link = { target: '_blank', rel: ['noopener', 'noreferrer'] };
 
-  return h(
-    'argon-github',
-    {
-      className: ['argon-github', `argon-github-${size}`],
-      dataAuthor: author,
-      dataProject: project,
-      dataSize: size,
-      dataGetdata: getdata,
-    },
-    [
-      h(
-        'a',
-        {
-          className: ['argon-github-card'],
-          href: `https://github.com/${author}/${project}`,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-        },
-        [
-          h('div', { className: ['argon-github-header'] }, [
-            h(
-              'span',
-              { className: ['argon-github-icon'] },
-              iconNode ? [iconNode] : [],
-            ),
-            h('span', { className: ['argon-github-repo'] }, [
-              h('span', { className: ['argon-github-author'] }, [textNode(author)]),
-              textNode(' / '),
-              h('strong', { className: ['argon-github-project'] }, [textNode(project)]),
-            ]),
-          ]),
-          h('p', { className: ['argon-github-desc'] }, [
-            textNode(`GitHub 开源仓库 · ${author}/${project}`),
-          ]),
-          h('div', { className: ['argon-github-meta'] }, [
-            h(
-              'span',
-              { className: ['argon-github-stat'], dataField: 'stars' },
-              [textNode('★ --')],
-            ),
-            h(
-              'span',
-              { className: ['argon-github-stat'], dataField: 'forks' },
-              [textNode('⑂ --')],
-            ),
-            h('span', { className: ['argon-github-stat'], dataField: 'language' }, []),
-          ]),
-        ],
-      ),
-    ],
-  );
+  // 与 Argon PHP 和 Gutenberg 存档共用卡片样式和交互。纯文本短代码没有后端统计值。
+  return h('argon-github', {
+    className: ['github-info-card', `github-info-card-${size}`],
+    dataAuthor: author,
+    dataProject: project,
+  }, [
+    h('div', { className: ['github-info-card-header'] }, [
+      h('a', { ...link, href: 'https://github.com/', title: 'GitHub' }, [
+        icon('fa-github'), textNode(size === 'mini' ? '' : ' GitHub'),
+      ]),
+    ]),
+    h('div', { className: ['github-info-card-body'] }, [
+      h('div', { className: ['github-info-card-name-a'] }, [
+        h('a', { ...link, href }, [textNode(repo)]),
+      ]),
+      h('div', { className: ['github-info-card-description'] }),
+    ]),
+    h('div', { className: ['github-info-card-bottom'] }, [
+      h('span', { className: ['github-info-card-meta-stars'] }, [
+        icon('fa-star'), textNode(' '), h('span', { className: ['github-info-card-stars'] }),
+      ]),
+      h('span', { className: ['github-info-card-meta-forks'] }, [
+        icon('fa-code-fork'), textNode(' '), h('span', { className: ['github-info-card-forks'] }),
+      ]),
+    ]),
+  ]);
 }
 
 /**
