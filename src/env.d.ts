@@ -6,6 +6,8 @@ interface ImportMetaEnv {
 declare module 'cloudflare:workers' {
   export const env: {
     WP_ORIGIN?: string;
+    /** 部署脚本生成，区分本次配置与 Cloudflare 保留的旧机密。 */
+    WP_ACTIVE_SECRETS?: string;
     WP_CACHE_TTL?: string;
     WP_MEDIA_SECRET?: string;
     WP_VPC?: Pick<typeof globalThis, 'fetch'>;

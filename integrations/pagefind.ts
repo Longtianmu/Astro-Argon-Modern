@@ -1,15 +1,9 @@
-/**
- * Astro 构建集成模块，在静态构建完成后使用 Pagefind 生成全站静态搜索索引。
- */
-
 import { fileURLToPath } from 'node:url';
 
 import type { AstroIntegration } from 'astro';
 import { close, createIndex } from 'pagefind';
 
-/**
- * 创建 Pagefind 静态搜索索引构建集成，在 `dist/pagefind/` 下生成搜索脚本与分片索引。
- */
+/** 静态页面输出完成后，按页面上的索引标记生成 Pagefind 分片。 */
 export function pagefindIntegration(): AstroIntegration {
   return {
     name: 'astro-argon-pagefind',
