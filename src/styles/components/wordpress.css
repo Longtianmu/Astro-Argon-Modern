@@ -98,3 +98,53 @@
 .argon-prose .has-text-align-right {
   text-align: right;
 }
+
+/* PHP 短码使用语义配色，Gutenberg 的自选背景色由已清洗的内联属性提供。 */
+.argon-prose .alert-primary { background-color: #5e72e4; }
+.argon-prose .alert-success { background-color: #187a51; }
+.argon-prose .alert-danger { background-color: #c52b4a; }
+.argon-prose .alert-warning { background-color: #b14318; }
+.argon-prose .alert-info { background-color: #08778d; }
+.argon-prose .alert-default { background-color: #32325d; }
+
+.argon-prose .alert a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.argon-prose .alert-inner--text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 简易友链由分类标题和若干行卡片组成，缺图时由源站输出首字。 */
+.friend-links-simple .friend-category-title {
+  margin-block: 20px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.friend-links-simple div:has(> .friend-link-avatar) {
+  padding: 12px;
+  gap: 12px;
+}
+
+.friend-links-simple .friend-link-avatar + div {
+  min-width: 0;
+}
+
+.friend-links-simple .friend-link-avatar {
+  flex: none;
+  margin-top: 8px;
+}
+
+.friend-links-simple .friend-link-avatar :is(img, div) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--argon-accent-tint);
+}

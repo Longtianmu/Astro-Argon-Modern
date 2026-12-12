@@ -1,0 +1,49 @@
+/* Argon Gutenberg 选项卡及 [tabs] 短代码。 */
+.argon-tabs {
+  margin-block: 1.25rem;
+}
+
+.argon-tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.argon-tab-list > button {
+  flex: 1 1 auto;
+  padding: 0.6rem 1rem;
+  background: var(--argon-widget);
+  box-shadow: var(--argon-shadow);
+  color: var(--argon-accent-text);
+  cursor: pointer;
+  border-radius: var(--argon-card-radius);
+  overflow-wrap: anywhere;
+}
+
+.argon-tab-list > button:hover {
+  background: var(--argon-accent-tint);
+}
+
+.argon-tab-list > button[aria-selected="true"] {
+  color: white;
+  background: var(--argon-accent-solid);
+}
+
+.argon-tab {
+  scroll-margin-top: 6rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--argon-card-radius);
+  background: var(--argon-widget);
+  box-shadow: var(--argon-shadow);
+  overflow-wrap: anywhere;
+}
+
+.argon-tab-title {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.argon-tab > :last-child {
+  margin-bottom: 0;
+}

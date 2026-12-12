@@ -2,6 +2,13 @@
  * Argon 短代码属性解析与颜色归一化工具。
  */
 
+import { parseHttpUrl } from '../../../utils/url.ts';
+
+/** 仅用基准地址判定协议，输出时保留相对路径交由当前内容源解析。 */
+export function shortcodeUrl(value?: string): string | undefined {
+  if (parseHttpUrl(value, 'https://example.invalid/')) return value?.trim();
+}
+
 /**
  * Argon 短代码支持的标准语义颜色名称。
  */

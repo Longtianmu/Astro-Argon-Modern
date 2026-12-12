@@ -16,7 +16,7 @@
 | 状态 | 功能范围 |
 | --- | --- |
 | **暂不支持** | 评论与留言板、说说、密码保护文章、阅读量统计、分享与赞赏、文章过时提醒、相似文章推荐、多语言界面 |
-| **部分支持** | 友链（仅支持短代码排版）、搜索（暂不支持按分类或类型筛选）、归档（仅按年时间轴展示）、夜间模式（暂不支持定时切换）、布局与配置（暂不支持瀑布流、单篇文章独立配置、完整 SEO 与扩展侧栏） |
+| **部分支持** | 友链（支持手写短代码和 WordPress 已渲染的 Argon 卡片）、搜索（暂不支持按分类或类型筛选）、归档（仅按年时间轴展示）、夜间模式（暂不支持定时切换）、布局与配置（暂不支持瀑布流、单篇文章独立配置、完整 SEO 与扩展侧栏） |
 
 ---
 
@@ -100,7 +100,29 @@ pinned: false                     # 可选，设为 true 时置顶
 
 默认以文件名作为文章 slug（包含 `#`、`?`、`%` 等字符时会自动规范化），也可通过 `slug` 字段手动指定。
 
+#### 友链与常用短代码
+
+单张卡片用 `[friend]`，多张卡片用 `[friendlinks]`。每行按 `link|网址|站名|简介|头像` 填写，可在头像后继续添加成对的图标和链接，例如 `|fa-github|https://github.com/withastro`。没有头像时保留空字段即可。
+
+```markdown
+[friend name="Astro" url="https://astro.build" desc="网站开发框架" avatar="/favicon.svg" /]
+
+[friendlinks style="1"]
+category|开发工具
+link|https://astro.build|Astro|网站开发框架|/favicon.svg|fa-github|https://github.com/withastro
+link|https://pagefind.app|Pagefind|静态搜索
+[/friendlinks]
+```
+
+`style` 可选 `1`（侧边圆弧头像）、`1-square`（侧边方图）、`2`（顶部封面）和 `2-big`（大封面）。单张默认用 `1`。成组的 `[friendlinks]` 和 `[sfriendlinks]` 不指定样式时沿用紧凑网格，整张卡片链接到主站，不显示附加图标。
+
+时间轴见[项目里程碑示例](content/posts/project-roadmap-and-links.md)。徽章、任务和进度条分别用 `[label color="green"]已发布[/label]`、`[checkbox checked="true"]完成[/checkbox]` 和 `[progressbar progress="60" color="#2480ab"]进度[/progressbar]`。选项卡 `[tabs]`、`[tab]` 和阅读时间开关见[短代码指南](content/posts/argon-shortcodes-guide.md)。
+
 ### 2. 对接 WordPress
+
+无需安装 Argon 或授权查询主题。Astro 读取 REST 的 `content.rendered`，逐块识别已有的 Argon 结构，统一清洗 HTML 后使用本地样式和组件，并展开仍是文本的已知短代码。普通 Gutenberg 正文与这两类内容可以混排。其他插件依赖的脚本和任意内联样式不会自动加载。
+
+动态 `[friendlinks sort="rand"/]` 需要源站先输出名单。如果源站未展开它，Astro 无法从该标记取得 WordPress 的书签数据，可改用上面的成对短代码。
 
 Worker 只读取**已公开且未加密**的文章、独立页面、分类、标签、导航菜单和媒体文件。参考 [.env.example](.env.example) 在 `.env` 中填入源站地址即可（如果想在配置页中切换内容源，可省略第一行的 `CONTENT_SOURCE`）：
 

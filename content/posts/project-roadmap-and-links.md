@@ -43,3 +43,17 @@ category|灵感来源与生态
 link|https://github.com/solstice23/argon-theme|Argon Theme|轻盈、优雅的经典 WordPress 博客主题|/avatar.svg
 link|https://pagefind.app|Pagefind|专为静态站点设计的零服务端全文搜索工具
 [/sfriendlinks]
+
+## 带头像和附加链接的友链卡片
+
+单独推荐一个站点时可以直接使用 `[friend]`。头像可省略，卡片会把空间留给文字。
+
+[friend name="Astro 文档" url="https://docs.astro.build/" desc="查阅组件、路由和内容集合的用法。" avatar="/favicon.svg" /]
+
+分组时可以在头像后追加图标名和地址。下面使用侧边方图，换成 `style="1"`、`style="2"` 或 `style="2-big"` 则依次显示侧边圆弧头像、顶部封面或大封面。
+
+[friendlinks style="1-square"]
+category|文档与源码
+link|https://astro.build|Astro|网站开发框架|/favicon.svg|fa-github|https://github.com/withastro/astro
+link|https://pagefind.app|Pagefind|静态网站搜索||fa-github|https://github.com/CloudCannon/pagefind
+[/friendlinks]

@@ -3,6 +3,7 @@ import { formatPhpDate } from '@/utils/date';
 import { parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound, queryAll } from '../core/dom';
 import { readSessionStorage, writeSessionStorage } from '../core/storage';
+import { initArticleTabs, revealArticleTab } from './article-tabs';
 
 interface GithubRepoCache {
   description: string;
@@ -21,7 +22,9 @@ function setCollapseOpen(block: HTMLElement, open: boolean): void {
 
 /** 目录与脚注的目标可能同时位于原生 details 和短代码折叠块内。 */
 export function expandAncestorCollapse(target: HTMLElement): void {
+  if (target.matches('.argon-tab, .argon-tab-list > button')) revealArticleTab(target);
   for (let current = target.parentElement; current; current = current.parentElement) {
+    if (current.classList.contains('argon-tab')) revealArticleTab(current);
     if (current instanceof HTMLDetailsElement) current.open = true;
     if (current.localName === 'argon-collapse') setCollapseOpen(current, true);
   }
@@ -206,6 +209,7 @@ function initReferenceJumps(): void {
 }
 
 export function initShortcodes(): void {
+  initArticleTabs();
   registerShortcodeElements();
   hydratePostTimes();
   initReferenceJumps();

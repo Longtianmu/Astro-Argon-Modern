@@ -3,15 +3,15 @@ import type { Element, ElementContent, Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 
 import { h, isBlock, isSpoiler, textNode, visibleText } from '../hast.ts';
-import { parseShortcodeAttributes } from './attributes.ts';
+import { parseBooleanAttr, parseShortcodeAttributes } from './attributes.ts';
 import { blockLines, parseFriendLinkGroups, parseTimelineEntries } from './blocks.ts';
+import { renderFriendLinksHast } from './friends.ts';
 import { crossParagraphTags, matchPairs, scanShortcodes, type Marker } from '../../../utils/shortcodes.ts';
 import {
   renderAlertHast,
   renderAudioHast,
   renderCheckboxHast,
   renderCollapseHast,
-  renderFriendLinksHast,
   renderGithubHast,
   renderHiddenHast,
   renderLabelHast,
@@ -19,6 +19,7 @@ import {
   renderProgressbarHast,
   renderReferencesSectionHast,
   renderRefSupHast,
+  renderTabHast,
   renderTimelineHast,
   renderVideoHast,
   restoreLegacyHidden,
@@ -41,6 +42,13 @@ interface VFileLike {
 interface ReferenceTracker {
   byKey: Map<string, ReferenceEntry>;
   list: ReferenceEntry[];
+}
+
+declare module 'hast' {
+  interface ElementData {
+    /** 原主题已编号的脚注与手写 [ref id] 分开去重。 */
+    argonReference?: string;
+  }
 }
 
 const skippedTags = new Set(['pre', 'code', 'kbd', 'samp', 'script', 'style', 'argon-github']);
@@ -67,8 +75,9 @@ function registerReference(
   attrs: Record<string, string>,
   note: ElementContent[],
   tracker: ReferenceTracker,
+  originalId?: string,
 ): Element {
-  const key = attrs.id ? `id:${attrs.id.trim()}` : `anon:${tracker.list.length + 1}`;
+  const key = originalId ? 'wp:' + originalId : attrs.id ? `id:${attrs.id.trim()}` : `anon:${tracker.list.length + 1}`;
   let entry = tracker.byKey.get(key);
 
   if (!entry) {
@@ -98,6 +107,7 @@ function buildSelfClosingShortcode(
   if (tag === 'hr') {
     return h('hr', { className: ['argon-sc-hr'] }, []);
   }
+  if (tag === 'hide_reading_time') return h('span', { hidden: true, dataHideReadingTime: '' });
   if (tag === 'post_time') {
     const format = attrs.format || 'Y-n-d G:i:s';
     return renderPostTimeHast('published', format, dates.publishedAt);
@@ -105,6 +115,11 @@ function buildSelfClosingShortcode(
   if (tag === 'post_modified_time') {
     const format = attrs.format || 'Y-n-d G:i:s';
     return renderPostTimeHast('modified', format, dates.updatedAt ?? dates.publishedAt);
+  }
+  if (tag === 'friend') {
+    if (!attrs.url) return null;
+    const link = { url: attrs.url, name: attrs.name || attrs.url, desc: attrs.desc || '', avatar: attrs.avatar };
+    return renderFriendLinksHast([{ category: '', links: [link] }], attrs.style || '1');
   }
   if (tag === 'github') {
     return renderGithubHast(attrs);
@@ -132,8 +147,12 @@ function buildPairedShortcode(
     return h(wrapper, { className: ['argon-noshortcode'] }, innerNodes);
   }
   if (tag === 'timeline') return renderTimelineHast(parseTimelineEntries(blockLines(innerNodes)));
+  if (tag === 'tabs') return h('div', { className: ['argon-tabs'] }, innerNodes);
+  if (tag === 'tab') {
+    return renderTabHast([textNode(attrs.title || '选项')], innerNodes, parseBooleanAttr(attrs.active));
+  }
   if (tag === 'sfriendlinks' || tag === 'friendlinks') {
-    return renderFriendLinksHast(parseFriendLinkGroups(blockLines(innerNodes)));
+    return renderFriendLinksHast(parseFriendLinkGroups(blockLines(innerNodes)), attrs.style);
   }
 
   if (tag === 'label') {
@@ -143,7 +162,7 @@ function buildPairedShortcode(
     return renderCheckboxHast(attrs, innerNodes);
   }
   if (tag === 'progressbar') {
-    return renderProgressbarHast(attrs, visibleText(innerNodes));
+    return renderProgressbarHast(attrs, [textNode(visibleText(innerNodes).trim())]);
   }
   if (hiddenTags.has(tag)) {
     return renderHiddenHast(attrs, innerNodes);
@@ -297,6 +316,8 @@ function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: R
       } else {
         output.push(textNode(part.raw));
       }
+    } else if (part.type === 'element' && part.data?.argonReference && references) {
+      output.push(registerReference({}, part.children, references, part.data.argonReference));
     } else if (part.type === 'element' && !isProtected(part)) {
       part.children = expandNodes(part.children, dates, references);
       if (part.tagName === 'p') output.push(...splitParagraph(part, part.children, isBlock));

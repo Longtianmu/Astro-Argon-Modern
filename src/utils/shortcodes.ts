@@ -1,8 +1,8 @@
 /** 仅处理短代码文本语法，供 Markdown 和 WordPress 共用。 */
-const single = new Set(['br', 'hr', 'post_time', 'post_modified_time', 'github', 'video', 'audio']);
+const single = new Set(['br', 'hr', 'post_time', 'post_modified_time', 'github', 'video', 'audio', 'friend', 'hide_reading_time']);
 export const crossParagraphTags = new Set([
   'collapse', 'fold', 'alert', 'admonition', 'warning', 'timeline', 'sfriendlinks', 'friendlinks',
-  'hidden', 'hide', 'spoiler', 'noshortcode', 'progressbar',
+  'hidden', 'hide', 'spoiler', 'noshortcode', 'progressbar', 'tabs', 'tab',
 ]);
 const tags = new Set([
   ...single, ...crossParagraphTags, 'label', 'checkbox', 'todo', 'ref', 'timeline_item',

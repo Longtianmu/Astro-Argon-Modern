@@ -11,7 +11,8 @@ export interface Props {
 }
 
 const { post, detail = false } = Astro.props;
-const { showCategories, showUpdated, showWordCount, showReadingTime } = siteConfig.posts;
+const { showCategories, showUpdated, showWordCount } = siteConfig.posts;
+const showReadingTime = siteConfig.posts.showReadingTime && !post.metrics?.hideReadingTime;
 
 const publishedStr = formatPhpDate(post.publishedAt, 'Y-n-d G:i');
 const dateTitle = `发布于 ${formatPhpDate(post.publishedAt)}` +

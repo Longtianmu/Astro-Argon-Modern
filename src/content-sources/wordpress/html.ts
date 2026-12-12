@@ -1,8 +1,7 @@
 /** 解析 WordPress 输出的 HTML，同时兼容已渲染的 Argon 区块和未展开的文本短代码。 */
 import type { MarkdownHeading } from 'astro';
-import type { Element, Root } from 'hast';
+import type { Element } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
-import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
 import { toText } from 'hast-util-to-text';
 import type { renderToString } from 'katex';
@@ -16,50 +15,12 @@ import { extractCodeLanguage, wrapCodeblock } from '../pipeline/rehype-codeblock
 import { headingTag, visitPublicHeadings } from '../pipeline/rehype-headings';
 import { articleSummary } from '../pipeline/summary';
 import type { ContentRoutes } from '../types';
-import { expandShortcodes, prepareArgonBlock, restoreArgonBlock, type PostDates } from './argon';
+import { expandShortcodes, prepareArgonBlock, renderPreparedComponents, restoreArgonBlock, type PostDates } from './argon';
 import type { highlight } from './code';
 import { wordpressLinks, type MediaProxy } from './links';
 import { resolveMedia, restoreMedia } from './media';
-
-const idPrefix = 'wp-';
-
-// Argon 区块只需要纯色背景和左边框，正文中的其他内联样式仍由清理器移除。
-const blockColor = /^(?:background-color|border-left-color):\s*#(?:[\da-f]{6}|[\da-f]{8});?$/i;
-const schema: Schema = {
-  ...defaultSchema,
-  clobberPrefix: idPrefix,
-  protocols: { ...defaultSchema.protocols, href: ['http', 'https', 'mailto', 'tel'] },
-  strip: ['script', 'style', 'noscript', 'iframe'],
-  tagNames: [
-    ...defaultSchema.tagNames!, 'figure', 'figcaption', 'mark', 'u', 'abbr', 'time', 'cite',
-    'audio', 'video', 'argon-github',
-  ],
-  attributes: {
-    ...defaultSchema.attributes,
-    '*': [
-      ...defaultSchema.attributes!['*'],
-      [
-        'className', /^wp-/, /^align/, /^has-text-align-/, /^alert\b/, /^collapse-block\b/,
-        'gallery', 'gallery-item', 'is-cropped', 'hide-border-left', /^admonition\b/, /^github-info-card\b/,
-        /^argon-hidden-text\b/, 'argon-noshortcode', 'katex', 'katex-display',
-      ],
-    ],
-    'argon-github': [
-      'dataAuthor', 'dataProject', 'dataGetdata', 'dataDescription', 'dataHomepage', 'dataStars', 'dataForks',
-    ],
-    a: ['href', 'ariaLabel', 'download', ['target', '_blank']],
-    div: [...defaultSchema.attributes!.div, ['style', blockColor]],
-    details: [['style', blockColor]],
-    summary: [...defaultSchema.attributes!.summary, ['style', blockColor]],
-    i: [['className', 'collapse-icon', /^fa-[\w-]+$/]],
-    pre: ['dataLanguage', 'dataLang', ['className', /^lang(?:uage)?-/, 'wp-block-code', 'wp-block-preformatted']],
-    code: ['dataLanguage', 'dataLang', ['className', /^lang(?:uage)?-/]],
-    img: ['src', 'srcSet', 'sizes', 'loading', 'decoding', 'dataFullUrl'],
-    source: ['src', 'srcSet', 'sizes', 'type', 'media'],
-    video: ['src', 'controls', 'poster', 'preload', 'playsInline', 'muted', 'loop'],
-    audio: ['src', 'controls', 'preload', 'loop'],
-  },
-};
+import { prepareReferences } from './references';
+import { idPrefix, sanitizeWordPress } from './sanitize';
 
 /** 未注明语言的 Gutenberg 代码块只需分行和工具栏。 */
 function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) {
@@ -90,10 +51,12 @@ export function parseArticle(
   renderMath?: typeof renderToString,
 ) {
   const tree = fromHtml(html, { fragment: true });
+  const hasReferences = html.includes('data-content') && prepareReferences(tree);
   const links = wordpressLinks(data.posts, data.pages ?? [], new URL(link), proxy);
   const headings: MarkdownHeading[] = [];
   const ids = new Set<string>();
   const reservedHeadings = new Set<string>();
+  let hasComponents = false;
 
   visit(tree, 'element', (node) => {
     // 先为显式锚点预留 ID，避免前面的自动标题占用了后面的跳转目标。
@@ -101,16 +64,19 @@ export function parseArticle(
       const target = headingTag.test(node.tagName) ? reservedHeadings : ids;
       target.add(idPrefix + node.properties.id);
     }
+    if (['pre', 'code', 'kbd', 'samp'].includes(node.tagName)) return SKIP;
     prepareArgonBlock(node);
+    if (node.data?.argonComponent) hasComponents = true;
     restoreMedia(node);
     const formula = formulaSource(node);
     if (formula !== undefined) node.children = [textNode(formula)];
   });
 
-  const clean = sanitize(tree, schema) as Root;
+  const clean = sanitizeWordPress(tree);
+  if (hasComponents) renderPreparedComponents(clean);
   if (/<table\b/i.test(html)) wrapTables(clean);
   // 先过滤远程 HTML，再用本地模板展开文本短代码，避免放宽自定义元素的白名单。
-  if (html.includes('[')) expandShortcodes(clean, dates);
+  if (hasReferences || html.includes('[')) expandShortcodes(clean, dates);
   const { text, metrics } = articleSummary(clean);
   visitPublicHeadings(clean, (node, text) => {
     const props = node.properties;

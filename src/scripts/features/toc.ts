@@ -49,21 +49,22 @@ function collectTocTargets(): { links: HTMLAnchorElement[]; headings: HTMLElemen
 
 /** 页尾的短小节可能无法滚动到顶栏下方，优先选取可见的最后一节。 */
 export function measureActiveTocHeading(): string | undefined {
-  if (cachedHeadings.length === 0) return;
+  const visible = cachedHeadings.filter((heading) => !heading.closest('.argon-tab[hidden]'));
+  if (visible.length === 0) return;
 
   const nearBottom =
     window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
 
   if (nearBottom) {
-    for (let i = cachedHeadings.length - 1; i >= 0; i--) {
-      if (cachedHeadings[i].getBoundingClientRect().top < window.innerHeight * 0.85) {
-        return cachedHeadings[i].id;
+    for (let i = visible.length - 1; i >= 0; i--) {
+      if (visible[i].getBoundingClientRect().top < window.innerHeight * 0.85) {
+        return visible[i].id;
       }
     }
   }
 
-  let activeHeading = cachedHeadings[0];
-  for (const heading of cachedHeadings) {
+  let activeHeading = visible[0];
+  for (const heading of visible) {
     if (heading.getBoundingClientRect().top <= TOC_ACTIVE_OFFSET) {
       activeHeading = heading;
     } else {

@@ -4,16 +4,58 @@ import { SKIP, visit } from 'unist-util-visit';
 
 import { scanShortcodes } from '@/utils/shortcodes';
 
+import { visibleText } from '../pipeline/hast';
 import { expandArgonShortcodes, normalizeLegacyBlock } from '../pipeline/shortcodes/rehype-shortcodes';
 import { createIconNode, restoreLegacyHidden } from '../pipeline/shortcodes/renderers';
 import type { SourcePost } from '../types';
+import { identifyComponent, prepareTabs, renderComponent } from './components';
 
 export type PostDates = Pick<SourcePost, 'publishedAt' | 'updatedAt'>;
 
 /** 清理前保留原主题的容器结构，属性仍由 HTML 白名单控制。 */
 export function prepareArgonBlock(node: Element) {
-  if (node.properties.className?.includes('github-info-card')) node.tagName = 'argon-github';
-  else normalizeLegacyBlock(node);
+  const component = identifyComponent(node);
+  if (component) {
+    node.data ??= { position: {} };
+    node.data.argonComponent = component;
+  } else if (node.properties.className?.includes('argon-tabpanel')) {
+    prepareTabs(node);
+  } else if (node.properties.className?.includes('github-info-card')) {
+    node.tagName = 'argon-github';
+  } else {
+    normalizeLegacyBlock(node);
+  }
+}
+
+/** 只消费已清洗的子节点。保留清洗后的锚点及 Gutenberg 外层类。 */
+export function renderPreparedComponents(tree: Root) {
+  visit(tree, 'element', (node) => {
+    const component = node.data?.argonComponent;
+    if (!component) return;
+    const block = renderComponent(node, component);
+    const { id, className } = node.properties;
+    if (id) block.properties.id = id;
+    block.properties.className?.push(...(className ?? []).filter((name) => name.startsWith('wp-')));
+    Object.assign(node, block);
+    delete node.data?.argonComponent;
+  });
+}
+
+/** 原版友链的站点箭头和附加链接只有图标，内联 SVG 对读屏器隐藏。 */
+function labelFriendLinks(content: Element) {
+  const parts = content.children.filter((child) => child.type === 'element');
+  const title = parts.find((part) => part.properties.className?.includes('friend-link-title'));
+  const actions = parts.find((part) => part.properties.className?.includes('friend-link-links'));
+  const name = title && visibleText(title.children).trim();
+  if (!name || !actions) return;
+
+  for (const link of actions.children) {
+    if (link.type !== 'element' || link.tagName !== 'a' || !link.properties.href) continue;
+    const icon = link.children.find((child) => child.type === 'element' && child.tagName === 'i');
+    if (icon?.type !== 'element') continue;
+    const label = icon.properties.className?.find((token) => token.startsWith('fa-'));
+    if (label) link.properties.ariaLabel ??= label === 'fa-angle-right' ? '前往' + name : name + ' · ' + label.slice(3);
+  }
 }
 
 /** 只在清理后补充交互属性和本地图标。 */
@@ -21,6 +63,13 @@ export function restoreArgonBlock(node: Element) {
   const classes = node.properties.className;
   if (!classes?.length) return;
   restoreLegacyHidden(node);
+  if (classes.includes('friend-link-content')) labelFriendLinks(node);
+  // 已有完整参考列表时沿用源站编号，在链接和锚点加上相同前缀后再绑定本地交互。
+  if (node.tagName === 'sup' && classes.includes('reference')) classes.push('argon-ref-sup');
+  if (node.tagName === 'a' && classes.includes('reference-link')) classes.push('argon-ref-link');
+  if (node.tagName === 'a' && classes.includes('reference-list-backlink')) classes.push('argon-ref-back');
+  if (classes.includes('reference-list-container')) classes.push('argon-references');
+  if (classes.includes('reference-list')) classes.push('argon-references-list');
   if (node.tagName === 'i') {
     const icon = createIconNode(classes.join(' '));
     if (icon) node.children = [icon];

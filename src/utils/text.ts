@@ -4,6 +4,7 @@ export interface ReadingMetrics {
   wordCount: number;
   /** 保留小数，展示时按时长选择合适的单位。 */
   readingMinutes: number;
+  hideReadingTime?: boolean;
 }
 
 /** 按最大字符数截断纯文本并附加省略号。 */

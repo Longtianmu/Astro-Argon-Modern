@@ -79,6 +79,21 @@ export function getPipelineOrder(): string[] {
 [progressbar value="72" color="indigo"]主题细节打磨[/progressbar]
 [progressbar value="35" color="orange"]文档补充[/progressbar]
 
+## 选项卡与阅读时间
+
+用 `[tabs]` 包住多个 `[tab title="标题"]`，在默认打开的选项上添加 `active`。可用左右方向键切换，Home 和 End 跳到首尾。禁用脚本时，全部内容仍可顺序阅读。
+
+[tabs]
+[tab title="Markdown" active]
+在文章或独立页面里直接写短代码。
+[/tab]
+[tab title="WordPress"]
+可以使用 Argon 的 Gutenberg 选项卡区块，也可以在没有安装 Argon 的站点中直接写短代码。
+[/tab]
+[/tabs]
+
+如果一篇文章不需要显示预计阅读时间，可在正文中单独写 `[hide_reading_time]`。字数仍按站点设置显示。若源站已经从 REST 正文中移除了这条标记，Astro 无法获知该设置。
+
 ## 隐藏内容、分割线与原义转义
 
 剧透或答案隐藏支持模糊（`blur`）与色块遮罩（`background`）两种模式：

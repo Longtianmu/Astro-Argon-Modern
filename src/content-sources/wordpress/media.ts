@@ -65,7 +65,15 @@ export function resolveMedia(node: Element, links: WordPressLinks) {
   const props = node.properties;
   if (typeof props.src === 'string') props.src = links.media(props.src);
   if (typeof props.poster === 'string') props.poster = links.media(props.poster);
+  if (node.tagName === 'video' && props.autoPlay) {
+    props.muted = true;
+    props.playsInline = true;
+  }
   if (node.tagName === 'img') {
+    if (props.className?.includes('friend-link-avatar')) {
+      props.alt ??= '';
+      props.dataNoPreview = '';
+    }
     if (props.className?.some((name) => name === 'wp-block-cover__image-background' || name === 'wp-smiley')) {
       props.dataNoPreview = '';
     }

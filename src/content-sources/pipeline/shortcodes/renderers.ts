@@ -4,28 +4,13 @@ import { fromHtml } from 'hast-util-from-html';
 
 import { resolveIconSvg } from '../../../icons/index.ts';
 import { formatPhpDate } from '../../../utils/date.ts';
-import { parseHttpUrl } from '../../../utils/url.ts';
 import { h, isBlock, textNode } from '../hast.ts';
 import {
   normalizeShortcodeColor,
   parseBooleanAttr,
+  shortcodeUrl,
   type ShortcodeColor,
 } from './attributes.ts';
-
-/** 仅用基准地址判定协议，输出时保留相对路径交由当前内容源解析。 */
-function shortcodeUrl(value?: string): string | undefined {
-  if (parseHttpUrl(value, 'https://example.invalid/')) return value?.trim();
-}
-
-export interface FriendLinkGroup {
-  category: string;
-  links: Array<{
-    url: string;
-    name: string;
-    desc: string;
-    avatar?: string;
-  }>;
-}
 
 export interface TimelineEntry {
   time: string;
@@ -203,7 +188,7 @@ export function renderLabelHast(
 
 export function renderProgressbarHast(
   attrs: Record<string, string>,
-  innerText: string,
+  content: ElementContent[],
 ): Element {
   const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const rawValue = Number.parseFloat(attrs.progress ?? attrs.value ?? '0');
@@ -216,20 +201,23 @@ export function renderProgressbarHast(
     className.push('argon-progressbar-pill');
   }
 
-  const labelText = attrs.text || innerText.trim() || '进度';
+  const hasLabel = content.some((part) => part.type !== 'text' || part.value.trim());
+  const label = !attrs.text && hasLabel ? content : [textNode(attrs.text || '进度')];
+  const customColor = /^#[\da-f]{6}$/i.test(attrs.color ?? '') ? attrs.color : undefined;
 
   return h(
     'div',
     {
       className,
       role: 'progressbar',
+      ...(customColor && { style: `--sc-color: ${customColor}` }),
       ariaValueNow: String(val),
       ariaValueMin: '0',
       ariaValueMax: '100',
     },
     [
       h('div', { className: ['argon-progressbar-meta'] }, [
-        h('span', { className: ['argon-progressbar-text'] }, [textNode(labelText)]),
+        h('span', { className: ['argon-progressbar-text'] }, label),
         h('span', { className: ['argon-progressbar-value'] }, [textNode(`${val}%`)]),
       ]),
       h('div', { className: ['argon-progressbar-track'] }, [
@@ -242,10 +230,25 @@ export function renderProgressbarHast(
   );
 }
 
+/** 服务端先输出可顺序阅读的分节，脚本加载后才切换为互斥的选项卡。 */
+export function renderTabHast(title: ElementContent[], body: ElementContent[], active: boolean): Element {
+  const className = active ? ['argon-tab', 'argon-tab-selected'] : ['argon-tab'];
+  return h('div', { className }, [
+    h('div', { className: ['argon-tab-title'] }, title),
+    ...body,
+  ]);
+}
+
+export function renderTimelineItem(children: ElementContent[]): Element {
+  return h('div', { className: ['argon-timeline-item'] }, [
+    h('div', { className: ['argon-timeline-dot'], ariaHidden: 'true' }),
+    ...children,
+  ]);
+}
+
 export function renderTimelineHast(entries: TimelineEntry[]): Element {
   const items = entries.map((entry) =>
-    h('div', { className: ['argon-timeline-item'] }, [
-      h('div', { className: ['argon-timeline-dot'], ariaHidden: 'true' }, []),
+    renderTimelineItem([
       h('div', { className: ['argon-timeline-time'] }, [textNode(entry.time)]),
       h('div', { className: ['argon-timeline-card'] }, [
         h('div', { className: ['argon-timeline-title'] }, [textNode(entry.title)]),
@@ -484,52 +487,4 @@ export function renderReferencesSectionHast(
       h('ol', { className: ['argon-references-list'] }, items),
     ],
   );
-}
-
-export function renderFriendLinksHast(groups: FriendLinkGroup[]): Element {
-  const groupNodes = groups.map((group) => {
-    const cards = group.links.map((link) => {
-      const href = shortcodeUrl(link.url);
-      const avatar = shortcodeUrl(link.avatar);
-      const avatarNode = avatar
-        ? h('img', {
-            className: ['argon-friend-avatar'],
-            src: avatar,
-            alt: link.name,
-            loading: 'lazy',
-          })
-        : h(
-            'span',
-            {
-              className: ['argon-friend-avatar', 'argon-friend-avatar-fallback'],
-              ariaHidden: 'true',
-            },
-            [textNode(link.name.trim().slice(0, 1).toUpperCase() || '?')],
-          );
-
-      return h(
-        href ? 'a' : 'div',
-        {
-          className: ['argon-friend-card'],
-          ...(href && { href, target: '_blank', rel: ['noopener', 'noreferrer'] }),
-        },
-        [
-          avatarNode,
-          h('div', { className: ['argon-friend-info'] }, [
-            h('div', { className: ['argon-friend-name'] }, [textNode(link.name)]),
-            h('div', { className: ['argon-friend-desc'] }, [textNode(link.desc)]),
-          ]),
-        ],
-      );
-    });
-
-    return h('section', { className: ['argon-sfriendlinks-group'] }, [
-      h('h3', { className: ['argon-sfriendlinks-category'] }, [
-        textNode(group.category),
-      ]),
-      h('div', { className: ['argon-sfriendlinks-grid'] }, cards),
-    ]);
-  });
-
-  return h('div', { className: ['argon-sfriendlinks'] }, groupNodes);
 }

@@ -1,7 +1,8 @@
 import type { ElementContent } from 'hast';
 
 import { parseShortcodeAttributes } from './attributes.ts';
-import type { FriendLinkGroup, TimelineEntry } from './renderers.ts';
+import type { FriendLink, FriendLinkGroup } from './friends.ts';
+import type { TimelineEntry } from './renderers.ts';
 import { matchPairs, scanShortcodes } from '../../../utils/shortcodes.ts';
 
 /** 还原 Markdown 自动链接以及 WordPress wpautop 生成的段落和换行。 */
@@ -102,11 +103,16 @@ export function parseFriendLinkGroups(rawBody: string): FriendLinkGroup[] {
       if (!currentGroup) {
         currentGroup = ensureGroup('友情链接');
       }
+      const actions: FriendLink['actions'] = [];
+      for (let i = 5; i + 1 < parts.length; i += 2) {
+        if (/^fa-[a-z0-9-]+$/.test(parts[i])) actions.push({ icon: parts[i], url: parts[i + 1] });
+      }
       currentGroup.links.push({
         url: parts[1],
         name: parts[2] || parts[1],
         desc: parts[3] || '',
         avatar: parts[4] || undefined,
+        ...(actions.length && { actions }),
       });
     }
   }

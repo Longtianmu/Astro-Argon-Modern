@@ -21,9 +21,11 @@ const separators = new Set([
 export function articleSummary(tree: Root, includeCode = false) {
   const searchCode: string[] = [];
   let lines = 0;
+  let hideReadingTime = false;
   function prose(node: RootContent): string {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return '';
+    if ('dataHideReadingTime' in node.properties) hideReadingTime = true;
     if (skipInText(node)) return ' ';
     if (node.properties.className?.some((name) => ignoredClasses.has(name))) return ' ';
     const formula = formulaSource(node);
@@ -40,5 +42,7 @@ export function articleSummary(tree: Root, includeCode = false) {
   }
   const text = tree.children.map(prose).join('').replace(/\s+/g, ' ').trim();
   const plainText = searchCode.length ? [text, ...searchCode].join(' ').replace(/\s+/g, ' ').trim() : text;
-  return { text, metrics: readingMetrics(text, lines, siteConfig.posts.readingSpeed), plainText };
+  const metrics = readingMetrics(text, lines, siteConfig.posts.readingSpeed);
+  if (hideReadingTime) metrics.hideReadingTime = true;
+  return { text, metrics, plainText };
 }

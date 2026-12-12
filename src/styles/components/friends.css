@@ -1,0 +1,107 @@
+/* Argon 友链卡片与 Markdown 短代码。用正文可用宽度分栏，避免依赖原主题的 Bootstrap 栅格。 */
+:is(.friend-links, .friend-links-simple) {
+  container-type: inline-size;
+  margin-block: 1.25rem;
+}
+
+:is(.friend-links, .friend-links-simple) > div:not(.friend-category-title) {
+  display: grid;
+  grid-template-columns: repeat(var(--friend-columns, 1), minmax(0, 1fr));
+  gap: 20px;
+}
+
+@container (min-width: 580px) {
+  :is(.friend-links, .friend-links-simple) > div {
+    --friend-columns: 2;
+  }
+}
+
+@container (min-width: 750px) {
+  :is(.friend-links-style2-big, .friend-links-simple) > div {
+    --friend-columns: 3;
+  }
+}
+
+.friend-links .friend-link-container,
+.friend-links-simple div:has(> .friend-link-avatar) {
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--argon-card-radius);
+  background: var(--argon-widget);
+  box-shadow: var(--argon-shadow);
+}
+
+.friend-links img.friend-link-avatar {
+  flex: none;
+  width: min(125px, 40%);
+  height: 140px;
+  margin: 0;
+  border-radius: 0 65px 65px 0;
+  object-fit: cover;
+}
+
+.friend-links-style1-square img.friend-link-avatar {
+  width: min(130px, 40%);
+  border-radius: 0;
+}
+
+.friend-link-content {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 15px;
+}
+
+.friend-link-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-link-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 25px;
+  margin: 0;
+}
+
+.friend-links .friend-link-description {
+  height: 50px;
+}
+
+.friend-link-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  min-height: 34px;
+}
+
+.friend-link-links a:last-child {
+  margin-left: auto;
+  padding-inline: 10px;
+}
+
+.friend-links-style2 .friend-link-container {
+  flex-direction: column;
+}
+
+.friend-links-style2 img.friend-link-avatar {
+  width: 100%;
+  height: 160px;
+  border-radius: 0;
+}
+
+.friend-links-style2 .friend-link-description {
+  height: 25px;
+  -webkit-line-clamp: 1;
+}
+
+.friend-links-style2-big img.friend-link-avatar {
+  height: clamp(200px, 20vw, 250px);
+}

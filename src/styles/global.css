@@ -16,6 +16,8 @@
 @import "./components/prose.css";
 @import "./components/code-math.css";
 @import "./components/shortcodes.css";
+@import "./components/friends.css";
+@import "./components/article-tabs.css";
 
 /* 根目录文档不参与生成站点样式。 */
 @source not "../../*.md";

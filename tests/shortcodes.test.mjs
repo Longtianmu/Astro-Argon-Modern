@@ -111,3 +111,223 @@ test('WordPress 保留旧折叠框交互和 wpautop 分段的隐藏内容', () =
   assert.match(html, /<details class="collapse-block"><summary[^>]*>标题<\/summary>/);
   assert.match(html, /<argon-hidden[^>]*><p>内容<\/p><\/argon-hidden>/);
 });
+
+test('WordPress 保留 Argon 已渲染的友链、懒加载头像和附加链接，过滤无关类和远程样式', () => {
+  const html = wordpress.parseArticle(`
+    <div class="wp-block-column"><div class="friend-links friend-links-style1 friend-links-style1-square">
+      <div class="row"><div class="link col-md-6"><div class="card friend-link-container">
+        <img class="friend-link-avatar bg-gradient-secondary" src="data:image/gif;base64,AA==" data-src="/avatar.jpg" onerror="bad()">
+        <div class="friend-link-content">
+          <div class="friend-link-title title"><a target="_blank" href="https://blog.invalid/">博客</a></div>
+          <div class="friend-link-description">简介</div>
+          <div class="friend-link-links">
+            <a href="https://code.invalid/"><i class="fa fa-github"></i></a>
+            <a href="https://blog.invalid/" style="float:right"><i class="fa fa-angle-right"></i></a>
+          </div>
+        </div>
+      </div></div></div>
+    </div></div>`, wordpressOrigin + '/friends/', dates, { posts: [] }, {
+    origin: new URL(wordpressOrigin), href: (url) => '/proxy' + url.pathname,
+  }).html;
+  assert.match(html, /class="friend-links friend-links-style1 friend-links-style1-square"/);
+  assert.match(html, /class="friend-link-container"/);
+  assert.match(html, /<img class="friend-link-avatar" src="\/proxy\/avatar.jpg"[^>]*data-no-preview/);
+  assert.match(html, /class="friend-link-content"/);
+  assert.match(html, /class="friend-link-title"><a [^>]*rel="noopener noreferrer">博客/);
+  assert.match(html, /class="friend-link-description">简介/);
+  assert.match(html, /class="friend-link-links".*href="https:\/\/code.invalid\/"[^>]*aria-label="博客 · github"/s);
+  assert.match(html, /aria-label="前往博客"><i class="fa-angle-right"><svg/);
+  assert.doesNotMatch(html, /class="(?:row|card|link)"|col-md|bg-gradient|onerror|style=|data-src|base64/);
+});
+
+test('WordPress 兼容无头像、封面和分组简易友链，不保留任意友链类或危险地址', () => {
+  const html = sources.WordPress(`
+    <div class="friend-links friend-links-style2 friend-links-style2-big friend-links-extra">
+      <div class="row"><div class="link"><div class="friend-link-container no-avatar">
+        <div class="friend-link-content"><div class="friend-link-title"><a href="javascript:bad()">无头像</a></div></div>
+      </div></div></div>
+    </div>
+    <div class="friend-links-simple">
+      <div class="friend-category-title">分组</div>
+      <div class="row"><div class="link"><div class="card"><div class="d-flex">
+        <div class="friend-link-avatar"><a href="/"><div class="icon">新</div></a></div>
+        <div><div class="friend-link-title"><a href="/">新站</a></div><p class="friend-link-description">简介</p></div>
+      </div></div></div></div>
+    </div>`);
+  assert.match(html, /class="friend-links friend-links-style2 friend-links-style2-big"/);
+  assert.match(html, /class="friend-link-container".*<a>无头像<\/a>/s);
+  assert.match(html, /class="friend-links-simple".*class="friend-category-title">分组.*class="friend-link-avatar".*新站/s);
+  assert.match(html, /<p class="friend-link-description">简介<\/p>/);
+  assert.doesNotMatch(html, /friend-links-extra|javascript:|<img/);
+});
+
+for (const [name, render] of Object.entries(sources)) {
+  test(name + ' 支持单张友链与四种分组样式，保留原有紧凑网格', async () => {
+    const single = await render('[friend name="示例" url="https://example.org" desc="介绍" avatar="/icon.jpg" /]');
+    assert.match(single, /class="friend-links friend-links-style1"/);
+    assert.match(single, /<img [^>]*src="[^"]*\/icon.jpg"[^>]*data-no-preview/);
+    assert.match(single, /<a [^>]*href="https:\/\/example.org\/?"[^>]*>示例<\/a>/);
+    assert.match(single, /aria-label="前往示例"/);
+    assert.doesNotMatch(single, /<h3|\[friend/);
+    for (const style of ['1', '1-square', '2', '2-big']) {
+      const html = await render([
+        '[friendlinks style="' + style + '"]',
+        'category|推荐',
+        'link|https://blog.invalid|博客|测试||fa-github|https://code.invalid',
+        'link|https://other.invalid|另一站|一句话|/pic.png',
+        '[/friendlinks]',
+      ].join('\n'));
+      assert.ok(html.includes('friend-links-style' + style));
+      assert.equal(html.match(/class="friend-link-container"/g)?.length, 2);
+      assert.equal(html.match(/class="friend-link-avatar"/g)?.length, 1);
+      assert.match(html, /href="https:\/\/code.invalid\/?"[^>]*aria-label="博客 · github"/);
+      assert.match(html, />推荐<\/h3>/);
+    }
+    assert.match(await render('[friendlinks]link|/|首页[/friendlinks]'), /class="argon-friend-card"/);
+    const invalid = await render('[friendlinks style="2"]link|ftp://bad.invalid|名称|简介|javascript:bad|fa-link|javascript:bad[/friendlinks]');
+    assert.doesNotMatch(invalid, /href=|src=|javascript:|ftp:/);
+  });
+}
+
+test('原版 Argon 已展开的时间轴、徽章、任务和进度条复用本地组件', () => {
+  const html = sources.WordPress(`
+    <div class="argon-timeline"><div class="argon-timeline-node">
+      <div class="argon-timeline-time">2026<br>12</div>
+      <div class="argon-timeline-card card shadow-sm">
+        <div class="argon-timeline-title">项目</div>
+        <div class="argon-timeline-content"><a href="/docs">文档</a>
+          <span class="badge badge-success badge-pill"><strong onclick="bad()">完成</strong></span>
+        </div>
+      </div>
+    </div></div>
+    <div class="shortcode-todo custom-checkbox inline">
+      <input type="checkbox" checked class="custom-control-input">
+      <label class="custom-control-label"><span>检查</span></label>
+    </div>
+    <div class="progress-wrapper" id="p">
+      <div class="progress-info"><div class="progress-label"><span>进度</span></div>
+      <div class="progress-percentage"><span>60%</span></div></div>
+      <div class="progress"><div class="progress-bar bg-danger" style="width:99%;position:fixed"></div></div>
+    </div>`);
+  assert.match(html, /class="argon-timeline-item"><div class="argon-timeline-dot"/);
+  assert.match(html, /class="argon-timeline-time">2026<br>12/);
+  assert.match(html, /class="argon-timeline-content"><a href="\/docs">文档/);
+  assert.match(html, /class="argon-label argon-sc-green argon-label-pill"><strong>完成/);
+  assert.match(html, /class="argon-checkbox is-checked is-inline" role="checkbox" aria-checked="true".*检查/s);
+  assert.match(html, /class="argon-progressbar argon-sc-red" role="progressbar" aria-valuenow="60"[^>]*id="wp-p"/);
+  assert.match(html, /style="width: 60%"/);
+  assert.doesNotMatch(html, /onclick|fixed|99%|custom-control|badge-success/);
+});
+
+test('Gutenberg、已展开组件与文本短码共存，清洗后保留富文本与内部链接', () => {
+  const html = sources.WordPress(`
+    <div class="wp-block-columns"><div class="wp-block-column">
+      <p class="wp-block-paragraph">普通段落 [label color="green"]文本[/label]</p>
+      <div class="wp-block-argon-progressbar progress-wrapper">
+        <div class="progress-info"><div class="progress-label"><span><a href="#p">详情</a><script>bad()</script></span></div>
+          <div class="progress-percentage"><span>120%</span></div></div>
+        <div class="progress"><div class="progress-bar" style="width:120%;background-color:#12abef;position:fixed"></div></div>
+      </div>
+      <p>[timeline]<br>2026|标题|内容<br>[/timeline]</p>
+    </div></div>`);
+  assert.match(html, /class="wp-block-paragraph">普通段落 <span class="argon-label argon-sc-green">文本/);
+  assert.match(html, /class="argon-progressbar argon-sc-indigo wp-block-argon-progressbar".*aria-valuenow="100"/);
+  assert.match(html, /style="--sc-color: #12abef"/);
+  assert.match(html, /href="#wp-p">详情/);
+  assert.match(html, /class="argon-timeline-title">标题/);
+  assert.doesNotMatch(html, /bad\(|position:|120%|script>/);
+});
+
+test('普通 WordPress 无需主题信息，未知结构和示例代码保留内容', () => {
+  const result = sources.WordPress(`
+    <figure class="wp-block-image"><img src="/pic.jpg" onerror="bad()"></figure>
+    <div class="progress-wrapper"><p>普通内容</p></div>
+    <span class="badge">作者</span><div data-argon-component="label">文本</div>
+    <code><span class="badge badge-info">示例</span>[friend url="/"]</code>
+    <p>[unknown]其他插件[/unknown]</p><script>bad()</script>`);
+  assert.match(result, /wp-block-image.*src="https:\/\/wordpress.invalid\/pic.jpg"/);
+  assert.match(result, /普通内容.*作者.*文本.*示例.*\[friend url="\/"\].*\[unknown\]其他插件/s);
+  assert.doesNotMatch(result, /argon-|friend-links|onerror|<script|bad\(/);
+});
+
+for (const [name, render] of Object.entries(sources)) {
+  test(name + ' 选项卡支持跨段正文、默认项、嵌套短码和禁用脚本时阅读', async () => {
+    const html = await render([
+      '[tabs]', '[tab title="甲"]第一段', '', '第二段[/tab]',
+      '[tab title="乙" active][label]徽章[/label][/tab]', '[/tabs]',
+    ].join('\n'));
+    assert.match(html, /class="argon-tabs".*class="argon-tab-title">甲.*第一段.*第二段/s);
+    assert.match(html, /class="argon-tab argon-tab-selected".*乙.*class="argon-label .*徽章/s);
+    assert.doesNotMatch(html, /\[\/?tabs?| hidden/);
+  });
+
+  test(name + ' hide_reading_time 只隐藏阅读时间，代码示例不生效', async () => {
+    const html = await render('测试[hide_reading_time][/hide_reading_time]');
+    const result = summary.articleSummary(fromHtml(html, { fragment: true }));
+    assert.equal(result.metrics.hideReadingTime, true);
+    assert.equal(result.metrics.wordCount, 2);
+    assert.doesNotMatch(html, /\[hide_reading_time/);
+    const code = await render('<code>[hide_reading_time]</code>');
+    assert.doesNotMatch(code, /data-hide-reading-time/);
+  });
+}
+
+test('Gutenberg 选项卡按链接配对，保留活动项、原始锚点、子区块和正文清洗', () => {
+  const input = `<div class="wp-block-argon-tabpanel argon-tabpanel">
+    <div class="tabpanel-header nav-wrapper"><ul class="nav nav-pills nav-fill">
+      <li class="nav-item"><a class="nav-link" id="a-tab" href="#a">说明</a></li>
+      <li class="nav-item"><a class="nav-link active" id="b-tab" href="#b">示例</a></li>
+    </ul></div>
+    <div class="tabpanel-body card"><div class="tab-content">
+      <div class="tab-pane active show" id="b"><p>[label color="red"]示例内容[/label]</p></div>
+      <div class="tab-pane" id="a"><a href="#b" onclick="bad()">查看</a><script>bad()</script></div>
+    </div></div></div>`;
+  const html = sources.WordPress(input);
+  assert.match(html, /class="wp-block-argon-tabpanel argon-tabs"/);
+  assert.match(html, /class="argon-tab" id="wp-a".*id="wp-a-tab">说明.*href="#wp-b">查看/s);
+  assert.match(html, /class="argon-tab argon-tab-selected" id="wp-b".*示例.*argon-sc-red.*示例内容/s);
+  assert.doesNotMatch(html, /bad\(|onclick|<script/);
+  const broken = sources.WordPress(input.replace('href="#a"', 'href="#missing"'));
+  assert.doesNotMatch(broken, /class="argon-tab"/);
+  assert.match(broken, /示例内容.*查看/s);
+});
+
+test('Argon REST 脚注从属性恢复富文本，过滤不受信任的内容，与手写脚注各自去重', () => {
+  const note = `&lt;strong onclick='bad()'&gt;注释&lt;/strong&gt;&lt;a href='/docs'&gt;说明&lt;/a&gt;&lt;script&gt;bad()&lt;/script&gt;`;
+  const marker = (n) => `<sup class="reference" id="ref_8_${n}" data-content="${note}"><a class="reference-link" href="#ref_8">[8]</a></sup>`;
+  const html = sources.WordPress(`<p>甲${marker(1)}乙[ref id="ref_8"]手写[/ref]丙${marker(2)}</p>`);
+  assert.equal(html.match(/class="argon-reference-item"/g)?.length, 2);
+  assert.equal(html.match(/<strong>注释<\/strong>/g)?.length, 1);
+  assert.match(html, /href="\/docs">说明/);
+  assert.match(html, /href="#argon-ref-src-1-2"/);
+  assert.match(html, /id="argon-ref-2".*手写/s);
+  assert.doesNotMatch(html, /onclick|<script|bad\(|data-content/);
+  const hidden = sources.WordPress(`<span class="argon-hidden-text">${marker(1)}</span>`);
+  assert.doesNotMatch(hidden, /class="argon-references"/);
+});
+
+test('源站已有完整脚注列表时仅调整链接和样式，不重复输出', () => {
+  const html = sources.WordPress(`
+    <sup class="reference" id="ref_1_1" data-content="冗余"><a class="reference-link" href="#ref_1">[1]</a></sup>
+    <div class="reference-list-container"><ol class="reference-list"><li id="ref_1">
+      <a class="reference-list-backlink" href="#ref_1_1">^</a>现有注释
+    </li></ol></div>`);
+  assert.match(html, /argon-ref-link" href="#wp-ref_1"/);
+  assert.match(html, /argon-ref-back" href="#wp-ref_1_1"/);
+  assert.match(html, /id="wp-ref_1".*现有注释/s);
+  assert.doesNotMatch(html, /冗余|argon-ref-src/);
+});
+
+test('原版警示框、提示块、剧透、GitHub 后端信息和视频属性经过清洗仍可用', () => {
+  const html = sources.WordPress(`
+    <div class="alert alert-danger"><span class="alert-inner--icon"><i class="fa fa-bell"></i></span><span class="alert-inner--text">错误</span></div>
+    <div class="admonition admonition-info"><div class="admonition-title" style="background-color:#11223333">标题</div><div class="admonition-body">正文</div></div>
+    <span class="argon-hidden-text argon-hidden-text-background" title="提示">剧透</span>
+    <div class="github-info-card github-info-card-mini" data-author="user" data-project="repo" data-getdata="backend" data-stars="45"><span class="github-info-card-stars"></span></div>
+    <video width="640" autoplay controls><source src="/sample.mp4"></video>`);
+  assert.match(html, /class="alert alert-danger".*fa-bell"><svg.*错误/s);
+  assert.match(html, /class="admonition-title" style="background-color:#11223333"/);
+  assert.match(html, /<argon-hidden class="argon-hidden argon-hidden-background"[^>]+title="提示"/);
+  assert.match(html, /<argon-github class="github-info-card github-info-card-mini".*data-stars="45"/);
+  assert.match(html, /<video width="640" autoplay controls muted playsinline><source src="https:\/\/wordpress.invalid\/sample.mp4"/);
+});
