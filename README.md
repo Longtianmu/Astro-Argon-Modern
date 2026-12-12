@@ -1,82 +1,106 @@
 # Astro Argon Modern
 
-一款基于 **Astro 7** 与 **Tailwind CSS v4** 构建的 Argon 风格博客主题，延续 [Argon](https://github.com/solstice23/argon-theme) 简洁轻盈的设计语言，支持本地 **Markdown** 静态构建与 **WordPress** 动态渲染双内容源。
+这是一个参考 [Argon](https://github.com/solstice23/argon-theme) 设计的博客主题，用 Astro 和 Tailwind CSS 写成，整体干净轻巧。你可以直接在本地用 Markdown 写文章并打包成静态网页，也可以连上现有的 WordPress 博客来动态展示内容。
 
-## 特性
+## 它能做什么
 
-- **外观与布局**：支持单栏、双栏、反向双栏、三栏四种栏位布局与单/双列文章列表；提供日间、夜间及 AMOLED 纯黑模式，首屏无闪烁切换；支持自定义主题色、卡片圆角、毛玻璃效果、日/夜间背景图以及护眼滤镜（日落、暗化、灰度）。
-- **双内容源支持**：默认支持本地 Markdown 静态构建，内置 KaTeX 数学公式渲染、Argon 常用短代码与亮暗双主题代码高亮；也可对接 WordPress，结合 Cloudflare Workers 实现动态渲染。
-- **阅读与浏览体验**：支持页面平滑过渡与顶部加载进度条；内置全站全文搜索以及分类、标签、按年归档时间线页面；提供文章目录滚动高亮、阅读进度、字数与预计阅读时间统计、文章置顶及顶部横幅打字机动画。
-- **轻量图标系统**：内置 Nucleo 与 FontAwesome 图标支持，构建时自动转为内联 SVG，无需额外加载图标字体文件。
+- **随心打扮你的博客**：你可以挑自己喜欢的排法（单栏、双栏、反向双栏或三栏），文章列表也能排成一列或两列。支持随时切换白天、夜间或纯黑模式，打开网页时不会闪一下。主题颜色、卡片圆角、毛玻璃效果、白天晚上的背景图，以及护眼滤镜（日落、变暗、黑白）都能自己调。
+- **两种写文章的方式**：默认直接在本地写 Markdown，写完就能打包成纯静态网页；写文章时支持排版数学公式、使用 Argon 常用的排版小组件，代码块也能跟着亮暗模式自动换配色。如果你本来就在用 WordPress，也可以直接对接过来，放到 Cloudflare Workers 上实时读取并展示。
+- **顺手的阅读体验**：点开新页面时有平滑的过渡动画和顶部进度条；全站都能直接搜索，也能按分类、标签或年份时间线翻旧文章；看长文章时旁边会跟着高亮当前读到的目录，还会算出字数和大概需要读几分钟，也能把重要文章置顶，或者在顶部横幅加上打字机动画。
+- **打开更轻快**：用到的图标会在打包时直接嵌进网页里，不用再额外加载一整套图标字体。
 
-## 快速开始
+## 上手跑起来
 
-环境要求：Node.js `>= 22.23.4`。
+先确认电脑上装了 Node.js（版本需要 `22.23.4` 或更高）。
 
 ```bash
-# 安装依赖
+# 安装需要的依赖
 npm install
 
-# 启动后台开发服务器
+# 在后台启动本地预览
 npm run dev -- --background
 
-# 类型检查
+# 检查代码有没有写错
 npm run check
 
-# 构建静态产物并预览
+# 打包成正式网页并本地看效果
 npm run build
 npm run preview
 ```
 
-## 配置说明
+## 怎么配置
 
-### 站点配置
+### 改网站的基本信息
 
-站点配置文件位于 `src/config/site.config.ts`，可自定义站点信息、主题配色、栏位布局、顶部横幅、导航栏、侧边栏、页脚及开发面板等选项。
+平时要改的设置都放在 [src/config/site.config.ts](src/config/site.config.ts) 里。不管你用本地文档还是连 WordPress，站名、作者介绍、时区、配色、横幅、页面排法、菜单、页脚和每页显示几篇文章都在这里改。
 
-### 编写 Markdown 文章
+搬家或换域名时，记得把 `site.url` 和作者信息改成你自己的。这个网址会用来告诉搜索引擎哪个是你的正式地址；如果你连的是 WordPress，原网站的地址则要去环境变量 `WP_ORIGIN` 里填。
 
-默认从 `content/posts/`（可在 `siteConfig.markdown.postsDir` 中修改）读取 `.md` 文件，Frontmatter 格式定义在 `src/content.config.ts`：
+- 默认从本地读文章（`contentSource` 为 `markdown`）。如果在启动或打包命令前面加上 `CONTENT_SOURCE`，会优先听命令行的。改完设置后记得重启预览或重新打包。
+- 用本地文档时，在 `markdown` 下面指定文章和独立页面放在哪个文件夹；连 WordPress 时，在 `wordpress` 下面决定菜单从哪来、图片怎么发给访客、数据缓存多久。需要保密的账号密码放在本地的 `.dev.vars` 里，线上部署时填到后台的机密设置里。
+- 左边和顶部的导航默认只放了“首页”和“归档”。想加别的链接，可以用 `href` 指向自己建的页面，也可以用 `post`、`category`、`tag` 直接指向某篇文章、某个分类或标签。
+
+### 在本地写文章
+
+文章默认放在 `content/posts/` 文件夹里（想换地方可以改 `siteConfig.markdown.postsDir`）。每篇 `.md` 文件开头要写几行说明信息（具体格式规定在 [src/content.config.ts](src/content.config.ts) 里）：
 
 ```markdown
 ---
 title: 文章标题
 publishedAt: 2026-12-12 00:00:00
-updatedAt: 2026-12-12 12:00:00 # 可选
-excerpt: 自定义摘要             # 可选，缺省时自动从正文提取
-cover: /covers/argon-gradient.svg # 可选
+updatedAt: 2026-12-12 12:00:00 # 不写也行
+excerpt: 自己写的简介             # 不写的话会自动从正文开头摘一段
+cover: /covers/argon-gradient.svg # 不写也行
 categories:
   - Astro 实践
 tags:
   - Astro
-pinned: false                     # 可选，是否置顶
+pinned: false                     # 不写也行，填 true 会把文章置顶
 ---
 ```
 
-### WordPress + Cloudflare Workers 模式
+封面图如果写 `./cover.jpg` 或 `../images/cover.jpg` 这种相对路径，打包时会自动帮你把本地图片压好并生成不同大小的版本；如果写 `/covers/example.jpg` 或网络图片网址，可以用 `coverSrcset` 自己提供几种尺寸。正文里的配图按平时的 Markdown 写法插进去就行。
 
-如需对接现有的 WordPress 站点，可在启动或构建时设置 `CONTENT_SOURCE=wordpress`，通过 Cloudflare Workers 动态读取已发布且无密码保护的文章、独立页面、分类、标签、导航菜单与媒体资源。首页、分类和标签列表按 `pagination.pageSize` 分页。
+像“关于我”这样的独立页面放在 `content/pages/` 下面，开头只要写 `title` 就够了，想改网址或简介可以再补上 `slug` 和 `excerpt`。比如 `about.md` 打开就是 `/about`，放进子文件夹的 `notes/intro.md` 会变成 `/pages/notes/intro`。因为“归档”和“搜索”已经占用了固定网址，如果你建了同名的页面，它们会自动挪到 `/pages/archives` 和 `/pages/search`。独立页面不算在文章总数里，也不会出现在归档中。第一次新建这些文件夹时，记得重启一下本地预览。
 
-1. 在项目根目录创建 `.dev.vars`（已被 `.gitignore` 忽略），配置源站地址及所需的访问凭据；线上部署时在 Cloudflare Workers 中配置同名环境变量或 Secret：
+### 连上已有的 WordPress 博客
+
+如果你想直接读取现有的 WordPress 网站，启动或打包时加上 `CONTENT_SOURCE=wordpress`。它会通过 Cloudflare Workers 去读取已经公开、且没有设密码的文章、页面、分类、标签、导航菜单和图片附件。首页、分类和标签页会按 `pagination.pageSize` 设定的数量来分页。
+
+1. 在项目根目录新建一个 `.dev.vars` 文件（它已经被忽略了，不用担心传到网上），写上原网站的地址和需要的钥匙；真正部署到线上时，在 Cloudflare Workers 后台填上同名的变量或机密信息：
 
 ```dotenv
 WP_ORIGIN=https://your-wordpress-site.example
-WP_CACHE_TTL=60
+# 不填也行，用来覆盖配置文件里的 wordpress.cacheTtl
+# WP_CACHE_TTL=60
 
-# 若源站启用了 Cloudflare Access，填写 Service Token
+# 不填也行，给中转图片链接加密用的随机字符串；如果原网站只能通过内网通道访问，请务必填上
+WP_MEDIA_SECRET=
+
+# 如果原网站前面挡了一层 Cloudflare Access，把服务令牌填在这里
 CF_ACCESS_CLIENT_ID=
 CF_ACCESS_CLIENT_SECRET=
 
-# 若 WordPress REST API 需要基础认证，可选配置应用密码
+# 如果读取 WordPress 接口需要登录，可以填上应用密码
 WP_USERNAME=
 WP_APP_PASSWORD=
 ```
 
-> `WP_ORIGIN` 必填，使用 HTTPS 源站地址（可带端口，本地开发时允许本机 HTTP）。如果配置了 `WP_VPC` 服务绑定，Worker 会优先通过该绑定访问源站。
+> `WP_ORIGIN` 必须填，用 `https://` 开头的网址（后面可以带端口号；只有在本机调试时才允许用 `http://`）。如果你在 Cloudflare 里配了 `WP_VPC` 通道，程序会优先走那条通道去连原网站。
 
-`WP_CACHE_TTL` 控制公开文章元数据、独立页面路由、导航和搜索文本的缓存秒数，默认 60，设为 0 可关闭。新文章、菜单和路由变更在缓存到期后生效。详情与卡片按需读取公开正文，搜索索引每次核对文章公开状态并按修改时间复用文本。
+`wordpress.navigation` 默认是 `source`，意思是直接去抓你原网站首页上访客看得到的菜单（不管是 Argon 主题自带的、旧版还是新版区块菜单都能认）。如果原网站没抓到，顶部菜单和左侧菜单会各自退回使用本地配置。不想让它每次去抓首页，可以改成 `local`。菜单旁边显示的标题优先用 `navbar.brandText`，没填就用原网站菜单上的名字，再没有就用本地设置的站名。
 
-2. 本地开发、检查与构建：
+`wordpress.cacheTtl` 决定把文章信息、页面网址、导航和搜索用的文字记住多少秒，默认是 60 秒，填 `0` 就不记。点进文章或翻到那一页时才会按需去取正文内容；搜索时每次都会确认文章是不是依然公开，没改过的文章就直接复用之前记下的文字。
+
+文章、页面和菜单里原本指向原网站的链接，会自动换成新博客里的地址。图片和附件怎么发给访客，通过 `wordpress.media` 来选：
+
+- `auto`（默认）：公开图片让访客直接去原网站拿；只要你填了 `WP_MEDIA_SECRET` 或完整的 Cloudflare Access 凭证，就会自动改成由你的服务器中转。如果原网站只走内网通道，记得一定要填 `WP_MEDIA_SECRET`。
+- `direct`：所有图片都让访客的浏览器直接向原网站请求。
+- `proxy`：通过带签名的 `/wp-media/` 地址来中转图片和附件，保留原来的网址参数，也支持视频或大文件拖进度条加载。这个签名在当天和第二天有效（按世界协调时算），加密时优先用 `WP_MEDIA_SECRET`，没填的话会借用 Access 的密钥来生成。
+
+你的 WordPress 应用密码只会在请求后台接口时带上，不会泄露出去；引用了第三方网站的图片也会保持原样。
+
+2. 用 WordPress 模式做本地预览、检查和打包：
 
 ```bash
 CONTENT_SOURCE=wordpress npm run dev -- --background
@@ -84,25 +108,24 @@ npx astro dev stop
 CONTENT_SOURCE=wordpress npm run check
 CONTENT_SOURCE=wordpress npm run build
 
-# 使用 Wrangler 本地预览 Worker
+# 用 Wrangler 在本地试跑打包好的 Worker
 npx wrangler dev --config dist/server/wrangler.json --local --env-file "$PWD/.dev.vars"
 ```
 
 ## 开源协议
 
-- 本项目遵循 **GPL-3.0** 开源协议，详见 [LICENSE](./LICENSE)。
-- 主题视觉与交互设计参考自 Argon Theme，默认页脚保留 Argon 主题名称与仓库链接。
+- 这个项目按 **GPL-3.0** 协议开源，具体条款看 [LICENSE](./LICENSE)。
+- 界面样子和交互手感参考了 Argon 主题，默认页脚保留了 Argon 的名字和链接。
 
-## 致谢
+## 感谢这些项目
 
-- [solstice23/argon-theme](https://github.com/solstice23/argon-theme) — 主题设计语言、色彩体系、布局结构与交互细节的参考来源（GPL-3.0）。
-- [Astro](https://astro.build/) — 现代 Web 框架，提供 Content Layer、`ClientRouter` 与适配器生态。
-- [Tailwind CSS](https://tailwindcss.com/) & `@tailwindcss/vite` — 原子化样式框架（v4）。
-- [Open Sans (`@fontsource/open-sans`)](https://fontsource.org/fonts/open-sans) — 站点正文字体。
-- [KaTeX](https://katex.org/)（`katex`、`remark-math`、`rehype-katex`）— 数学公式渲染。
-- [Shiki](https://shiki.style/) & `@astrojs/markdown-remark` — 代码块双主题语法高亮与内容转换管线。
-- [Zod](https://zod.dev/)（via `astro/zod`）— 配置与 Frontmatter 类型校验。
-- [Iconify](https://iconify.design/)（`@iconify/utils`、`@iconify-json/fa`）— FontAwesome 图标解析与 SVG 输出。
-- [Nucleo Icons](https://nucleoapp.com/) — `ni ni-*` 内联 SVG 图标集参考。
-- [Typed.js](https://github.com/mattboldt/typed.js) — Banner 副标题打字机动画。
-- [reading-time](https://github.com/ngryman/reading-time) — 文章字数与预计阅读时间计算。
+- [solstice23/argon-theme](https://github.com/solstice23/argon-theme) — 给了这个主题最初的配色、排版和交互灵感（GPL-3.0）。
+- [Astro](https://astro.build/) — 用来搭建整个网站，帮我们把本地文章和页面顺畅地组织起来。
+- [Tailwind CSS](https://tailwindcss.com/) 与 `@tailwindcss/vite` — 用来快速写出干净的页面样式。
+- [Open Sans (`@fontsource/open-sans`)](https://fontsource.org/fonts/open-sans) — 网站正文用的字体。
+- [KaTeX](https://katex.org/)（`katex`、`remark-math`、`rehype-katex`）— 把文章里的数学公式漂亮地画出来。
+- [Shiki](https://shiki.style/) 与 `@astrojs/markdown-remark` — 负责把 Markdown 变成网页，并给代码块加上亮暗两套高亮配色。
+- [Zod](https://zod.dev/)（通过 `astro/zod`）— 帮着检查配置和文章开头的信息有没有写错格式。
+- [Iconify](https://iconify.design/)（`@iconify/utils`、`@iconify-json/fa`）— 把 FontAwesome 图标直接变成网页可用的矢量图。
+- [Nucleo Icons](https://nucleoapp.com/) — 提供了 `ni ni-*` 这套简洁图标的参考。
+- [Typed.js](https://github.com/mattboldt/typed.js) — 做出顶部横幅那行副标题的打字机效果。
