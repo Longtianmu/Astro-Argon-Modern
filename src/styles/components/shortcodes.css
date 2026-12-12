@@ -125,6 +125,12 @@ argon-collapse[data-open="true"] > .argon-collapse-header > .argon-collapse-care
   margin-bottom: 0;
 }
 
+/* 锚点跳转时按展开后的布局定位。 */
+argon-collapse[data-anchor-open] > .argon-collapse-body,
+argon-collapse[data-anchor-open] > .argon-collapse-body > .argon-collapse-body-inner {
+  transition: none;
+}
+
 /* === 提示框 [alert] / [admonition] / [warning] === */
 .argon-alert {
   display: flex;
@@ -145,6 +151,11 @@ argon-collapse[data-open="true"] > .argon-collapse-header > .argon-collapse-care
   flex-shrink: 0;
   margin-top: 0.15rem;
   color: var(--sc-color, var(--themecolor));
+}
+
+.argon-alert-icon > svg {
+  width: 1em;
+  height: 1em;
 }
 
 .argon-alert-body {
@@ -412,6 +423,11 @@ argon-hidden[data-revealed="true"] {
 }
 
 /* === 参考文献与脚注 [ref] === */
+.argon-ref-sup,
+.argon-reference-item {
+  scroll-margin-top: max(8rem, 40vh);
+}
+
 .argon-ref-sup {
   margin-inline: 0.1rem;
   font-size: 0.75em;

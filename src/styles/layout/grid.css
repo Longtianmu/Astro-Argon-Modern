@@ -155,6 +155,16 @@ html[data-layout="single"] .argon-rightbar {
     max-height: calc(100vh - 110px);
   }
 
+  html:not([data-layout="single"]) #leftbar_part2:has(#leftbar_pane_catalog:not(.hidden)) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #leftbar_pane_catalog {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   html:not([data-layout="single"]) #leftbar-drawer-close,
   html:not([data-layout="single"]) #argon-drawer-backdrop {
     display: none;

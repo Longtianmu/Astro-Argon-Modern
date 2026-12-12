@@ -95,10 +95,15 @@ html[data-argon-filter="grayscale"] #argon-filter-overlay {
     animation: argon-card-show 0.25s ease-out;
   }
 
+  /* 锚点定位依赖标题的实际位置，带片段的文章只淡入。 */
+  #argon-article-body:has(:target) {
+    --argon-card-start-scale: 1;
+  }
+
   @keyframes argon-card-show {
     from {
       opacity: 0;
-      transform: scale(0.8);
+      transform: scale(var(--argon-card-start-scale, 0.8));
     }
   }
 }

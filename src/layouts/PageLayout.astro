@@ -30,6 +30,10 @@ const headings = showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth)
 ---
 
 <BaseLayout title={title} description={description}>
+  <a
+    href="#argon-main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-[var(--argon-surface)] focus:px-4 focus:py-2"
+  >跳到正文</a>
   <Navbar menus={data.menus.navbar} brandText={data.menus.brandText} />
   <Banner {...banner} />
 
@@ -41,7 +45,8 @@ const headings = showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth)
 
       <main
         id="argon-main-content"
-        class="argon-main-col scroll-mt-20"
+        tabindex="-1"
+        class="argon-main-col scroll-mt-20 focus:outline-none"
         transition:animate="fade"
       >
         <slot />

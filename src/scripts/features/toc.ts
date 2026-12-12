@@ -11,14 +11,26 @@ let cachedHeadings: HTMLElement[] = [];
 let activeSlug: string | undefined;
 
 export function updateActiveTocHeading(slug: string | undefined): void {
-  if (!slug || slug === activeSlug) return;
+  if (slug === activeSlug) return;
   activeSlug = slug;
   cachedLinks.forEach((link) => {
     const active = link.getAttribute('data-toc-link') === slug;
     if (active === link.hasAttribute('aria-current')) return;
-    if (active) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
+    if (active) {
+      link.setAttribute('aria-current', 'location');
+      revealTocLink(link);
+    } else link.removeAttribute('aria-current');
   });
+}
+
+/** 只移动目录的滚动区域，避免 scrollIntoView 把正文带回侧栏顶部。 */
+function revealTocLink(link: HTMLElement): void {
+  const panel = byId('leftbar_pane_catalog');
+  if (!panel || panel.scrollHeight <= panel.clientHeight) return;
+  const bounds = panel.getBoundingClientRect();
+  const item = link.getBoundingClientRect();
+  if (item.top < bounds.top) panel.scrollTop += item.top - bounds.top;
+  else if (item.bottom > bounds.bottom) panel.scrollTop += item.bottom - bounds.bottom;
 }
 
 /** 仅保留指向正文标题的链接，按相同顺序保存链接与标题。 */
@@ -49,30 +61,20 @@ function collectTocTargets(): { links: HTMLAnchorElement[]; headings: HTMLElemen
 
 /** 页尾的短小节可能无法滚动到顶栏下方，优先选取可见的最后一节。 */
 export function measureActiveTocHeading(): string | undefined {
-  const visible = cachedHeadings.filter((heading) => !heading.closest('.argon-tab[hidden]'));
-  if (visible.length === 0) return;
+  if (cachedHeadings.length === 0) return;
 
   const nearBottom =
     window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
 
-  if (nearBottom) {
-    for (let i = visible.length - 1; i >= 0; i--) {
-      if (visible[i].getBoundingClientRect().top < window.innerHeight * 0.85) {
-        return visible[i].id;
-      }
-    }
+  const threshold = nearBottom ? window.innerHeight * 0.85 : TOC_ACTIVE_OFFSET;
+  let activeHeading: HTMLElement | undefined;
+  for (const heading of cachedHeadings) {
+    if (heading.closest('.argon-tab[hidden]')) continue;
+    if (heading.closest('details:not([open]), argon-collapse[data-open="false"]')) continue;
+    if (activeHeading && heading.getBoundingClientRect().top > threshold) break;
+    activeHeading = heading;
   }
-
-  let activeHeading = visible[0];
-  for (const heading of visible) {
-    if (heading.getBoundingClientRect().top <= TOC_ACTIVE_OFFSET) {
-      activeHeading = heading;
-    } else {
-      break;
-    }
-  }
-
-  return activeHeading.id;
+  return activeHeading?.id;
 }
 
 /** 在 Astro 恢复滚动位置前，先在待换入的文档中展开正文锚点的折叠祖先。 */
@@ -84,15 +86,10 @@ export function expandArticleAnchor(doc: Document, hash: string): HTMLElement | 
   return target;
 }
 
-function scrollToHeading(heading: HTMLElement): void {
-  heading.scrollIntoView();
-  updateActiveTocHeading(heading.id);
-}
-
 /** 正文锚点独立于目录，隐藏目录或限制标题层级后仍可展开折叠内容。 */
 function revealHashHeading(): void {
   const target = expandArticleAnchor(document, window.location.hash);
-  if (target?.matches(headingSelector)) scrollToHeading(target);
+  if (target?.matches(headingSelector)) target.scrollIntoView();
 }
 
 export function initArticleToc(restoringHistory: boolean): void {
@@ -101,16 +98,16 @@ export function initArticleToc(restoringHistory: boolean): void {
   cachedHeadings = headings;
   activeSlug = undefined;
 
-  links.forEach((link, index) => {
-    if (!markElementBound(link)) return;
-    const heading = headings[index];
+  // 在浏览器移动焦点前展开目标，目录、脚注和回链共用原生锚点导航。
+  const references = queryAll<HTMLAnchorElement>('.argon-ref-link, .argon-ref-back');
+  for (const link of [...links, ...references]) {
+    if (!markElementBound(link)) continue;
     link.addEventListener('click', (event) => {
-      event.preventDefault();
-      expandAncestorCollapse(heading);
-      scrollToHeading(heading);
-      window.history.replaceState(window.history.state, '', `#${encodeURIComponent(heading.id)}`);
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = expandArticleAnchor(document, link.hash);
+      if (target) target.tabIndex = -1;
     });
-  });
+  }
 
   window.addEventListener('hashchange', revealHashHeading);
   // 前进、后退由 Astro 恢复离开前的阅读位置，可能已经远离原锚点。
@@ -149,6 +146,8 @@ export function initSidebarTabs(): void {
       panels.forEach((panel) => {
         panel.classList.toggle('hidden', panel.getAttribute('data-leftbar-panel') !== target);
       });
+      const active = leftbarTabs.parentElement?.querySelector<HTMLElement>('[data-toc-link][aria-current]');
+      if (target === 'catalog' && active) revealTocLink(active);
     });
   });
 }

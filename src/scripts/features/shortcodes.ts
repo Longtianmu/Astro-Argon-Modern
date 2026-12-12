@@ -13,8 +13,9 @@ interface GithubRepoCache {
 }
 
 /** 仅更新直属子元素的开关状态，嵌套折叠块保留各自状态。 */
-function setCollapseOpen(block: HTMLElement, open: boolean): void {
+function setCollapseOpen(block: HTMLElement, open: boolean, fromAnchor = false): void {
   block.dataset.open = String(open);
+  block.toggleAttribute('data-anchor-open', fromAnchor);
   block.querySelector(':scope > .argon-collapse-header')?.setAttribute('aria-expanded', String(open));
   const body = block.querySelector<HTMLElement>(':scope > .argon-collapse-body');
   if (body) body.inert = !open;
@@ -26,7 +27,9 @@ export function expandAncestorCollapse(target: HTMLElement): void {
   for (let current = target.parentElement; current; current = current.parentElement) {
     if (current.classList.contains('argon-tab')) revealArticleTab(current);
     if (current instanceof HTMLDetailsElement) current.open = true;
-    if (current.localName === 'argon-collapse') setCollapseOpen(current, true);
+    if (current.localName === 'argon-collapse' && current.dataset.open !== 'true') {
+      setCollapseOpen(current, true, true);
+    }
   }
 }
 
@@ -189,28 +192,8 @@ function hydratePostTimes(): void {
   });
 }
 
-function initReferenceJumps(): void {
-  queryAll<HTMLAnchorElement>('.argon-ref-link, .argon-ref-back').forEach((link) => {
-    if (!markElementBound(link)) return;
-    link.addEventListener('click', (event) => {
-      const href = link.getAttribute('href');
-      if (!href?.startsWith('#')) return;
-
-      const targetId = href.slice(1);
-      const targetEl = byId(targetId);
-      if (!targetEl) return;
-
-      event.preventDefault();
-      expandAncestorCollapse(targetEl);
-      targetEl.scrollIntoView({ block: 'center' });
-      window.history.replaceState(window.history.state, '', href);
-    });
-  });
-}
-
 export function initShortcodes(): void {
   initArticleTabs();
   registerShortcodeElements();
   hydratePostTimes();
-  initReferenceJumps();
 }

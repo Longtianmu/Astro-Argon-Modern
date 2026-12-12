@@ -161,6 +161,10 @@ html.darkmode .astro-code span {
   visibility: hidden;
 }
 
+.argon-codeblock.is-fullscreen [data-code-action="fold"] {
+  display: none;
+}
+
 .argon-codeblock [data-code-action="fold"] svg {
   transition: transform 0.2s;
 }
