@@ -1,4 +1,4 @@
-/** 只在 WordPress 详情渲染时加载 Shiki，Worker 使用 JS 正则引擎和指定的语法库。 */
+/** 仅在渲染 WordPress 文章详情时加载 Shiki，Worker 环境使用 JS 正则引擎。 */
 import { createHighlighterCoreSync } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import css from 'shiki/langs/css.mjs';

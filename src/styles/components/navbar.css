@@ -235,7 +235,7 @@ html.immersion-color:not(.darkmode) #leftbar_search_container {
   background: var(--argon-widget);
 }
 
-/* 桌面侧栏向正文方向弹出子菜单，留出可穿过的指针间隙。 */
+/* 桌面端侧栏向正文方向展开子菜单，保留小段悬停过渡间隙避免移出即关闭。 */
 @media (min-width: 901px) and (hover: hover) {
   @supports selector(details::details-content) {
     html:not([data-layout="single"]) #leftbar_part1:has(.argon-menu-group) {

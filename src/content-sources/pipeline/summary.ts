@@ -1,4 +1,4 @@
-/** 从排版后的正文提取摘要，Markdown 和 WordPress 共用同一套阅读统计。 */
+/** 从渲染后的正文提取摘要，Markdown 和 WordPress 共用同一套字数与阅读时长统计。 */
 import type { Root, RootContent } from 'hast';
 import { toText } from 'hast-util-to-text';
 
@@ -17,7 +17,7 @@ const separators = new Set([
   'section', 'summary', 'table', 'td', 'th', 'tr', 'ul', 'argon-collapse', 'argon-github',
 ]);
 
-/** 预览和搜索跳过剧透、控件和重复的公式排版。 */
+/** 生成摘要和搜索文本时，跳过剧透块、交互控件和重复的公式节点。 */
 export function articleSummary(tree: Root, includeCode = false) {
   const searchCode: string[] = [];
   let lines = 0;

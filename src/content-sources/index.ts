@@ -13,7 +13,7 @@ function loadSource() {
   return import.meta.env.WORDPRESS ? import('./wordpress') : import('./markdown');
 }
 
-// 静态构建的全部路由共用一份索引。开发服务器及动态请求由内容源决定何时刷新。
+// 静态构建的所有页面共用同一份内容索引；开发模式和动态请求由各自的内容源控制刷新。
 let buildHomepage: Promise<HomepageData> | undefined;
 
 export function getHomepageData(): Promise<HomepageData> {

@@ -1,4 +1,4 @@
-/** 菜单和正文共用公开路由映射。源站资源只在 WordPress 适配器边界转成媒体地址。 */
+/** 菜单和正文共用公开路由映射，源站资源仅在 WordPress 适配器层转换为本地媒体地址。 */
 import { archiveHref, normalizePath, parseHttpUrl, tryParseUrl } from '@/utils/url';
 
 import type { PageItem, PostItem } from '../types';

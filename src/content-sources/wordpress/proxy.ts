@@ -1,4 +1,4 @@
-/** 只为公开内容引用的源站资源签发地址，路径与原始查询串共同参与签名。 */
+/** 只为公开内容中引用的源站资源签发代理地址，路径和原始查询参数共同参与签名。 */
 import { Buffer } from 'node:buffer';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 

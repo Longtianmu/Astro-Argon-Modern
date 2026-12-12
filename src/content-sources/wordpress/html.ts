@@ -1,4 +1,4 @@
-/** 读取 WordPress 标准 HTML，兼容已渲染的 Argon 区块和未注册的文本短代码。 */
+/** 解析 WordPress 输出的 HTML，同时兼容已渲染的 Argon 区块和未展开的文本短代码。 */
 import type { MarkdownHeading } from 'astro';
 import type { Element, Root } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
@@ -96,7 +96,7 @@ export function parseArticle(
   const reservedHeadings = new Set<string>();
 
   visit(tree, 'element', (node) => {
-    // 先为显式锚点预留清理后的 ID，避免前面的自动标题抢占后面的链接目标。
+    // 先为显式锚点预留 ID，避免前面的自动标题占用了后面的跳转目标。
     if (node.properties.id) {
       const target = headingTag.test(node.tagName) ? reservedHeadings : ids;
       target.add(idPrefix + node.properties.id);
@@ -109,7 +109,7 @@ export function parseArticle(
 
   const clean = sanitize(tree, schema) as Root;
   if (/<table\b/i.test(html)) wrapTables(clean);
-  // 先清理远程 HTML，再用本地模板展开文本节点，避免放宽远程自定义元素的白名单。
+  // 先过滤远程 HTML，再用本地模板展开文本短代码，避免放宽自定义元素的白名单。
   if (html.includes('[')) expandShortcodes(clean, dates);
   const { text, metrics } = articleSummary(clean);
   visitPublicHeadings(clean, (node, text) => {

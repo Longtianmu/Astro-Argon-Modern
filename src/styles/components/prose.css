@@ -179,7 +179,7 @@
   text-align: center;
 }
 
-/* Argon 使用字体图标，这里的图形已由服务端从本地库解析。 */
+/* 原版 Argon 使用字体图标，这里已改为在服务端内联 SVG 图标。 */
 .argon-prose i > svg {
   display: inline-block;
   height: 1em;
@@ -279,7 +279,7 @@ details[open] > summary .collapse-icon {
   flex-shrink: 0;
 }
 
-/* 原版 Argon 的 GitHub 区块与 PHP 短代码共用这组类名。 */
+/* 与原版 Argon 的 GitHub 卡片和短代码共用类名。 */
 .github-info-card {
   display: block;
   margin-block: 20px;

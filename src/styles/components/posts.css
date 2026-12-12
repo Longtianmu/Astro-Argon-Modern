@@ -26,7 +26,7 @@
   letter-spacing: 1px;
 }
 
-/* 加载期间淡出其它预览。标题随 Astro 的视图切换移到正文位置，保留列表返回位置。 */
+/* 页面切换期间淡出其他卡片，标题随视图过渡移动到正文位置。 */
 @media (prefers-reduced-motion: no-preference) {
   .post-card {
     transition: translate 0.5s, opacity 0.5s, box-shadow 0.2s;

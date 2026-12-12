@@ -1,4 +1,4 @@
-/** 将 WordPress 的封面、懒加载属性和图文区块还原成浏览器原生媒体元素。 */
+/** 清理 WordPress 媒体的懒加载属性与图文包装，还原为标准的原生媒体元素。 */
 import type { Element } from 'hast';
 
 import { h } from '../pipeline/hast';

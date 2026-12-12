@@ -4,7 +4,7 @@ import { parseShortcodeAttributes } from './attributes.ts';
 import type { FriendLinkGroup, TimelineEntry } from './renderers.ts';
 import { matchPairs, scanShortcodes } from '../../../utils/shortcodes.ts';
 
-/** 还原 Markdown 自动链接以及 WordPress 生成的段落和换行。 */
+/** 还原 Markdown 自动链接以及 WordPress wpautop 生成的段落和换行。 */
 export function blockLines(nodes: ElementContent[]): string {
   return nodes.map((node) => {
     if (node.type === 'text') return node.value;

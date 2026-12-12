@@ -1,4 +1,4 @@
-/** 在 Markdown 转为 HAST 前处理短代码的容器边界与自动链接。 */
+/** 在 Markdown 转为 HAST 之前，处理短代码的容器边界与被自动链接拆散的属性。 */
 import type { Link, PhrasingContent, Root } from 'mdast';
 import { markdownLineEnding } from 'micromark-util-character';
 import type { State, Tokenizer } from 'micromark-util-types';

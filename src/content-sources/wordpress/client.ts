@@ -1,4 +1,4 @@
-/** 只在 Worker 内访问配置的源站。媒体请求不携带 WordPress 应用密码。 */
+/** 仅在 Worker 内请求配置的源站；媒体请求不附带 WordPress 应用密码。 */
 import { Buffer } from 'node:buffer';
 
 import { access, origin, restAuth, vpc } from '@/config/worker';

@@ -1,4 +1,4 @@
-/** 列表和搜索只处理文字，不加载详情页的媒体与代码渲染器。 */
+/** 列表和搜索只需提取纯文本，不加载详情页的媒体和代码高亮模块。 */
 import type { Root } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toText } from 'hast-util-to-text';
