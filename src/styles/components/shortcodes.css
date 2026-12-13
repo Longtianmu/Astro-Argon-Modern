@@ -50,18 +50,12 @@ html.amoled-dark .argon-sc-black {
 }
 
 /* 保留短代码的边框、进度条和背景色，只单独调整小字和图标的明度。 */
-:is(.argon-label, .argon-progressbar, .argon-collapse) {
-  --sc-text: var(--argon-text);
+:is(.argon-alert, .argon-label, .argon-progressbar, .argon-collapse) {
+  --sc-text: oklch(from var(--sc-color, var(--themecolor)) min(l, 0.46) min(c, 0.14) h);
 }
 
-@supports (color: oklch(from red min(l, 0.46) min(c, 0.14) h)) {
-  :is(.argon-label, .argon-progressbar, .argon-collapse) {
-    --sc-text: oklch(from var(--sc-color, var(--themecolor)) min(l, 0.46) min(c, 0.14) h);
-  }
-
-  html.darkmode :is(.argon-label, .argon-progressbar, .argon-collapse) {
-    --sc-text: oklch(from var(--sc-color, var(--themecolor)) max(l, 0.88) min(c, 0.11) h);
-  }
+html.darkmode :is(.argon-alert, .argon-label, .argon-progressbar, .argon-collapse) {
+  --sc-text: oklch(from var(--sc-color, var(--themecolor)) max(l, 0.88) min(c, 0.11) h);
 }
 
 /* === 折叠面板 [collapse] / [fold] === */
@@ -87,15 +81,6 @@ argon-collapse.argon-collapse {
   justify-content: center;
   flex-shrink: 0;
   color: var(--sc-text);
-}
-
-.argon-collapse-icon > svg {
-  width: auto;
-  height: 1em;
-}
-
-.argon-collapse:is(.argon-sc-none, .argon-sc-grey) > .argon-collapse-header > .argon-collapse-icon {
-  color: inherit;
 }
 
 .argon-collapse-title {
@@ -162,13 +147,52 @@ argon-collapse[data-anchor-open] > .argon-collapse-body > .argon-collapse-body-i
   gap: 0.5em;
 }
 
+/* === 提示框 [alert] / [warning] === */
+.argon-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+  padding: 0.9rem 1.05rem;
+  border-radius: var(--argon-card-radius);
+  border-left: 4px solid var(--sc-color, var(--themecolor));
+  background-color: var(--sc-bg, rgba(var(--themecolor-rgbstr), 0.1));
+  color: var(--argon-text);
+}
+
+.argon-alert-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: var(--sc-text);
+}
+
+.argon-alert-icon > svg {
+  width: 1em;
+  height: 1em;
+}
+
+.argon-alert-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.argon-alert-title {
+  margin-bottom: 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--sc-text);
+}
+
 .argon-admonition > .admonition-body > :first-child,
-.argon-alert > .alert-inner--text > :first-child {
+.argon-alert-content > :first-child {
   margin-top: 0;
 }
 
 .argon-admonition > .admonition-body > :last-child,
-.argon-alert > .alert-inner--text > :last-child {
+.argon-alert-content > :last-child {
   margin-bottom: 0;
 }
 

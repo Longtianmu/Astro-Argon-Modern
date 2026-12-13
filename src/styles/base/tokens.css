@@ -5,12 +5,7 @@
   --argon-fold: 0.3s linear(0, 0.199 2%, 0.436 10%, 0.6 20%, 0.8 40%, 0.917 60%, 0.98 80%, 1);
 
   --themecolor-dark: color-mix(in srgb, var(--themecolor) 82%, #000000);
-  --themecolor-light: color-mix(in srgb, var(--themecolor) 80%, white);
-  --argon-gradient-end: color-mix(in srgb, var(--themecolor) 95%, black);
-  @supports (color: hsl(from red h s calc(l + 10))) {
-    --themecolor-light: hsl(from var(--themecolor) h s calc(l + 10));
-    --argon-gradient-end: hsl(from var(--themecolor) h s calc(l - 2.5));
-  }
+  --themecolor-light: hsl(from var(--themecolor) h s calc(l + 10));
   --argon-accent-hover: color-mix(in srgb, var(--themecolor) 8%, transparent);
   --argon-accent-hover-strong: color-mix(in srgb, var(--themecolor) 10%, transparent);
   --argon-accent-tint: color-mix(in srgb, var(--themecolor) 12%, transparent);
@@ -19,7 +14,7 @@
   --argon-gradient: linear-gradient(150deg,
     var(--themecolor-light) 15%,
     var(--themecolor) 70%,
-    var(--argon-gradient-end) 94%);
+    hsl(from var(--themecolor) h s calc(l - 2.5)) 94%);
   --argon-bg: #f4f5f7;
   --argon-surface: #ffffff;
   --argon-surface-muted: #f8f9fe;
@@ -29,13 +24,9 @@
   --argon-text: #32325d;
   --argon-text-secondary: #525f7f;
   --argon-text-muted: #58687c;
-  /* 用具体颜色探测相对颜色语法，避免自定义属性在使用时失效。 */
-  --argon-title-color: color-mix(in srgb, var(--themecolor) 55%, black);
-  --argon-accent-solid: color-mix(in srgb, var(--themecolor) 42%, black);
-  @supports (color: oklch(from red min(l, 0.48) min(c, 0.14) h)) {
-    --argon-title-color: oklch(from var(--themecolor) min(l, 0.6) c h);
-    --argon-accent-solid: oklch(from var(--themecolor) min(l, 0.48) min(c, 0.14) h);
-  }
+  --argon-title-color: oklch(from var(--themecolor) min(l, 0.6) c h);
+  /* 小字号链接和选中项沿用主题色相，限制亮度和色度以适配卡片底色。 */
+  --argon-accent-solid: oklch(from var(--themecolor) min(l, 0.48) min(c, 0.14) h);
   --argon-accent-text: var(--argon-accent-solid);
 
   --argon-shadow: 0 2px 5px rgb(0 0 0 / 8%), 0 1px 3px rgb(0 0 0 / 3%);
@@ -70,12 +61,8 @@ html.darkmode {
   --argon-text: #f1f2f4;
   --argon-text-secondary: #dfe1e5;
   --argon-text-muted: #b9bec7;
-  --argon-title-color: color-mix(in srgb, var(--themecolor) 35%, white);
-  --argon-accent-text: color-mix(in srgb, var(--themecolor) 25%, white);
-  @supports (color: oklch(from red max(l, 0.87) min(c, 0.1) h)) {
-    --argon-title-color: oklch(from var(--themecolor) max(l, 0.78) c h);
-    --argon-accent-text: oklch(from var(--themecolor) max(l, 0.87) min(c, 0.1) h);
-  }
+  --argon-title-color: oklch(from var(--themecolor) max(l, 0.78) c h);
+  --argon-accent-text: oklch(from var(--themecolor) max(l, 0.87) min(c, 0.1) h);
   --argon-shadow: 0 2px 5px rgb(0 0 0 / 15%);
   --argon-shadow-hover: 0 10px 25px rgb(0 0 0 / 40%);
   --argon-navbar-bg: var(--argon-night-banner);

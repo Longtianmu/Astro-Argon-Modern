@@ -48,29 +48,6 @@ for (const [name, render] of Object.entries(sources)) {
     assert.doesNotMatch(html, /\[\/?collapse/);
   });
 
-  test(name + ' 折叠块默认透明，显示左边框与初始展开状态互不影响', async () => {
-    const plain = await render('[collapse]默认[/collapse]');
-    assert.match(plain, /class="argon-collapse argon-sc-none hide-border-left" data-open="false"/);
-    const titled = await render('[fold color="grey" showleftborder="true" collapsed="false"]灰色[/fold]');
-    assert.match(titled, /class="argon-collapse argon-sc-grey" data-open="true"/);
-    assert.match(titled, /aria-expanded="true"/);
-    for (const [value, color] of [['none', 'none'], ['invalid', 'none'], ['gray', 'grey'], ['success', 'green']]) {
-      const html = await render(`[collapse color="${value}" showleftborder="false"]正文[/collapse]`);
-      assert.ok(html.includes(`class="argon-collapse argon-sc-${color} hide-border-left"`));
-    }
-  });
-
-  test(name + ' 提示框按需显示图标，标题与首段同排，后续段落独立保留', async () => {
-    const plain = await render('[alert]正文[/alert]');
-    assert.match(plain, /class="argon-alert argon-sc-indigo"/);
-    assert.doesNotMatch(plain, /alert-inner--icon|<svg|argon-alert-title/);
-    const html = await render('<p>[alert icon="bell" title="提醒" color="green"]首段</p><p>末段[/alert]</p>');
-    assert.match(html, /class="alert-inner--icon"><svg[^>]*aria-hidden="true"/);
-    assert.match(html, /class="alert-inner--text"><p><strong class="argon-alert-title">提醒<\/strong> 首段<\/p>\s*<p>末段<\/p>/);
-    const warning = await render('[warning]正文[/warning]');
-    assert.match(warning, /argon-sc-orange.*alert-inner--icon.*argon-alert-title.*正文/s);
-  });
-
   test(name + ' 在不同段落配对容器并保护代码、原文和重复脚注', async () => {
     const html = await render([
       '<p>[alert]前</p>',
@@ -103,7 +80,7 @@ for (const [name, render] of Object.entries(sources)) {
   test(name + ' 强调框兼容短代码颜色和 Argon 语义配色，未知颜色回退到主色', async () => {
     for (const [color, expected] of [
       ['indigo', 'primary'], ['green', 'success'], ['red', 'danger'], ['blue', 'info'],
-      ['orange', 'warning'], ['black', 'default'], ['grey', 'grey'], ['gray', 'grey'], ['default', 'default'],
+      ['orange', 'warning'], ['black', 'default'], ['grey', 'grey'], ['default', 'default'],
       ['DANGER', 'danger'], ['invalid extra-class', 'primary'],
     ]) {
       const html = await render('[admonition color="' + color + '" type="success"]正文[/admonition]');

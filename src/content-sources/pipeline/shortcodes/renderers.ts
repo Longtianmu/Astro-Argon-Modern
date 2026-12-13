@@ -37,15 +37,13 @@ export function createIconNode(rawName?: string): Element | null {
   return node.type === 'element' ? node : null;
 }
 
-export function renderCollapseHast(
-  attrs: Record<string, string>,
-  innerChildren: ElementContent[],
-): Element {
-  // Argon 的折叠块默认透明。左侧色条单独由 showleftborder 开启。
-  const value = attrs.color?.toLowerCase();
-  const color = value === 'grey' || value === 'gray' ? 'grey' : normalizeShortcodeColor(value) ?? 'none';
-  const className = ['argon-collapse', `argon-sc-${color}`];
-  if (!parseBooleanAttr(attrs.showleftborder)) className.push('hide-border-left');
+function resolveCollapseMeta(attrs: Record<string, string>): {
+  color: ShortcodeColor;
+  isOpen: boolean;
+  title: string;
+  headerChildren: ElementContent[];
+} {
+  const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const isOpen =
     attrs.open !== undefined
       ? parseBooleanAttr(attrs.open, false)
@@ -64,10 +62,19 @@ export function renderCollapseHast(
     h('span', { className: ['argon-collapse-caret'], ariaHidden: 'true' }, []),
   );
 
+  return { color, isOpen, title, headerChildren };
+}
+
+export function renderCollapseHast(
+  attrs: Record<string, string>,
+  innerChildren: ElementContent[],
+): Element {
+  const { color, isOpen, headerChildren } = resolveCollapseMeta(attrs);
+
   return h(
     'argon-collapse',
     {
-      className,
+      className: ['argon-collapse', `argon-sc-${color}`],
       dataOpen: isOpen ? 'true' : 'false',
     },
     [
@@ -97,8 +104,7 @@ export function renderAdmonitionHast(
   innerChildren: ElementContent[],
 ): Element {
   const value = (attrs.color ?? attrs.type)?.toLowerCase();
-  const color = value === 'grey' || value === 'gray' ? 'grey'
-    : value === 'default' ? value : admonitionColors[normalizeShortcodeColor(value) ?? 'indigo'];
+  const color = value === 'grey' || value === 'default' ? value : admonitionColors[normalizeShortcodeColor(value)];
   const icon = createIconNode(attrs.icon);
   const children: ElementContent[] = [];
   if (attrs.title || icon) {
@@ -114,27 +120,56 @@ export function renderAdmonitionHast(
   }, children);
 }
 
+function resolveAlertMeta(
+  attrs: Record<string, string>,
+  isWarning = false,
+): {
+  color: ShortcodeColor;
+  iconNode: Element | null;
+  title: string;
+} {
+  const defaultColor: ShortcodeColor = isWarning ? 'orange' : 'indigo';
+  const color = normalizeShortcodeColor(attrs.color ?? attrs.type, defaultColor);
+  const defaultIcon = isWarning ? 'exclamation-triangle' : 'info-circle';
+  const iconNode =
+    createIconNode(attrs.icon) ?? createIconNode(defaultIcon);
+  const title = attrs.title ?? (isWarning ? t('警告') : '');
+
+  return { color, iconNode, title };
+}
+
 export function renderAlertHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
   isWarning = false,
 ): Element {
-  const color = normalizeShortcodeColor(attrs.color ?? attrs.type) ?? (isWarning ? 'orange' : 'indigo');
-  const icon = createIconNode(attrs.icon) ?? (isWarning ? createIconNode('exclamation-triangle') : null);
-  const title = attrs.title ?? (isWarning ? t('警告') : '');
-  const children: ElementContent[] = [];
-  if (icon) children.push(h('span', { className: ['alert-inner--icon'] }, [icon]));
-  // 标题与首段同排，保留列表、代码块以及嵌套提示框的块级结构。
-  const body = [...innerChildren];
+  const { color, iconNode, title } = resolveAlertMeta(attrs, isWarning);
+
+  const bodyChildren: ElementContent[] = [];
   if (title) {
-    const prefix = [h('strong', { className: ['argon-alert-title'] }, [textNode(title)]), textNode(' ')];
-    const first = body[0];
-    if (first?.type === 'element' && first.tagName === 'p') {
-      body[0] = { ...first, children: [...prefix, ...first.children] };
-    } else body.unshift(...prefix);
+    bodyChildren.push(
+      h('div', { className: ['argon-alert-title'] }, [textNode(title)]),
+    );
   }
-  children.push(h('div', { className: ['alert-inner--text'] }, body));
-  return h('div', { className: ['argon-alert', `argon-sc-${color}`], role: 'note' }, children);
+  bodyChildren.push(
+    h('div', { className: ['argon-alert-content'] }, innerChildren),
+  );
+
+  return h(
+    'div',
+    {
+      className: ['argon-alert', `argon-sc-${color}`],
+      role: 'note',
+    },
+    [
+      h(
+        'div',
+        { className: ['argon-alert-icon'] },
+        iconNode ? [iconNode] : [],
+      ),
+      h('div', { className: ['argon-alert-body'] }, bodyChildren),
+    ],
+  );
 }
 
 export function renderCheckboxHast(
@@ -169,7 +204,7 @@ export function renderLabelHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
 ): Element {
-  const color = normalizeShortcodeColor(attrs.color) ?? 'indigo';
+  const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const shape = (attrs.shape || '').trim().toLowerCase();
   const className = ['argon-label', `argon-sc-${color}`];
   if (shape === 'round' || shape === 'pill') {
@@ -183,7 +218,7 @@ export function renderProgressbarHast(
   attrs: Record<string, string>,
   content: ElementContent[],
 ): Element {
-  const color = normalizeShortcodeColor(attrs.color) ?? 'indigo';
+  const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const rawValue = Number.parseFloat(attrs.progress ?? attrs.value ?? '100');
   const val = Number.isFinite(rawValue)
     ? Math.max(0, Math.min(100, rawValue))
@@ -313,7 +348,7 @@ export function renderGithubHast(attrs: Record<string, string>): Element | null 
   };
   const link = { target: '_blank', rel: ['noopener', 'noreferrer'] };
 
-  // 与 Argon PHP 和 Gutenberg 区块共用卡片样式与交互，纯文本短代码没有后端统计数据。
+  // 与 Argon PHP 和 Gutenberg 区块共用卡片样式与交互，由浏览器在加载后获取仓库信息。
   return h('argon-github', {
     className: ['github-info-card', `github-info-card-${size}`],
     dataAuthor: author,
