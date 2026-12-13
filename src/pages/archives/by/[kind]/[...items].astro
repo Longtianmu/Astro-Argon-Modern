@@ -1,0 +1,36 @@
+---
+import siteConfig from '@/config';
+import { getArchivePage, getHomepageData, type HomepageData } from '@/content-sources';
+import { archiveCollections, type ArchiveCollection } from '@/content-sources/archives';
+import { t } from '@/utils/i18n';
+import { archiveHref } from '@/utils/url';
+import PageLayout from '@/layouts/PageLayout.astro';
+import PostList from '@/components/post/list/PostList.astro';
+import Pagination from '@/components/post/list/Pagination.astro';
+
+export async function getStaticPaths() {
+  const data = await getHomepageData();
+  return Array.from(archiveCollections(data.chronological).values()).flatMap((group) => {
+    const length = Math.ceil(group.posts.length / siteConfig.pagination.pageSize);
+    return Array.from({ length }, (_, i) => {
+      const [kind, ...items] = archiveHref(group.href, i + 1).slice('/archives/by/'.length).split('/');
+      return { params: { kind, items: items.join('/') }, props: { group, data } };
+    });
+  });
+}
+
+interface Props { group?: ArchiveCollection; data?: HomepageData }
+const result = await getArchivePage(Astro.url.pathname, Astro.props);
+if (!result) return new Response(null, { status: 404 });
+const { group, posts, currentPage, totalPages, sidebar } = result;
+const timeline = '/archives' + (group.period ? '?date=' + group.period : '') + '#archive-timeline';
+---
+
+<PageLayout title={group.name + ' · ' + t('文章归档') + ' - ' + siteConfig.site.title} data={sidebar}>
+  <header class="page-information-card argon-card flex flex-wrap items-center justify-between gap-3 p-6">
+    <h1 class="text-xl font-semibold">{group.name} <small>({group.posts.length})</small></h1>
+    <a class="argon-accent-text text-sm hover:underline" href={timeline}>{t('时间线')}</a>
+  </header>
+  <PostList posts={posts} />
+  <Pagination baseUrl={group.href} currentPage={currentPage} totalPages={totalPages} />
+</PageLayout>
