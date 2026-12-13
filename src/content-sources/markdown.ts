@@ -1,55 +1,56 @@
 /** 本地文章与独立页面共用 Astro Content Collections 的渲染结果。 */
 import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 
 import { getImage } from 'astro:assets';
 import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
 import { fromHtml } from 'hast-util-from-html';
+import { visit } from 'unist-util-visit';
 
 import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
-import { buildExcerptFromPlain } from '@/utils/text';
-import { pageHref } from '@/utils/url';
+import { buildExcerptFromPlain, displayTitle } from '@/utils/text';
+import { decodeSegment, pageHref } from '@/utils/url';
 
 import { articleSummary } from './pipeline/summary';
 import { resolvePosts } from './taxonomy';
-import type { ContentIndex, PostItem, SourcePost } from './types';
+import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from './types';
 
 function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false) {
   const html = entry.rendered?.html ?? '';
-  return articleSummary(fromHtml(html, { fragment: true }), includeCode);
+  const { excerptText, plainText, metrics } = articleSummary(fromHtml(html, { fragment: true }), includeCode);
+  return { excerpt: entry.data.excerpt ?? buildExcerptFromPlain(excerptText, siteConfig.posts.excerptLength), plainText, metrics };
+}
+
+async function coverInfo({ cover, coverSrcset }: CollectionEntry<'posts' | 'pages'>['data']) {
+  if (cover && typeof cover !== 'string') {
+    const image = await getImage({ src: cover, widths: [480, 900, 1800] });
+    return { cover: image.src, coverSrcset: image.srcSet.attribute };
+  }
+  return { cover, coverSrcset };
 }
 
 async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
   const { id, data } = entry;
-  if (!import.meta.env.DEV && !data.articleId) {
+  if (!import.meta.env.DEV_SERVER && !data.articleId) {
     throw new Error(`文章 "${id}" 缺少 articleId，请运行 npm run format:posts 并提交改动。`);
   }
   // 保留原有的文件名作为 slug，仅规范化手动指定的 slug 和会干扰静态路由的保留字符。
   const name = data.slug ?? id.split('/').at(-1)!.normalize();
-  const { text, metrics, plainText } = summary(entry, true);
-  let { cover, coverSrcset } = data;
-  if (cover && typeof cover !== 'string') {
-    const image = await getImage({ src: cover, widths: [480, 900, 1800] });
-    cover = image.src;
-    coverSrcset = image.srcSet.attribute;
-  }
   return {
     ...data,
     id,
     slug: data.slug || /[#?%]/.test(name) ? slugify(name) : name,
-    cover,
-    coverSrcset,
+    ...await coverInfo(data),
     categories: data.categories.map((name) => ({ name })),
     tags: data.tags.map((name) => ({ name })),
-    excerpt: data.excerpt ?? buildExcerptFromPlain(text),
-    plainText,
-    metrics,
+    ...summary(entry, true),
   };
 }
 
 export async function loadIndex(): Promise<ContentIndex> {
   const { postsDir, pagesDir } = siteConfig.markdown;
-  const visible = ({ data }: CollectionEntry<'posts' | 'pages'>) => import.meta.env.DEV || !data.draft;
+  const visible = ({ data }: CollectionEntry<'posts' | 'pages'>) => import.meta.env.DEV_SERVER || !data.draft;
   const [entries, pages] = await Promise.all([
     existsSync(postsDir) ? getCollection('posts', visible) : [],
     existsSync(pagesDir) ? getCollection('pages', visible) : [],
@@ -66,18 +67,69 @@ export async function loadIndex(): Promise<ContentIndex> {
   return { posts, pages: routes };
 }
 
-export async function renderPost(post: PostItem) {
+// 公开路由在分类、日期和 slug 确定后才能解析。随当前索引复用文件映射，开发时也能反映改名。
+const fileRoutes = new WeakMap<ContentRoutes, Map<string, string>>();
+
+function renderEntry(entry: CollectionEntry<'posts' | 'pages'>, data: ContentRoutes) {
+  const { rendered, filePath } = entry;
+  if (!filePath || !rendered?.html.includes('.md')) return render(entry);
+
+  let routes = fileRoutes.get(data);
+  if (!routes) {
+    const { postsDir, pagesDir } = siteConfig.markdown;
+    routes = new Map();
+    for (const post of data.posts) routes.set(resolve(postsDir, post.id + '.md').normalize(), post.href);
+    for (const page of data.pages ?? []) routes.set(resolve(pagesDir, page.id + '.md').normalize(), page.href);
+    fileRoutes.set(data, routes);
+  }
+
+  // 只替换链接属性，整篇重新序列化会改写 Astro 预留的图片标记。
+  let html = rendered.html;
+  const tree = fromHtml(html, { fragment: true, verbose: true });
+  const base = dirname(filePath);
+  visit(tree, 'element', (node) => {
+    const { href } = node.properties;
+    if (node.tagName !== 'a' || !href || /^(?:\/|[a-z][\w+.-]*:)/i.test(href)) return;
+    const match = /^([^?#]+\.md)([?#].*)?$/.exec(href);
+    const position = node.data?.position.properties?.href;
+    if (!match || !position) return;
+    const target = routes.get(resolve(base, decodeSegment(match[1])).normalize());
+    if (!target) return;
+    const url = (target + (match[2] ?? '')).replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+    html = html.slice(0, position.start.offset) + `href="${url}"` + html.slice(position.end.offset);
+  }, true);
+  return render({ ...entry, rendered: { ...rendered, html } });
+}
+
+export async function renderPost(post: PostItem, data: ContentRoutes) {
   const { id, metrics, excerpt } = post;
   const entry = await getEntry('posts', id);
   if (!entry) throw new Error(`找不到 Markdown 文章：${id}`);
-  const { Content, headings } = await render(entry);
+  const { Content, headings } = await renderEntry(entry, data);
   return { Content, headings, post, metrics, excerpt };
 }
 
-export async function renderPage(id: string) {
+function pageInfo(entry: CollectionEntry<'pages'>, includeCode = false) {
+  const { excerpt, plainText } = summary(entry, includeCode);
+  return { title: displayTitle(entry.data.title), excerpt, plainText };
+}
+
+export async function loadSearchPages(pages: PageItem[]): Promise<SearchPage[]> {
+  return Promise.all(pages.map(async ({ id, href }) => {
+    const entry = await getEntry('pages', id);
+    if (!entry) throw new Error('找不到 Markdown 页面：' + id);
+    return { href, ...pageInfo(entry, true) };
+  }));
+}
+
+export async function renderPage(id: string, data: ContentRoutes) {
   const entry = await getEntry('pages', id);
   if (!entry) return;
-  const { Content, headings } = await render(entry);
-  const excerpt = entry.data.excerpt ?? buildExcerptFromPlain(summary(entry).text);
-  return { title: entry.data.title, excerpt, Content, headings };
+  const { Content, headings } = await renderEntry(entry, data);
+  const { title, author, publishedAt, updatedAt, display } = entry.data;
+  const { excerpt, metrics } = summary(entry);
+  return {
+    title: displayTitle(title), author, publishedAt, updatedAt, display,
+    excerpt, metrics, Content, headings, ...await coverInfo(entry.data),
+  };
 }

@@ -1,10 +1,11 @@
 /** 在 Markdown 转为 HAST 之前，处理短代码的容器边界与被自动链接拆散的属性。 */
-import type { Link, PhrasingContent, Root } from 'mdast';
+import type { Link, PhrasingContent, Root, Text } from 'mdast';
+import type {} from 'mdast-util-to-hast';
 import { markdownLineEnding } from 'micromark-util-character';
 import type { State, Tokenizer } from 'micromark-util-types';
 import type {} from 'remark-parse';
 import type { Processor } from 'unified';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 
 import { crossParagraphTags, scanShortcodes } from '../../../utils/shortcodes.ts';
 
@@ -91,7 +92,41 @@ export function remarkArgonShortcodes(this: Processor) {
   const extensions = (data.micromarkExtensions ??= []);
   extensions.push({ flow: { ['['.charCodeAt(0)]: { tokenize: tokenizeEnd } } });
 
+  // 只记录 Markdown 实际消费的转义。代码、成对的反斜杠和 URL 不需要再猜测原始位置。
+  const escaped = new WeakMap<Text, number[]>();
+  const handlers = (data.fromMarkdownExtensions ??= []);
+  handlers.push({
+    exit: {
+      characterEscape(token) {
+        const value = this.sliceSerialize(token);
+        if (value !== '\\[' && value !== '\\]') return;
+        const parent = this.stack.at(-1);
+        const tail = parent && 'children' in parent && parent.children.at(-1);
+        if (!tail || tail.type !== 'text') return;
+        const offsets = escaped.get(tail) ?? [];
+        offsets.push(tail.value.length - 1);
+        escaped.set(tail, offsets);
+      },
+    },
+  });
+
   return (tree: Root): void => {
+    // rehype-raw 会合并相邻文本，用临时元素隔开字面括号，避免它们参与短代码配对。
+    visit(tree, 'text', (node, index, parent) => {
+      const offsets = escaped.get(node);
+      if (!offsets || !parent || index === undefined) return;
+      const parts: Text[] = [];
+      let start = 0;
+      for (const offset of offsets) {
+        if (start < offset) parts.push({ type: 'text', value: node.value.slice(start, offset) });
+        parts.push({ type: 'text', value: node.value[offset], data: { hName: 'argon-escaped-bracket' } });
+        start = offset + 1;
+      }
+      if (start < node.value.length) parts.push({ type: 'text', value: node.value.slice(start) });
+      parent.children.splice(index, 1, ...parts);
+      return [SKIP, index + parts.length];
+    });
+
     visit(tree, (node) => {
       if (node.type !== 'paragraph' && node.type !== 'heading' && node.type !== 'tableCell') return;
       if (node.children.some((child) => child.type === 'link')) {

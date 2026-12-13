@@ -82,6 +82,7 @@ function mockWordPress(t) {
     delays.get(label)?.();
     if (failures.has(resource)) return new Response(null, { status: 503 });
     const fields = query.get('_fields').split(',');
+    if (resource === 'posts' && fields.includes('excerpt')) assert.equal(query.get('excerpt_length'), '0');
     const selected = (resource === 'posts' ? posts : pages).filter((item) =>
       item.status === 'publish' && (!ids || ids.includes(item.id)),
     );
@@ -104,7 +105,7 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
     const env = { ...testBindings, WP_PUBLIC_WINDOW: String(publicWindow), WP_CACHE_TTL: String(ttl) };
 
     // 详情渲染会动态导入 HTML 解析器，在 runnerImport 关闭模块环境前完成整个场景。
-    globalThis.runWordPressCacheTest = (wp) => run(wp, { ...source, advance });
+    globalThis.runWordPressCacheTest = (wp, config) => run(wp, { ...source, advance, config });
     t.after(() => { delete globalThis.runWordPressCacheTest; });
     await runnerImport('virtual:wordpress-cache-test', {
       configFile: false,
@@ -118,7 +119,7 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
         load(id) {
           if (id === '\0cloudflare:workers') return 'export const env = ' + JSON.stringify(env);
           if (id === '\0virtual:wordpress-cache-test') {
-            return 'import * as wp from "@/content-sources/wordpress/index.ts"; await globalThis.runWordPressCacheTest(wp);';
+            return 'import * as wp from "@/content-sources/wordpress/index.ts"; import config from "@/config"; await globalThis.runWordPressCacheTest(wp, config);';
           }
         },
       }],
@@ -126,7 +127,51 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
   });
 }
 
+scenario('首图按文章启用，推荐共用批量请求，独立页保留特色图和阅读数据', async (wp, { config, requests, posts, pages }) => {
+  config.articleOverrides['wp/1'] = { autoCover: true };
+  config.articleOverrides['wp/2'] = { autoCover: true };
+  config.pages.showCover = true;
+  posts[0].content.rendered = '[hide]<img src="/secret.jpg">[/hide]<img data-src="/one.jpg"><p>正文</p>';
+  posts[1].content.rendered = '<img src="/two.jpg">';
+  posts[2]._embedded = { 'wp:featuredmedia': [{ source_url: origin + '/featured.jpg' }] };
+  pages[0]._embedded = { 'wp:featuredmedia': [{ source_url: origin + '/page.jpg' }] };
+  const index = await wp.loadIndex();
+  requests.length = 0;
+  const detail = await wp.renderPost(index.posts[0], index, index.posts.slice(1));
+  assert.deepEqual(requests, ['posts:1,2']);
+  assert.match(detail.post.cover, /\/one\.jpg$/);
+  assert.match(detail.related[0].cover, /\/two\.jpg$/);
+  assert.match(detail.related[1].cover, /\/featured\.jpg$/);
+  const list = await wp.loadPreviews(index.posts);
+  assert.equal(list[0].cover, detail.post.cover);
+  assert.equal(index.posts[0].cover, undefined);
+  assert.equal(index.posts[1].cover, undefined);
+  const page = await wp.renderPage('11', index);
+  assert.match(page.cover, /\/page\.jpg$/);
+  assert.equal(page.publishedAt.toISOString(), '2026-01-01T12:00:00.000Z');
+  assert.ok(page.metrics.wordCount > 0);
+});
+
 for (const window of [0, 30]) {
+  scenario(`WordPress 自动摘要占位符不覆盖 Argon 正文预览（正文缓存 ${window} 秒）`, async (wp, { posts }) => {
+    const prefix = '字'.repeat(174) + '🌱';
+    posts[0].excerpt.rendered = '<p> [&hellip;]</p>\n';
+    posts[0].content.rendered = '<p>' + prefix + '还有正文</p>';
+    posts[1].excerpt.rendered = '<p>[……]</p>';
+    posts[1].content.rendered = '<p>开头 [hidden]隐藏部分[/hidden] 结尾</p>';
+    // 旧版接口可能忽略 excerpt_length，仍返回正文前 55 字和默认标记。
+    posts[2].excerpt.rendered = '<p>' + '甲'.repeat(55) + ' [&#8230;]</p>';
+    posts[2].content.rendered = '<p>' + '甲'.repeat(55) + '短文剩余部分。</p>';
+    const expected = [prefix + '…', '开头 结尾', '甲'.repeat(55) + '短文剩余部分。'];
+    const index = await wp.loadIndex();
+    const cards = await wp.loadPreviews(index.posts);
+    assert.deepEqual(cards.map((post) => post.excerpt), expected);
+    for (const [i, post] of index.posts.entries()) {
+      assert.equal((await wp.renderPost(post, index)).excerpt, expected[i]);
+    }
+    assert.deepEqual((await wp.loadSearchPosts()).map((post) => post.excerpt), expected);
+  }, window);
+
   scenario(`列表、详情和搜索沿用 WordPress 摘要（正文缓存 ${window} 秒）`, async (wp, { posts }) => {
     const long = '来自源站的摘要。'.repeat(30);
     posts[0].excerpt.rendered = `<p>${long}<code>Astro</code> &amp; WP [&hellip;]</p>`;
@@ -149,6 +194,15 @@ for (const window of [0, 30]) {
     }
   }, window);
 }
+
+scenario('自动预览与 Argon 一样先截取再折叠空白，不带出隐藏内容或代码', async (wp, { posts }) => {
+  posts[0].content.rendered = '<p>甲 &amp; 乙</p>\n\n<div><span>卡片</span><span>标题</span></div>' + '文'.repeat(200);
+  posts[1].content.rendered = '<p>[hidden]不可见[/hidden]</p><pre>代码</pre><p>可见</p>';
+  posts[2].content.rendered = '<p>[hidden]答案[/hidden]</p>';
+  posts[2].excerpt.rendered = '<p>【……】</p>';
+  const cards = await wp.loadPreviews((await wp.loadIndex()).posts);
+  assert.deepEqual(cards.map((post) => post.excerpt), ['甲 & 乙 卡片标题' + '文'.repeat(161) + '…', '可见', '']);
+});
 
 scenario('源站摘要丢失剧透标记时，从可见正文提取摘要', async (wp, { posts }) => {
   posts[0].content.rendered = '<p>开头<span class="argon-hidden-text">隐藏<strong>答案</strong></span></p>';
@@ -289,3 +343,43 @@ for (const [window, ttl] of [[0, 60], [30, 0]]) {
     assert.equal(await wp.renderPage(first.pages[0].id, first), null);
   }, window, ttl);
 }
+
+scenario('严格搜索重新使用源站当前摘要，过滤器更新不依赖文章修改时间', async (wp, { posts, requests }) => {
+  posts[0].excerpt.rendered = '旧简介';
+  posts[0].content.rendered = '<p>导言[hidden]谜底[/hidden]</p>';
+  assert.equal((await wp.loadIndex()).posts[0].excerpt, '旧简介');
+  assert.equal((await wp.loadSearchPosts())[0].excerpt, '旧简介');
+  posts[0].excerpt.rendered = '新简介';
+  requests.length = 0;
+  assert.equal((await wp.loadSearchPosts())[0].excerpt, '新简介');
+  assert.deepEqual(requests, ['posts', 'posts:1']);
+  const index = await wp.loadIndex();
+  assert.equal((await wp.renderPost(index.posts[0], index)).excerpt, '新简介');
+  posts[0].excerpt.rendered = '导言谜底';
+  assert.equal((await wp.loadSearchPosts())[0].excerpt, '导言');
+}, 0);
+
+scenario('独立页与文章共用作者、标题和摘要，搜索只展示公开页面并识别静态首页', async (wp, { posts, pages }) => {
+  const author = { author: [{ name: '甲 &amp; 乙' }] };
+  posts[0]._embedded = author;
+  pages[0]._embedded = author;
+  pages[0].link = origin + '/';
+  pages[0].title.rendered = '  ';
+  pages[0].excerpt.rendered = '<p>手写 <code>API</code> 简介</p>';
+  pages[0].content.rendered = '<p>首页文字<span hidden>备注</span></p>';
+  pages[1].parent = pages[0].id;
+  const index = await wp.loadIndex();
+  assert.equal(index.posts[0].author, '甲 & 乙');
+  assert.equal(index.pages[0].frontPage, true);
+  const detail = await wp.renderPage('11', index);
+  assert.equal(detail.title, '无标题');
+  assert.equal(detail.author, index.posts[0].author);
+  assert.equal(detail.excerpt, '手写 API 简介');
+  assert.deepEqual((await wp.loadSearchPages()).map((page) => page.href), ['/', '/pages/12']);
+  pages[1].content.protected = true;
+  assert.deepEqual(await wp.loadSearchPages(), [
+    { title: detail.title, excerpt: detail.excerpt, href: '/', plainText: '首页文字' },
+  ]);
+  pages[0].status = 'draft';
+  assert.deepEqual(await wp.loadSearchPages(), []);
+}, 0);

@@ -1,6 +1,6 @@
 import type { Element, ElementContent, Properties, Root, Text } from 'hast';
 import { toText } from 'hast-util-to-text';
-import { EXIT, visit } from 'unist-util-visit';
+import { EXIT, SKIP, visit } from 'unist-util-visit';
 
 const blockElements = new Set([
   'argon-collapse', 'argon-github', 'blockquote', 'details', 'div', 'figure', 'hr', 'ol',
@@ -33,9 +33,29 @@ export function isSpoiler(node: Element): boolean {
   return node.tagName === 'argon-hidden' || Boolean(node.properties.className?.includes('argon-hidden-text'));
 }
 
+const nonTextTags = new Set(['style', 'script', 'noscript', 'iframe', 'annotation', 'template']);
+
 /** 目录、摘要和备用检索遵循正文中与 Pagefind 相同的排除标记。 */
 export function skipInText(node: Element): boolean {
-  return isSpoiler(node) || 'dataPagefindIgnore' in node.properties;
+  return isSpoiler(node) || Boolean(node.properties.hidden) ||
+    'dataPagefindIgnore' in node.properties || nonTextTags.has(node.tagName);
+}
+
+/** 只把正文中可公开展示的内容图用作候选封面。 */
+export function firstArticleImage(tree: Root): string | undefined {
+  let source: string | undefined;
+  visit(tree, 'element', (node) => {
+    const props = node.properties;
+    if (skipInText(node) || ['pre', 'code'].includes(node.tagName) ||
+      props.className?.some((name) => ['argon-friend-avatar', 'avatar', 'emoji', 'argon-references', 'wp-smiley'].includes(name)) ||
+      'dataNoPreview' in props || 'dataFootnotes' in props) return SKIP;
+    if (node.tagName !== 'img' || typeof props.src !== 'string') return;
+    const src = props.src.trim();
+    if (!src || /^(?:[#?]|(?!https?:)[a-z][\w+.-]*:)/i.test(src)) return;
+    source = src;
+    return EXIT;
+  });
+  return source;
 }
 
 /** KaTeX 同时输出 MathML 和视觉排版，只提取一次原公式。 */
@@ -52,11 +72,12 @@ export function formulaSource(node: Element) {
   return source;
 }
 
-/** 标题和进度条的纯文本只取可见内容。 */
+/** 标题、进度条和代码检索共用可见文本提取，保留代码中显式的换行。 */
 export function visibleText(nodes: ElementContent[]): string {
   return nodes.map((node) => {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element' || skipInText(node)) return '';
+    if (node.tagName === 'br') return '\n';
     return formulaSource(node) ?? visibleText(node.children);
   }).join('');
 }

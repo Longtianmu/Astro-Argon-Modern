@@ -4,8 +4,8 @@ import { normalizePath } from '@/utils/url';
 
 import { ContentUnavailable } from './errors';
 import { resolveMenus } from './menus';
-import { groupByTerm } from './taxonomy';
-import type { HomepageData, PageItem, PostItem, TaxonomyItem } from './types';
+import { groupByTerm, relatedPosts } from './taxonomy';
+import type { HomepageData, PageItem, PostItem, SearchEntry, SearchPage, TaxonomyItem } from './types';
 
 export type * from './types';
 
@@ -17,7 +17,7 @@ function loadSource() {
 let buildHomepage: Promise<HomepageData> | undefined;
 
 export function getHomepageData(): Promise<HomepageData> {
-  if (import.meta.env.WORDPRESS || import.meta.env.DEV) return buildHomepageData();
+  if (import.meta.env.WORDPRESS || import.meta.env.DEV_SERVER) return buildHomepageData();
   return buildHomepage ??= buildHomepageData();
 }
 
@@ -32,8 +32,9 @@ async function buildHomepageData(): Promise<HomepageData> {
     (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id),
   );
   const posts = [...chronological].sort((a, b) => Number(b.pinned) - Number(a.pinned));
-  const categories = groupByTerm(posts, 'categories');
-  const tags = groupByTerm(posts, 'tags');
+  // 置顶只影响博客首页，归档、分类和上下篇统一遵循发布时间。
+  const categories = groupByTerm(chronological, 'categories');
+  const tags = groupByTerm(chronological, 'tags');
 
   return {
     posts,
@@ -81,7 +82,7 @@ async function listPosts(entries: PostItem[], page: number) {
 export function getPostPage(page = 1, initial: { data?: HomepageData } = {}) {
   return readWithIndex(initial, async (data) => {
     const list = await listPosts(data.posts, page);
-    return list && { ...list, sidebar: data.sidebar };
+    return list && { ...list, sidebar: data.sidebar, hasFrontPage: data.pages?.some((item) => item.frontPage) };
   });
 }
 
@@ -100,36 +101,75 @@ export function getTaxonomyPage(
   });
 }
 
-export async function getSearchPosts() {
+export async function getSearchIndex(): Promise<SearchEntry[]> {
   const source = await loadSource();
-  if ('loadSearchPosts' in source) return source.loadSearchPosts();
-  return (await getHomepageData()).chronological;
+  let posts: PostItem[];
+  let pages: SearchPage[] = [];
+  if ('loadSearchPosts' in source) {
+    [posts, pages] = await Promise.all([
+      source.loadSearchPosts(),
+      siteConfig.search.includePages ? source.loadSearchPages().catch((error) => {
+        console.warn('无法读取 WordPress 独立页面搜索内容', error);
+        return [];
+      }) : [],
+    ]);
+  } else {
+    const data = await getHomepageData();
+    posts = data.chronological;
+    if (siteConfig.search.includePages) pages = await source.loadSearchPages(data.pages ?? []);
+  }
+  const entries: SearchEntry[] = posts.map((post) => ({
+    type: 'post',
+    articleId: post.articleId,
+    title: post.title,
+    href: post.href,
+    // 两种内容源均已选好摘要。检索正文还包含代码，不能用它再次生成摘要。
+    excerpt: post.excerpt,
+    date: post.dateSegment,
+    categories: post.categories.map((term) => term.name),
+    tags: post.tags.map((term) => term.name),
+    plainText: post.plainText ?? '',
+  }));
+  for (const page of pages) entries.push({ ...page, type: 'page', date: '', categories: [], tags: [] });
+  return entries;
 }
 
-export function getPostDetail(pathname: string, initial: { data?: HomepageData; index?: number }) {
+// 旧链接查询只使用最终未命中的目录，重读过正文时不再沿用第一次的路由。
+type OnMissing = (data: HomepageData) => void;
+
+export function getPostDetail(pathname: string, initial: { data?: HomepageData; index?: number }, onMissing?: OnMissing) {
   const path = normalizePath(pathname);
   return readWithIndex(initial, async (data, match) => {
     const index = match?.index ?? data.chronological.findIndex((post) => normalizePath(post.href) === path);
     const entry = data.chronological[index];
-    if (!entry) return;
+    if (!entry) {
+      onMissing?.(data);
+      return;
+    }
     const source = await loadSource();
-    const body = await source.renderPost(entry, data);
+    const related = relatedPosts(entry, data.chronological, siteConfig.posts.relatedCount);
+    const body = await source.renderPost(entry, data, related);
     if (!body) return null;
     const adjacent = { prev: data.chronological[index + 1], next: data.chronological[index - 1] };
-    return { body, adjacent, sidebar: data.sidebar };
+    return { body, adjacent, related: 'related' in body ? body.related : related, sidebar: data.sidebar };
   });
 }
 
-export async function getPageDetail(pathname: string, initial: { data?: HomepageData; target?: PageItem }) {
+export async function getPageDetail(pathname: string, initial: { data?: HomepageData; target?: PageItem }, onMissing?: OnMissing) {
   const path = normalizePath(pathname);
   if (path.includes('/', 1) && !path.startsWith('/pages/')) return;
   return readWithIndex(initial, async (data, match) => {
     if (!data.pages) throw new ContentUnavailable('暂时无法读取独立页面目录。');
-    const target = match?.target ?? data.pages.find((item) => normalizePath(item.href) === path);
-    if (!target) return;
+    const target = match?.target ?? data.pages.find((item) =>
+      path === '/' ? item.frontPage : normalizePath(item.href) === path,
+    );
+    if (!target) {
+      onMissing?.(data);
+      return;
+    }
     const source = await loadSource();
     const page = await source.renderPage(target.id, data);
     if (!page) return page;
-    return { page, sidebar: data.sidebar };
+    return { page, sidebar: data.sidebar, frontPage: target.frontPage };
   });
 }

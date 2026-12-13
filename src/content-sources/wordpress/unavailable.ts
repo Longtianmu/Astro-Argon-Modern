@@ -1,12 +1,34 @@
 /** 无法确认公开状态时返回 503 并禁止缓存，避免误缓存；真正的撤稿、加密或不存在路径仍返回 404。 */
 import type { MiddlewareHandler } from 'astro';
 import { ContentUnavailable } from '../errors.ts';
+import type { ContentRoutes } from '../types';
+import { isAssetPath, legacyRequest } from './links.ts';
 
 export { ContentUnavailable as WordPressUnavailable };
 
-export const onRequest: MiddlewareHandler = async (_, next) => {
+declare global {
+  namespace App {
+    interface Locals {
+      /** 未命中的文章与页面共用本次请求的目录，即使缓存关闭也不重复回源。 */
+      unmatchedRoutes?: ContentRoutes;
+    }
+  }
+}
+
+export const onRequest: MiddlewareHandler = async ({ url, request, routePattern, locals }, next) => {
   try {
-    return await next();
+    if (!request || !['GET', 'HEAD'].includes(request.method) || routePattern === '/404') return await next();
+    // 静态资源和媒体代理有独立入口，缺失的文件不必再查页面目录。
+    if (routePattern === '/[...page]' && isAssetPath(url.pathname)) return new Response(null, { status: 404 });
+    // 首页普通查询链接优先匹配，其他路径优先使用现有路由，避免别名覆盖新页面。
+    const home = url.pathname === '/';
+    if (home && !url.search) return await next();
+    const response = home ? undefined : await next();
+    if (response && response.status !== 404) return response;
+    const location = await legacyRequest(url, async () => locals.unmatchedRoutes ?? (await import('./index')).loadIndex());
+    if (location === null) return new Response(null, { status: 404 });
+    if (location) return new Response(null, { status: 302, headers: { Location: location, 'Cache-Control': 'no-store' } });
+    return response ?? await next();
   } catch (error) {
     if (!(error instanceof ContentUnavailable)) throw error;
     console.warn(error.message);

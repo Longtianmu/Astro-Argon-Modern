@@ -1,63 +1,51 @@
 /** 对接 WordPress REST API：索引阶段仅拉取元数据，列表卡片和详情页再按 ID 批量获取正文。 */
 import siteConfig from '@/config';
+import { displayTitle } from '@/utils/text';
 import { decodeSegment, pageHref } from '@/utils/url';
 
 import { wordpressArticleId } from '../article-id';
+import { hasCover, postOptions } from '../display';
+import { firstArticleImage } from '../pipeline/hast';
 import { ContentUnavailable } from '../errors';
 import { resolvePosts } from '../taxonomy';
-import type { ContentIndex, ContentRoutes, PageItem, PostItem, SourcePost } from '../types';
-import { bindSnapshot, loadBodies, loadPageBody, pageSize, type Snapshot } from './bodies';
+import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from '../types';
+import { bindSnapshot, loadBodies, loadPageBody, pageSize, type Snapshot, type WordPressContent } from './bodies';
 import { indexTtl, invalidateMetadata, readCache, reuseBodies, writeCache } from './cache';
 import { requestPublished } from './client';
-import { featuredImage, type FeaturedImage } from './media';
+import { mediaUrl } from './links';
+import { featuredImage } from './media';
 import { loadMenuDocument, resolveMenus } from './navigation';
 import { mediaProxy } from './proxy';
-import { parsePreview, plainText, renderedExcerpt, searchFields, type ArticleInfo } from './text';
+import { loadTerms, type WordPressTerm } from './terms';
+import { articleTree, parsePreview, plainText, renderedExcerpt, searchFields, type ArticleInfo } from './text';
 
 type SearchTexts = Record<string, ReturnType<typeof searchFields>>;
 
-interface WordPressTerm {
-  id: number;
-  name: string;
+type WordPressPost = WordPressContent & {
   slug: string;
-  link: string;
-  taxonomy: string;
-}
-
-interface WordPressPost {
-  id: number;
-  slug: string;
-  link: string;
-  date_gmt: string;
-  modified_gmt: string;
-  title: { rendered: string };
-  excerpt?: { rendered?: string };
-  content: { protected: boolean; rendered?: string };
   sticky: boolean;
+  categories?: number[];
+  tags?: number[];
   _embedded?: {
     'wp:term'?: WordPressTerm[][];
-    'wp:featuredmedia'?: FeaturedImage[];
   };
-}
+};
 
-function postDates(post: Pick<WordPressPost, 'date_gmt' | 'modified_gmt'>) {
+function contentInfo(item: WordPressContent) {
+  const dates = {
+    publishedAt: new Date(item.date_gmt + 'Z'),
+    updatedAt: new Date(item.modified_gmt + 'Z'),
+  };
+  const name = item._embedded?.author?.[0]?.name;
   return {
-    publishedAt: new Date(`${post.date_gmt}Z`),
-    updatedAt: new Date(`${post.modified_gmt}Z`),
+    ...dates,
+    title: displayTitle(plainText(item.title.rendered)),
+    author: name ? plainText(name) || undefined : undefined,
+    excerpt: renderedExcerpt(item.excerpt?.rendered, dates),
   };
 }
 
-function toPost(post: WordPressPost) {
-  const dates = postDates(post);
-  const terms = post._embedded?.['wp:term']?.flat() ?? [];
-  const taxonomy = (kind: string) => terms
-    .filter((term) => term.taxonomy === kind)
-    .map((term) => ({
-      name: plainText(term.name),
-      slug: decodeSegment(term.slug),
-      sourceId: term.id,
-      sourceUrl: term.link,
-    }));
+function toPost(post: WordPressPost, terms: Awaited<ReturnType<typeof loadTerms>>) {
   const cover = post._embedded?.['wp:featuredmedia']?.[0];
 
   return {
@@ -65,12 +53,9 @@ function toPost(post: WordPressPost) {
     articleId: wordpressArticleId(post.id),
     slug: decodeSegment(post.slug),
     sourceUrl: post.link,
-    title: plainText(post.title.rendered),
-    ...dates,
-    excerpt: renderedExcerpt(post.excerpt?.rendered, dates),
+    ...contentInfo(post),
     ...(cover?.source_url && featuredImage(cover, new URL(post.link), mediaProxy)),
-    categories: taxonomy('category'),
-    tags: taxonomy('post_tag'),
+    ...terms(post),
     pinned: post.sticky,
   };
 }
@@ -78,7 +63,8 @@ function toPost(post: WordPressPost) {
 async function listPublished<T extends Pick<WordPressPost, 'id' | 'content'>>(
   resource: 'posts' | 'pages',
   params: Record<string, string>,
-) {
+  retry = true,
+): Promise<T[]> {
   async function readPage(page: number) {
     const { items, headers } = await requestPublished<T>(resource, {
       per_page: String(pageSize),
@@ -97,7 +83,11 @@ async function listPublished<T extends Pick<WordPressPost, 'id' | 'content'>>(
     const batch = [readPage(page)];
     if (page < totalPages) batch.push(readPage(page + 1));
     for (const result of await Promise.all(batch)) {
-      if (result.totalPages !== totalPages || result.total !== total) throw new ContentUnavailable('WordPress 分页期间内容已变化');
+      if (result.totalPages !== totalPages || result.total !== total) {
+        // 发布或撤稿会移动分页边界。丢弃这一轮，最多从第一页重新读取一次。
+        if (retry) return listPublished<T>(resource, params, false);
+        throw new ContentUnavailable('WordPress 分页期间内容已变化');
+      }
       items.push(...result.items);
     }
   }
@@ -112,26 +102,32 @@ export async function loadPosts(includeBody: boolean, retry = true): Promise<Pos
   if (includeBody && reuseBodies) return searchFromIndex();
   // 严格模式下每次搜索都重新校验公开状态，后续只拉取新增或有修改的正文。
   const cached = includeBody ? await readCache<SearchTexts>('search') : undefined;
-  const fields = 'id,slug,link,date_gmt,modified_gmt,title,excerpt,sticky,_links,_embedded';
+  const fields = 'id,slug,link,date_gmt,modified_gmt,title,excerpt,sticky,categories,tags,featured_media,_links,_embedded';
   const items = await listPublished<WordPressPost>('posts', {
-    _embed: includeBody ? 'wp:term' : 'wp:term,wp:featuredmedia',
+    // 让 REST 保留手写摘要，避免默认的 55 字自动摘要覆盖 Argon 的正文预览。
+    excerpt_length: '0',
+    _embed: includeBody ? 'wp:term' : 'wp:term,wp:featuredmedia,author',
     _fields: fields + (includeBody && !cached ? ',content' : ',content.protected'),
   });
-  if (!includeBody) return resolvePosts(items.map(toPost));
+  const terms = await loadTerms(items, !includeBody);
+  if (!includeBody) return resolvePosts(items.map((item) => toPost(item, terms)));
 
-  const version = (item: WordPressPost) => `${item.id}:${item.modified_gmt}:${item.link}`;
-  const missing = cached ? items.filter((item) => !(version(item) in cached)) : [];
+  // 插件可独立修改 REST 摘要，修改时间和文章链接不一定变化。
+  const versions = items.map((item) => JSON.stringify([item.id, item.modified_gmt, item.link, item.excerpt?.rendered]));
+  const missing = cached ? items.filter((_, index) => !(versions[index] in cached)) : [];
   const { bodies, changed } = await loadBodies(missing.map(({ id, link, modified_gmt }) => ({
     id, sourceUrl: link, updatedAt: new Date(modified_gmt + 'Z'),
   })));
   if (changed && retry) return loadPosts(true, false);
   const texts: SearchTexts = {};
   const posts: SourcePost[] = [];
-  for (const item of items) {
-    const key = version(item);
+  const sourceExcerpts = new Map<string, string>();
+  for (const [index, item] of items.entries()) {
+    const key = versions[index];
     const body = cached ? bodies.get(String(item.id)) : item.content.rendered;
     if (cached?.[key] === undefined && body === undefined) continue;
-    const post = toPost(item);
+    const post = toPost(item, terms);
+    sourceExcerpts.set(post.id, post.excerpt);
     texts[key] = cached?.[key] ?? searchFields(body ?? '', post);
     posts.push({ ...post, ...texts[key] });
   }
@@ -144,9 +140,9 @@ export async function loadPosts(includeBody: boolean, retry = true): Promise<Pos
   const metadata = await readCache<ContentIndex>('metadata');
   if (metadata) {
     const latest = new Map(resolved.map((post) => [post.id, post]));
-    const stale = metadata.posts.some(({ id, href, updatedAt }) => {
+    const stale = metadata.posts.some(({ id, href, updatedAt, excerpt }) => {
       const post = latest.get(id);
-      return post?.href !== href || post.updatedAt?.getTime() !== updatedAt?.getTime();
+      return post?.href !== href || sourceExcerpts.get(id) !== excerpt || post.updatedAt?.getTime() !== updatedAt?.getTime();
     });
     if (stale || latest.size !== metadata.posts.length) await invalidateMetadata();
   }
@@ -179,14 +175,38 @@ async function searchFromIndex(retry = true): Promise<PostItem[]> {
   });
 }
 
-async function loadPages(): Promise<PageItem[]> {
-  type Page = Pick<WordPressPost, 'id' | 'slug' | 'link' | 'modified_gmt' | 'content'> & { parent: number };
-  const pages = await listPublished<Page>('pages', { _fields: 'id,slug,link,parent,modified_gmt,content.protected' });
-  return pages.map(({ id, link, parent, slug, modified_gmt }) => ({
+type PageRoute = { id: number; slug: string; link: string; parent: number };
+function pageRoute({ id, slug, link, parent }: PageRoute) {
+  const url = new URL(link);
+  return {
     id: String(id),
     sourceUrl: link,
-    updatedAt: new Date(modified_gmt + 'Z'),
+    frontPage: siteConfig.wordpress.homepage === 'source' && url.pathname === '/' && !url.search,
     href: pageHref(encodeURIComponent(decodeSegment(slug)), String(id), Boolean(parent)),
+  };
+}
+
+/** 页数通常较少，按 REST 分页批量核对公开状态，不逐页请求详情。 */
+export async function loadSearchPages(): Promise<SearchPage[]> {
+  const pages = await listPublished<WordPressContent & PageRoute>('pages', {
+    excerpt_length: '0',
+    _fields: 'id,slug,link,parent,title,excerpt,content,date_gmt,modified_gmt',
+  });
+  return pages.flatMap((page) => {
+    if (typeof page.content.rendered !== 'string') return [];
+    const { frontPage, href } = pageRoute(page);
+    const info = contentInfo(page);
+    return [{ title: info.title, href: frontPage ? '/' : href, ...searchFields(page.content.rendered, info) }];
+  });
+}
+
+async function loadPages(): Promise<PageItem[]> {
+  const pages = await listPublished<PageRoute & Pick<WordPressContent, 'modified_gmt' | 'content'>>('pages', {
+    _fields: 'id,slug,link,parent,modified_gmt,content.protected',
+  });
+  return pages.map((page) => ({
+    ...pageRoute(page),
+    updatedAt: new Date(page.modified_gmt + 'Z'),
   }));
 }
 
@@ -223,30 +243,48 @@ export async function loadIndex(): Promise<CachedIndex> {
   return index;
 }
 
+function needsCover(post: PostItem, detail: boolean) {
+  if (post.cover) return false;
+  const options = postOptions(post);
+  return options.autoCover && hasCover(options.cover, detail);
+}
+
+function previewCover(post: PostItem, source?: string) {
+  return source && post.sourceUrl ? mediaUrl(source, new URL(post.sourceUrl), mediaProxy) : post.cover;
+}
+
 export async function loadPreviews(posts: PostItem[]): Promise<PostItem[]> {
   const { bodies } = await loadBodies(posts);
   return posts.flatMap((post) => {
     const html = bodies.get(post.id);
     if (html === undefined) return [];
-    const { excerpt, metrics } = parsePreview(html, post);
-    return [{ ...post, excerpt, metrics }];
+    const { excerpt, metrics, firstImage } = parsePreview(html, post, needsCover(post, false));
+    const cover = previewCover(post, firstImage);
+    return [{ ...post, cover, excerpt, metrics }];
   });
 }
 
-async function renderArticle(body: string, link: string, post: ArticleInfo, routes: ContentRoutes) {
+async function renderArticle(body: string, link: string, post: ArticleInfo, routes: ContentRoutes, autoCover: boolean) {
   const { parseArticle } = await import('./html');
   const hasLanguage = /<(?:pre|code)\b[^>]*(?:\blang(?:uage)?-|\bdata-lang(?:uage)?=)/i.test(body);
   const highlight = hasLanguage ? (await import('./code')).highlight : undefined;
   const renderMath = body.includes('katex') ? (await import('katex')).renderToString : undefined;
-  return parseArticle(body, link, post, routes, mediaProxy, highlight, renderMath);
+  return parseArticle(body, link, post, routes, mediaProxy, highlight, renderMath, autoCover);
 }
 
-export async function renderPost(post: PostItem, data: ContentRoutes) {
-  const { bodies } = await loadBodies([post]);
+export async function renderPost(post: PostItem, data: ContentRoutes, related: PostItem[] = []) {
+  // 仅为开启了首图封面的推荐项取正文，和当前文章合并成同一次批量请求。
+  const missing = related.filter((item) => needsCover(item, false));
+  const { bodies, changed } = await loadBodies([post, ...missing]);
   const html = bodies.get(post.id);
-  if (html === undefined || !post.sourceUrl) return null;
-  const article = await renderArticle(html, post.sourceUrl, post, data);
-  return { ...article, post };
+  if (changed || html === undefined || !post.sourceUrl) return null;
+  const { firstImage, ...article } = await renderArticle(html, post.sourceUrl, post, data, needsCover(post, true));
+  const recommendations = related.map((item) => {
+    const body = bodies.get(item.id);
+    if (!body) return item;
+    return { ...item, cover: previewCover(item, firstArticleImage(articleTree(body, item))) };
+  });
+  return { ...article, post: firstImage ? { ...post, cover: firstImage } : post, related: recommendations };
 }
 
 /** 独立页面与文章共用 HTML 清理、站内链接、图片和目录处理。 */
@@ -254,8 +292,15 @@ export async function renderPage(id: string, data: ContentRoutes) {
   const page = await loadPageBody(id, data);
   if (!page) return null;
 
+  const info = contentInfo(page);
+  const featured = page._embedded?.['wp:featuredmedia']?.[0];
+  const image = featured?.source_url ? featuredImage(featured, new URL(page.link), mediaProxy) : undefined;
+  const { firstImage, ...article } = await renderArticle(
+    page.content.rendered ?? '', page.link, info, data,
+    siteConfig.pages.showCover && !image?.cover && siteConfig.posts.autoCover,
+  );
   return {
-    title: plainText(page.title.rendered),
-    ...await renderArticle(page.content.rendered ?? '', page.link, postDates(page), data),
+    ...info, ...article, display: undefined,
+    cover: image?.cover || firstImage, coverSrcset: image?.coverSrcset,
   };
 }

@@ -1,11 +1,15 @@
 /** 所有 WordPress 正文共用同一套规则，不依赖源站主题或插件。 */
 import type { Root } from 'hast';
+import { fromHtml } from 'hast-util-from-html';
 import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize';
+import { SKIP, visit } from 'unist-util-visit';
+
+import { isBlock } from '../pipeline/hast';
 
 export const idPrefix = 'wp-';
 
 const wordpressClasses = [
-  /^wp-/, /^align/, /^has-text-align-/, 'gallery', 'gallery-item', 'is-cropped',
+  /^wp-/, /^align/, /^has-text-align-/, 'gallery', 'gallery-item', 'is-cropped', 'has-media-on-the-right',
 ];
 
 // 需要直接保留的原版结构。可转换成短代码组件的区块不放行 Bootstrap 通用类。
@@ -35,6 +39,7 @@ const schema: Schema = {
     ...defaultSchema.attributes,
     '*': [
       ...defaultSchema.attributes!['*'],
+      'dataPagefindIgnore',
       ['className', ...wordpressClasses, ...argonClasses, 'katex', 'katex-display'],
     ],
     'argon-github': [
@@ -42,6 +47,7 @@ const schema: Schema = {
     ],
     a: ['href', 'ariaLabel', 'download', ['target', '_blank']],
     div: [...defaultSchema.attributes!.div, ['style', blockColor]],
+    section: ['dataFootnotes', ['className', 'footnotes', 'wp-block-cover']],
     details: [['style', blockColor]],
     summary: [...defaultSchema.attributes!.summary, ['style', blockColor]],
     i: [['className', 'collapse-icon', /^fa-[\w-]+$/]],
@@ -53,6 +59,24 @@ const schema: Schema = {
     audio: ['src', 'controls', 'preload', 'loop'],
   },
 };
+
+/** 组件重排和清洗都可能去掉外层标签，先处理原生隐藏节点及检索排除范围。 */
+export function parseWordPressFragment(html: string): Root {
+  const tree = fromHtml(html, { fragment: true });
+  if (!/hidden|data-pagefind-ignore/i.test(html)) return tree;
+  visit(tree, 'element', (node, index, parent) => {
+    if ('hidden' in node.properties && parent && index !== undefined) {
+      parent.children.splice(index, 1);
+      return [SKIP, index];
+    }
+    // 未知标签通常只保留子节点，给排除范围补一个能通过清洗的容器。
+    if ('dataPagefindIgnore' in node.properties && !schema.tagNames!.includes(node.tagName) &&
+        !schema.strip!.includes(node.tagName) && node.tagName !== 'argon-hidden') {
+      node.tagName = isBlock(node) ? 'div' : 'span';
+    }
+  });
+  return tree;
+}
 
 export function sanitizeWordPress(tree: Root): Root {
   return sanitize(tree, schema) as Root;

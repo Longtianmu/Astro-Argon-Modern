@@ -1,4 +1,6 @@
 /** 仅缓存并复用本轮公开目录中的文章正文，避免将缓存版本暴露给路由、模板或客户端。 */
+import siteConfig from '@/config';
+import type { FeaturedImage } from './media';
 import type { ContentIndex, ContentRoutes } from '../types';
 import { invalidateMetadata, readCache, writeCache } from './cache';
 import { requestPublished } from './client';
@@ -8,7 +10,12 @@ export const pageSize = 100;
 const maxCachedBodies = 10;
 type Item = { id: string | number; updatedAt?: Date; sourceUrl?: string };
 type Body = { id: number; link: string; modified_gmt: string; content: { protected: boolean; rendered?: string } };
-type Page = Body & { title: { rendered: string }; date_gmt: string };
+export type WordPressContent = Body & {
+  title: { rendered: string };
+  date_gmt: string;
+  excerpt?: { rendered?: string };
+  _embedded?: { author?: { name?: string }[]; 'wp:featuredmedia'?: FeaturedImage[] };
+};
 export type Snapshot = { generation: string; expiresAt: number };
 const snapshots = new WeakMap<Item, Snapshot>();
 
@@ -83,12 +90,14 @@ export async function loadPageBody(id: string, data: ContentRoutes) {
   const item = data.pages?.find((page) => page.id === id);
   if (!item) return null;
   const slot = bodySlot('page', item);
-  const cached = slot && await readCache<Page>(slot.key, slot.expiresAt);
+  const cached = slot && await readCache<WordPressContent>(slot.key, slot.expiresAt);
   if (cached) return cached;
 
-  const { items: [page] } = await requestPublished<Page>('pages', {
+  const { items: [page] } = await requestPublished<WordPressContent>('pages', {
     include: id,
-    _fields: 'id,link,title,content,date_gmt,modified_gmt',
+    excerpt_length: '0',
+    _embed: siteConfig.pages.showCover ? 'author,wp:featuredmedia' : 'author',
+    _fields: 'id,link,title,excerpt,content,date_gmt,modified_gmt,featured_media,_links,_embedded',
   });
   if (!page || String(page.id) !== id || page.content.protected !== false ||
       typeof page.content.rendered !== 'string' || !matchesIndex(item, page)) {

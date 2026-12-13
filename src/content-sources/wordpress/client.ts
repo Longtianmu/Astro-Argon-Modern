@@ -20,7 +20,10 @@ export function fetchOrigin(url: URL, headers = new Headers()) {
 // 普通固定链接的站点通过 rest_route 提供 API，复用当前 Worker 实例已验证的入口。
 let useQueryRoute = false;
 
-export async function requestPublished<T>(resource: 'posts' | 'pages', params: Record<string, string>) {
+export async function requestPublished<T>(
+  resource: 'posts' | 'pages' | 'categories' | 'tags',
+  params: Record<string, string>,
+) {
   const headers = new Headers({ Accept: 'application/json' });
   if (restAuth) {
     const credentials = Buffer.from(`${restAuth.username}:${restAuth.password}`, 'utf8');
@@ -30,7 +33,8 @@ export async function requestPublished<T>(resource: 'posts' | 'pages', params: R
   async function request(queryRoute: boolean) {
     const route = `/wp/v2/${resource}`;
     const url = new URL(queryRoute ? '/' : '/wp-json' + route, origin);
-    url.search = new URLSearchParams({ ...params, status: 'publish' }).toString();
+    url.search = new URLSearchParams(params).toString();
+    if (resource === 'posts' || resource === 'pages') url.searchParams.set('status', 'publish');
     if (queryRoute) url.searchParams.set('rest_route', route);
     try {
       return await fetchOrigin(url, headers);

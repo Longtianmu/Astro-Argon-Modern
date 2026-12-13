@@ -1,21 +1,37 @@
-/** 列表和搜索只需提取纯文本，不加载详情页的媒体和代码高亮模块。 */
+/** 列表、搜索和详情从同一棵清洗后的正文树提取文本。 */
 import type { Root } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toText } from 'hast-util-to-text';
 import { EXIT, SKIP, visit } from 'unist-util-visit';
 
-import { buildExcerptFromPlain } from '@/utils/text';
-
-import { isSpoiler, skipInText, textNode } from '../pipeline/hast';
+import siteConfig from '@/config';
+import { firstArticleImage, formulaSource, isSpoiler, skipInText, textNode } from '../pipeline/hast';
 import { articleSummary } from '../pipeline/summary';
-import { expandShortcodes, type PostDates } from './argon';
+import { expandShortcodes, prepareArgonBlock, renderPreparedComponents, type PostDates } from './argon';
+import { restoreMedia } from './media';
+import { prepareReferences } from './references';
+import { parseWordPressFragment, sanitizeWordPress } from './sanitize';
 
 export type ArticleInfo = PostDates & { excerpt?: string };
 
-function textTree(html: string, dates: PostDates): Root {
-  const tree = fromHtml(html, { fragment: true });
-  if (html.includes('[')) expandShortcodes(tree, dates);
-  return tree;
+export function articleTree(html: string, dates: PostDates): Root {
+  const tree = parseWordPressFragment(html);
+  const hasReferences = html.includes('data-content') && prepareReferences(tree);
+  let hasComponents = false;
+  visit(tree, 'element', (node) => {
+    if (['pre', 'code', 'kbd', 'samp'].includes(node.tagName)) return SKIP;
+    prepareArgonBlock(node);
+    if (node.data?.argonComponent) hasComponents = true;
+    restoreMedia(node);
+    const formula = formulaSource(node);
+    if (formula !== undefined) node.children = [textNode(formula)];
+  });
+
+  // 先过滤远程 HTML，再用本地模板还原组件和短代码。
+  const clean = sanitizeWordPress(tree);
+  if (hasComponents) renderPreparedComponents(clean);
+  if (hasReferences || html.includes('[')) expandShortcodes(clean, dates);
+  return clean;
 }
 
 export function plainText(html: string): string {
@@ -23,24 +39,61 @@ export function plainText(html: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-/** 沿用源站返回的摘要长度与措辞，转为纯文本时保留行内代码和省略标记。 */
+const moreMarker = /\s*[\[【]\s*(?:…+|\.{3,})\s*[\]】]$/;
+const previewLength = siteConfig.posts.excerptLength;
+
+/** excerpt_length=0 时，WordPress 仍可能为未填写摘要的文章返回一个空的 […]。 */
 export function renderedExcerpt(html: string | undefined, dates: PostDates) {
   if (!html) return '';
-  const tree = textTree(html, dates);
+  const tree = articleTree(html, dates);
   visit(tree, 'element', (node) => {
-    if (skipInText(node) || node.tagName === 'iframe') {
+    if (skipInText(node)) {
       node.children = [textNode(' ')];
       return SKIP;
     }
   });
-  return toText(tree).replace(/\s+/g, ' ').trim();
+  const excerpt = toText(tree).replace(/\s+/g, ' ').trim();
+  return excerpt.replace(moreMarker, '') ? excerpt : '';
+}
+
+/** Argon 使用 wp_trim_words 的中文计数规则，HTML 实体在浏览器解码前已参与截取。 */
+function trimPreview(value: string) {
+  let preview = '';
+  let remaining = previewLength;
+  for (const char of value) {
+    remaining -= char === '&' ? '&amp;'.length : 1;
+    if (remaining < 0) return preview + '…';
+    preview += char;
+  }
+  return preview;
+}
+
+/** 还原源站去标签后的空白，只有与可见正文一致时才采用，避免带出代码和隐藏内容。 */
+function automaticExcerpt(tree: Root, text: string) {
+  if (!text) return '';
+  let prefix = '';
+  visit(tree, (node) => {
+    if (node.type === 'element' && (skipInText(node) || node.tagName === 'pre' || node.tagName === 'code')) {
+      prefix += ' ';
+      return SKIP;
+    }
+    if (node.type !== 'text') return;
+    prefix = (prefix + node.value).replace(/[\r\n\t ]+/g, ' ').trimStart();
+    // 一个 Unicode 码点最多占两个 UTF-16 码元。
+    if (prefix.length > previewLength * 2) return EXIT;
+  });
+  const preview = trimPreview(prefix.trimEnd()).replace(/\s+/g, ' ');
+  const start = preview.replace(/…$/, '').replace(/\s/g, '');
+  return start && text.replace(/\s/g, '').startsWith(start) ? preview : trimPreview(text);
 }
 
 /** WordPress 自动摘要可能剥掉剧透标记，甚至在剧透中途截断。 */
 function exposesSpoiler(tree: Root, excerpt: string) {
   const compact = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu, '');
-  const summary = compact(excerpt);
-  const truncated = /(?:…|\.{3})\s*[\]】]?$/.test(excerpt);
+  // 插件可能在省略号后追加链接，只在检测剧透时忽略这些控件的文字。
+  const preview = excerpt.replace(/(?:阅读全文|继续阅读|阅读更多|閱讀全文|繼續閱讀|閱讀更多|read more|continue reading)\s*[→»›]?$/iu, '').trimEnd();
+  const summary = compact(preview);
+  const truncated = /(?:…|\.{3})\s*[\]】]?$/.test(preview);
   let exposed = false;
   visit(tree, 'element', (node) => {
     if (!isSpoiler(node)) return;
@@ -50,10 +103,10 @@ function exposesSpoiler(tree: Root, excerpt: string) {
       exposed = true;
       return EXIT;
     }
-    // 仅在摘要带截断标记时检查前缀重合，避免手写摘要的末尾文字误判为剧透开头。
-    if (!truncated) return SKIP;
+    // 无省略号的截断至少要重合三个字，避免因一两个常用字误删手写简介。
     for (let i = Math.max(0, summary.length - hidden.length + 1); i < summary.length; i++) {
-      if (hidden.startsWith(summary.slice(i))) {
+      const suffix = summary.slice(i);
+      if (hidden.startsWith(suffix) && (truncated || Array.from(suffix).length >= 3)) {
         exposed = true;
         return EXIT;
       }
@@ -64,17 +117,21 @@ function exposesSpoiler(tree: Root, excerpt: string) {
 }
 
 export function wordpressSummary(tree: Root, sourceExcerpt?: string, includeCode = false) {
-  const { text, metrics, plainText, hasSpoiler } = articleSummary(tree, includeCode);
-  const excerpt = sourceExcerpt && (!hasSpoiler || !exposesSpoiler(tree, sourceExcerpt))
-    ? sourceExcerpt : buildExcerptFromPlain(text);
+  const { text, excerptText, metrics, plainText, hasSpoiler } = articleSummary(tree, includeCode);
+  // 不支持 excerpt_length 的旧源站仍可能返回带默认后缀的正文开头。
+  const prefix = sourceExcerpt?.replace(moreMarker, '');
+  const generated = prefix !== undefined && prefix !== sourceExcerpt && text.startsWith(prefix);
+  const excerpt = sourceExcerpt && !generated && (!hasSpoiler || !exposesSpoiler(tree, sourceExcerpt))
+    ? sourceExcerpt : siteConfig.posts.excerptShortcodes === 'omit' ? trimPreview(excerptText) : automaticExcerpt(tree, excerptText);
   return { text, metrics, plainText, excerpt };
 }
 
 export function searchFields(html: string, post: ArticleInfo) {
-  const { plainText, excerpt } = wordpressSummary(textTree(html, post), post.excerpt, true);
+  const { plainText, excerpt } = wordpressSummary(articleTree(html, post), post.excerpt, true);
   return { plainText, excerpt };
 }
 
-export function parsePreview(html: string, post: ArticleInfo) {
-  return wordpressSummary(textTree(html, post), post.excerpt);
+export function parsePreview(html: string, post: ArticleInfo, autoCover = false) {
+  const tree = articleTree(html, post);
+  return { ...wordpressSummary(tree, post.excerpt), firstImage: autoCover ? firstArticleImage(tree) : undefined };
 }

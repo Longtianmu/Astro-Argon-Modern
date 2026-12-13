@@ -9,17 +9,16 @@ import { SKIP, visit } from 'unist-util-visit';
 
 import { slugify } from '@/utils/slug';
 
-import { formulaSource, h, textNode, wrapTables } from '../pipeline/hast';
+import { firstArticleImage, h, textNode, wrapTables } from '../pipeline/hast';
 import { extractCodeLanguage, wrapCodeblock } from '../pipeline/rehype-codeblock';
 import { headingTag, visitPublicHeadings } from '../pipeline/rehype-headings';
 import type { ContentRoutes } from '../types';
-import { expandShortcodes, prepareArgonBlock, renderPreparedComponents, restoreArgonBlock } from './argon';
+import { restoreArgonBlock } from './argon';
 import type { highlight } from './code';
 import { wordpressLinks, type MediaProxy } from './links';
-import { resolveMedia, restoreMedia } from './media';
-import { prepareReferences } from './references';
-import { idPrefix, sanitizeWordPress } from './sanitize';
-import { wordpressSummary, type ArticleInfo } from './text';
+import { resolveMedia } from './media';
+import { idPrefix } from './sanitize';
+import { articleTree, wordpressSummary, type ArticleInfo } from './text';
 
 /** 未注明语言的 Gutenberg 代码块只需分行和工具栏。 */
 function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) {
@@ -48,35 +47,23 @@ export function parseArticle(
   proxy?: MediaProxy,
   highlightCode?: typeof highlight,
   renderMath?: typeof renderToString,
+  autoCover = false,
 ) {
-  const tree = fromHtml(html, { fragment: true });
-  const hasReferences = html.includes('data-content') && prepareReferences(tree);
+  const clean = articleTree(html, post);
   const links = wordpressLinks(data.posts, data.pages ?? [], new URL(link), proxy);
   const headings: MarkdownHeading[] = [];
   const ids = new Set<string>();
   const reservedHeadings = new Set<string>();
-  let hasComponents = false;
-
-  visit(tree, 'element', (node) => {
+  visit(clean, 'element', (node) => {
     // 先为显式锚点预留 ID，避免前面的自动标题占用了后面的跳转目标。
     if (node.properties.id) {
       const target = headingTag.test(node.tagName) ? reservedHeadings : ids;
-      target.add(idPrefix + node.properties.id);
+      target.add(node.properties.id);
     }
-    if (['pre', 'code', 'kbd', 'samp'].includes(node.tagName)) return SKIP;
-    prepareArgonBlock(node);
-    if (node.data?.argonComponent) hasComponents = true;
-    restoreMedia(node);
-    const formula = formulaSource(node);
-    if (formula !== undefined) node.children = [textNode(formula)];
   });
 
-  const clean = sanitizeWordPress(tree);
-  if (hasComponents) renderPreparedComponents(clean);
-  if (/<table\b/i.test(html)) wrapTables(clean);
-  // 先过滤远程 HTML，再用本地模板展开文本短代码，避免放宽自定义元素的白名单。
-  if (hasReferences || html.includes('[')) expandShortcodes(clean, post);
   const { metrics, excerpt } = wordpressSummary(clean, post.excerpt);
+  if (/<table\b/i.test(html)) wrapTables(clean);
   visitPublicHeadings(clean, (node, text) => {
     const props = node.properties;
     const id = String(props.id || idPrefix + slugify(text));
@@ -122,5 +109,5 @@ export function parseArticle(
     restoreArgonBlock(node);
   });
 
-  return { html: toHtml(clean), headings, metrics, excerpt };
+  return { html: toHtml(clean), headings, metrics, excerpt, firstImage: autoCover ? firstArticleImage(clean) : undefined };
 }

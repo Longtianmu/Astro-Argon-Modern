@@ -2,6 +2,7 @@
 import siteConfig from '@/config';
 import { formatDate } from '@/utils/date';
 import { slugify } from '@/utils/slug';
+import { displayTitle } from '@/utils/text';
 
 import type { PostItem, SourcePost, TaxonomyItem, TaxonomyRef, Term } from './types';
 
@@ -34,7 +35,10 @@ export function resolvePosts(entries: SourcePost[]): PostItem[] {
   const categories = entries.map((post) =>
     post.categories.some((term) => term.name.trim()) ? post.categories : [uncategorized],
   );
-  const resolveCategories = termResolver(categories.flat(), 'categories');
+  const resolveCategories = termResolver(
+    categories.flat().concat(entries.flatMap((post) => post.categoryAncestors ?? [])),
+    'categories',
+  );
   const resolveTags = termResolver(entries.flatMap((post) => post.tags), 'tags');
   const articles = new Map<string, string>();
   const seen = new Map<string, string>();
@@ -47,6 +51,7 @@ export function resolvePosts(entries: SourcePost[]): PostItem[] {
       articles.set(post.articleId, post.id);
     }
     const refs = resolveCategories(categories[index]);
+    const categoryAncestors = post.categoryAncestors && resolveCategories(post.categoryAncestors);
     const dateSegment = formatDate(post.publishedAt);
     const path = [refs[0].slug, dateSegment, post.slug].map(encodeURIComponent).join('/');
     const href = `/${path}`;
@@ -54,16 +59,48 @@ export function resolvePosts(entries: SourcePost[]): PostItem[] {
       throw new Error(`文章 "${seen.get(href)}" 与 "${post.id}" 生成了相同路径：${href}`);
     }
     seen.set(href, post.id);
-    const title = post.title.trim() || '无标题';
-    return { ...post, title, categories: refs, tags: resolveTags(post.tags), href, dateSegment };
+    const title = displayTitle(post.title);
+    return { ...post, title, categories: refs, categoryAncestors, tags: resolveTags(post.tags), href, dateSegment };
   });
+}
+
+/** 同标签优先，其次比较共同分类数。分数相同沿用索引中的发布时间倒序。 */
+export function relatedPosts(
+  current: PostItem, chronological: PostItem[], count: number,
+  { relatedBy, relatedSort }: Pick<typeof siteConfig.posts, 'relatedBy' | 'relatedSort'> = siteConfig.posts,
+) {
+  if (!count) return [];
+  const tags = new Set(current.tags.map((term) => term.slug));
+  const categories = new Set(current.categories.map((term) => term.slug));
+  return chronological
+    .filter((post) => post.id !== current.id)
+    .map((post) => ({
+      post,
+      tags: relatedBy === 'categories' ? 0 : post.tags.filter((term) => tags.has(term.slug)).length,
+      categories: relatedBy === 'tags' ? 0 : post.categories.filter((term) => categories.has(term.slug)).length,
+    }))
+    .filter((match) => match.tags || match.categories)
+    .sort((a, b) => {
+      switch (relatedSort) {
+        case 'newest': return b.post.publishedAt.getTime() - a.post.publishedAt.getTime();
+        case 'oldest': return a.post.publishedAt.getTime() - b.post.publishedAt.getTime();
+        case 'updated': return (b.post.updatedAt ?? b.post.publishedAt).getTime() - (a.post.updatedAt ?? a.post.publishedAt).getTime();
+        case 'title': return a.post.title.localeCompare(b.post.title, siteConfig.site.lang);
+        case 'relevance': return b.tags - a.tags || b.categories - a.categories;
+      }
+    })
+    .slice(0, count)
+    .map(({ post }) => post);
 }
 
 export function groupByTerm(posts: PostItem[], key: 'categories' | 'tags'): TaxonomyItem[] {
   const groups = new Map<string, TaxonomyItem>();
   for (const post of posts) {
-    for (const ref of post[key]) {
+    const refs = key === 'categories' && post.categoryAncestors
+      ? post.categories.concat(post.categoryAncestors) : post[key];
+    for (const ref of refs) {
       const group = groups.get(ref.slug) ?? { ...ref, count: 0, posts: [] };
+      if (group.posts.at(-1) === post) continue;
       group.posts.push(post);
       group.count += 1;
       groups.set(ref.slug, group);

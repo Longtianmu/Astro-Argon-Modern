@@ -1,4 +1,8 @@
-/** 纯文本摘要截取与多语言阅读时长估算。 */
+/** 文章、独立页与检索结果使用相同的空标题回退。 */
+export function displayTitle(title: string) {
+  return title.trim() || '无标题';
+}
+
 export interface ReadingMetrics {
   /** 文章总字数（含中文字符与英文单词） */
   wordCount: number;
@@ -10,7 +14,13 @@ export interface ReadingMetrics {
 /** 按最大字符数截断纯文本并附加省略号。 */
 export function buildExcerptFromPlain(plain: string, maxLength = 175): string {
   if (plain.length <= maxLength) return plain;
-  return `${plain.slice(0, maxLength).trim()}...`;
+  let end = 0;
+  let count = 0;
+  for (const char of plain) {
+    if (count++ === maxLength) return `${plain.slice(0, end).trim()}...`;
+    end += char.length;
+  }
+  return plain;
 }
 
 /** 汉字逐字计数，英文单词和代码行分别按各自速度计算时长。 */

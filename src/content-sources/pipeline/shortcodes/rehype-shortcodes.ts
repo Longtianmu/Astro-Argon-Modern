@@ -1,8 +1,9 @@
 /** 在同级 HAST 节点间配对短代码，保留块结构、富文本和脚注顺序。 */
 import type { Element, ElementContent, Root } from 'hast';
+import { toHtml } from 'hast-util-to-html';
 import { SKIP, visit } from 'unist-util-visit';
 
-import { h, isBlock, isSpoiler, textNode, visibleText } from '../hast.ts';
+import { firstArticleImage, h, isBlock, isSpoiler, skipInText, textNode, visibleText } from '../hast.ts';
 import { parseBooleanAttr, parseShortcodeAttributes } from './attributes.ts';
 import { blockLines, parseFriendLinkGroups, parseTimelineEntries } from './blocks.ts';
 import { renderFriendLinksHast } from './friends.ts';
@@ -34,7 +35,7 @@ interface ShortcodeDates {
 interface VFileLike {
   data?: {
     astro?: {
-      frontmatter?: ShortcodeDates;
+      frontmatter?: ShortcodeDates & { argonFirstImage?: string };
     };
   };
 }
@@ -56,7 +57,7 @@ const skippedClasses = new Set(['katex', 'katex-display', 'github-info-card', 'a
 const hiddenTags = new Set(['hide', 'hidden', 'spoiler']);
 
 function isProtected(node: Element): boolean {
-  return isSpoiler(node) || skippedTags.has(node.tagName) ||
+  return isSpoiler(node) || Boolean(node.properties.hidden) || skippedTags.has(node.tagName) ||
     Boolean(node.properties.className?.some((name) => skippedClasses.has(name)));
 }
 
@@ -77,7 +78,7 @@ function registerReference(
   tracker: ReferenceTracker,
   originalId?: string,
 ): Element {
-  const key = originalId ? 'wp:' + originalId : attrs.id ? `id:${attrs.id.trim()}` : `anon:${tracker.list.length + 1}`;
+  const key = originalId ? 'wp:' + originalId : attrs.id ? `id:${attrs.id.trim()}` : `anon:${toHtml(note).trim()}`;
   let entry = tracker.byKey.get(key);
 
   if (!entry) {
@@ -215,7 +216,7 @@ function liftBoundaries(nodes: ElementContent[]): Part[] {
   const markers: Marker[] = [];
   for (const part of parts) {
     if (isMarker(part)) markers.push(part);
-    if (part.type !== 'element' || part.tagName !== 'p' || isProtected(part)) continue;
+    if (part.type !== 'element' || part.tagName !== 'p' || isProtected(part) || skipInText(part)) continue;
     if (!part.children.some((child) => child.type === 'text' && child.value.includes('['))) continue;
 
     const inner = tokenize(part.children);
@@ -316,10 +317,13 @@ function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: R
       } else {
         output.push(textNode(part.raw));
       }
-    } else if (part.type === 'element' && part.data?.argonReference && references) {
+    } else if (part.type === 'element' && part.data?.argonReference && references && !skipInText(part)) {
       output.push(registerReference({}, part.children, references, part.data.argonReference));
     } else if (part.type === 'element' && !isProtected(part)) {
-      part.children = expandNodes(part.children, dates, references);
+      // 忽略区内的脚注只能留在原处，不能被提升到可搜索的文末。
+      const ignored = skipInText(part);
+      part.children = expandNodes(part.children, dates, ignored ? undefined : references);
+      if (part.tagName === 'p' && ignored && part.children.some(isBlock)) part.tagName = 'div';
       if (part.tagName === 'p') output.push(...splitParagraph(part, part.children, isBlock));
       else output.push(part);
     } else {
@@ -342,7 +346,7 @@ function prepareFootnotes(root: Root) {
   if (!notes) return;
   const visible = new Set<string>();
   visit(root, 'element', (node) => {
-    if (isSpoiler(node)) return SKIP;
+    if (skipInText(node)) return SKIP;
     const props = node.properties;
     if ('dataFootnoteRef' in props) {
       visible.add(String(props.href));
@@ -361,7 +365,15 @@ function prepareFootnotes(root: Root) {
 
 export function rehypeArgonShortcodes() {
   return (root: Root, file?: VFileLike): void => {
-    visit(root, 'element', (node) => {
+    visit(root, 'element', (node, index, parent) => {
+      if (node.tagName === 'argon-escaped-bracket' && parent && index !== undefined) {
+        const [bracket] = node.children;
+        if (bracket?.type === 'text' && node.children.length === 1 && /^[\[\]]$/.test(bracket.value)) {
+          parent.children[index] = bracket;
+          return SKIP;
+        }
+      }
+      if (node.properties.hidden) node.properties.dataPagefindIgnore = '';
       normalizeLegacyBlock(node);
       restoreLegacyHidden(node);
       const classes = node.properties.className;
@@ -371,5 +383,8 @@ export function rehypeArgonShortcodes() {
     });
     expandArgonShortcodes(root, file?.data?.astro?.frontmatter ?? {});
     prepareFootnotes(root);
+    // 在 Astro 替换本地图片标记前记录原始 src，供内容集合复用同一份资源。
+    const fields = file?.data?.astro?.frontmatter;
+    if (fields) fields.argonFirstImage = firstArticleImage(root);
   };
 }

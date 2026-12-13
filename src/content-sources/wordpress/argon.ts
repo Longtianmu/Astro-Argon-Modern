@@ -14,10 +14,20 @@ export type PostDates = Pick<SourcePost, 'publishedAt' | 'updatedAt'>;
 
 /** 清理前保留原主题的容器结构，属性仍由 HTML 白名单控制。 */
 export function prepareArgonBlock(node: Element) {
+  const classes = node.properties.className;
+  if ((node.tagName === 'sup' && classes?.includes('reference') && !node.data?.argonReference) ||
+      (node.tagName === 'a' && classes?.includes('reference-list-backlink'))) {
+    // 原站已有完整脚注列表时，数字上标和返回链接不算正文。
+    node.properties.dataPagefindIgnore = '';
+  }
   const component = identifyComponent(node);
   if (component) {
     node.data ??= { position: {} };
     node.data.argonComponent = component;
+  } else if (node.tagName === 'argon-hidden') {
+    node.tagName = 'span';
+    const background = node.properties.className?.includes('argon-hidden-background');
+    node.properties.className = background ? ['argon-hidden-text', 'argon-hidden-text-background'] : ['argon-hidden-text'];
   } else if (node.properties.className?.includes('argon-tabpanel')) {
     prepareTabs(node);
   } else if (node.properties.className?.includes('github-info-card')) {
@@ -35,6 +45,7 @@ export function renderPreparedComponents(tree: Root) {
     const block = renderComponent(node, component);
     const { id, className } = node.properties;
     if (id) block.properties.id = id;
+    if ('dataPagefindIgnore' in node.properties) block.properties.dataPagefindIgnore = node.properties.dataPagefindIgnore;
     block.properties.className?.push(...(className ?? []).filter((name) => name.startsWith('wp-')));
     Object.assign(node, block);
     delete node.data?.argonComponent;

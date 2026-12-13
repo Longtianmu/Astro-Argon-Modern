@@ -1,10 +1,12 @@
 /** 内容源、路由和组件共用的数据结构。 */
+import type { DisplayOptions } from '@/config/schema';
 import type { ReadingMetrics } from '@/utils/text';
 
 /** WordPress 提供固定短名，Markdown 按词条名称生成。 */
 export interface Term {
   name: string;
   slug?: string;
+  description?: string;
   sourceId?: number;
   sourceUrl?: string;
 }
@@ -22,12 +24,16 @@ export interface SourcePost {
   /** 未进行 URL 编码的文章 slug */
   slug: string;
   title: string;
+  author?: string;
+  display?: DisplayOptions;
   publishedAt: Date;
   updatedAt?: Date;
   excerpt: string;
   cover?: string;
   coverSrcset?: string;
   categories: Term[];
+  /** 父级归档也收录本篇，但不把继承关系显示为作者直接指定的分类。 */
+  categoryAncestors?: Term[];
   tags: Term[];
   pinned: boolean;
   /** 供全文检索使用，远程元数据索引省略此字段 */
@@ -40,6 +46,7 @@ export interface SourcePost {
 /** 已生成站内链接的文章。 */
 export interface PostItem extends SourcePost {
   categories: TaxonomyRef[];
+  categoryAncestors?: TaxonomyRef[];
   tags: TaxonomyRef[];
   dateSegment: string;
   href: string;
@@ -49,9 +56,25 @@ export interface PostItem extends SourcePost {
 export interface PageItem {
   id: string;
   sourceUrl?: string;
+  frontPage?: boolean;
   updatedAt?: Date;
   href: string;
 }
+
+/** 独立页与文章共用搜索结果展示，独立页不参与文章排序、归档和统计。 */
+export interface SearchEntry {
+  type: 'post' | 'page';
+  articleId?: string;
+  title: string;
+  href: string;
+  excerpt: string;
+  plainText: string;
+  date: string;
+  categories: string[];
+  tags: string[];
+}
+
+export type SearchPage = Pick<SearchEntry, 'title' | 'href' | 'excerpt' | 'plainText'>;
 
 export interface TaxonomyItem extends TaxonomyRef {
   /** 关联的文章数量（与 `posts.length` 保持一致） */

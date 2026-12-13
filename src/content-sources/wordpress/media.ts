@@ -1,7 +1,9 @@
 /** 清理 WordPress 媒体的懒加载属性与图文包装，还原为标准的原生媒体元素。 */
 import type { Element } from 'hast';
 
-import { h } from '../pipeline/hast';
+import { parseHttpUrl } from '@/utils/url';
+
+import { h, textNode } from '../pipeline/hast';
 import { mediaUrl, type MediaProxy, type WordPressLinks } from './links';
 
 interface ImageSize {
@@ -35,16 +37,45 @@ export function featuredImage(image: FeaturedImage, base: URL, proxy: MediaProxy
 
 const backgroundImage = /(?:^|;)\s*background-image\s*:\s*url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)'"]+))\s*\)/i;
 
+/** 仅从已知播放器提取视频标识，生成普通观看链接，不透传播放器参数或脚本。 */
+function videoLink(src: unknown) {
+  if (typeof src !== 'string') return;
+  const url = parseHttpUrl(src.trim().replace(/^\/\//, 'https://'));
+  if (!url || url.username || url.password || url.port) return;
+  const { hostname, pathname, searchParams } = url;
+  if (/^(?:www\.)?youtube(?:-nocookie)?\.com$/.test(hostname)) {
+    const id = /^\/embed\/([\w-]+)\/?$/.exec(pathname)?.[1];
+    if (id) return 'https://www.youtube.com/watch?v=' + id;
+  }
+  if (hostname === 'player.vimeo.com') {
+    const id = /^\/video\/(\d+)\/?$/.exec(pathname)?.[1];
+    if (id) return 'https://vimeo.com/' + id;
+  }
+  if (hostname === 'player.bilibili.com' && pathname === '/player.html') {
+    const id = searchParams.get('bvid') || 'av' + (searchParams.get('aid') ?? '');
+    if (/^(?:BV[a-zA-Z0-9]+|av\d+)$/.test(id)) return 'https://www.bilibili.com/video/' + id;
+  }
+}
+
 /** 清理远程 HTML 前只提取结构信息，原始 CSS 和插件属性仍由清理器移除。 */
 export function restoreMedia(node: Element) {
   const props = node.properties;
-  if (node.tagName === 'div' || node.tagName === 'figure') {
+  if (node.tagName === 'iframe') {
+    const href = videoLink(props.dataSrc || props.dataLazySrc || props.src);
+    if (href) Object.assign(node, h('a', { href, target: '_blank', dataPagefindIgnore: '' }, [textNode('观看视频')]));
+    return;
+  }
+  if (node.tagName === 'div' || node.tagName === 'figure' || node.tagName === 'section') {
     const match = typeof props.style === 'string' && backgroundImage.exec(props.style);
     const src = props.dataBg || props.dataBackgroundImage || (match && (match[1] || match[2] || match[3]));
     if (typeof src === 'string' && src) {
       const classes = Array.isArray(props.className) ? props.className : [];
       if (!classes.includes('wp-block-cover')) props.className = [...classes, 'wp-block-cover'];
-      node.children.unshift(h('img', { className: ['wp-block-cover__image-background'], src, alt: '' }));
+      // Gutenberg 可能同时保留旧版背景样式和新版图片。优先保留原节点的 srcset、尺寸和懒加载信息。
+      const hasBackground = node.children.some((child) => child.type === 'element' &&
+        (child.properties.className?.includes('wp-block-cover__image-background') ||
+          child.properties.className?.includes('wp-block-cover__video-background')));
+      if (!hasBackground) node.children.unshift(h('img', { className: ['wp-block-cover__image-background'], src, alt: '' }));
     }
   }
   if (!['img', 'source', 'audio', 'video'].includes(node.tagName)) return;

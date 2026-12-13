@@ -81,6 +81,25 @@ async function setup(t, ttl = 60, navigation = 'source') {
   return { wp, posts, requests, failures, storage };
 }
 
+test('翻页时总数变化只重读一次，不混合旧页、受保护文章或未完成的列表', async (t) => {
+  const { wp } = await setup(t, 0, 'local');
+  const pages = [];
+  let unstable = false;
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const page = Number(url.searchParams.get('page'));
+    pages.push(page);
+    const first = pages.length === 1 || (unstable && page === 1);
+    const items = page === 1 ? [post(first ? 1 : 2)] : [post(3), { ...post(4), content: { protected: true } }];
+    return Response.json(items, { headers: { 'X-WP-TotalPages': '2', 'X-WP-Total': first ? '2' : '3' } });
+  });
+  assert.deepEqual((await wp.loadPosts(false)).map((item) => item.id), ['2', '3']);
+  assert.deepEqual(pages, [1, 2, 1, 2]);
+  pages.length = 0;
+  unstable = true;
+  await assert.rejects(wp.loadPosts(false), /分页期间内容已变化/);
+  assert.deepEqual(pages, [1, 2, 1, 2]);
+});
+
 test('WordPress 文章换网址后沿用永久 ID，正文继续按数字 ID 回读', async (t) => {
   const { wp, posts, requests } = await setup(t, 0);
   const original = (await wp.loadIndex()).posts[0];

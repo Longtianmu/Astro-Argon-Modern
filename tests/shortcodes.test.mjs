@@ -8,7 +8,7 @@ import { runnerImport } from 'vite';
 
 import siteConfig from '../src/config/index.ts';
 import { siteTimeZone } from '../src/config/site.config.ts';
-import { readingMetrics } from '../src/utils/text.ts';
+import { buildExcerptFromPlain, readingMetrics } from '../src/utils/text.ts';
 import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
 
 const config = { configFile: false, envDir: false, resolve: { alias: testAliases } };
@@ -49,6 +49,25 @@ for (const [name, render] of Object.entries(sources)) {
     assert.equal(html.match(/class="argon-reference-item"/g)?.length, 1);
   });
 
+  test(name + ' 合并相同的匿名脚注，保留每个回链和内容相似的独立脚注', async () => {
+    const html = await render('甲[ref]<b>注释</b>[/ref]乙[ref]<b>注释</b>[/ref]丙[ref]注释[/ref]');
+    assert.equal(html.match(/class="argon-reference-item"/g)?.length, 2);
+    assert.equal(html.match(/href="#argon-ref-1"/g)?.length, 2);
+    assert.match(html, /href="#argon-ref-src-1-2"/);
+    assert.match(html, /href="#argon-ref-src-2-1"/);
+  });
+
+  test(name + ' 略过短代码只影响自动摘要，搜索文字和阅读统计不变', async () => {
+    const html = await render('首段\n\n[alert]提示内容[/alert]\n\n末段 <code>demo</code>');
+    const tree = fromHtml(html, { fragment: true });
+    const full = summary.articleSummary(tree, true, 'text');
+    const omit = summary.articleSummary(tree, true, 'omit');
+    assert.match(full.excerptText, /提示内容/);
+    assert.equal(omit.excerptText, '首段 末段');
+    assert.match(omit.plainText, /提示内容.*demo/);
+    assert.deepEqual(omit.metrics, full.metrics);
+  });
+
   test(name + ' 处理时间轴、友链分隔符、媒体协议与跨年时间', async () => {
     const html = await render([
       '[timeline]2026 | 发布 | 内容[/timeline]',
@@ -73,6 +92,23 @@ for (const [name, render] of Object.entries(sources)) {
   });
 }
 
+test('首图按实际展开的正文选择，忽略遮罩、头像与脚注，并保留 Astro 的本地资源路径', async () => {
+  const { metadata } = await markdown.render([
+    '[hidden]<img src="/secret.png">[/hidden]',
+    '<img class="argon-friend-avatar" src="/avatar.png">',
+    '[ref]<img src="/ref.png">[/ref]',
+    '![正文](./first.png)',
+    '![随后](/later.png)',
+  ].join('\n\n'), { frontmatter: {}, fileURL: new URL('sample.md', import.meta.url) });
+  assert.equal(metadata.frontmatter.argonFirstImage, './first.png');
+  assert.ok(metadata.localImagePaths.includes('./first.png'));
+});
+
+test('自动摘要按码点截取，不拆分非 BMP 文字', () => {
+  assert.equal(buildExcerptFromPlain('甲😀乙', 2), '甲😀...');
+  assert.equal(buildExcerptFromPlain('甲😀', 2), '甲😀');
+});
+
 test('检索可收录行内代码和整段代码，摘要和阅读统计保持不变', () => {
   const html = '<p>正文 <code>sampleId</code></p><pre><code>runExample()</code></pre><script>ignore()</script>';
   const tree = fromHtml(html, { fragment: true });
@@ -93,6 +129,35 @@ test('汉字、单词和代码行分别按设定速度估算阅读时长，不�
     wordCount: 144,
     readingMinutes: 0.5 + 0.25 + 0.125,
   });
+});
+
+test('Markdown 按实际转义的方括号保留字面短代码，未转义的标记仍能跨段配对', async () => {
+  const html = await sources.Markdown(String.raw`\[br\] \[br] [br\] \\[br] 中文[br]下一行
+
+\[alert\]原文\[/alert\] **\[hr\]**
+
+[collapse]
+
+\[/collapse\] 仍在里面
+
+[/collapse]`);
+  assert.equal(html.match(/class="argon-sc-br"/g)?.length, 2);
+  assert.match(html, /\[br\] \[br\] \[br\] \\<br/);
+  assert.match(html, /\[alert\]原文\[\/alert\] <strong>\[hr\]<\/strong>/);
+  assert.match(html, /<argon-collapse\b.*\[\/collapse\] 仍在里面.*<\/argon-collapse>/s);
+  assert.doesNotMatch(html, /argon-escaped-bracket|argon-alert/);
+});
+
+test('Markdown 转义不改变链接地址、图片说明、代码和 GFM 表格中的字面值', async () => {
+  const html = await sources.Markdown([
+    String.raw`[文字 \[br\]](/a\[b\] "标题 \[br\]") ![图\[br\]](/a.jpg)`,
+    '', '`[br]`', '', '| 语法 |', '| --- |', String.raw`| \[br\] |`,
+  ].join('\n'));
+  assert.match(html, /href="\/a%5Bb%5D" title="标题 \[br\]">文字 \[br\]<\/a>/);
+  assert.match(html, /alt="图\[br\]"/);
+  assert.match(html, /<code>\[br\]<\/code>/);
+  assert.match(html, /<td>\[br\]<\/td>/);
+  assert.doesNotMatch(html, /argon-escaped-bracket|argon-sc-br/);
 });
 
 test('Markdown 不跨引用或列表边界吞掉正文', async () => {

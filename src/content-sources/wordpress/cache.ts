@@ -9,13 +9,20 @@ export const reuseBodies = enabled && publicWindow > 0;
 export const indexTtl = reuseBodies ? Math.min(cacheTtl, publicWindow) : cacheTtl;
 
 function cacheKey(name: CacheKey) {
-  const key = new URL('/__argon/wordpress/v8/' + name, siteConfig.site.url);
+  const key = new URL('/__argon/wordpress/v11/' + name, siteConfig.site.url);
   key.searchParams.set('source', origin.origin);
   key.searchParams.set('zone', siteConfig.site.timeZone);
   key.searchParams.set('ttl', String(indexTtl));
   key.searchParams.set('mode', reuseBodies ? 'window' : 'strict');
+  if (name === 'search' || name.startsWith('texts/')) {
+    key.searchParams.set('excerpt', siteConfig.posts.excerptLength + '-' + siteConfig.posts.excerptShortcodes);
+  }
+  if (name.startsWith('body/') && name.includes('/page/')) {
+    key.searchParams.set('cover', String(siteConfig.pages.showCover));
+  }
   if (name === 'metadata') {
     key.searchParams.set('media', mediaProxy.revision);
+    key.searchParams.set('homepage', siteConfig.wordpress.homepage);
     key.searchParams.set('navigation', siteConfig.wordpress.navigation);
   }
   return key.href;
