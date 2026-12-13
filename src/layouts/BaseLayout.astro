@@ -40,12 +40,8 @@ const ssrColorMode = defaultMode === 'amoled' ? 'dark' : defaultMode;
 const ssrIsDark = defaultMode === 'dark' || defaultMode === 'amoled';
 const ssrAmoledPref = siteConfig.theme.enableAmoledDark && (defaultMode === 'amoled' || siteConfig.theme.defaultAmoled);
 
-const { dayBgImage, nightBgImage, backgroundOpacity } = siteConfig.theme;
-const hasBgLayer = backgroundOpacity > 0 && (dayBgImage || nightBgImage);
-// 保留地址中的空格、括号和内嵌图片，转义 CSS 双引号字符串的特殊字符。
-function backgroundUrl(src?: string) {
-  return src ? 'url("' + src.replace(/["\\\n\r\f]/g, encodeURIComponent) + '")' : undefined;
-}
+const { dayBgImage, nightBgImage } = siteConfig.theme;
+const hasBgLayer = Boolean(dayBgImage || nightBgImage);
 const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
 ---
 
@@ -109,18 +105,23 @@ const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
     </div>
     <div id="argon-filter-overlay" transition:persist="argon-filter-overlay" aria-hidden="true"></div>
 
-    {/* 让浏览器只请求当前主题实际使用的背景图。 */}
+    {/* 日间与夜间全屏背景图层 */}
     {
       hasBgLayer && (
-        <div
-          class="argon-page-bg pointer-events-none fixed inset-0 -z-10 bg-cover bg-center"
-          aria-hidden="true"
-          style={{
-            opacity: backgroundOpacity,
-            '--day-bg': backgroundUrl(withBase(dayBgImage)),
-            '--night-bg': backgroundUrl(withBase(nightBgImage)),
-          }}
-        />
+        <div style={{ opacity: siteConfig.theme.backgroundOpacity }} class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+          {dayBgImage && (
+            <img
+              class="argon-day-bg absolute inset-0 h-full w-full object-cover opacity-100 transition-opacity duration-500"
+              src={withBase(dayBgImage)} alt=""
+            />
+          )}
+          {nightBgImage && (
+            <img
+              class="argon-night-bg absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500"
+              src={withBase(nightBgImage)} alt=""
+            />
+          )}
+        </div>
       )
     }
 
