@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { runnerImport } from 'vite';
+import { themeMessages } from '../src/utils/i18n-messages.ts';
+import { testAliases } from './fixtures/config.mjs';
+
+async function ui(lang) {
+  const { module } = await runnerImport('./src/utils/i18n.ts', {
+    configFile: false, envDir: false, resolve: { alias: testAliases },
+    define: { 'import.meta.env.THEME_I18N': JSON.stringify(themeMessages(lang)) },
+  });
+  return module;
+}
+
+test('主题按站点语言和中文书写系统选取译文，未支持的语言回退到简体中文', async () => {
+  for (const lang of ['zh-CN', 'zh-Hans-TW', 'ja', 'und']) {
+    assert.equal(themeMessages(lang).locale, 'zh-CN');
+  }
+  for (const lang of ['zh-TW', 'zh-HK', 'zh-Hant', 'zh-MO']) {
+    assert.equal(themeMessages(lang).locale, 'zh-TW');
+  }
+  const zh = await ui('zh-CN');
+  assert.equal(zh.t('关闭滤镜'), '关闭');
+  assert.equal(zh.archiveDate('2026-04'), '2026 年 04 月');
+  const tw = await ui('zh-Hant');
+  assert.equal(tw.t('复制代码'), '複製程式碼');
+  assert.equal(tw.footnoteBackLabel(2, 2), '返回註腳引用 3-2');
+});
+
+test('动态文本只替换一次，保留搜索词、站长自定义文案和站点日期', async () => {
+  const { t, translateDefault, quantity, archiveDate } = await ui('en-GB');
+  const query = '{count} $& <test>';
+  assert.equal(t('关键词“{query}”共找到 {count} 条结果', { query, count: 1 }), '1 result for “' + query + '”');
+  assert.equal(translateDefault('搜索什么...', '搜索什么...'), 'Search…');
+  assert.equal(translateDefault('文章归档', '搜索什么...'), '文章归档');
+  assert.equal(quantity(2, '篇文章'), '2 posts');
+  assert.equal(archiveDate('2026-01', true), 'Jan');
+});
+
+test('俄语按数量选择单复数，阅读时长使用小数逗号', async () => {
+  const { quantity, t } = await ui('ru-RU');
+  assert.equal(t('夜间模式'), 'Тёмная тема');
+  assert.equal(quantity(1, '篇文章'), '1 статья');
+  assert.equal(quantity(22, '篇文章'), '22 статьи');
+  assert.equal(quantity(11, '篇文章'), '11 статей');
+  assert.equal(quantity(1.5, '小时'), '1,5 ч');
+});

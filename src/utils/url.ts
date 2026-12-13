@@ -37,8 +37,9 @@ export function isPathActive(currentPath: string, itemHref: string): boolean {
 }
 
 /** 顶层独立页面直接使用 slug，子页面及与固定路由重名的页面放入独立命名空间。 */
+const fixedRoutes = new Set(['archives', 'search', '404', 'search-index.json', 'rss.xml', 'atom.xml', 'sitemap.xml', 'robots.txt']);
 export function pageHref(slug: string, id: string, nested: boolean) {
-  return nested || ['archives', 'search', '404'].includes(slug) ? '/pages/' + id : '/' + slug;
+  return nested || fixedRoutes.has(slug) ? '/pages/' + id : '/' + slug;
 }
 
 /** 首页和分类、标签归档的第一页都使用基础路径。 */

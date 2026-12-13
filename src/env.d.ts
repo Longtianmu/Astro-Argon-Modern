@@ -3,6 +3,7 @@ interface ImportMetaEnv {
   readonly WORDPRESS: boolean;
   readonly WORDPRESS_DEV_SOURCE?: 'vite' | 'wrangler';
   readonly SITE_TIME_ZONE: string;
+  readonly THEME_I18N: ReturnType<typeof import('./utils/i18n-messages.ts').themeMessages>;
 }
 
 /** 仅声明此项目使用的 Worker 绑定，避免 Workers 的全局类型覆盖浏览器 DOM。 */
@@ -16,8 +17,10 @@ declare module 'cloudflare:workers' {
     WP_MEDIA_SECRET?: string;
     VPC_SERVICE?: Pick<typeof globalThis, 'fetch'>;
     WP_VPC?: Pick<typeof globalThis, 'fetch'>;
+    WP_USER?: string;
     WP_USERNAME?: string;
     WP_APP_PASSWORD?: string;
+    WP_PASSWORD?: string;
     CF_ACCESS_CLIENT_ID?: string;
     CF_ACCESS_CLIENT_SECRET?: string;
   };
