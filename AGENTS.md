@@ -2,17 +2,17 @@
 
 ## 本机配置
 
-用户需要打开配置页、调整博客外观或排查保存效果时，使用 [`$configure-blog`](.agents/skills/configure-blog/SKILL.md)，在仓库根目录运行 `npm run config`（Agent 操作可加 `-- --no-open`）。若仅要求打开配置页，保持服务运行并提供本机地址即可。配置页只编辑被 Git 忽略的 `src/config/site.settings.json`，不存在时回退读取[仓库默认值](src/config/site.defaults.json)，切勿将个人配置提交到 Git。WordPress 是只读内容源，配置页仅调整 Astro 侧的读取与展示方式。
+用户需要打开配置页、调整博客外观或排查保存效果时，使用 [`configure-blog`](.agents/skills/configure-blog/SKILL.md)，在仓库根目录运行 `npm run config`（自动化场景可加 `-- --no-open`）。若仅要求打开配置页，保持服务运行并提供本机地址即可。配置页只编辑被 Git 忽略的 `src/config/site.settings.json`，不存在时回退读取[仓库默认值](src/config/site.defaults.json)，切勿将个人配置提交到 Git。WordPress 仅作为内容源，配置页只调整 Astro 侧的读取与展示方式。
 
-## 发布 Skills
+## 发布技能
 
-处理部署检查、本地/线上预览、正式发布或 Git 自动发布时，先在仓库根目录运行 `npm run --silent deploy:plan`，再按内容源和目标平台读取对应的 `SKILL.md`：
+处理部署检查、本地或线上预览、正式发布或 Git 自动发布时，先在仓库根目录运行 `npm run --silent deploy:plan`，再按内容源和目标平台读取对应的 `SKILL.md`：
 
-| 仓库 Skill | 适用场景 | 发布方式 |
+| 仓库技能 | 适用场景 | 发布方式 |
 | --- | --- | --- |
-| [`$deploy-cloudflare`](.agents/skills/deploy-cloudflare/SKILL.md) | 未指定平台、需自动分流或对比静态托管 | 根据构建配置分流，可参考 [Vercel 与 GitHub Pages 说明](.agents/skills/deploy-cloudflare/references/static-hosts.md) |
-| [`$deploy-cloudflare-pages`](.agents/skills/deploy-cloudflare-pages/SKILL.md) | Markdown 静态站 | Cloudflare Pages（Git 集成或 Direct Upload `dist/`） |
-| [`$deploy-cloudflare-workers`](.agents/skills/deploy-cloudflare-workers/SKILL.md) | WordPress 动态站 | Cloudflare Workers（使用 `dist/server/wrangler.json`，仅公开 `dist/client/`） |
+| [`deploy-cloudflare`](.agents/skills/deploy-cloudflare/SKILL.md) | 未指定平台、需自动分流或对比静态托管 | 根据构建配置分流，可参考 [Vercel 与 GitHub Pages 说明](.agents/skills/deploy-cloudflare/references/static-hosts.md) |
+| [`deploy-cloudflare-pages`](.agents/skills/deploy-cloudflare-pages/SKILL.md) | Markdown 静态站 | Cloudflare Pages（Git 集成或直接上传 `dist/`） |
+| [`deploy-cloudflare-workers`](.agents/skills/deploy-cloudflare-workers/SKILL.md) | WordPress 动态站 | Cloudflare Workers（使用 `dist/server/wrangler.json`，仅公开 `dist/client/`） |
 
 **在 Cloudflare 上，静态站只走 Pages**，不要为静态站创建 Worker 或配置 Workers Builds；只有 WordPress 动态渲染和媒体代理才使用 Workers。[当前 Astro Cloudflare 适配器已移除 Pages 支持](https://docs.astro.build/en/guides/integrations-guide/cloudflare/#removed-cloudflare-pages-support)，不要为迁就平台而擅自切换内容源。若用户指定其他静态托管平台，沿用 Markdown 构建并核对站点根路径。
 
@@ -51,7 +51,7 @@
 )
 ```
 
-`npm run build`、`deploy:pages:check` 与 `deploy:check` 均不会上传。示例源站仅用于打包校验，真实请求行为请用模拟源站测试，覆盖撤稿、设密、搜索与媒体代理等场景。
+`npm run build`、`deploy:pages:check` 与 `deploy:check` 均只在本地执行，不会上传产物。示例源站仅用于打包校验，真实请求行为请用模拟源站测试，覆盖撤稿、设密、搜索与媒体代理等场景。
 
 `npm run preview` 用于本地预览最近一次构建：Markdown 模式走 Astro，WordPress 模式通过本地 Wrangler 读取根目录环境文件，访问动态页面时会请求配置的源站。
 

@@ -1,13 +1,13 @@
 ---
 name: deploy-cloudflare-pages
-description: "将本项目的 Markdown 静态博客部署到 Cloudflare Pages。用于 Pages 本地检查、分支预览、首次建站、Direct Upload 和 Git 自动发布。"
+description: "将本项目的 Markdown 静态博客部署到 Cloudflare Pages。用于 Pages 本地检查、分支预览、首次建站、直接上传（Direct Upload）和 Git 自动发布。"
 ---
 
 # Cloudflare Pages 静态发布
 
 先按[部署总入口](../deploy-cloudflare/SKILL.md)确认操作范围、仓库版本与依赖。全新检出后在 Node.js ≥ 22.23.4 下执行 `npm ci`，再运行 `npm run --silent deploy:plan`。若用户指定了内容源，传入对应的 `CONTENT_SOURCE`；仅指定平台时沿用当前配置。
 
-**确认内容源为 `markdown` 后再继续。** 若实际使用 WordPress，中止 Pages 流程并改用 [Workers Skill](../deploy-cloudflare-workers/SKILL.md)。静态站不要执行 `npm run deploy` 或 `wrangler deploy`；其他静态托管平台见[静态托管说明](../deploy-cloudflare/references/static-hosts.md)。
+**确认内容源为 `markdown` 后再继续。** 若实际使用 WordPress，中止 Pages 流程并改用 [Cloudflare Workers 技能](../deploy-cloudflare-workers/SKILL.md)。静态站不要执行 `npm run deploy` 或 `wrangler deploy`；其他静态托管平台见[静态托管说明](../deploy-cloudflare/references/static-hosts.md)。
 
 ## 1. 本地检查
 
@@ -19,18 +19,18 @@ CONTENT_SOURCE=markdown npm run check &&
 CONTENT_SOURCE=markdown npm run deploy:pages:check
 ```
 
-- `format:posts -- --check` 校验非草稿文章均已分配永久 `articleId`（本地直接执行 `npm run build` 会自动补写缺失 ID，CI 环境仅校验不写入）。
-- `deploy:pages:check` 执行静态构建与[产物检查](../../../integrations/build-output.ts)（校验 `index.html`、`rss.xml`、`atom.xml`、`sitemap.xml`、`robots.txt`、`search-index.json`、`pagefind/pagefind.js`、`pagefind/pagefind-entry.json`，并拒绝服务端文件、本地配置、密钥与符号链接），不会联网访问 Cloudflare。
-- 本地验收可运行 `npm run preview`；若需模拟 Pages 路由行为，可在不含 Worker 配置干扰的独立目录运行 `npx wrangler pages dev dist --ip 127.0.0.1`。验收后停掉由 Agent 启动的后台进程（用户要求保留时再提供地址与停止方式）。
+- `format:posts -- --check` 校验非草稿文章均已分配永久 `articleId`（本地直接执行 `npm run build` 会自动补写缺失 ID，CI 环境只做校验）。
+- `deploy:pages:check` 仅在本地执行静态构建与[产物检查](../../../integrations/build-output.ts)（校验 `index.html`、`rss.xml`、`atom.xml`、`sitemap.xml`、`robots.txt`、`search-index.json`、`pagefind/pagefind.js`、`pagefind/pagefind-entry.json`，并拒绝服务端文件、本地配置、密钥与符号链接）。
+- 本地验收可运行 `npm run preview`；若需模拟 Pages 路由行为，可在不含 Worker 配置干扰的独立目录运行 `npx wrangler pages dev dist --ip 127.0.0.1`。验收后停掉本次启动的后台进程（用户要求保留时再提供地址与停止方式）。
 
 **避免发布空站**：`markdown.postsDir` 必须存在（空目录可通过检查），`markdown.pagesDir` 允许缺失。按[配置文件说明](../../../content/posts/docs-getting-started-and-config.md#配置文件与环境变量)核对目录与 `.md` 文件，并抽查文章标题、正文与搜索结果。
 
-若只需本地检查或预览，至此即可结束。注意 `wrangler pages deploy` 没有 `--dry-run` 选项，分支预览会实际上传且[默认公开](https://developers.cloudflare.com/pages/configuration/preview-deployments/)。
+若只需本地检查或预览，至此即可结束。`wrangler pages deploy` 会直接上传，且分支预览链接[默认公开](https://developers.cloudflare.com/pages/configuration/preview-deployments/)。
 
 ## 2. 选择接入方式
 
-- **[Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/)**：适合持续自动发布。连接 GitHub/GitLab 仓库后，核对目标提交、根目录、生产分支与重复触发器；生产和预览环境均配置 `CONTENT_SOURCE=markdown`，构建命令为 `npm run build`，输出目录为 `dist`（无需 WordPress 凭据）。首次连接可能立即触发生产构建，仅做预览时不要接入 Git。
-- **[Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)**：适合本机或外部 CI 直接上传。通过此方式新建的项目无法原地转为原生 Git 集成；已接入 Git 的项目也可直接上传，但上传前需先核对关联仓库与触发器。
+- **[Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/)**：适合持续自动发布。连接 GitHub/GitLab 仓库后，核对目标提交、根目录、生产分支与重复触发器；生产和预览环境均配置 `CONTENT_SOURCE=markdown`，构建命令为 `npm run build`，输出目录为 `dist`。首次连接可能立即触发生产构建，仅做预览时不要接入 Git。
+- **[直接上传（Direct Upload）](https://developers.cloudflare.com/pages/get-started/direct-upload/)**：适合本机或外部 CI 直接上传。通过此方式新建的项目无法原地转为原生 Git 集成；已接入 Git 的项目也可直接上传，但上传前需先核对关联仓库与触发器。
 
 ## 3. 上传前核对
 

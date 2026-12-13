@@ -42,9 +42,9 @@ npm run dev -- --background
 | `npm run build` | 按当前内容源构建到 `dist/`（本地 Markdown 构建会补写缺失的文章永久 ID） |
 | `npm run preview` | 本地预览最近一次构建产物（Markdown 走 Astro，WordPress 走本地 Wrangler） |
 | `npm run deploy:plan` | 输出当前内容源对应的部署平台与本地检查命令 |
-| `npm run deploy:pages:check` | 执行 Markdown 静态构建与产物完整性校验（不上传） |
+| `npm run deploy:pages:check` | 仅在本地执行 Markdown 静态构建与产物完整性校验 |
 | `npm run deploy:pages` | 上传 Markdown 静态产物到 Cloudflare Pages |
-| `npm run deploy:check` | 执行 WordPress Worker 构建、配置校验与 Wrangler `--dry-run`（不上传） |
+| `npm run deploy:check` | 仅在本地执行 WordPress Worker 构建、配置校验与 Wrangler `--dry-run` 试跑 |
 | `npm run deploy` | 构建并发布 WordPress 动态站到 Cloudflare Workers |
 
 ---
@@ -81,11 +81,11 @@ WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读�
 
 | 地址 | 内容 |
 | --- | --- |
-| `/rss.xml`、`/atom.xml` | 按发布时间倒序输出最近 20 篇公开文章的标题、作者、分类、标签、摘要与原文链接（置顶不改变订阅顺序）。页脚提供 RSS 与 Atom 链接，页面头部包含自动发现标记。 |
+| `/rss.xml`、`/atom.xml` | 按发布时间倒序输出最近 20 篇公开文章的标题、作者、分类、标签、摘要与原文链接（置顶文章同样按发布时间参与排序）。页脚提供 RSS 与 Atom 链接，页面头部包含自动发现标记。 |
 | `/sitemap.xml` | 收录首页、公开文章、独立页、归档、分类、标签与分页，跳过搜索、404 与重定向别名；文章与独立页有时间信息时优先使用更新日期。 |
 | `/robots.txt` | 声明站点地图的完整网址。 |
 
-保留站点公开地址和文章 `articleId` 时，即使更改短名、调整分类或从 WordPress 迁移到 Markdown，阅读器仍能按同一标识识别文章。草稿与加密文章不会收录。WordPress 模式默认每次请求核对公开状态，开启 `WP_PUBLIC_WINDOW` 后撤稿和设密会受缓存窗口影响。
+保留站点公开地址和文章 `articleId` 时，即使更改短名、调整分类或从 WordPress 迁移到 Markdown，阅读器仍能按同一标识识别文章。仅收录已公开的正式文章。WordPress 模式默认每次请求核对公开状态，开启 `WP_PUBLIC_WINDOW` 后撤稿和设密会受缓存窗口影响。
 
 更多主题能力与配置可继续阅读：
 

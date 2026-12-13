@@ -17,9 +17,8 @@ const guides = [
 ];
 const postsDir = './content/docs';
 mkdirSync(postsDir);
-// 内容管理指南另有一条指向时间轴和友链示例的相对链接。
-for (const name of [...guides.map(({ post }) => post), 'project-roadmap-and-links']) {
-  copyFileSync(`content/posts/${name}.md`, `${postsDir}/${name}.md`);
+for (const { post } of guides) {
+  copyFileSync(`content/posts/${post}.md`, `${postsDir}/${post}.md`);
 }
 
 const github = { label: 'GitHub', icon: 'fa fa-github', href: 'https://github.com/' + GITHUB_REPOSITORY, external: true };

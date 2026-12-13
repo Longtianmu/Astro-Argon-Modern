@@ -1,13 +1,13 @@
 ---
 name: deploy-cloudflare-workers
-description: "将本项目的 WordPress SSR 动态博客发布到 Cloudflare Workers。用于 Worker 部署试跑、源站绑定检查、本地或远程预览和 Workers Builds 自动发布。"
+description: "将本项目的 WordPress 动态渲染博客发布到 Cloudflare Workers。用于 Worker 部署试跑、源站绑定检查、本地或远程预览和 Workers Builds 自动发布。"
 ---
 
 # Cloudflare Workers 动态发布
 
 先按[部署总入口](../deploy-cloudflare/SKILL.md)确认操作范围、仓库版本与依赖。全新检出后在 Node.js ≥ 22.23.4 下执行 `npm ci`，再运行 `npm run --silent deploy:plan`。若用户指定了内容源，传入对应的 `CONTENT_SOURCE`；仅指定平台时沿用当前配置。
 
-**仅用于 WordPress SSR。** 若计划使用 Markdown，中止 Workers 流程并改用 [Pages Skill](../deploy-cloudflare-pages/SKILL.md)。确认动态站后，检查、构建与发布都应显式传入 `CONTENT_SOURCE=wordpress`。两种模式共用 `dist/`，不要并行构建或覆盖正在预览的目录。
+**仅用于 WordPress 动态渲染。** 若计划使用 Markdown，中止 Workers 流程并改用 [Cloudflare Pages 技能](../deploy-cloudflare-pages/SKILL.md)。确认动态站后，检查、构建与发布都应显式传入 `CONTENT_SOURCE=wordpress`。两种模式共用 `dist/`，不要并行构建或覆盖正在预览的目录。
 
 ## 1. 核对源站、绑定与凭据
 
@@ -16,12 +16,12 @@ description: "将本项目的 WordPress SSR 动态博客发布到 Cloudflare Wor
 | 变量或绑定 | 说明 |
 | --- | --- |
 | `WP_ORIGIN` | 必填源站地址（仅协议、域名和可选端口）。公网回源必须为 HTTPS；HTTP 仅限本机开发回环地址，或配合 `VPC_SERVICE` 私网回源。 |
-| `WP_CACHE_TTL` | 非负整数秒，默认沿用 `wordpress.cacheTtl`（初始 `60`）。设为 `"0"` 关闭 Worker 数据缓存，即使 `WP_PUBLIC_WINDOW` 为正也不复用正文。 |
+| `WP_CACHE_TTL` | 非负整数秒，默认沿用 `wordpress.cacheTtl`（初始 `60`）。设为 `"0"` 关闭 Worker 数据缓存。 |
 | `WP_PUBLIC_WINDOW` | 非负整数秒，默认 `"0"`（正文与搜索每次请求均向源站校验公开状态，元数据仍可缓存）。不要擅自开启正文缓存。 |
-| `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | Cloudflare Access 服务凭据，成对填写或同时省略。 |
-| `WP_USER` / `WP_APP_PASSWORD` | REST 默认匿名读取。需认证时成对填写（`WP_USER` 优先于旧名 `WP_USERNAME`；仅 `WP_USER` 非空且未设 `WP_APP_PASSWORD` 时回退 `WP_PASSWORD`）。部署脚本统一同步为 Worker 密钥 `WP_USERNAME` 与 `WP_APP_PASSWORD`。 |
+| `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | Cloudflare Access 服务凭据，同时填写或同时省略。 |
+| `WP_USER` / `WP_APP_PASSWORD` | REST 默认匿名读取。需认证时同时填写（`WP_USER` 优先于旧名 `WP_USERNAME`；仅 `WP_USER` 非空且未设 `WP_APP_PASSWORD` 时回退 `WP_PASSWORD`）。部署脚本统一同步为 Worker 密钥 `WP_USERNAME` 与 `WP_APP_PASSWORD`。 |
 | `VPC_SERVICE` | Workers VPC Service 绑定（在 `wrangler.jsonc` 的 `vpc_services` 中配置 `binding: "VPC_SERVICE"` 与 `service_id`），支持 HTTP 私网源站。旧绑定 `WP_VPC` 仍支持 HTTPS，但不能与 `VPC_SERVICE` 同时配置，也不要在 `.env` 中用同名字符串代替。 |
-| `WP_MEDIA_SECRET` | `wordpress.media` 为 `proxy`，或为 `auto` 且绑定了 `VPC_SERVICE` / `WP_VPC` 时，需配置媒体签名密钥或完整 Access 凭据；`direct` 模式不代理媒体。 |
+| `WP_MEDIA_SECRET` | `wordpress.media` 为 `proxy`，或为 `auto` 且绑定了 `VPC_SERVICE` / `WP_VPC` 时，需配置媒体签名密钥或完整 Access 凭据；`direct` 模式由浏览器直接加载源站媒体。 |
 
 当 `WP_CACHE_TTL` 与 `WP_PUBLIC_WINDOW` 均大于 `0` 时，正文和搜索内容最多缓存两者中较短的时长，命中缓存不续期；撤稿或设密后短时间内仍可能读到旧内容（详见[缓存实现](../../../src/content-sources/wordpress/cache.ts)与[回归测试](../../../tests/wordpress-cache.test.mjs)）。
 
@@ -44,7 +44,7 @@ CONTENT_SOURCE=wordpress npm run deploy:check
 ### 核验与本地预览
 
 - `deploy:check` 会执行构建、产物校验与 `wrangler deploy --dry-run`。核对 `dist/server/wrangler.json` 的入口为 `entry.mjs`、`ASSETS` 仅指向 `dist/client/`；内网源站还需核对 `vpc_services` 中的 `VPC_SERVICE`（或旧绑定 `WP_VPC`），脚本会按生成配置复核媒体凭据。本应走内网却缺少绑定时直接停止，不要退回公网尝试访问。
-- 日志中出现 `Total Upload` 或空版本 ID 的 `deploy` 事件仍属于 `--dry-run` 试跑。试跑通过不代表真实认证、内网连通或已上线。
+- 日志中出现 `Total Upload` 或空版本 ID 的 `deploy` 事件仍属于 `--dry-run` 试跑，仅验证构建与配置格式；真实认证、内网连通与上线状态需在预览或线上环境核对。
 - **本地预览**：确认最新构建对应本次 Worker 后运行 `npm run preview`。默认以 `--local`（持久化目录 `.wrangler/state`）启动 Wrangler，按 Vite `production` 模式合并环境文件与进程变量，仅传入所需 WordPress 绑定。打开页面前再次确认测试源站与密钥，避免误请求真实源站。
 - 显式传入 `npm run preview -- --env-file "${TEST_ENV_FILE:?}"` 会绕过脚本的默认合并与绑定校验，仅可在核对过的独立测试环境中使用，文件内需写全运行时变量与 `WP_ACTIVE_SECRETS`。
 - `npm run preview` 使用本地模拟绑定。从本机测试真实 VPC 时，按[内网源站说明](../../../content/posts/docs-build-and-deploy.md#内网源站vpc-service)配置 `"remote": true` 并通过 `wrangler dev` 启动（会真实访问内网服务）。
@@ -67,7 +67,7 @@ CONTENT_SOURCE=wordpress npm run deploy
 
 ### 远程预览
 
-[Workers Previews](https://developers.cloudflare.com/workers/previews/) 默认公开且没有 `--dry-run`，源站的 Access 认证也无法限制谁能访问预览链接。上传前确认分享范围与同名预览更新权限；若父 Worker 尚不存在，预览可能自动创建它，需先确认是否允许建站。不要用 `versions upload` 代替分支预览，以免访问生产资源。
+[Workers 远程预览（Previews）](https://developers.cloudflare.com/workers/previews/) 默认公开且会直接上传，预览链接不受源站 Access 认证限制。上传前确认分享范围与同名预览更新权限；若父 Worker 尚不存在，预览可能自动创建它，需先确认是否允许建站。不要用 `versions upload` 代替分支预览，以免访问生产资源。
 
 1. 在干净副本的 `wrangler.jsonc` 中配置 `previews.vars`，填入测试 `WP_ORIGIN`，两个缓存秒数必须写成字符串（关闭时写 `"0"`，数字 `0` 可能导致 `WP_CACHE_TTL` 回退站点默认值）。构建环境变量不会自动成为运行时绑定。
 2. `WP_ACTIVE_SECRETS` 仅列出要启用的测试密钥名，逗号分隔、不加空格（不用密钥填 `none`）。核对[预览专用密钥与绑定](https://developers.cloudflare.com/workers/previews/configuration/)、基础配置与同名预览保留值；旧凭据归属不明时，获准后用成对测试凭据覆盖，否则停止。上传密钥时在下方命令末尾加 `--secrets-file "${PREVIEW_SECRETS_FILE:?}"`（使用仓库外仅本人可读的临时 JSON，用后清理，禁止复用生产凭据）。

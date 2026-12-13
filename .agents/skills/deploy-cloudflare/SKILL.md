@@ -22,7 +22,7 @@ description: "本博客的部署入口。用于按当前配置检查、预览或
 
 ## 3. 按内容源选择平台
 
-在仓库根目录执行 `npm run --silent deploy:plan`（用户显式指定内容源时传入 `CONTENT_SOURCE`），读取输出 JSON 中的 `source`、`platform` 与 `check`。该命令仅给出 Cloudflare 推荐路径，不检查账号权限或源站连通性；若用户指定了其他静态托管平台，以用户选择为准。
+在仓库根目录执行 `npm run --silent deploy:plan`（用户显式指定内容源时传入 `CONTENT_SOURCE`），读取输出 JSON 中的 `source`、`platform` 与 `check`。该命令仅输出 Cloudflare 推荐路径与检查命令；若用户指定了其他静态托管平台，以用户选择为准。
 
 配置页读取 `development` 环境，部署脚本读取 `production` 环境。两者不一致时，按进程环境变量 → Vite 环境文件（`.env.production.local` / `.env.production` / `.env.local` / `.env`）→ 站点配置的优先级核对，切勿在输出中打印环境变量内容。后续检查、构建与发布命令均应显式传入已确认的 `CONTENT_SOURCE`。若目标平台与内容源冲突，立即停止并说明原因，不要擅自切换内容源、更换平台或修改 `.env`。
 

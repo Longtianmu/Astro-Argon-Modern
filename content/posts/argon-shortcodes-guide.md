@@ -1,25 +1,47 @@
 ---
 articleId: md/43c6ccf5-29c8-4cc3-ae46-c790fd4082cc
-title: "Argon 短代码完整排版指南：提示框、折叠面板与交互组件"
+title: "Argon 短代码完整排版指南：全部组件与交互演示"
 publishedAt: 2026-04-12
-updatedAt: 2026-04-12
-excerpt: "全面演示 Astro Argon 主题支持的提示框、警告框、折叠面板、标签徽章、任务清单、进度条与隐藏文本等短代码语法。"
+updatedAt: 2026-12-14
+excerpt: "完整展示 Astro Argon Modern 支持的全部短代码语法与交互效果：提示框、折叠面板、选项卡、时间轴、友链卡片、脚注引用、剧透遮罩、GitHub 卡片、音视频播放器及文章时间戳。"
 categories:
   - "主题文档"
 tags:
   - "Argon"
   - "短代码"
   - "排版"
+pinned: false
 ---
 
-为了延续经典 Argon 主题的写作习惯，我们在构建期 Markdown 管线中完整支持了全部常用短代码语法。无论是在提示框中嵌入复杂列表，还是在折叠面板里展示公式与代码块，都能以纯静态 HTML 输出并保持良好的交互体验。
+为了延续经典 Argon 主题的写作习惯，本项目在渲染流程中完整支持了 Argon 全部常用短代码（Markdown 与 WordPress 双模式通用）。所有短代码在渲染阶段即转为语义化 HTML，配合轻量客户端脚本提供折叠、选项卡切换、脚注预览与 GitHub 仓库信息拉取等交互能力。
 
-## 提示框与警告框（`[alert]` / `[warning]`）
+> **通用书写规则**：
+> - 所有短代码均支持标准双引号、单引号，也兼容中文弯引号、无引号值及布尔简写（如 `active`）。
+> - `[collapse]`、`[alert]`、`[tabs]`、`[timeline]`、`[friendlinks]`、`[noshortcode]` 等跨段落短代码，建议各自独占一行并保持同级配对。
+> - 颜色参数通用语义值：`indigo`（`primary`/`purple`）、`green`（`success`）、`blue`（`info`）、`orange`（`warning`）、`red`（`danger`）、`black`（`dark`）。
 
-通过 `[alert]` 可以快速强调补充说明，支持 `indigo`、`green`、`blue`、`orange`、`red`、`black` 六种语义配色及自定义图标：
+### 短代码速查表
+
+| 类别 | 标签与别名 | 主要用途 |
+| --- | --- | --- |
+| 提示区块 | `[alert]`、`[warning]`、`[admonition]` | 提示框、警告框与带左侧色条的强调框 |
+| 交互容器 | `[collapse]`/`[fold]`、`[tabs]`/`[tab]` | 可折叠面板（支持锚点自动展开）与键盘可切换选项卡 |
+| 状态与进度 | `[label]`、`[checkbox]`/`[todo]`、`[progressbar]` | 行内徽章、待办任务框与自定义配色进度条 |
+| 结构化内容 | `[timeline]`/`[timeline_item]`、`[friend]`/`[friendlinks]`/`[sfriendlinks]` | 时间轴与单张/分组友情链接卡片（4 种卡片样式） |
+| 引用与遮罩 | `[ref]`、`[hidden]`/`[hide]`/`[spoiler]` | 文末参考文献与悬停预览、模糊/色块剧透遮罩 |
+| 媒体与外链 | `[github]`、`[video]`、`[audio]` | GitHub 仓库信息卡片与原生 HTML5 音视频播放器 |
+| 文章信息与排版 | `[post_time]`、`[post_modified_time]`、`[hide_reading_time]`、`[br]`、`[hr]`、`[noshortcode]` | 动态文章时间、隐藏阅读统计、换行/分割线与原样保留块 |
+
+---
+
+## 1. 提示框、警告框与强调框
+
+### `[alert]` 与 `[warning]`
+
+`[alert]` 默认使用 `indigo` 配色，`[warning]` 默认使用 `orange` 配色、感叹号图标和「警告」标题。两者都支持 `title`、`color`（或 `type`）和 `icon` 属性，内部可嵌套列表、链接或代码块。
 
 [alert title="构建期渲染" color="indigo" icon="fa fa-rocket"]
-所有提示框都在 Astro 构建阶段解析为语义化 HTML，不依赖前端模板引擎。
+所有提示框都在构建阶段直接转为语义化 HTML，加载页面时即可呈现完整排版。
 [/alert]
 
 [alert title="部署前检查" color="green" icon="fa fa-check-circle"]
@@ -27,26 +49,32 @@ tags:
 [/alert]
 
 [warning title="注意事项"]
-当在短代码内部书写代码或公式时，请确保成对标签完整闭合，避免跨文件截断。
+当在短代码内部书写代码或公式时，请确保成对标签完整闭合，避免跨段落截断。
 [/warning]
 
-需要浅色标题栏和左侧色条时，可用 `[admonition]`。默认使用 `indigo`，中性灰可写作 `grey` 或 `gray`。
+### `[admonition]`
+
+需要浅色标题栏和左侧色条时使用 `[admonition]`。默认使用 `indigo`，中性灰使用 `grey`（或 `default`）。
 
 [admonition title="补充说明" color="grey" icon="fa fa-info-circle"]
-提示内容可以分段，也可以包含列表和链接。
+提示内容可以分段，也可以包含列表、加粗文本和站内链接。
 [/admonition]
 
-## 折叠面板与嵌套内容（`[collapse]` / `[fold]`）
+---
 
-面板默认折叠，标题栏透明（`color="none"`），左侧无色条。指定颜色后，加上 `showleftborder="true"` 可显示 3px 色条。设置 `collapsed="false"` 可让读者打开页面时就看到内容。
+## 2. 折叠面板（`[collapse]` / `[fold]`）
 
-[collapse title="默认展开的架构说明（含公式与代码块）" color="blue" showleftborder="true" collapsed="false" icon="fa fa-list-ol"]
+折叠面板默认收起，标题默认显示「点击展开」，标题栏使用 `indigo` 配色。可用 `title`、`icon`、`color` 自定义样式，用 `open="true"` 或 `collapsed="false"` 让面板默认展开。
 
-### 管线执行顺序
+如果正文目录或脚注链接指向折叠面板内部的内容，点击跳转时面板会自动展开。
 
-1. Remark 阶段先保护 `[noshortcode]` 并折叠跨段落容器；
+[collapse title="默认展开的架构说明（含公式与代码块）" color="blue" collapsed="false" icon="fa fa-list-ol"]
+
+### 渲染流程顺序
+
+1. Markdown 预处理阶段先保护转义括号并处理跨段落短代码的结束边界；
 2. `remark-math` 与 `rehype-katex` 完成数学公式编译；
-3. Rehype 阶段展开行内短代码并收集文末参考文献。
+3. HTML 转换阶段配对并展开短代码、生成文末参考文献与代码高亮。
 
 在混合计算场景中，任务总耗时 $T_{\text{total}}$ 可近似表示为：
 
@@ -66,52 +94,167 @@ export function getPipelineOrder(): string[] {
 这里存放次要的补充说明与历史兼容细节，点击标题栏即可平滑展开查看。
 [/fold]
 
-## 标签、任务清单与进度条
+---
 
-行内徽章 `[label]` 支持不同配色与胶囊圆角（`shape="round"`）：
+## 3. 选项卡（`[tabs]` / `[tab]`）
 
-当前状态：[label color="green" shape="round"]已发布[/label] [label color="blue"]Astro 7[/label] [label color="red"]Breaking[/label] [label color="black"]v2.0[/label]
-
-任务勾选框支持独立成行与行内混排（`inline="true"`）：
-
-[checkbox checked="true"]完成 Markdown 内容目录迁移[/checkbox]
-[checkbox checked="true"]实现 14 个 Argon 官方短代码解析[/checkbox]
-[checkbox checked="false"]接入第三方评论系统（可选）[/checkbox]
-
-行内示例：构建进度 [todo checked="true" inline="true"]样式令牌[/todo] 与 [todo checked="false" inline="true"]暗黑模式微调[/todo]。
-
-进度条 `[progressbar]` 支持百分比与多种颜色：
-
-[progressbar progress="100" color="green" shape="round"]静态管线完成度[/progressbar]
-[progressbar value="72" color="indigo"]主题细节打磨[/progressbar]
-[progressbar value="35" color="orange"]文档补充[/progressbar]
-
-## 选项卡与阅读时间
-
-用 `[tabs]` 包住多个 `[tab title="标题"]`，在默认打开的选项上添加 `active`。可用左右方向键切换，Home 和 End 跳到首尾。禁用脚本时，全部内容仍可顺序阅读。
+用 `[tabs]` 包裹多个 `[tab title="标题"]`，在默认激活的标签上添加 `active`。支持使用键盘左右方向键切换、`Home` 和 `End` 跳到首尾；在禁用脚本的环境下，所有标签内容仍可按顺序完整阅读。
 
 [tabs]
-[tab title="Markdown" active]
-在文章或独立页面里直接写短代码。
+[tab title="Markdown 模式" active]
+在 `content/posts/` 或 `content/pages/` 的 `.md` 文件中直接书写短代码即可，构建时自动编译为静态 HTML。
 [/tab]
-[tab title="WordPress"]
-可以使用 Argon 的 Gutenberg 选项卡区块，也可以在没有安装 Argon 的站点中直接写短代码。
+[tab title="WordPress 模式"]
+既支持还原 Argon 主题的 Gutenberg 选项卡区块，也能在未安装 Argon 插件的 WordPress 站点中直接识别文本短代码。
+[/tab]
+[tab title="嵌套支持"]
+选项卡内部同样支持列表、代码块，以及通过正文目录锚点自动切换定位。
 [/tab]
 [/tabs]
 
-如果一篇文章不需要显示预计阅读时间，可在正文中单独写 `[hide_reading_time]`。字数仍按站点设置显示。若源站已经从 REST 正文中移除了这条标记，Astro 无法获知该设置。
+---
 
-## 隐藏内容、分割线与原义转义
+## 4. 标签徽章、任务清单与进度条
 
-剧透或答案隐藏支持模糊（`blur`）与色块遮罩（`background`）两种模式：
+### 行内徽章（`[label]`）
 
-- 模糊模式：[hidden type="blur" tip="点击查看提示"]默认的 Argon 主题主色调为 #5e72e4[/hidden]
-- 遮罩模式：[spoiler type="background" tip="点击显示内容"]按 Escape 键可快速退出代码块全屏模式[/spoiler]
+支持六种语义配色，设置 `shape="round"`（或 `pill`）可切换为胶囊圆角：
+
+当前状态：[label color="green" shape="round"]已发布[/label] [label color="blue"]Astro 7[/label] [label color="orange"]Beta[/label] [label color="red"]Breaking[/label] [label color="black"]v2.0[/label]
+
+### 任务清单（`[checkbox]` / `[todo]`）
+
+支持独立成行与行内混排（`inline="true"`），通过 `checked="true"` 标记已完成状态：
+
+[checkbox checked="true"]完成 Markdown 内容目录迁移[/checkbox]
+[checkbox checked="true"]实现 Argon 全部常用短代码解析[/checkbox]
+[checkbox checked="false"]接入自定义评论或统计脚本（可选）[/checkbox]
+
+行内混排示例：当前进度包含 [todo checked="true" inline="true"]样式令牌[/todo] 与 [todo checked="false" inline="true"]暗黑模式微调[/todo]。
+
+### 进度条（`[progressbar]`）
+
+支持 `progress`（或 `value`）设置 0–100 的百分比（默认 `100`），`color` 除了语义色外还支持直接填写 `#RRGGBB` 十六进制色值；可通过 `text` 属性或标签内文本设置标题，`shape="round"` 启用胶囊圆角：
+
+[progressbar progress="100" color="green" shape="round"]静态管线完成度[/progressbar]
+[progressbar value="72" color="indigo"]主题细节打磨[/progressbar]
+[progressbar value="45" color="#ec4899" text="自定义十六进制配色示例"]自定义颜色[/progressbar]
+
+---
+
+## 5. 时间轴（`[timeline]` / `[timeline_item]`）
+
+`[timeline]` 支持两种书写方式：简洁的 `时间 | 标题 | 内容` 管道符行格式（时间里的 `/` 会自动换行），或显式的 `[timeline_item time="..." title="..."]...[/timeline_item]` 标签格式：
+
+[timeline]
+2026-03 | 初始化 Astro 7 工程 | 完成基础目录拆分、Tailwind CSS v4 与多栏响应式网格。
+2026-04 / 第 2 周 | 主题系统与代码高亮 | 接入 Shiki 亮暗双主题切换、代码块工具栏与 KaTeX 公式渲染。
+2026-12 | 本机配置与双内容源 | 新增本机可视化配置页与 WordPress REST API 动态回源支持。
+[/timeline]
+
+若时间节点正文较长，也可以改用 `[timeline_item]` 标签逐条编写：
+
+[timeline]
+[timeline_item time="阶段一" title="本地写作与静态构建"]使用 Markdown 配合全套 Argon 短代码撰写文章，构建时自动生成 Pagefind 搜索索引与 RSS 订阅。[/timeline_item]
+[timeline_item time="阶段二" title="动态接入与边缘部署"]按需切换至 WordPress REST API，通过 Cloudflare Workers 实时渲染并代理媒体资源。[/timeline_item]
+[/timeline]
+
+---
+
+## 6. 友链卡片（`[friend]` / `[friendlinks]` / `[sfriendlinks]`）
+
+### 单张友链卡片（`[friend]`）
+
+推荐单个站点时使用自闭合的 `[friend]`，支持 `url`（必填）、`name`、`desc`、`avatar` 与 `style`（默认 `1`，可选 `1-square`、`2`、`2-big`）：
+
+[friend name="Astro 官方文档" url="https://docs.astro.build/" desc="查阅组件、路由与内容集合的完整用法。" avatar="/favicon.svg" /]
+
+### 分组友链列表（`[friendlinks]` / `[sfriendlinks]`）
+
+在标签内按行使用 `category|分组名称` 和 `link|网址|站名|简介|头像地址` 声明分组与站点，头像后还可成对追加 `|fa-图标名|附加链接`：
+
+- 不指定 `style` 时使用紧凑自适应网格，缺少头像的站点会自动生成首字母圆形徽章；
+- 指定 `style="1"`、`1-square`、`2` 或 `2-big` 时切换为对应卡片样式。
+
+[sfriendlinks]
+category|核心技术栈
+link|https://astro.build|Astro|现代静态网站生成框架|/favicon.svg
+link|https://tailwindcss.com|Tailwind CSS|现代 CSS 工具库
+[/sfriendlinks]
+
+[friendlinks style="1-square"]
+category|源码与生态
+link|https://github.com/withastro/astro|Astro 仓库|核心框架源码|/favicon.svg|fa-github|https://github.com/withastro/astro
+link|https://pagefind.app|Pagefind|静态网站全文搜索工具||fa-github|https://github.com/CloudCannon/pagefind
+[/friendlinks]
+
+切换为 `style="2"`（顶部横幅图卡片）或 `style="2-big"`（大图卡片）时，适合展示带有封面图的精选站点：
+
+[friendlinks style="2"]
+category|精选推荐
+link|https://astro.build|Astro|现代静态网站生成框架|/covers/argon-gradient.svg
+link|https://tailwindcss.com|Tailwind CSS|现代 CSS 工具库|/covers/argon-gradient.svg
+[/friendlinks]
+
+---
+
+## 7. 脚注引用（`[ref]`）
+
+使用 `[ref]注释内容[/ref]` 插入行内上标，构建时会自动编号并在文末汇总生成「参考文献」列表。如果多处引用同一份资料，可以指定相同的 `id`（多次引用会生成 `a`、`b`、`c` 等独立回跳锚点）；内容与格式完全一致的匿名 `[ref]` 也会自动合并。桌面端悬停或触屏轻点上标可弹出预览。
+
+例如：Astro 内容集合提供了类型安全的数据校验[ref id="astro-content"]Astro 官方文档：Content Collections 指南[/ref]，同时保持极轻的前端交互开销[ref]仅按需加载轻量原生脚本[/ref]。在同一篇文章后续段落再次引用该文档时，只需写 `[ref id="astro-content"][/ref]` 即可复用编号[ref id="astro-content"][/ref]。
+
+---
+
+## 8. 剧透与隐藏内容（`[hidden]` / `[hide]` / `[spoiler]`）
+
+隐藏文本支持模糊（`type="blur"`，默认）与色块遮罩（`type="background"`）两种样式，可通过 `tip` 自定义提示文字。隐藏区域会自动从正文目录、字数/阅读时长统计及 Pagefind 搜索索引中排除，点击或按回车/空格键即可切换显示：
+
+- 模糊模式：[hidden type="blur" tip="点击查看提示"]默认的 Argon 品牌主色调为 #5e72e4[/hidden]
+- 遮罩模式：[spoiler type="background" tip="点击显示快捷键"]按 Escape 键可快速退出代码块全屏模式[/spoiler]
+
+---
+
+## 9. GitHub 仓库卡片（`[github]`）
+
+通过 `[github author="用户名" project="仓库名"]`（`project` 也可写作 `repo`）插入仓库卡片，支持 `size="full"`（默认完整卡片）与 `size="mini"`（紧凑卡片）。页面加载后会在浏览器端拉取仓库简介、主页链接、Star 与 Fork 数并缓存在当前会话中：
+
+[github author="solstice23" project="argon-theme" size="full"]
+
+[github author="withastro" project="astro" size="mini"]
+
+---
+
+## 10. 视频与音频播放器（`[video]` / `[audio]`）
+
+输出原生 HTML5 媒体播放器卡片：
+
+- `[video]` 支持 `url`（别名 `mp4`、`src`）、`poster`、`width`、`height` 与 `autoplay`（设为 `true` 时自动静音播放）；
+- `[audio]` 支持 `url`（别名 `src`、`mp3`）与 `title`（别名 `name`）。
+
+[video url="/media/sample-clip.mp4" poster="/media/video-poster.svg"]
+
+[audio url="/media/sample-tone.wav" title="440Hz 标准测试音频（1 秒 WAV）"]
+
+---
+
+## 11. 文章时间戳与阅读统计控制
+
+- `[post_time format="..."]` 与 `[post_modified_time format="..."]`：按站点时区 `site.timeZone` 输出当前文章的发布或更新时间，兼容 PHP 日期格式符（如 `Y-m-d H:i:s`、`Y 年 n 月 j 日`、`D`、`l`、`F`、`W` 等）与反斜杠转义，默认格式为 `Y-n-d G:i:s`。
+  - 本文发布于：[post_time format="Y-m-d H:i"]，最近更新于：[post_modified_time format="Y-m-d H:i"]。
+- `[hide_reading_time]`：在正文中插入该标签即可隐藏本文的阅读时长（默认隐藏整行阅读统计；若在配置中将 `posts.hideReadingScope` 设为 `"time"`，则保留字数、仅隐藏预计阅读时间）。注意若 WordPress 源站已将该标签展开为空，可在配置页「逐篇设置」中按 `wp/<ID>` 关闭。
+
+---
+
+## 12. 换行、分割线与原样保留（`[br]` / `[hr]` / `[noshortcode]`）
 
 使用 `[br]` 可以插入显式换行，[br]而 `[hr]` 则用于插入短代码分割线：
 
 [hr]
 
-如果需要在文章中展示短代码的原始写法而不被解析，只需用 `[noshortcode]` 包裹即可：
+如果需要在文章中按原样展示短代码写法，有三种方式：
+1. 行内用反引号包裹（如 `` `[alert]` ``）；
+2. 使用反斜杠转义括号（如 `\[br\]`）；
+3. 用 `[noshortcode]...[/noshortcode]` 包裹整段文本：
 
 [noshortcode][alert title="示例"]这段文本中的短代码不会被解析[/alert][/noshortcode]

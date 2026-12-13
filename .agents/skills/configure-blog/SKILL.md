@@ -1,11 +1,11 @@
 ---
 name: configure-blog
-description: "使用本机配置页编辑 Astro 博客的 site.settings.json，不回写 WordPress。用户要打开设置、修改站点资料、主题、布局、文章阅读、导航、侧栏、页脚或 Markdown 与 WordPress 内容来源，或排查选项隐藏、保存后没变化时使用。"
+description: "使用本机配置页编辑 Astro 博客的 site.settings.json。用户要打开设置、修改站点资料、主题、布局、文章阅读、导航、侧栏、页脚或 Markdown 与 WordPress 内容来源，或排查选项隐藏、保存后没变化时使用。"
 ---
 
 # 在本机配置 Astro 博客
 
-配置页只编辑被 Git 忽略的 `src/config/site.settings.json`。文件不存在时先加载[仓库默认值](../../../src/config/site.defaults.json)，首次保存时才创建；WordPress 仅作为只读内容源，此处的首页、导航、媒体和缓存选项只控制 Astro 的读取与展示方式。
+配置页只编辑被 Git 忽略的 `src/config/site.settings.json`。文件不存在时先加载[仓库默认值](../../../src/config/site.defaults.json)，首次保存时才创建；WordPress 仅作为内容源，此处的首页、导航、媒体和缓存选项只控制 Astro 的读取与展示方式。
 
 ## 启动与访问
 
@@ -35,9 +35,9 @@ description: "使用本机配置页编辑 Astro 博客的 site.settings.json，�
 
 ## 效果验证
 
-配置页顶栏「预览」仅示意布局、横幅、渐变、背景图与配色（不渲染真实文章、菜单与高级 HTML 脚本）；验证真实页面、菜单与文章渲染需在仓库根目录启动 `npm run dev -- --background` 并访问输出地址（修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle`、`posts.codePalettes`、`posts.codeThemeMode`、`posts.codeWrap` 等构建期/启动期选项后需重启开发服务），或在干净副本中执行 `npm run build` 后运行 `npm run preview`。
+配置页顶栏「预览」用于查看布局、横幅、渐变、背景图与配色；验证真实文章、菜单与自定义脚本需在仓库根目录启动 `npm run dev -- --background` 并访问输出地址（修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle`、`posts.codePalettes`、`posts.codeThemeMode`、`posts.codeWrap` 等构建期/启动期选项后需重启开发服务），或在干净副本中执行 `npm run build` 后运行 `npm run preview`。
 
-- **外观与响应式**：建议使用无访客本地缓存的隐私窗口检查。三栏布局需 ≥ 1101 px，普通双列列表需 ≥ 768 px；[瀑布流](../../../src/scripts/features/masonry.ts)按主栏可用宽度自适应列数。若左下角开发测试面板覆盖了设置，点击「清除预览覆盖」恢复。
+- **外观与响应式**：建议使用隐私窗口检查，避免访客本地缓存干扰。三栏布局需 ≥ 1101 px，普通双列列表需 ≥ 768 px；[瀑布流](../../../src/scripts/features/masonry.ts)按主栏可用宽度自适应列数。若左下角开发测试面板覆盖了设置，点击「清除预览覆盖」恢复。
 - **环境变量覆盖**：配置页读取 `development` 模式环境。若 `.env*` 或 `.dev.vars*` 设置了 `CONTENT_SOURCE` 或 `WP_CACHE_TTL`，对应控件在界面中会被标记覆盖并隐藏/锁定。生产构建实际使用的内容源可通过 `npm run --silent deploy:plan` 核对。
 - **Markdown**：`markdown.postsDir` 必须存在（空目录可通过检查），`markdown.pagesDir` 允许缺失。核对目录内的 `.md` 文件及菜单链接；本地构建会自动补写缺失的[文章永久 ID](../../../content/posts/docs-content-and-wordpress.md#文章永久-id)。
 - **WordPress**：配置页「站点地址」填博客对外访问的网址；源站地址与凭据按 [WordPress 说明](../../../content/posts/docs-content-and-wordpress.md#2-对接-wordpress)写在环境变量中，切勿写入配置页或日志。`wordpress.navigation` 默认优先读取源站菜单并在缺失时各自回退到本地菜单，设为「只使用本地菜单」则同时切换顶栏与侧栏。动态预览会请求源站，隔离测试请使用模拟数据并注明验证范围。
