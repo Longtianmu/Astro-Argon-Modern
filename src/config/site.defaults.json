@@ -1,5 +1,8 @@
 {
   "site": {
+    "keywords": "",
+    "headHtml": "",
+    "bodyEndHtml": "",
     "title": "Argon Blog",
     "subtitle": "记录与分享",
     "description": "Argon Blog – 记录与分享",
@@ -17,7 +20,12 @@
     "postsDir": "./content/posts",
     "pagesDir": "./content/pages"
   },
-  "search": { "includePages": true },
+  "search": {
+    "showFilters": true,
+    "pageFirst": false,
+    "defaultType": "all",
+    "includePages": true
+  },
   "wordpress": {
     "homepage": "source",
     "navigation": "source",
@@ -28,6 +36,10 @@
     "pageSize": 10
   },
   "posts": {
+    "footerHtml": "",
+    "math": true,
+    "codeHighlight": true,
+    "codeStyle": true,
     "hideReadingScope": "row",
     "simpleMetaScope": "both",
     "dateFormat": "YMD",
@@ -112,6 +124,9 @@
   },
   "articleOverrides": {},
   "theme": {
+    "backgroundOpacity": 0.25,
+    "defaultAmoled": false,
+    "scrollAfterNavigation": false,
     "clientNavigation": true,
     "pageAnimation": true,
     "smoothScroll": "native",
@@ -153,6 +168,9 @@
     "showBannerWave": false
   },
   "banner": {
+    "gradient": "primary",
+    "transparent": false,
+    "textShadow": false,
     "size": "full",
     "showShapes": true,
     "typingInterval": 100,
@@ -161,6 +179,8 @@
     "enableTyping": false
   },
   "navbar": {
+    "blur": true,
+    "brandDisplay": "auto",
     "logo": "",
     "brandLink": "/",
     "mask": false,
@@ -184,6 +204,7 @@
     ]
   },
   "leftbar": {
+    "authorName": "",
     "title": "",
     "subtitle": "",
     "enableSearch": true,
@@ -208,6 +229,7 @@
     "showAnnouncement": true,
     "recentPostsCount": 5,
     "announcement": {
+      "html": false,
       "title": "站点公告",
       "content": "Argon Blog – 记录与分享",
       "icon": "ni ni-bell-55"

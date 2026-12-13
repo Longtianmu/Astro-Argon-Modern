@@ -141,6 +141,13 @@ function bootstrapClient(): void {
 
   const articleResize = new ResizeObserver(scheduleScrollUI);
   let restoredScrollY: number | undefined;
+  let returnFrom = 0;
+  document.addEventListener('astro:after-swap', () => {
+    if (!returnFrom) return;
+    window.scrollTo({ top: Math.min(returnFrom, window.innerHeight), behavior: 'instant' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    returnFrom = 0;
+  });
   initNavbarBreakpointWatcher();
   initNavigationProgress();
   initWheelScroll();
@@ -156,6 +163,10 @@ function bootstrapClient(): void {
     event.newDocument.body.dataset.argonNavigation = event.navigationType;
     // 交换后 Astro 会立即滚动，此时异步搜索列表还没有撑开页面。
     restoredScrollY = event.navigationType === 'traverse' ? window.history.state?.scrollY ?? 0 : undefined;
+    // 只处理普通前进导航，保留后退位置、锚点以及搜索页自己的定位。
+    returnFrom = document.documentElement.dataset.scrollAfterNavigation === 'true' &&
+      event.navigationType === 'push' && !event.to.hash && !event.newDocument.getElementById('argon-search-page') &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches ? window.scrollY : 0;
     expandArticleAnchor(event.newDocument, event.to.hash);
     articleResize.disconnect();
     if (scrollFrame !== undefined) window.cancelAnimationFrame(scrollFrame);

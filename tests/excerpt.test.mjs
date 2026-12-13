@@ -12,6 +12,7 @@ const { module: wp } = await runnerImport('./src/content-sources/wordpress/text.
 const dates = { publishedAt: new Date('2026-01-01T00:00:00Z') };
 
 test('Markdown 自动摘要按码点计长，不把引用编号切成半截', () => {
+  assert.equal(buildExcerptFromPlain('正文', 0), '');
   const text = '甲😀[1][23]乙';
   for (const limit of [6, 7, 8]) {
     assert.equal(buildExcerptFromPlain(text, limit), '甲😀[1]...');

@@ -10,6 +10,7 @@ export interface Props {
   title: string;
   /** 公告正文 */
   content: string;
+  html?: boolean;
   /** 公告图标名称 */
   icon?: string;
 }
@@ -24,7 +25,7 @@ const { title, content, icon = 'ni ni-bell-55' } = Astro.props;
     </span>
     <span>{translateDefault(title, '站点公告')}</span>
   </h3>
-  <p class="mt-3 text-xs leading-6 text-[var(--argon-text-secondary)]">
-    {content}
-  </p>
+  <div class="mt-3 text-xs leading-6 text-[var(--argon-text-secondary)]">
+    {Astro.props.html ? <Fragment set:html={content} /> : <p class="whitespace-pre-line">{content}</p>}
+  </div>
 </section>

@@ -16,10 +16,14 @@ export interface Props {
 }
 
 const { menus, brandText } = Astro.props;
+const { logo, brandDisplay, brandLink, blur } = siteConfig.navbar;
+const showLogo = logo && !['none', 'text'].includes(brandDisplay);
+const showText = ['text', 'both'].includes(brandDisplay) || (brandDisplay === 'auto' && !logo);
+const Brand = brandLink ? 'a' : 'span';
 const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 ---
 
-<header id="navbar-main" data-mask={siteConfig.navbar.mask || undefined}
+<header id="navbar-main" data-blur={blur || undefined} data-mask={siteConfig.navbar.mask || undefined}
   data-collapse-search={siteConfig.navbar.collapseSearch || undefined}
   data-no-banner={siteConfig.banner.size === 'hide' || undefined} data-mode={siteConfig.navbar.mode} class="navbar-main fixed inset-x-0 top-0 z-40">
   <nav
@@ -38,14 +42,12 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
     </button>
 
     <div class="flex min-w-0 items-center gap-4">
-      <a
-        href={siteConfig.navbar.brandLink}
-        class="navbar-brand shrink-0 py-1 text-sm font-semibold tracking-normal text-white transition-opacity hover:opacity-90"
-      >
-        {siteConfig.navbar.logo
-          ? <img class="mx-auto max-h-9 max-w-40 object-contain" src={siteConfig.navbar.logo} alt={brandText || siteConfig.site.title} />
-          : brandText}
-      </a>
+      {(showLogo || showText) && (
+        <Brand href={brandLink || undefined} class="navbar-brand flex min-w-0 items-center gap-2 py-1 text-sm font-semibold tracking-normal text-white transition-opacity hover:opacity-90">
+          {showLogo && <img class="max-h-9 max-w-40 object-contain" src={logo} alt={showText ? '' : brandText || siteConfig.site.title} />}
+          {showText && <span class="truncate">{brandText}</span>}
+        </Brand>
+      )}
 
       <DesktopMenu menus={menus} />
     </div>

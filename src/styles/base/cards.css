@@ -207,7 +207,7 @@ html.darkmode .argon-day-bg:has(+ .argon-night-bg) {
 }
 
 html.darkmode .argon-night-bg {
-  opacity: 0.25 !important;
+  opacity: 1 !important;
 }
 
 #leftbar_banner,

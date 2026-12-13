@@ -33,6 +33,7 @@ export function excerptPrefix(text: string, end: number): string {
 
 /** 按最大字符数截断纯文本并附加省略号。 */
 export function buildExcerptFromPlain(plain: string, maxLength = 175): string {
+  if (maxLength === 0) return '';
   if (plain.length <= maxLength) return plain;
   let end = 0;
   let count = 0;

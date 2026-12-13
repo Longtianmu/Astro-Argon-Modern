@@ -59,6 +59,7 @@ export function renderedExcerpt(html: string | undefined, dates: PostDates) {
 
 /** Argon 使用 wp_trim_words 的中文计数规则，HTML 实体在浏览器解码前已参与截取。 */
 function trimPreview(value: string) {
+  if (!previewLength) return '';
   let end = 0;
   let remaining = previewLength;
   for (const char of value) {
@@ -71,7 +72,7 @@ function trimPreview(value: string) {
 
 /** 还原源站去标签后的空白，只有与可见正文一致时才采用，避免带出代码和隐藏内容。 */
 function automaticExcerpt(tree: Root, text: string) {
-  if (!text) return '';
+  if (!text || !previewLength) return '';
   let prefix = '';
   visit(tree, (node) => {
     if (node.type === 'element' && (skipInText(node) || node.tagName === 'pre' || node.tagName === 'code')) {

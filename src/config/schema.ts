@@ -113,6 +113,9 @@ export type DisplayOptions = z.infer<typeof displaySchema>;
 
 export const siteConfigSchema = z.strictObject({
   site: z.strictObject({
+    keywords: z.string().default(''),
+    headHtml: z.string().default(''),
+    bodyEndHtml: z.string().default(''),
     title: z.string().min(1),
     subtitle: z.string(),
     description: z.string(),
@@ -135,7 +138,12 @@ export const siteConfigSchema = z.strictObject({
     postsDir: z.string().min(1),
     pagesDir: z.string().min(1),
   }),
-  search: z.strictObject({ includePages: z.boolean().default(true) }).prefault({}),
+  search: z.strictObject({
+    showFilters: z.boolean().default(true),
+    pageFirst: z.boolean().default(false),
+    defaultType: z.enum(['all', 'post', 'page']).default('all'),
+    includePages: z.boolean().default(true),
+  }).prefault({}),
   wordpress: z.strictObject({
     homepage: z.enum(['source', 'posts']).default('source'),
     navigation: z.enum(['source', 'local']),
@@ -146,6 +154,10 @@ export const siteConfigSchema = z.strictObject({
 
   // 旧配置未指定文章选项时保留原有显示效果。
   posts: z.strictObject({
+    footerHtml: z.string().default(''),
+    math: z.boolean().default(true),
+    codeHighlight: z.boolean().default(true),
+    codeStyle: z.boolean().default(true),
     hideReadingScope: z.enum(['row', 'time']).default('row'),
     simpleMetaScope: z.enum(['both', 'detail']).default('both'),
     dateFormat: z.enum(['YMD', 'DMY', 'MDY']).default('YMD'),
@@ -160,13 +172,18 @@ export const siteConfigSchema = z.strictObject({
     imageIdle: z.number().int().min(0).max(120).default(3),
     imageZoom: z.enum(['natural', 'double']).default('natural'),
     zoomScale: z.number().min(0.01).max(1).default(0.9),
-    zoomDuration: z.number().int().min(0).max(3000).default(200),
-    zoomEasing: z.enum(['argon', 'ease', 'linear', 'ease-out']).default('argon'),
+    zoomDuration: z.number().int().min(0).max(10000).default(200),
+    zoomEasing: z.string().trim().refine((value) => {
+      if (['argon', 'ease', 'linear', 'ease-in', 'ease-out', 'ease-in-out'].includes(value)) return true;
+      const points = /^cubic-bezier\(([^()]+)\)$/.exec(value)?.[1].split(',').map((s) => s.trim());
+      return points?.length === 4 && points.every((s, i) => /^[+-]?(?:\d+|\d*\.\d+)$/.test(s)
+        && Number.isFinite(Number(s)) && (i % 2 === 1 || (Number(s) >= 0 && Number(s) <= 1)));
+    }, '请使用预设值或 cubic-bezier(x1,y1,x2,y2)，横坐标须在 0 到 1 之间。').default('argon'),
     lazyImages: z.boolean().default(true),
     lazyThreshold: z.number().int().min(0).max(5000).default(800),
-    lazyEffect: z.enum(['fade', 'none']).default('fade'),
-    lazyPlaceholder: z.enum(['none', 'color', 'pulse']).default('none'),
-    codeTheme: z.enum(['github', 'vitesse']).default('github'),
+    lazyEffect: z.enum(['fade', 'slideDown', 'none']).default('fade'),
+    lazyPlaceholder: z.enum(['none', 'color', 'pulse', 'loader1', 'loader2', 'loader3', 'loader4', 'loader5', 'loader6', 'loader7', 'loader8', 'loader9', 'loader10', 'loader11']).default('none'),
+    codeTheme: z.enum(['github', 'vitesse', 'catppuccin', 'rose-pine', 'one']).default('github'),
     // 旧配置中的布尔值仍分别表示始终换行和始终保留原行。
     codeWrap: z.literal([true, false, 'mobile']).default('mobile'),
     codeLineNumbers: z.boolean().default(true),
@@ -177,7 +194,7 @@ export const siteConfigSchema = z.strictObject({
     autoCover: z.boolean().default(false),
     coverPosition: coverPosition.default('card'),
     cardStyle: z.enum(['overlay', 'side', 'stacked']).default('overlay'),
-    excerptLength: z.number().int().min(1).max(5000).default(175),
+    excerptLength: z.number().int().min(0).max(5000).default(175),
     excerptShortcodes: z.enum(['text', 'omit']).default('text'),
     showPublished: z.boolean().default(true),
     showAuthor: z.boolean().default(false),
@@ -204,7 +221,7 @@ export const siteConfigSchema = z.strictObject({
     imageWheel: z.enum(['navigate', 'zoom']).default('navigate'),
     readingProgress: z.boolean().default(true),
     showAdjacent: z.boolean().default(true),
-    relatedCount: z.number().int().min(0).max(10).default(0),
+    relatedCount: z.number().int().min(0).max(100).default(0),
     relatedBy: z.enum(['both', 'categories', 'tags']).default('both'),
     relatedSort: z.enum(['relevance', 'newest', 'oldest', 'updated', 'title', 'author', 'id', 'random']).default('relevance'),
     outdatedDays: outdatedDays.default(0),
@@ -233,6 +250,9 @@ export const siteConfigSchema = z.strictObject({
   articleOverrides: z.record(z.string().regex(articleIdPattern), displaySchema).default({}),
 
   theme: z.strictObject({
+    backgroundOpacity: z.number().min(0).max(1).default(0.25),
+    defaultAmoled: z.boolean().default(false),
+    scrollAfterNavigation: z.boolean().default(false),
     clientNavigation: z.boolean().default(true),
     pageAnimation: z.boolean().default(true),
     smoothScroll: z.enum(['native', 'instant', 'ease', 'pulse']).default('native'),
@@ -271,10 +291,13 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   banner: z.strictObject({
+    gradient: z.enum(['primary', 'default', 'dark', 'success', 'info', 'warning', 'danger']).default('primary'),
+    transparent: z.boolean().default(false),
+    textShadow: z.boolean().default(false),
     size: z.enum(['full', 'mini', 'hide', 'fullscreen']).default('full'),
     showShapes: z.boolean().default(true),
-    typingInterval: z.number().int().min(10).max(1000).default(100),
-    title: z.string().min(1),
+    typingInterval: z.number().int().min(1).max(10000).default(100),
+    title: z.string().trim(),
     subtitles: z.array(z.string().min(1)),
     enableTyping: z.boolean(),
     height: z.number().int().min(200).max(800).optional(),
@@ -282,8 +305,10 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   navbar: z.strictObject({
+    blur: z.boolean().default(true),
+    brandDisplay: z.enum(['auto', 'both', 'text', 'logo', 'none']).default('auto'),
     logo: imageLink.or(z.literal('')).default(''),
-    brandLink: webLink.default('/'),
+    brandLink: webLink.or(z.literal('')).default('/'),
     mask: z.boolean().default(false),
     groupAction: z.enum(['expand', 'link']).default('expand'),
     collapseSearch: z.boolean().default(true),
@@ -295,6 +320,7 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   leftbar: z.strictObject({
+    authorName: z.string().default(''),
     title: z.string().trim().default(''),
     subtitle: z.string().trim().default(''),
     enableSearch: z.boolean().default(true),
@@ -311,6 +337,7 @@ export const siteConfigSchema = z.strictObject({
     showAnnouncement: z.boolean().default(true),
     recentPostsCount: z.number().int().min(1).max(20).default(5),
     announcement: z.strictObject({
+      html: z.boolean().default(false),
       title: z.string().min(1),
       content: z.string().min(1),
       icon: z.string().optional(),

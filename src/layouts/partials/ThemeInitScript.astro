@@ -30,6 +30,7 @@ const runtimeConfig = {
   defaultFont: siteConfig.theme.defaultFont,
   cardShadow: siteConfig.theme.cardShadow,
   enableAmoledDark: siteConfig.theme.enableAmoledDark,
+  defaultAmoled: siteConfig.theme.defaultAmoled,
   allowUserColorPicker: siteConfig.theme.allowUserColorPicker,
   enableTestSwitcher: import.meta.env.DEV_SERVER && siteConfig.dev.enableTestSwitcher,
 };
@@ -110,7 +111,7 @@ const sessionKeys = SESSION_KEYS;
           ? true
           : storedAmoled === 'false'
             ? false
-            : cfg.defaultColorMode === 'amoled'
+            : cfg.defaultColorMode === 'amoled' || cfg.defaultAmoled
         : false;
 
       if (dev.colorMode === 'amoled') {

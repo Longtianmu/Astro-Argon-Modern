@@ -32,7 +32,9 @@ const hasToc = tocHeadings.length > 0;
     <section id="leftbar_announcement" data-placement={rightbar.announcementPosition} class="argon-card">
       <div class="leftbar-announcement-body">
         <h3 class="text-[18px]">{title && title !== '站点公告' ? title : t('公告')}</h3>
-        <p class="pt-2 text-[15px] leading-[1.8] whitespace-pre-line opacity-90">{content}</p>
+        {rightbar.announcement.html
+          ? <div class="pt-2 text-[15px] leading-[1.8] opacity-90" set:html={content} />
+          : <p class="pt-2 text-[15px] leading-[1.8] whitespace-pre-line opacity-90">{content}</p>}
       </div>
     </section>
   )}

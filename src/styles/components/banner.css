@@ -4,7 +4,7 @@
   min-height: var(--argon-banner-height);
   margin-bottom: calc(25px - var(--banner-overlap));
   padding-top: 96px;
-  background: linear-gradient(150deg, #281483 15%, #8f6ed5 70%, #d782d9 94%);
+  background: var(--banner-gradient);
 }
 
 .banner-inner {
@@ -77,6 +77,8 @@
 html.darkmode #banner {
   background: var(--argon-night-banner);
 }
+
+html #banner[data-clear] { background: transparent; }
 
 html.darkmode .banner-shapes {
   display: none;

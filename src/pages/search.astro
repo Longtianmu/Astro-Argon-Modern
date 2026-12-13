@@ -11,6 +11,8 @@ import Icon from '@/components/ui/Icon.astro';
 
 const homepageData = await getHomepageData();
 const includePages = siteConfig.search.includePages;
+const { showFilters, defaultType, pageFirst } = siteConfig.search;
+const types = pageFirst ? ['page', 'post'] : ['post', 'page'];
 const hasEntries = homepageData.posts.length > 0 || (includePages && !!homepageData.pages?.length);
 const usePagefind = !import.meta.env.WORDPRESS && !import.meta.env.DEV_SERVER && hasEntries;
 const scope = includePages ? t('文章与独立页面') : t('文章').toLowerCase();
@@ -30,12 +32,12 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
       <bdi id="argon-search-query" class="text-[28px] leading-normal text-[var(--argon-text)]">{t('搜索')}</bdi>
       <span data-search-affix hidden>{suffix.trim()}</span>
     </h1>
-    {includePages && (
+    {includePages && showFilters && (
       <fieldset id="search-type" class="search-filters mt-3.5 flex flex-wrap items-center gap-x-4">
         <legend class="sr-only">{t('搜索范围')}</legend>
-        {['post', 'page'].map((type) => (
+        {types.map((type) => (
           <label class="search-filter-wrapper inline-flex cursor-pointer items-center gap-2 text-sm leading-[26px] text-[var(--argon-text-secondary)]">
-            <input type="checkbox" name={type} id={'search_filter_' + type} value={type} class="search-filter" checked />
+            <input type="checkbox" name={type} id={'search_filter_' + type} value={type} class="search-filter" checked={defaultType === 'all' || defaultType === type} />
             {type === 'post' ? t('文章') : t('页面')}
           </label>
         ))}

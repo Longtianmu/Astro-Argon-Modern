@@ -457,7 +457,7 @@ export function initSearchAndFilter(restoredScrollY?: number): void {
   if (filter) {
     const inputs = Array.from(filter.querySelectorAll<HTMLInputElement>('input'));
     const types = params.get('post_type')?.split(',');
-    for (const input of inputs) input.checked = !types || types.includes(input.value);
+    for (const input of inputs) input.checked = types ? types.includes(input.value) : input.defaultChecked;
     const checked = () => inputs.filter((input) => input.checked).map((input) => input.value);
     const selected = checked();
     if (selected.length !== inputs.length) type = selected[0] ?? 'none';

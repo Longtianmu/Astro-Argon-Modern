@@ -24,7 +24,7 @@
   box-shadow: 0 1px 10px rgb(130 130 134 / 10%);
 }
 
-#navbar-main.navbar-blurred:not(:has(#navbar-mobile-panel[open])) {
+#navbar-main[data-blur].navbar-blurred:not(:has(#navbar-mobile-panel[open])) {
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }

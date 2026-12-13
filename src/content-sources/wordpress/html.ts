@@ -5,6 +5,7 @@ import { toHtml } from 'hast-util-to-html';
 import type { renderToString } from 'katex';
 import { SKIP, visit } from 'unist-util-visit';
 
+import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
 import { decodeSegment } from '@/utils/url';
 
@@ -78,7 +79,13 @@ export function parseArticle(
     const props = node.properties;
     const classes = Array.isArray(props.className) ? props.className : [];
     const displayMode = classes.includes('katex-display');
-    if (renderMath && node.tagName === 'span' && (displayMode || classes.includes('katex'))) {
+    if (node.tagName === 'span' && (displayMode || classes.includes('katex'))) {
+      if (!siteConfig.posts.math) {
+        // 纯文本公式保留原文，避免加载数学字体后残留专用样式。
+        props.className = classes.filter((name) => name !== 'katex' && name !== 'katex-display');
+        return;
+      }
+      if (!renderMath) return;
       const [tex] = node.children;
       if (tex?.type !== 'text' || node.children.length !== 1) return;
       const formula = renderMath(tex.value, { displayMode, throwOnError: false });

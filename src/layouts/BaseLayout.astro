@@ -35,7 +35,7 @@ const authoritativeStyle = [
 const defaultMode = siteConfig.theme.defaultColorMode;
 const ssrColorMode = defaultMode === 'amoled' ? 'dark' : defaultMode;
 const ssrIsDark = defaultMode === 'dark' || defaultMode === 'amoled';
-const ssrAmoledPref = siteConfig.theme.enableAmoledDark && defaultMode === 'amoled';
+const ssrAmoledPref = siteConfig.theme.enableAmoledDark && (defaultMode === 'amoled' || siteConfig.theme.defaultAmoled);
 
 const { dayBgImage, nightBgImage } = siteConfig.theme;
 const hasBgLayer = Boolean(dayBgImage || nightBgImage);
@@ -52,6 +52,7 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
   data-lazy-placeholder={siteConfig.posts.lazyPlaceholder}
   data-heading-style={siteConfig.posts.headingStyle}
   data-scroll={siteConfig.theme.smoothScroll}
+  data-scroll-after-navigation={String(siteConfig.theme.scrollAfterNavigation)}
   data-page-animation={String(siteConfig.theme.pageAnimation)}
   data-navigation={siteConfig.theme.clientNavigation ? 'client' : 'document'}
   data-layout={siteConfig.layout.mode}
@@ -84,11 +85,13 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {canonicalUrl && <meta property="og:url" content={canonicalUrl.href} />}
+    {siteConfig.site.keywords && <meta name="keywords" content={siteConfig.site.keywords} />}
     <slot name="head" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {siteConfig.theme.clientNavigation && <ClientRouter fallback="swap" />}
     <ThemeInitScript />
+    <Fragment set:html={siteConfig.site.headHtml} />
   </head>
   <body class="min-h-screen">
     <div id="argon-top-progress" transition:persist="argon-top-progress" aria-hidden="true">
@@ -100,10 +103,10 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
     {/* 日间与夜间全屏背景图层 */}
     {
       hasBgLayer && (
-        <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div style={{ opacity: siteConfig.theme.backgroundOpacity }} class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           {dayBgImage && (
             <img
-              class="argon-day-bg absolute inset-0 h-full w-full object-cover opacity-25 transition-opacity duration-500"
+              class="argon-day-bg absolute inset-0 h-full w-full object-cover opacity-100 transition-opacity duration-500"
               src={dayBgImage} alt=""
             />
           )}
@@ -122,5 +125,6 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
     <script>
       import '@/scripts/main';
     </script>
+    <Fragment set:html={siteConfig.site.bodyEndHtml} />
   </body>
 </html>

@@ -18,6 +18,17 @@ const { post } = Astro.props;
 const options = postOptions(post);
 const footerNote = options.footerNote.trim();
 const permalink = new URL(post.href, siteConfig.site.url).href;
+// 只有站长模板允许 HTML。文章字段始终先转义，再替换占位符。
+const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const url = escape(permalink);
+const title = escape(post.title);
+const fields: Record<string, string> = {
+  title, url, author: escape(post.author || siteConfig.site.author.name),
+  link: '<a class="argon-accent-text underline" href="' + url + '">' + url + '</a>',
+  title_link: '<a class="argon-accent-text underline" href="' + url + '">' + title + '</a>',
+};
+const footerHtml = siteConfig.posts.footerHtml.replace(/%(title|author|url|link|title_link)%/g, (_, key) => fields[key]);
 const useUpdate = options.outdatedBasis === 'updated' && Boolean(post.updatedAt);
 const noticeText = translateDefault(options.outdatedMessage, '本文距%basis%已有 %days% 天，部分内容可能已过时。')
   .replaceAll('%basis%', useUpdate ? t('上次更新') : t('发布'));
@@ -69,5 +80,6 @@ const showNotice = options.outdatedMode === 'always' || (options.outdatedMode !=
       })}
     </p>
   )}
+  {footerHtml && <div class="additional-content-after-post" data-pagefind-ignore set:html={footerHtml} />}
   <PostTags tags={post.tags} detail />
 </article>

@@ -303,8 +303,8 @@ export async function loadPreviews(posts: PostItem[]): Promise<PostItem[]> {
 async function renderArticle(body: string, link: string, post: ArticleInfo, routes: ContentRoutes, autoCover: boolean) {
   const { parseArticle } = await import('./html');
   const hasLanguage = /<(?:pre|code)\b[^>]*(?:\blang(?:uage)?-|\bdata-lang(?:uage)?=)/i.test(body);
-  const highlight = hasLanguage ? (await import('../pipeline/highlight')).highlight : undefined;
-  const renderMath = body.includes('katex') ? (await import('katex')).renderToString : undefined;
+  const highlight = siteConfig.posts.codeHighlight && hasLanguage ? (await import('../pipeline/highlight')).highlight : undefined;
+  const renderMath = siteConfig.posts.math && body.includes('katex') ? (await import('katex')).renderToString : undefined;
   return parseArticle(body, link, post, routes, mediaProxy, highlight, renderMath, autoCover);
 }
 
