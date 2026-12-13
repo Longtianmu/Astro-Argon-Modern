@@ -44,6 +44,9 @@ tags:
 - 要让页面背景延伸到横幅，先在「主题外观 → 页面背景」设置背景图与不透明度（`theme.backgroundOpacity`），再开启「透明横幅」（`banner.transparent`）。夜间背景图留空时沿用日间图。详情页用文章封面替换横幅时，封面优先。
 - 「主题外观」里的夜间默认纯黑（`theme.defaultAmoled`）可搭配跟随系统或定时切换。访客已保存的偏好优先。切页后平滑回顶（`theme.scrollAfterNavigation`）可独立开启，返回历史页或跳到锚点时保留原定位。
 - 「导航菜单 → 顶栏与搜索」可设置标志显示方式（`navbar.brandDisplay`：`auto` / `both` / `text` / `logo` / `none`）。品牌链接（`navbar.brandLink`）留空即可关闭跳转。顶栏毛玻璃（`navbar.blur`）可单独控制。个人侧栏署名（`leftbar.authorName`）留空沿用站点作者。
+- 在「导航菜单」下可编辑顶栏菜单、侧栏菜单、左侧栏作者链接、左侧栏友情链接。后两项也可以在「侧栏与页脚」里编辑，两处共用同一份草稿。作者链接（`leftbar.socialLinks`）每行两个，友情链接（`leftbar.friendLinks`）每行一个，均可省略图标或留空整组。
+- 「侧栏与页脚 → 左侧栏『功能』标签」可勾选分类目录、标签云和近期文章，并调整顺序（`leftbar.tools`）。没有内容时自动隐藏。近期文章数量沿用右侧栏设置。
+- 左栏副标题可以填写静态格言。填写 `--hitokoto--` 后，访客浏览器会向 `https://v1.hitokoto.cn` 请求一言。站内无刷新切页会复用结果，请求失败时隐藏副标题。
 - 收录独立页面后可以关闭显示搜索筛选器（`search.showFilters`），搜索范围仍包括文章和独立页面。显示筛选器时可按需开启「独立页面优先」（`search.pageFirst`）和设置默认筛选（`search.defaultType`：`all` / `post` / `page`），网址中的筛选条件优先。
 
 ## 自定义内容
@@ -63,7 +66,7 @@ Markdown 和 WordPress 共用「文章与阅读」设置。置顶仅影响首页
 - **文章信息**：可分别开关发布时间、更新时间、作者、分类、字数与阅读时长并调整显示顺序（`metaOrder`）；简洁模式（`simpleMeta`）隐藏日期、分类与作者，支持仅在详情页生效（`simpleMetaScope: "detail"`）。独立页面可在「独立页面」分组单独开关封面、分享、作者、发布时间与阅读统计（`pages.*`）。
 - **阅读统计**：`posts.argonCounting` 默认开启，逐字统计汉字并按连续片段统计词数（Markdown 列表按渲染结果计数，详情优先使用短代码展开前的统计；含剧透的文章只统计可见内容）；关闭后恢复逐字计数。`posts.readingSpeed` 可分别配置汉字/分钟、英文词/分钟与代码行/分钟速率。`[hide_reading_time]` 默认隐藏整行（`hideReadingScope: "row"`），设为 `"time"` 可保留字数、只隐藏时长。
 - **归档与首页排除**：点击归档年份或月份默认打开分页文章卡片（`archiveView: "cards"`），设为 `"timeline"` 可在原时间线上按年月筛选；`archiveMonths` 控制是否显示月份节点；`authorArchive` 为作者名添加链接并按显示名归集文章。首页排除分类或标签填写名称或别名（每行一个），被排除的文章仍保留在搜索、归档、订阅与站点地图中。
-- **正文排版与代码块**：支持标题样式（`plain` / `underline` / `bar`）、日期格式（`YMD` / `DMY` / `MDY`）、参考文献标题（`referenceTitle`）、中西文间距（`pangu`）、阅读进度条（`readingProgress`）与文末上下篇导航（`showAdjacent`）。公式渲染（`posts.math`）、语法高亮（`posts.codeHighlight`）与代码块工具栏（`posts.codeStyle`）可独立开关。代码配色（`posts.codePalettes`）支持为亮色与暗色模式分别选用 Shiki 内置主题、`darcula`，或导入 VS Code JSON 主题，并支持微调前景、背景、关键字、字符串、变量、函数与注释颜色；`posts.codeThemeMode` 可设为随页面亮暗自动切换（`auto`）、固定亮色或固定暗色，`posts.codeTransparent` 控制透明背景。工具栏启用时可设置行号、透明行号与折叠/全屏/复制；`posts.codeWrap` 默认为 `true`（始终换行），也可设为 `false`（不换行）或 `"mobile"`（仅窄屏 < 768 px 自动换行），读者可单独切换单个代码块，复制始终使用原始代码。
+- **正文排版与代码块**：支持标题样式（`plain` / `underline` / `bar`）、日期格式（`YMD` / `DMY` / `MDY`）、参考文献标题（`referenceTitle`）、中西文间距（`pangu`）、阅读进度条（`readingProgress`）与文末上下篇导航（`showAdjacent`）。公式渲染（`posts.math`）、语法高亮（`posts.codeHighlight`）与代码块工具栏（`posts.codeStyle`）可独立开关。代码配色（`posts.codePalettes`）支持为亮色与暗色模式分别选用 Argon 原版配色、Shiki 内置主题，或导入 VS Code JSON 主题，并支持微调前景、背景、关键字、字符串、变量、函数与注释颜色；`posts.codeThemeMode` 可设为随页面亮暗自动切换（`auto`）、固定亮色或固定暗色，`posts.codeTransparent` 控制透明背景。工具栏启用时可设置行号、透明行号与折叠/全屏/复制；`posts.codeWrap` 默认为 `true`（始终换行），也可设为 `false`（不换行）或 `"mobile"`（仅窄屏 < 768 px 自动换行），读者可单独切换单个代码块，复制始终使用原始代码。
 - **正文图片**默认保留图片尺寸，启用原生懒加载与异步解码，可配置预取距离（`lazyThreshold`）、过渡效果（`lazyEffect`：`fade` 淡入 / `slideDown` 向下展开 / `none` 无过渡）与占位（`lazyPlaceholder`：`none` / `color` / `pulse` / `loader1`–`loader11`）。11 款 SVG 加载动画位于 `public/public-loaders/`，支持在配置页就地预览。单图放大支持自定义 `cubic-bezier(.4,0,0,1)` 等曲线。
 - **横幅与封面**单独加载。横幅有图时优先加载横幅图。详情页卡片封面和文章列表第一张卡片的封面会立即加载，横幅无图时获得高优先级。首页使用全屏横幅时，列表封面均延迟加载。
 - **分享与赞赏**：分享支持微信（浏览器本地生成二维码）、豆瓣、QQ、QQ 空间、微博、Facebook、Twitter、Telegram 与复制链接，可自定义启用渠道与顺序。赞赏按钮位于正文之后、附言与标签之前，支持收款码图片（外链或 `public/` 路径）或赞赏链接，两项均空时隐藏。
@@ -71,7 +74,9 @@ Markdown 和 WordPress 共用「文章与阅读」设置。置顶仅影响首页
 
 ### 自定义 Shiki 配色
 
-在「文章与阅读 → 代码块」里，浅色和深色可以分别选主题，默认使用 GitHub Light 和 GitHub Dark。选择「固定深色」和「darcula」可使用原站风格的深色配色。Darcula 按原站色值映射到 Shiki 的语法规则，与 Dracula 是两套独立的配色。
+在「文章与阅读 → 代码块」里，浅色和深色可以分别选主题，默认使用 GitHub Light 和 GitHub Dark。展开主题下拉框，最上方的 **JetBrains** 分组里，浅色可选 `idea`、`intellij-light`，深色可选 `darcula`、`base16/darcula`。希望全天使用 Darcula 时，把代码配色模式设为「固定深色」，再选 `darcula`。名称相近的 `dracula` 有独立配色。
+
+下拉框保留了 Argon 原表的 285 个条目，包括 176 个 base16 条目。`darkula` 是 `darcula` 的旧拼写，`pojoaque.jpg` 使用 `pojoaque` 的配色和原版背景纹理。遇到原版与 Shiki 同名的方案，可按分组区分。旧设置中的 Shiki 主题继续沿用。配色按原版色值映射到 Shiki 语法规则，不同分词器对同一段代码的着色范围可能略有差异。
 
 展开「自定义浅色配色」或「自定义深色配色」即可选色、填写六位十六进制色值或调整注释斜体。清空单个色值即可恢复主题色。切换主题会保留微调值，点击「恢复主题原色和字形」可一起重置。
 
