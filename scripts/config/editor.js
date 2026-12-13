@@ -8,6 +8,7 @@ const $ = (selector) => document.querySelector(selector);
 const form = $('#settings');
 const tabs = document.querySelectorAll('nav button');
 const header = $('header');
+const jump = $('#post-jump');
 const save = $('#save');
 const saveLabel = $('#save span');
 const discard = $('#discard');
@@ -36,11 +37,27 @@ updateHeader();
 
 function showSection(id) {
   for (const section of form.querySelectorAll('section')) section.hidden = section.id !== id;
+  jump.closest('label').hidden = id !== 'posts';
   for (const tab of tabs) {
     if (tab.dataset.section === id) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
 }
+
+// 分组目录使用表单本身的标题，避免文章设置增减时出现两套顺序。
+const postGroups = $('#posts').querySelectorAll(':scope > .panel');
+postGroups.forEach((panel, index) => {
+  jump.add(new Option(panel.querySelector('h2, summary').textContent, String(index)));
+});
+jump.addEventListener('change', () => {
+  const panel = postGroups[jump.value];
+  jump.selectedIndex = 0;
+  if (panel instanceof HTMLDetailsElement) panel.open = true;
+  const heading = panel.querySelector('h2, summary');
+  if (heading.tagName === 'H2') heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: 'start' });
+});
 
 for (const tab of tabs) {
   tab.addEventListener('click', () => {

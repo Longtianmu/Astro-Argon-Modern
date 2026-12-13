@@ -196,6 +196,9 @@ nav [aria-current]::after {
   transform: rotate(45deg);
   margin-left: auto;
 }
+.group-jump { margin: 8px 0 0; }
+.group-jump #post-jump { background-color: var(--soft); border-color: transparent; box-shadow: none; }
+.group-jump #post-jump:focus-visible { outline: 2px solid var(--accent); }
 section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter); }
 .panel { padding: 24px var(--padding) var(--padding); min-width: 0; scroll-margin-top: calc(var(--bar-height) + 20px); }
 .panel:not(.stack) > :not([hidden]) ~ :not([hidden]) { margin-top: var(--row-gap); }
