@@ -14,7 +14,7 @@ interface Props {
 const { menus, variant = 'dropdown' } = Astro.props;
 const path = Astro.url.pathname;
 const spacing = {
-  mobile: 'gap-2.5 py-2.5 text-[0.9rem]',
+  mobile: 'gap-2.5 px-1 py-2.5 text-[0.9rem]',
   sidebar: 'min-h-9 gap-2.5 px-5 py-1.5 text-sm',
   dropdown: 'gap-2.5 px-4 py-2 text-sm hover:bg-[rgba(var(--themecolor-rgbstr),0.1)]',
 };
@@ -33,7 +33,7 @@ const spacing = {
       class:list={[
         'flex items-center rounded transition-colors hover:text-[var(--themecolor)]',
         spacing[variant],
-        active && variant !== 'sidebar' && 'argon-accent-soft font-semibold',
+        active && variant === 'dropdown' && 'argon-accent-soft font-semibold',
         !active && variant === 'dropdown' && 'text-[var(--argon-text-secondary)]',
       ]}
     >
@@ -47,7 +47,10 @@ const spacing = {
         <details open={active || undefined} class="argon-menu-group">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 pr-3">
             {link}
-            <Icon name={variant === 'sidebar' ? 'fa fa-caret-down' : 'fa fa-angle-down'} class={variant === 'sidebar' ? 'size-2.5 text-[var(--argon-text-secondary)] opacity-60 transition-transform' : 'size-3.5 text-[var(--argon-text-muted)] transition-transform'} />
+            {/* 移动端默认整行展开。分组标题本身可跳转时，保留独立的展开提示。 */}
+            {(variant !== 'mobile' || href) && (
+              <Icon name={variant === 'sidebar' ? 'fa fa-caret-down' : 'fa fa-angle-down'} class={variant === 'sidebar' ? 'size-2.5 text-[var(--argon-text-secondary)] opacity-60 transition-transform' : 'size-3.5 text-[var(--argon-text-muted)] transition-transform'} />
+            )}
           </summary>
           <ul class="ml-4 border-l border-[var(--argon-border)]">
             <Astro.self menus={item.children} variant={variant} />

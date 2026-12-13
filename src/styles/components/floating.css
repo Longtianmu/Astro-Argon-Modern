@@ -158,18 +158,8 @@
   appearance: none;
   cursor: pointer;
   background: transparent;
+  text-overflow: ellipsis;
 }
-
-#argon-amoled {
-  flex-shrink: 0;
-  margin-left: auto;
-  font-size: 13px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  cursor: pointer;
-  color: var(--argon-text-muted);
-}
-#argon-amoled[aria-pressed="true"] { color: var(--argon-accent-text); background: var(--argon-border); }
 
 #blog_setting_darkmode_switch {
   flex-shrink: 0;

@@ -29,10 +29,8 @@ const { allowUserColorPicker, enableAmoledDark, presetColors, cardRadius } = sit
         <option value="manual">{t('夜间模式')}</option>
         <option value="system">{t('跟随系统')}</option>
         <option value="schedule">{t('定时（{time}）', { time: `${siteConfig.theme.nightStart}–${siteConfig.theme.nightEnd}` })}</option>
+        {enableAmoledDark && <option value="amoled" id="argon-amoled">{t('夜间使用纯黑背景')}</option>}
       </select>
-      {enableAmoledDark && (
-        <button type="button" id="argon-amoled" aria-pressed="false" aria-label={t('夜间使用纯黑背景')} title={t('夜间使用 AMOLED 纯黑背景')}>{t('纯黑')}</button>
-      )}
       <input type="checkbox" role="switch" id="blog_setting_darkmode_switch" aria-label={t('夜间模式')} />
     </div>
     <div class="setting-row">

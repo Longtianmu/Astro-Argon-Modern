@@ -144,7 +144,11 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
     nightMode.value = state.colorMode === 'system' || state.colorMode === 'schedule'
       ? state.colorMode
       : 'manual';
-    byId('argon-amoled')?.setAttribute('aria-pressed', String(state.amoledPref));
+    const amoled = byId<HTMLOptionElement>('argon-amoled');
+    if (amoled) {
+      amoled.text = (state.amoledPref ? '☑ ' : '☐ ') + t('夜间使用纯黑背景');
+      nightMode.options[0].text = state.amoledPref ? t('夜间模式') + ' · ' + t('纯黑') : t('夜间模式');
+    }
     darkSwitch.checked = state.isDark;
   }
 
@@ -201,6 +205,7 @@ function initToolbarCollapse() {
     if (!small.matches) return;
     event.preventDefault();
     event.stopPropagation();
+    if (event instanceof KeyboardEvent && event.repeat) return;
     setSettingsPopupOpen(false);
     collapsed = !collapsed;
     update(collapsed);
@@ -219,7 +224,7 @@ function initToolbarCollapse() {
     pressedAt = undefined;
   });
   trigger.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && event.shiftKey && !event.repeat) toggle(event);
+    if (event.key === 'Enter' && event.shiftKey) toggle(event);
   });
 }
 
@@ -246,7 +251,11 @@ export function initSettingsPopup(): void {
   const radius = byId<HTMLInputElement>('blog_setting_card_radius');
   if (markElementBound(nightMode)) {
     nightMode.addEventListener('change', () => {
-      if (nightMode.value === 'manual') {
+      if (nightMode.value === 'amoled') {
+        // 原版允许在日间预选夜间背景。只切换这项偏好，随后恢复当前模式的选中状态。
+        clearTestOverrideKeys('colorMode');
+        writeLocalStorage(STORAGE_KEYS.amoledDark, String(!window.__argonPreferences?.amoledPref));
+      } else if (nightMode.value === 'manual') {
         setManualMode(window.__argonPreferences?.isDark ? 'dark' : 'light');
       } else {
         setManualMode(null);
@@ -298,12 +307,6 @@ export function handleSettingsClick(target: HTMLElement): boolean {
       const timer = window.setTimeout(finish, 300);
       document.addEventListener('astro:before-swap', finish, { capture: true, once: true });
     }
-    return true;
-  }
-  if (target.closest('#argon-amoled')) {
-    clearTestOverrideKeys('colorMode');
-    writeLocalStorage(STORAGE_KEYS.amoledDark, String(!window.__argonPreferences?.amoledPref));
-    applyPreferences();
     return true;
   }
   if (target.closest('#fabtn_night')) {
