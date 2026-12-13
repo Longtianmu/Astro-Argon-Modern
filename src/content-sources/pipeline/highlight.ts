@@ -16,16 +16,22 @@ import typescript from 'shiki/langs/typescript.mjs';
 import yaml from 'shiki/langs/yaml.mjs';
 import dark from 'shiki/themes/github-dark.mjs';
 import light from 'shiki/themes/github-light.mjs';
-
 import vitesseDark from 'shiki/themes/vitesse-dark.mjs';
 import vitesseLight from 'shiki/themes/vitesse-light.mjs';
+import latte from 'shiki/themes/catppuccin-latte.mjs';
+import mocha from 'shiki/themes/catppuccin-mocha.mjs';
+import dawn from 'shiki/themes/rose-pine-dawn.mjs';
+import pine from 'shiki/themes/rose-pine.mjs';
+import oneLight from 'shiki/themes/one-light.mjs';
+import oneDark from 'shiki/themes/one-dark-pro.mjs';
 
 import { codeThemes } from './rehype-codeblock.ts';
 
 function createHighlighter() {
   return createHighlighterCoreSync({
     engine: createJavaScriptRegexEngine(),
-    themes: codeThemes.light === 'vitesse-light' ? [vitesseLight, vitesseDark] : [light, dark],
+    themes: [light, dark, vitesseLight, vitesseDark, latte, mocha, dawn, pine, oneLight, oneDark]
+      .filter(({ name }) => name === codeThemes.light || name === codeThemes.dark),
     langs: [css, go, html, ini, javascript, json, nginx, php, python, shell, sql, typescript, yaml],
   });
 }

@@ -12,9 +12,13 @@ import type { highlight } from './highlight.ts';
 import { h, textNode } from './hast.ts';
 
 const { codeTheme, codeWrap, codeLineNumbers, codeTransparentNumbers } = siteConfig.posts;
-export const codeThemes = codeTheme === 'vitesse'
-  ? { light: 'vitesse-light', dark: 'vitesse-dark' } as const
-  : { light: 'github-light', dark: 'github-dark' } as const;
+export const codeThemes = ({
+  github: { light: 'github-light', dark: 'github-dark' },
+  vitesse: { light: 'vitesse-light', dark: 'vitesse-dark' },
+  catppuccin: { light: 'catppuccin-latte', dark: 'catppuccin-mocha' },
+  'rose-pine': { light: 'rose-pine-dawn', dark: 'rose-pine' },
+  one: { light: 'one-light', dark: 'one-dark-pro' },
+} as const)[codeTheme];
 
 /**
  * 从 `<pre>` 节点或其子 `<code>` 节点提取代码语言标识，默认回退为 `TEXT`。
@@ -139,9 +143,14 @@ export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) 
   const marked = classes.includes('code') || classes.includes('wp-block-code') ||
     pre.children.some((node) => node.type === 'element' && node.tagName === 'code');
   if (language === 'text' && !marked) return pre;
+  if (!siteConfig.posts.codeStyle && !siteConfig.posts.codeHighlight) return pre;
   const code = toText(pre);
-  const block = highlightCode?.(code, language) ?? h('pre', { tabIndex: 0 }, [
-    h('code', {}, code.split('\n').flatMap((line, index) => {
+  const highlighted = siteConfig.posts.codeHighlight ? highlightCode?.(code, language) : undefined;
+  if (!siteConfig.posts.codeStyle && !highlighted) return pre;
+  const block = highlighted ?? h('pre', { tabIndex: 0 }, [
+    h('code', {}, code.split('\n').flatMap((line, index, lines) => {
+      // 围栏未高亮时 Markdown 会补一个结尾换行。保留原文，但不为它再绘制一行行号。
+      if (!line && index > 0 && index === lines.length - 1) return [textNode('\n')];
       const span = h('span', { className: ['line'] }, [textNode(line)]);
       return index === 0 ? [span] : [textNode('\n'), span];
     })),
@@ -149,10 +158,10 @@ export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) 
   block.properties.class = 'astro-code';
   block.properties.dataLanguage = language;
   block.properties.id = pre.properties.id;
-  return wrapCodeblock(block);
+  return siteConfig.posts.codeStyle ? wrapCodeblock(block) : block;
 }
 
-/** 围栏已由 Astro 的 Shiki 插件处理，后解析出来的原始 HTML 在这里补齐。 */
+/** 已高亮围栏跳过二次转换，手写 HTML 和关闭高亮的围栏共用此处理。 */
 export function rehypeArticleMedia(highlighter: typeof highlight) {
   return (tree: Root) => {
     const blocks: Element[] = [];

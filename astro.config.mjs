@@ -90,19 +90,20 @@ export default defineConfig({
     },
   } : pagefindIntegration(), buildOutputIntegration()],
   markdown: {
+    syntaxHighlight: siteConfig.posts.codeHighlight ? 'shiki' : false,
     processor: unified({
       smartypants: false,
       remarkRehype: { footnoteLabel: t('脚注'), footnoteBackLabel },
-      remarkPlugins: [remarkArgonShortcodes, remarkMath],
+      remarkPlugins: [remarkArgonShortcodes, ...(siteConfig.posts.math ? [remarkMath] : [])],
       rehypePlugins: [
-        rehypeKatex, rehypeRaw, rehypeArgonShortcodes, () => wrapTables,
+        ...(siteConfig.posts.math ? [rehypeKatex] : []), rehypeRaw, rehypeArgonShortcodes, () => wrapTables,
         rehypeHeadingOutline, rehypeHeadingIds, rehypeRestoreArticle, () => rehypeArticleMedia(highlight),
       ],
     }),
     shikiConfig: {
       themes: codeThemes,
       defaultColor: false,
-      transformers: [argonCodeblockTransformer()],
+      transformers: siteConfig.posts.codeStyle ? [argonCodeblockTransformer()] : [],
     },
   },
   vite: {

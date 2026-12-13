@@ -41,6 +41,9 @@ function markdownFiles(base: string) {
       const settings = context.generateDigest({
         timeZone: siteConfig.site.timeZone,
         lang: siteConfig.site.lang,
+        codeStyle: siteConfig.posts.codeStyle,
+        codeHighlight: siteConfig.posts.codeHighlight,
+        math: siteConfig.posts.math,
         codeTheme: siteConfig.posts.codeTheme,
         codeWrap: siteConfig.posts.codeWrap,
         codeLineNumbers: siteConfig.posts.codeLineNumbers,
