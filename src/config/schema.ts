@@ -35,7 +35,7 @@ const menuLabel = {
   icon: z.string().optional(),
 };
 
-// 顶栏与侧栏共用菜单结构。分组可以有自己的链接，叶子只指定一种目标。
+// 顶栏和侧栏共用菜单结构：分组可以自带链接，末级菜单项只能指定一种目标。
 const menuGroup = z.strictObject({
   ...menuLabel,
   href: navigationLink.optional(),

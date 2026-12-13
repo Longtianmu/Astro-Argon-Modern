@@ -13,7 +13,7 @@ export interface TestOverrides {
   filter?: EffectivePreferences['filter'];
 }
 
-/** 写入受限时在当前标签页保留偏好，null 表示已恢复默认值。 */
+/** 存储写入受限时在当前标签页内存保留偏好，null 表示恢复默认值。 */
 export function writeLocalStorage(key: string, value: string | null): void {
   try {
     if (value === null) localStorage.removeItem(key);
@@ -59,7 +59,7 @@ export function readTestOverrides(): TestOverrides {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
-/** 清除指定测试覆盖项，避免访客在设置弹窗里的操作被会话覆盖项锁死。 */
+/** 清除指定的测试覆盖项，避免访客在设置弹窗中的调整被开发预览状态覆盖。 */
 export function clearTestOverrideKeys(...keys: Array<keyof TestOverrides>): void {
   const current = readTestOverrides();
   let changed = false;

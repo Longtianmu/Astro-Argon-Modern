@@ -7,7 +7,7 @@ let progressTimer: number | undefined;
 let progressSafetyTimer: number | undefined;
 let isNavigating = false;
 
-/** 在 Astro 等待正文时突出被点击的预览卡。连续跳转时随导航一起取消。 */
+/** 在路由切换等待期间突出当前点击的文章卡片，连续点击时自动取消上一次高亮。 */
 function showPostLoading({ sourceElement, signal }: DocumentEventMap['astro:before-preparation']): void {
   const card = sourceElement?.closest('.post-title a')?.closest<HTMLElement>('[data-post-card]');
   const list = card?.closest('.argon-post-list');
@@ -141,7 +141,7 @@ export function updateNavbarScroll(progress: number | undefined): void {
   header.classList.toggle('navbar-blurred', progress > 0.3);
 }
 
-/** 进入桌面布局时，只有单栏模式仍使用抽屉。 */
+/** 切换到桌面布局时，仅单栏模式继续使用侧栏抽屉。 */
 export function initNavbarBreakpointWatcher(): void {
   const mq = window.matchMedia(desktopQuery);
   mq.addEventListener('change', (event) => {
@@ -193,7 +193,7 @@ export function closeDesktopMenu(target?: HTMLElement): void {
   menu.open = false;
 }
 
-/** 关闭分类或标签弹窗时保留抽屉，选择词条跳转时一并收起。 */
+/** 关闭分类或标签弹窗时保留抽屉；点击具体词条跳转时一并收起。 */
 export function handleDrawerClick(target: HTMLElement): boolean {
   // 支持原生 commandfor 的浏览器在禁用脚本时也能打开弹窗。
   const trigger = target.closest<HTMLButtonElement>('.site-state button[commandfor]');

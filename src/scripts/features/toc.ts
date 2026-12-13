@@ -59,7 +59,7 @@ function collectTocTargets(): { links: HTMLAnchorElement[]; headings: HTMLElemen
   return { links: validLinks, headings };
 }
 
-/** 页尾的短小节可能无法滚动到顶栏下方，优先选取可见的最后一节。 */
+/** 页尾较短的章节可能无法滚动到顶栏下方，此时优先高亮最后一个可见章节。 */
 export function measureActiveTocHeading(): string | undefined {
   if (cachedHeadings.length === 0) return;
 
@@ -86,7 +86,7 @@ export function expandArticleAnchor(doc: Document, hash: string): HTMLElement | 
   return target;
 }
 
-/** 正文锚点独立于目录，隐藏目录或限制标题层级后仍可展开折叠内容。 */
+/** 锚点定位独立于目录显示；即使隐藏目录或限制层级，跳转时仍能展开对应的折叠内容。 */
 function revealHashHeading(): void {
   const target = expandArticleAnchor(document, window.location.hash);
   if (target?.matches(headingSelector)) target.scrollIntoView();
@@ -98,7 +98,7 @@ export function initArticleToc(restoringHistory: boolean): void {
   cachedHeadings = headings;
   activeSlug = undefined;
 
-  // 在浏览器移动焦点前展开目标，目录、脚注和回链共用原生锚点导航。
+  // 在浏览器跳转焦点前先展开目标区域，确保目录、脚注和回链的锚点定位正常。
   const references = queryAll<HTMLAnchorElement>('.argon-ref-link, .argon-ref-back');
   for (const link of [...links, ...references]) {
     if (!markElementBound(link)) continue;

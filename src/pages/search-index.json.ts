@@ -1,4 +1,4 @@
-/** Markdown 构建时生成检索索引，WordPress 按请求读取公开正文。 */
+/** Markdown 模式下在构建期生成静态搜索索引，WordPress 模式下按请求动态读取。 */
 import type { APIRoute } from 'astro';
 
 import { getSearchPosts } from '@/content-sources';

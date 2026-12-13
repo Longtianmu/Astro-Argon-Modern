@@ -1,4 +1,4 @@
-/** 只增强当前正文里的选项卡。未加载脚本时各节保留标题且全部可读。 */
+/** 增强正文内的选项卡交互；脚本未加载时各节内容仍保留标题并完整展示。 */
 import { markElementBound, queryAll } from '../core/dom';
 
 const selectPanel = new WeakMap<HTMLElement, () => void>();

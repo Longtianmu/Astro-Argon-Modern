@@ -1,11 +1,11 @@
-/** Node 端读取配置。只在本机文件不存在时使用仓库默认值。 */
+/** Node 端读取配置，仅在本机配置文件不存在时回退到仓库默认值。 */
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const settingsFile = fileURLToPath(new URL('./site.settings.json', import.meta.url));
 export const defaultsFile = fileURLToPath(new URL('./site.defaults.json', import.meta.url));
 
-/** Wrangler 优先使用当前环境的专用文件，缺失时再读通用文件。 */
+/** Wrangler 优先读取当前环境对应的配置文件，不存在时再回退到通用文件。 */
 export function devVarsFile(environment?: string) {
   const named = environment && `.dev.vars.${environment}`;
   if (named && existsSync(named)) return named;

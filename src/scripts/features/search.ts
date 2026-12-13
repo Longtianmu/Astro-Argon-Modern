@@ -76,7 +76,7 @@ function syncSearchInputs(value: string): void {
   }
 }
 
-/** 顶栏和侧栏共用提交逻辑。在搜索页内直接复用已加载的索引。 */
+/** 顶栏和侧栏共用搜索提交逻辑，在搜索页内直接复用已加载的索引。 */
 function submitSearch(input: HTMLInputElement): void {
   const q = input.value.trim();
   if (!q) {
@@ -391,7 +391,7 @@ async function executeSearchPageQuery(
   const initialCount = restoredScrollY !== undefined && Number.isSafeInteger(savedCount)
     ? Math.max(SEARCH_PAGE_SIZE, savedCount)
     : SEARCH_PAGE_SIZE;
-  // Pagefind 会拆分词组、忽略部分符号。多词、数字和技术标识符复用两种内容源的逐词匹配。
+  // Pagefind 会拆分词组并忽略部分符号；对多词、数字和技术标识符改用逐词匹配。
   const pagefind = /^[\p{L}\p{M}]+$/u.test(trimmed) ? await loadPagefind() : null;
   if (requestId !== activeRequestId) return;
 
@@ -399,7 +399,7 @@ async function executeSearchPageQuery(
     try {
       const { results: hits } = await pagefind.search(`"${trimmed}"`);
       if (requestId !== activeRequestId) return;
-      // Pagefind 在分片加载失败时也可能返回空数组。用会话内复用的 JSON 索引核实空结果。
+      // Pagefind 分片加载失败时也可能返回空数组，此时用 JSON 索引再次核对。
       if (hits.length) {
         const mapped = await resolvePagefindItems(hits.slice(0, initialCount));
         if (requestId !== activeRequestId) return;

@@ -1,4 +1,4 @@
-/** Argon 先打出标题，再显示副标题。多条副标题依次轮播。 */
+/** 顶部横幅打字机动画：先显示主标题，再展示或轮播副标题。 */
 import type Typed from 'typed.js';
 
 let titleTyping: Typed | undefined;
