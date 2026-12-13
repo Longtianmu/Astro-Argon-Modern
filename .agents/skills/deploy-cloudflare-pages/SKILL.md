@@ -23,7 +23,7 @@ CONTENT_SOURCE=markdown npm run deploy:pages:check
 - `deploy:pages:check` 执行静态构建与[产物检查](../../../integrations/build-output.ts)（校验 `index.html`、`rss.xml`、`atom.xml`、`sitemap.xml`、`robots.txt`、`search-index.json`、`pagefind/pagefind.js`、`pagefind/pagefind-entry.json`，并拒绝服务端文件、本地配置、密钥与符号链接），不会联网访问 Cloudflare。
 - 本地验收可运行 `npm run preview`；若需模拟 Pages 路由行为，可在不含 Worker 配置干扰的独立目录运行 `npx wrangler pages dev dist --ip 127.0.0.1`。验收后停掉由 Agent 启动的后台进程（用户要求保留时再提供地址与停止方式）。
 
-**避免发布空站**：`markdown.postsDir` 必须存在（空目录可通过检查），`markdown.pagesDir` 允许缺失。按[配置文件说明](../../../README.md#配置文件)核对目录与 `.md` 文件，并抽查文章标题、正文与搜索结果。
+**避免发布空站**：`markdown.postsDir` 必须存在（空目录可通过检查），`markdown.pagesDir` 允许缺失。按[配置文件说明](../../../content/posts/docs-getting-started-and-config.md#配置文件与环境变量)核对目录与 `.md` 文件，并抽查文章标题、正文与搜索结果。
 
 若只需本地检查或预览，至此即可结束。注意 `wrangler pages deploy` 没有 `--dry-run` 选项，分支预览会实际上传且[默认公开](https://developers.cloudflare.com/pages/configuration/preview-deployments/)。
 

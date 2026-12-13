@@ -27,16 +27,16 @@
 
 | 模块 | 入口与验证重点 |
 | --- | --- |
-| 站点与主题 | [本机配置页](README.md#本机配置页)读写 `src/config/site.settings.json`，博客通过 `src/config/index.ts` 加载。表单与服务在 `scripts/config/`，与博客共用 `src/config/schema.ts` 校验。主题选项见 `src/config/preferences.ts`，样式从 `src/styles/base/tokens.css` 与 `src/styles/global.css` 查起 |
+| 站点与主题 | [本机配置页](content/posts/docs-getting-started-and-config.md#本机配置页)读写 `src/config/site.settings.json`，博客通过 `src/config/index.ts` 加载。表单与服务在 `scripts/config/`，与博客共用 `src/config/schema.ts` 校验。主题选项见 `src/config/preferences.ts`，样式从 `src/styles/base/tokens.css` 与 `src/styles/global.css` 查起 |
 | 文章与路由 | `src/content.config.ts` 定义 Markdown 字段。页面通过 `src/content-sources/index.ts` 读取内容，路由在 `src/pages/` 与 `src/endpoints/`。修改 `src/content-sources/pipeline/` 时需同时覆盖 Markdown 与 WordPress 两种输入 |
 | 客户端交互 | `src/scripts/main.ts` 管理页面切换与事件委派，具体功能在 `src/scripts/features/`。需验证直接进入、站内无刷新跳转、浏览器后退、移动端布局、亮暗主题与事件防重复绑定 |
 | 构建与预览 | [Astro 配置](astro.config.mjs) 选择适配器，[产物检查](integrations/build-output.ts) 校验公开目录与入口，[部署脚本](scripts/cloudflare.mjs) 处理预览与发布，[Pages 客户端](scripts/pages.mjs) 核对项目、分支与部署状态 |
 
 ## 本地验证
 
-只改动静态站时，运行 `CONTENT_SOURCE=markdown npm run check` 与 `CONTENT_SOURCE=markdown npm run build`。需要时用 `npm run preview` 核对首页、Pagefind、`/search-index.json` 及[订阅与站点地图](README.md#订阅与站点地图)。本地静态验证无需 Cloudflare 登录或 WordPress 凭据。
+只改动静态站时，运行 `CONTENT_SOURCE=markdown npm run check` 与 `CONTENT_SOURCE=markdown npm run build`。需要时用 `npm run preview` 核对首页、Pagefind、`/search-index.json` 及[订阅与站点地图](content/posts/docs-getting-started-and-config.md#订阅与站点地图)。本地静态验证无需 Cloudflare 登录或 WordPress 凭据。
 
-本地 Markdown 构建（含 `deploy:pages:check`）会为缺少[永久 ID](README.md#文章永久-id) 的非草稿文章补写 `articleId`。仅校验 ID 时使用 `npm run format:posts -- --check`；需要构建且保持原文不变时请在副本中验证。CI 构建遇到缺失 ID 会报错。
+本地 Markdown 构建（含 `deploy:pages:check`）会为缺少[永久 ID](content/posts/docs-content-and-wordpress.md#文章永久-id) 的非草稿文章补写 `articleId`。仅校验 ID 时使用 `npm run format:posts -- --check`；需要构建且保持原文不变时请在副本中验证。CI 构建遇到缺失 ID 会报错。
 
 修改共享逻辑时，在不含真实凭据、`.env` 与 `.dev.vars` 的干净副本中运行[测试](tests/)并依次验证两种模式：
 

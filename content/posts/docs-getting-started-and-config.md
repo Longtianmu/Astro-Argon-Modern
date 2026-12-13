@@ -1,0 +1,89 @@
+---
+articleId: md/c0a935ce-02cc-4332-b518-729403a7485e
+title: "快速开始与站点配置指南"
+publishedAt: 2026-12-14 00:00:00
+updatedAt: 2026-12-14 00:00:00
+excerpt: "介绍 Astro Argon Modern 的环境要求、本地配置页（npm run config）、配置文件优先级以及 RSS、Atom、站点地图与 robots.txt 的生成规则。"
+categories:
+  - "主题文档"
+tags:
+  - "快速开始"
+  - "站点配置"
+  - "RSS"
+pinned: true
+---
+
+Astro Argon Modern 是基于 [Astro](https://astro.build/) 和 [Tailwind CSS v4](https://tailwindcss.com/) 构建的现代化博客主题，外观与交互参考自 [Argon](https://github.com/solstice23/argon-theme)。支持 **Markdown 静态构建**与 **WordPress 动态渲染**两种模式。
+
+## 环境要求与快速启动
+
+需要 **Node.js ≥ `22.23.4`**。克隆仓库后安装依赖并启动本机配置页：
+
+```bash
+npm ci
+npm run config
+```
+
+在打开的浏览器页面中填写博客标题、站点地址与作者并保存，回到终端按 `Ctrl+C` 停止配置服务，然后启动开发服务器（也可跳过配置直接预览默认效果）：
+
+```bash
+npm run dev -- --background
+```
+
+### 常用命令
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run config` | 启动本机配置页（支持 `-- --no-open`、`-- --port <端口>`；macOS 也可双击 `配置博客.command`） |
+| `npm run format:posts` | 为待发布的 Markdown 文章补写永久 `articleId`，加 `-- --check` 仅校验 |
+| `npm run dev -- --background` | 后台启动开发服务器；用 `npm run astro -- dev status` / `logs` / `stop` 管理 |
+| `npm run check` | 运行 Astro 与 TypeScript 类型检查 |
+| `npm test` | 运行单元测试与构建产物校验 |
+| `npm run build` | 按当前内容源构建到 `dist/`（本地 Markdown 构建会补写缺失的文章永久 ID） |
+| `npm run preview` | 本地预览最近一次构建产物（Markdown 走 Astro，WordPress 走本地 Wrangler） |
+| `npm run deploy:plan` | 输出当前内容源对应的部署平台与本地检查命令 |
+| `npm run deploy:pages:check` | 执行 Markdown 静态构建与产物完整性校验（不上传） |
+| `npm run deploy:pages` | 上传 Markdown 静态产物到 Cloudflare Pages |
+| `npm run deploy:check` | 执行 WordPress Worker 构建、配置校验与 Wrangler `--dry-run`（不上传） |
+| `npm run deploy` | 构建并发布 WordPress 动态站到 Cloudflare Workers |
+
+---
+
+## 本机配置页
+
+运行 `npm run config` 会启动只监听 `127.0.0.1` 的本机配置页，包含六个分类：**站点信息**、**主题外观**、**布局与横幅**、**文章与阅读**、**导航菜单**、**侧栏与页脚**。
+
+- 首次打开读取仓库默认配置 `src/config/site.defaults.json`，保存后生成被 Git 忽略的 `src/config/site.settings.json`（使用 ETag 并发校验防止旧窗口覆盖新保存的配置，并由 `src/config/schema.ts` 验证字段）。
+- 配置页顶栏「预览」可查看布局、配色、背景图与横幅组合。外链图片需先点击「预览外链」。实际页面与文章效果请运行 `npm run dev` 或 `npm run preview` 查看。
+- 开发模式下默认在左下角显示外观测试面板（可在「站点信息 → 内容源与开发」通过 `dev.enableTestSwitcher` 关闭），用于临时测试布局、配色与亮暗模式。
+
+---
+
+## 配置文件与环境变量
+
+| 文件 | 说明 |
+| --- | --- |
+| `src/config/site.defaults.json` | 随仓库发布的默认配置 |
+| `src/config/site.settings.json` | 本机个人配置，由配置页生成，已被 Git 忽略 |
+| `.env`（参考 `.env.example`） | 内容源覆盖、WordPress 源站地址与认证凭据 |
+| `wrangler.jsonc` | Cloudflare Worker 名称、兼容性与运行时绑定配置 |
+
+内容源优先级：**进程环境变量 `CONTENT_SOURCE` > Vite 环境文件 > 站点配置**（默认 `markdown`）。若需通过配置页切换内容源，请移除环境变量中的 `CONTENT_SOURCE`（切勿设为空字符串）。配置页与 `astro dev` 读取 `development` 环境，构建与部署脚本读取 `production` 环境，可通过 `npm run deploy:plan` 核对生产构建的实际内容源。
+
+WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读取回源变量；存在该文件时请将回源变量集中放在其中，否则沿用 Vite 环境变量。`WP_CACHE_TTL` 会覆盖配置页保存的缓存时长。
+
+---
+
+## 订阅与站点地图
+
+将「站点地址」设为读者访问的公开网址（`site.url`），订阅与站点地图使用该地址生成绝对链接。Markdown 模式在构建时生成静态文件，WordPress 模式由 Worker 按请求生成。以下路径由项目提供，请勿在 `public/` 下放置同名文件：
+
+| 地址 | 内容 |
+| --- | --- |
+| `/rss.xml`、`/atom.xml` | 按发布时间倒序输出最近 20 篇公开文章的标题、作者、分类、标签、摘要与原文链接（置顶不改变订阅顺序）。页脚提供订阅复制入口，页面头部包含自动发现标记。 |
+| `/sitemap.xml` | 收录首页、公开文章、独立页、归档、分类、标签与分页，跳过搜索、404 与重定向别名；文章与独立页有时间信息时优先使用更新日期。 |
+| `/robots.txt` | 声明站点地图的完整网址。 |
+
+保留站点域名和文章 `articleId` 时，即使更改短名、调整分类或从 WordPress 迁移到 Markdown，阅读器仍能按同一标识识别文章。草稿与加密文章不会收录；WordPress 模式默认每次请求核对公开状态，开启 `WP_PUBLIC_WINDOW` 后撤稿和设密会受缓存窗口影响。
+
+更多主题配置可继续阅读：[外观主题、布局与阅读体验配置](./docs-appearance-and-reading.md)。

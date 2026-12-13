@@ -11,7 +11,7 @@ description: "将本项目的 WordPress SSR 动态博客发布到 Cloudflare Wor
 
 ## 1. 核对源站、绑定与凭据
 
-对照[配置文件说明](../../../README.md#配置文件)、[wrangler.jsonc](../../../wrangler.jsonc)、[.env.example](../../../.env.example)与[运行时校验](../../../src/config/wordpress-env.ts)。缺少配置时只报告变量名，切勿打印凭据或修改用户 `.env`。如需调整 Astro 首页、菜单、媒体或缓存策略，使用[本机配置页](../configure-blog/SKILL.md)（环境变量 `WP_CACHE_TTL` 优先于配置页保存的值）。
+对照[配置文件说明](../../../content/posts/docs-getting-started-and-config.md#配置文件与环境变量)、[wrangler.jsonc](../../../wrangler.jsonc)、[.env.example](../../../.env.example)与[运行时校验](../../../src/config/wordpress-env.ts)。缺少配置时只报告变量名，切勿打印凭据或修改用户 `.env`。如需调整 Astro 首页、菜单、媒体或缓存策略，使用[本机配置页](../configure-blog/SKILL.md)（环境变量 `WP_CACHE_TTL` 优先于配置页保存的值）。
 
 | 变量或绑定 | 说明 |
 | --- | --- |
@@ -47,7 +47,7 @@ CONTENT_SOURCE=wordpress npm run deploy:check
 - 日志中出现 `Total Upload` 或空版本 ID 的 `deploy` 事件仍属于 `--dry-run` 试跑。试跑通过不代表真实认证、内网连通或已上线。
 - **本地预览**：确认最新构建对应本次 Worker 后运行 `npm run preview`。默认以 `--local`（持久化目录 `.wrangler/state`）启动 Wrangler，按 Vite `production` 模式合并环境文件与进程变量，仅传入所需 WordPress 绑定。打开页面前再次确认测试源站与密钥，避免误请求真实源站。
 - 显式传入 `npm run preview -- --env-file "${TEST_ENV_FILE:?}"` 会绕过脚本的默认合并与绑定校验，仅可在核对过的独立测试环境中使用，文件内需写全运行时变量与 `WP_ACTIVE_SECRETS`。
-- `npm run preview` 使用本地模拟绑定。从本机测试真实 VPC 时，按[内网源站说明](../../../README.md#内网源站vpc-service)配置 `"remote": true` 并通过 `wrangler dev` 启动（会真实访问内网服务）。
+- `npm run preview` 使用本地模拟绑定。从本机测试真实 VPC 时，按[内网源站说明](../../../content/posts/docs-build-and-deploy.md#内网源站vpc-service)配置 `"remote": true` 并通过 `wrangler dev` 启动（会真实访问内网服务）。
 
 ## 3. 按授权选择发布方式
 
@@ -63,7 +63,7 @@ CONTENT_SOURCE=wordpress npm run deploy
 
 ### Workers Builds 自动发布
 
-接入前确认目标提交包含默认配置 `src/config/site.defaults.json`、部署脚本与锁文件，并核对生产分支、根目录与路径触发规则。如需使用个人设置，按[配置文件说明](../../../README.md#配置文件)在构建环境中单独提供。按 [Workers Builds 文档](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)将生产构建命令留空，部署命令填 `CONTENT_SOURCE=wordpress npm run deploy`。在受信任的生产构建环境中配置真实源站、缓存参数与构建密钥；预览分支应单独配置命令与测试密钥，不要复用生产命令。
+接入前确认目标提交包含默认配置 `src/config/site.defaults.json`、部署脚本与锁文件，并核对生产分支、根目录与路径触发规则。如需使用个人设置，按[配置文件说明](../../../content/posts/docs-getting-started-and-config.md#配置文件与环境变量)在构建环境中单独提供。按 [Workers Builds 文档](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)将生产构建命令留空，部署命令填 `CONTENT_SOURCE=wordpress npm run deploy`。在受信任的生产构建环境中配置真实源站、缓存参数与构建密钥；预览分支应单独配置命令与测试密钥，不要复用生产命令。
 
 ### 远程预览
 

@@ -6,7 +6,7 @@
 
 `deploy:plan` 输出的 `platform: "pages"` 仅表示 Cloudflare 推荐路径。若用户选择 Vercel、GitHub Pages 等静态平台，确认内容源为 Markdown 后按目标平台配置即可；若当前内容源为 WordPress，先说明动态渲染的运行时限制，不要为迁就静态托管而擅自切换内容源。
 
-- 根路径站点可先在本地运行 `CONTENT_SOURCE=markdown npm run build` 与 `npm run preview` 核对效果。按[配置文件说明](../../../../README.md#配置文件)确认 `markdown.postsDir` 路径与已提交的 `.md` 文件，避免发布空站；CI 构建前需先通过 `npm run format:posts` 为公开文章写入永久 `articleId`。
+- 根路径站点可先在本地运行 `CONTENT_SOURCE=markdown npm run build` 与 `npm run preview` 核对效果。按[配置文件说明](../../../../content/posts/docs-getting-started-and-config.md#配置文件与环境变量)确认 `markdown.postsDir` 路径与已提交的 `.md` 文件，避免发布空站；CI 构建前需先通过 `npm run format:posts` 为公开文章写入永久 `articleId`。
 - 全新检出后在 Node.js ≥ 22.23.4 下执行 `npm ci`。平台构建环境设置 `CONTENT_SOURCE=markdown`，构建命令填 `npm run build`（即 `astro build`，已内置 Pagefind 索引生成与[产物检查](../../../../integrations/build-output.ts)），输出目录填 `dist`。
 - 将构建所用的站点配置 `site.url` 设为正式公开网址。仅靠 `-- --site https://example.com` 覆盖 canonical 时，[订阅与站点地图](../../../../src/endpoints/xml.ts)及[分享链接](../../../../src/components/post/detail/PostShare.astro)仍读取 `site.url`。
 - **[Vercel](https://vercel.com/docs/frameworks/frontend/astro)**：框架选择 Astro，核对根目录、构建命令与输出目录；纯静态模式无需安装 `@astrojs/vercel` 适配器。注意 `public/_headers` 为 Cloudflare Pages 格式，Vercel 上需按需在 `vercel.json` 单独配置响应头。
