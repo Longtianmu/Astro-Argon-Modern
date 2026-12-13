@@ -350,11 +350,16 @@ html:has(dialog[open]) { overflow: hidden; }
   --surface: color-mix(in srgb, var(--themecolor) 8%, white);
 }
 #preview.darkmode {
-  --ink: #eee;
+  --ink: #dfe1e5;
   --line: rgb(255 255 255 / 13%);
-  --surface: #424242;
-  --bg: #282828;
-  --preview-head: #212121;
+  --surface: #333538;
+  --bg: #202124;
+  --preview-head: #1a1b1e;
+}
+#preview.immersion-color.darkmode:not(.amoled-dark) {
+  --bg: color-mix(in srgb, var(--themecolor) 5%, #18191b);
+  --surface: color-mix(in srgb, var(--themecolor) 8%, #222326);
+  --preview-head: color-mix(in srgb, var(--themecolor) 3%, #151618);
 }
 #preview.amoled-dark { --surface: #000; --bg: #111; --preview-head: #131313; }
 .preview-tools { display: flex; position: absolute; top: 7px; right: 7px; z-index: 1; color: white; }

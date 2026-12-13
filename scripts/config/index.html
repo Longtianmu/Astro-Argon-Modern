@@ -169,11 +169,11 @@
             <h2>访客设置</h2>
             <div class="fields">
               <label class="toggle">显示外观设置按钮<input type="checkbox" role="switch" name="theme.showSettingsButton"></label>
-              <label class="toggle">允许收起浮动按钮<input type="checkbox" role="switch" name="theme.collapseButtons"></label>
               <label class="toggle">浮动按钮左右换边<input type="checkbox" role="switch" name="theme.showSideButton"></label>
               <label class="toggle">夜间模式快捷按钮<input type="checkbox" role="switch" name="theme.showNightButton"></label>
             </div>
             <div class="fields" data-when="theme.showSettingsButton">
+              <label class="toggle">窄屏长按设置齿轮收起浮动按钮<input type="checkbox" role="switch" name="theme.collapseButtons"></label>
               <label class="toggle">允许访客自选颜色<input type="checkbox" role="switch" name="theme.allowUserColorPicker"></label>
               <label class="toggle" id="amoled-option">允许 AMOLED 纯黑模式<input type="checkbox" role="switch" name="theme.enableAmoledDark"></label>
               <div class="wide" data-when="theme.allowUserColorPicker">
@@ -336,7 +336,11 @@
             <h2>代码块</h2>
             <div class="fields">
               <label class="wide">代码配色<select name="posts.codeTheme"><option value="github">GitHub</option><option value="vitesse">Vitesse</option></select></label>
-              <label class="toggle">默认自动换行<input type="checkbox" role="switch" name="posts.codeWrap"></label>
+              <label class="wide">代码自动换行<select name="posts.codeWrap">
+                <option value="mobile">仅窄屏（窗口宽度不足 768 px）</option>
+                <option value="true">所有屏幕</option>
+                <option value="false">默认不换行</option>
+              </select></label>
               <label class="toggle">默认显示行号<input type="checkbox" role="switch" name="posts.codeLineNumbers"></label>
               <label class="toggle">透明行号背景<input type="checkbox" role="switch" name="posts.codeTransparentNumbers"></label>
             </div>

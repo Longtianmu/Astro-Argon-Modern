@@ -96,6 +96,16 @@ test('配置表单覆盖站点选项，联动条件及下拉选项与校验规�
   check(siteConfigSchema.parse(rawSiteConfig), '');
 });
 
+test('代码默认只在窄屏换行，保留旧版显式开启或关闭换行的设置', () => {
+  const posts = siteConfigSchema.shape.posts;
+  assert.equal(posts.parse({}).codeWrap, 'mobile');
+  assert.equal(rawSiteConfig.posts.codeWrap, 'mobile');
+  for (const codeWrap of [true, false, 'mobile']) {
+    assert.equal(posts.parse({ codeWrap }).codeWrap, codeWrap);
+  }
+  assert.equal(posts.safeParse({ codeWrap: 'false' }).success, false);
+});
+
 test('首次读取仓库默认值，保存时才生成个人设置，不改动默认文件', async (t) => {
   const defaults = readFileSync(defaultsFile, 'utf8');
   const { file, config, save, url } = await setup(t, { fresh: true });

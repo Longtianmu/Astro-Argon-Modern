@@ -80,6 +80,7 @@ function edit(input) {
   const path = input.name;
   let value = input.value;
   if (input.type === 'checkbox') value = input.checked;
+  else if (path === 'posts.codeWrap' && value !== 'mobile') value = value === 'true';
   else if (input.hasAttribute('data-terms')) value = value.split(/\r?\n/).map((term) => term.trim()).filter(Boolean);
   else if (value === '' && input.hasAttribute('data-optional')) value = undefined;
   else if (input.type === 'number') value = input.valueAsNumber;
