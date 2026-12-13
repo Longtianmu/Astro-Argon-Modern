@@ -100,6 +100,28 @@ test('配置表单覆盖站点选项，联动条件及下拉选项与校验规�
   check(siteConfigSchema.parse(rawSiteConfig), '');
 });
 
+test('站长预置颜色和横幅样式保留 Argon 原名、顺序与取值', () => {
+  const tree = fromHtml(readFileSync(new URL('../scripts/config/index.html', import.meta.url), 'utf8'));
+  const presets = [];
+  const gradients = [];
+  visit(tree, 'element', (node, _index, parent) => {
+    if (parent?.properties?.id === 'theme-presets') {
+      assert.equal(node.tagName, 'button');
+      assert.equal(node.properties.type, 'button');
+      presets.push([node.children[0].value, node.properties.value]);
+    }
+    if (node.properties.name === 'banner.gradient') {
+      const label = parent.children.find((child) => child.tagName === 'span');
+      gradients.push([node.properties.value, label.children[0].value]);
+    }
+  });
+  assert.deepEqual(presets.map(([name]) => name),
+    ['Argon (默认)', '粉', '水鸭青', '蓝灰', '天蓝', '靛蓝', '橙', '绿', '红', '紫', '黑', '棕']);
+  assert.deepEqual(presets.map(([, color]) => color), rawSiteConfig.theme.presetColors);
+  assert.deepEqual(gradients, ['primary', 'default', 'dark', 'success', 'info', 'warning', 'danger']
+    .map((value, index) => [value, '样式 ' + (index + 1)]));
+});
+
 test('代码默认开启换行，保留窄屏模式与旧版布尔设置', () => {
   const posts = siteConfigSchema.shape.posts;
   assert.equal(posts.parse({}).codeWrap, true);
@@ -432,5 +454,5 @@ test('代码预览只读取配色，导入文件先校验，保存刷新后仍�
   assert.equal((await save(config)).status, 200);
   const data = await (await fetch(url)).json();
   assert.deepEqual(data.config.posts, config.posts);
-  assert.ok(data.codeThemeOptions.some(({ id }) => id === 'darcula'));
+  assert.equal(data.codeThemeOptions.find(({ id }) => id === 'darcula')?.displayName, 'darcula');
 });

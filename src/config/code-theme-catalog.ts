@@ -2,7 +2,7 @@
 import { bundledThemesInfo } from 'shiki/themes';
 
 export const codeThemeOptions = bundledThemesInfo.map(({ id, displayName, type }) => ({ id, displayName, type }));
-codeThemeOptions.push({ id: 'darcula', displayName: 'Darcula · Argon', type: 'dark' });
+codeThemeOptions.push({ id: 'darcula', displayName: 'darcula', type: 'dark' });
 
 export async function loadBundledTheme(id: string) {
   const theme = bundledThemesInfo.find((item) => item.id === id);

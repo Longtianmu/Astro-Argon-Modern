@@ -11,6 +11,7 @@ const save = $('#save');
 const saveLabel = $('#save span');
 const discard = $('#discard');
 const preview = $('#preview');
+const themePresets = document.querySelectorAll('#theme-presets button');
 const subtitle = $('#banner-subtitle');
 const extraSubtitles = $('#extra-subtitles');
 let gradients;
@@ -24,6 +25,13 @@ let previewDark;
 let savedTimer;
 let fallbackMenus;
 let idPattern;
+
+// 顶栏在渐变背景上透明，滚过卡片时保持操作区可读。
+function updateHeader() {
+  document.querySelector('header').classList.toggle('pinned', window.scrollY > 12);
+}
+window.addEventListener('scroll', updateHeader, { passive: true });
+updateHeader();
 
 function showSection(id) {
   for (const section of form.querySelectorAll('section')) section.hidden = section.id !== id;
@@ -174,6 +182,8 @@ function applyAppearance() {
   preview.classList.toggle('deep-shadow', theme.cardShadow === 'big');
   $('#switch-mode').title = dark ? '切换日间模式' : '切换夜间模式';
   $('#switch-mode').setAttribute('aria-label', $('#switch-mode').title);
+  const selected = theme.primaryColor.toLowerCase();
+  for (const preset of themePresets) preset.setAttribute('aria-pressed', String(preset.value === selected));
   if ($('#hex').validity.valid) {
     $('#picker').value = theme.primaryColor;
     preview.style.setProperty('--themecolor', theme.primaryColor);
@@ -182,7 +192,8 @@ function applyAppearance() {
     $('#radius-slider').value = theme.cardRadius;
     preview.style.setProperty('--argon-card-radius', theme.cardRadius + 'px');
   }
-  $('#site-title').textContent = site.title;
+  $('#site-title').textContent = site.title || '未命名站点';
+  setImage('#site-avatar', site.author.avatar);
   $('#opacity-value').textContent = Math.round(theme.backgroundOpacity * 100) + '%';
   $('.mock-bg').style.opacity = theme.backgroundOpacity;
   setImage('.mock-bg', dark && theme.nightBgImage || theme.dayBgImage);
@@ -276,6 +287,7 @@ function announcementHint(layout, position) {
 function updateVisibility(editing) {
   const { theme, layout, banner, posts, rightbar } = draft;
   const source = overrides.source ?? draft.contentSource;
+  $('#site-source').textContent = source === 'wordpress' ? 'WordPress' : 'Markdown';
   for (const group of form.querySelectorAll('[data-source]')) {
     group.hidden = group.dataset.source !== source && !group.contains(editing);
   }
@@ -321,8 +333,8 @@ function updateVisibility(editing) {
   const fallback = source === 'wordpress' && draft.wordpress.navigation === 'source';
   if (fallback !== fallbackMenus) {
     fallbackMenus = fallback;
-    $('#top-menu-title').textContent = fallback ? '备用顶栏菜单' : '顶栏菜单';
-    $('#side-menu-title').textContent = fallback ? '备用侧栏菜单' : '侧栏菜单';
+    $('#top-menu-title span').textContent = fallback ? '备用顶栏菜单' : '顶栏菜单';
+    $('#side-menu-title span').textContent = fallback ? '备用侧栏菜单' : '侧栏菜单';
     for (const panel of form.querySelectorAll('#menu details')) panel.open = !fallback;
   }
 }
@@ -350,10 +362,16 @@ subtitle.oninput = extraSubtitles.oninput = (event) => {
   draft.banner.subtitles = first || extra.length ? [first, ...extra] : [];
   update(event.target);
 };
-$('#picker').oninput = () => {
-  $('#hex').value = $('#picker').value;
+function selectPrimaryColor(color) {
+  $('#hex').value = color;
   edit($('#hex'));
-};
+}
+$('#picker').oninput = () => selectPrimaryColor($('#picker').value);
+for (const preset of themePresets) {
+  preset.style.setProperty('--swatch', preset.value);
+  preset.title = preset.value;
+  preset.onclick = () => selectPrimaryColor(preset.value);
+}
 $('#radius-slider').oninput = () => {
   $('#radius').value = $('#radius-slider').value;
   edit($('#radius'));

@@ -266,6 +266,54 @@ textarea:focus, select:focus, .radius-field:focus-within, .color-field:focus-wit
 .diagram:is(.double,.double-reverse,.triple)::before, .diagram.triple::after { content: ""; }
 .diagram.double-reverse { justify-content: end; }
 
+/* 原版站长预置颜色独立于可增删的访客色板。 */
+#theme-presets {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: var(--label-gap);
+}
+#theme-presets button {
+  width: 100%;
+  height: auto;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 0 6px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  scroll-margin-top: 108px;
+}
+#theme-presets button::before {
+  content: "";
+  width: var(--swatch-size);
+  height: var(--swatch-size);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%);
+}
+#theme-presets button:is(:hover, [aria-pressed="true"]) { border-color: var(--swatch); }
+#theme-presets button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--swatch);
+  background: var(--soft);
+}
+#theme-presets button[aria-pressed="true"]::before {
+  content: "✓" / "";
+  color: white;
+  line-height: var(--swatch-size);
+  font-size: 19px;
+  text-shadow: 0 1px 3px #0008;
+}
+@media (max-width: 640px) {
+  #theme-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+}
+@media (max-width: 480px) {
+  #theme-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  #theme-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* 拾色器、滑块和数值框作为一组，与单行输入对齐。 */
 .radius-field, .color-field, #palette { display: flex; align-items: center; gap: 12px; }
 .color-field { padding-left: 5px; }
