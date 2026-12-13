@@ -388,13 +388,33 @@ html[data-heading-style="bar"] .argon-prose :is(h1,h2,h3,h4,h5,h6) {
   border-inline-start: 4px solid var(--themecolor);
 }
 
-.argon-prose img:is([data-placeholder="color"], [data-placeholder="pulse"]) {
+.argon-prose img:is([data-placeholder="color"], [data-placeholder="pulse"], [data-placeholder^="loader"]) {
   background: var(--argon-surface-muted);
   min-height: 3rem;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .argon-prose img[data-placeholder^="loader"] {
+    background-position: center;
+    background-repeat: no-repeat;
+    min-width: min(4.5rem, 100%);
+    min-height: 4.5rem;
+  }
+  .argon-prose img[data-placeholder="loader1"] { background-image: url("/public-loaders/1.svg"); }
+  .argon-prose img[data-placeholder="loader2"] { background-image: url("/public-loaders/2.svg"); }
+  .argon-prose img[data-placeholder="loader3"] { background-image: url("/public-loaders/3.svg"); }
+  .argon-prose img[data-placeholder="loader4"] { background-image: url("/public-loaders/4.svg"); }
+  .argon-prose img[data-placeholder="loader5"] { background-image: url("/public-loaders/5.svg"); }
+  .argon-prose img[data-placeholder="loader6"] { background-image: url("/public-loaders/6.svg"); }
+  .argon-prose img[data-placeholder="loader7"] { background-image: url("/public-loaders/7.svg"); }
+  .argon-prose img[data-placeholder="loader8"] { background-image: url("/public-loaders/8.svg"); }
+  .argon-prose img[data-placeholder="loader9"] { background-image: url("/public-loaders/9.svg"); }
+  .argon-prose img[data-placeholder="loader10"] { background-image: url("/public-loaders/10.svg"); }
+  .argon-prose img[data-placeholder="loader11"] { background-image: url("/public-loaders/11.svg"); }
   .argon-prose img[data-placeholder="pulse"] { animation: argon-image-pulse 1.2s infinite alternate; }
   .argon-prose img.argon-image-loaded { animation: argon-image-in .45s ease-out; }
+  /* 使用裁剪展开，图片加载后不再逐帧推移下方正文。 */
+  .argon-prose img.argon-image-slide { animation: argon-image-slide .45s ease-out; }
+  @keyframes argon-image-slide { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
   @keyframes argon-image-pulse { to { opacity: .4; } }
   @keyframes argon-image-in { from { opacity: 0; } }
 }

@@ -56,7 +56,10 @@ export function initReading() {
     const done = () => {
       observer?.unobserve(image);
       delete image.dataset.placeholder;
-      if (lazyEffect === 'fade' && image.naturalWidth > 0) image.classList.add('argon-image-loaded');
+      if (image.naturalWidth > 0) {
+        if (lazyEffect === 'fade') image.classList.add('argon-image-loaded');
+        if (lazyEffect === 'slideDown') image.classList.add('argon-image-slide');
+      }
       image.removeEventListener('load', done);
       image.removeEventListener('error', done);
     };
