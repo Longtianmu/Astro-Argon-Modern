@@ -4,6 +4,7 @@ export const colorModes = [
   { value: 'dark', label: '夜间' },
   { value: 'amoled', label: 'AMOLED 纯黑' },
   { value: 'system', label: '跟随系统' },
+  { value: 'schedule', label: '定时切换' },
 ] as const;
 
 // 字体和阴影支持设置站点默认值，访客可自行切换。
@@ -31,6 +32,12 @@ export const layoutOptions = [
   { value: 'triple', label: '三栏' },
 ] as const;
 
+export const postListOptions = [
+  { value: 1, label: '单列' },
+  { value: 2, label: '双列' },
+  { value: 'masonry', label: '瀑布流' },
+] as const;
+
 export const maxCardRadius = 30;
 
 export type LayoutMode = (typeof layoutOptions)[number]['value'];
@@ -44,6 +51,7 @@ export const STORAGE_KEYS = {
   cardShadow: 'argon-card-shadow',
   cardRadius: 'argon-card-radius',
   filter: 'argon-filter',
+  floatingSide: 'argon-floating-side',
   primaryColor: 'argon-primary-color',
   testPrimaryColor: 'argon-dev-primary-color',
 } as const;
@@ -63,13 +71,14 @@ export const preferenceIds = {
 /** 应用默认值、访客偏好和开发覆盖项之后的状态。 */
 export type EffectivePreferences = Readonly<{
   layoutMode: LayoutMode;
-  postColumns: '1' | '2';
+  postColumns: `${(typeof postListOptions)[number]['value']}`;
   hideWave: boolean;
   frostedGlass: boolean;
   cardRadius: number;
   colorMode: Exclude<ColorMode, 'amoled'>;
   amoledPref: boolean;
   isDark: boolean;
+  floatingSide: 'left' | 'right';
   font: (typeof fontOptions)[number]['value'];
   cardShadow: (typeof shadowOptions)[number]['value'];
   filter: (typeof filterModes)[number]['value'];

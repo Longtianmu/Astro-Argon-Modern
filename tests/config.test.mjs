@@ -57,6 +57,21 @@ test('首次读取仓库默认值，保存时才生成个人设置，不改动�
   assert.equal(readFileSync(defaultsFile, 'utf8'), defaults);
 });
 
+test('头像与背景图按图片地址校验，保留引号、括号和内嵌图片', () => {
+  const { site, theme, banner } = siteConfigSchema.shape;
+  const fields = [site.shape.author.shape.avatar, theme.shape.dayBgImage, theme.shape.nightBgImage, banner.shape.coverImage];
+  for (const field of fields) {
+    assert.equal(field.parse("covers/O'Brien (1).jpg"), "/covers/O'Brien (1).jpg");
+    assert.equal(field.parse('https://example.org/a.png'), 'https://example.org/a.png');
+    assert.ok(field.safeParse('data:image/png;base64,AA==').success);
+    for (const src of ['ftp://example.org/a.png', 'mailto:avatar', 'data:text/plain,test', 'javascript:']) {
+      assert.equal(field.safeParse(src).success, false);
+    }
+  }
+  assert.equal(site.shape.author.shape.avatar.safeParse('').success, false);
+  assert.equal(banner.shape.coverImage.parse(''), '');
+});
+
 test('已有个人配置损坏时提示错误，不用默认值覆盖', async (t) => {
   const { file, url, read, save, config } = await setup(t, { fresh: true });
   writeFileSync(file, '{');
@@ -82,6 +97,8 @@ test('编辑 WordPress 读取方式时只写 Astro 站点配置，不连接源�
   const next = structuredClone(config);
   next.wordpress.navigation = 'local';
   next.wordpress.media = 'proxy';
+  next.wordpress.homepage = 'posts';
+  next.search.includePages = false;
   next.navbar.menus = [{ label: '本地页面', href: '/about' }];
   assert.equal((await save(next)).status, 200);
   assert.deepEqual(calls, [['GET', url], ['PUT', url]]);
@@ -116,6 +133,13 @@ test('配置服务保存的文件能由博客的实际配置入口读取，环�
 test('旧配置读取时补齐默认值，保存部分文章选项后仍保留其他默认值', async (t) => {
   const initial = structuredClone(rawSiteConfig);
   delete initial.posts;
+  delete initial.pages;
+  delete initial.articleOverrides;
+  delete initial.theme.nightStart;
+  delete initial.theme.nightEnd;
+  delete initial.navbar.mode;
+  delete initial.search;
+  delete initial.wordpress.homepage;
   delete initial.theme.defaultFont;
   delete initial.theme.cardShadow;
   delete initial.leftbar.enableSearch;
@@ -124,6 +148,8 @@ test('旧配置读取时补齐默认值，保存部分文章选项后仍保留�
   delete initial.rightbar.showAnnouncement;
   delete initial.rightbar.recentPostsCount;
   const { config, save, read, url } = await setup(t, { initial });
+  assert.equal(config.wordpress.homepage, 'source');
+  assert.equal(config.search.includePages, true);
   assert.equal(config.theme.defaultFont, 'sans');
   assert.equal(config.theme.cardShadow, 'default');
   assert.equal(config.leftbar.enableSearch, true);
@@ -132,6 +158,13 @@ test('旧配置读取时补齐默认值，保存部分文章选项后仍保留�
   assert.equal(config.rightbar.showAnnouncement, true);
   assert.equal(config.rightbar.recentPostsCount, 5);
   assert.equal(config.posts.cover, 'both');
+  assert.equal(config.posts.autoCover, false);
+  assert.equal(config.posts.cardStyle, 'overlay');
+  assert.equal(config.theme.nightStart, '22:00');
+  assert.equal(config.theme.nightEnd, '07:00');
+  assert.equal(config.navbar.mode, 'fixed');
+  assert.ok(Object.values(config.pages).every((option) => option === false));
+  assert.deepEqual(config.articleOverrides, {});
   assert.equal(config.posts.tocDepth, 6);
   assert.equal(config.posts.footerNote, '');
   assert.deepEqual(config.posts.readingSpeed, { han: 300, words: 160, lines: 20 });
@@ -182,6 +215,22 @@ test('拒绝无效配置和格式错误的请求，保留原文件', async (t) =
   assert.equal(read(), original);
 });
 
+test('保存按永久 ID 的关闭选项、定时时间、信息顺序和分享子集', async (t) => {
+  const { config, read, save } = await setup(t);
+  const next = structuredClone(config);
+  next.theme.defaultColorMode = 'schedule';
+  next.theme.nightStart = '21:30';
+  next.posts.metaOrder.reverse();
+  next.posts.shareChannels = ['copy', 'qq'];
+  next.pages.showShare = true;
+  next.articleOverrides = {
+    'wp/42': { cover: 'none', showToc: false, footerNote: '', outdatedDays: 0 },
+    'md/example': { showShare: true, autoCover: true, coverPosition: 'banner' },
+  };
+  assert.equal((await save(next)).status, 200);
+  assert.deepEqual(JSON.parse(read()), next);
+});
+
 test('拒绝嵌套字段错误和关闭 AMOLED 时的纯黑默认模式', async (t) => {
   const { config, read, save } = await setup(t);
   const original = read();
@@ -191,6 +240,14 @@ test('拒绝嵌套字段错误和关闭 AMOLED 时的纯黑默认模式', async 
     [{ posts: { readingSpeed: { unknown: 10 } } }, 'posts.readingSpeed'],
     [{ posts: { tocDepth: 7 } }, 'posts.tocDepth'],
     [{ posts: { excerptLines: -1 } }, 'posts.excerptLines'],
+    [{ posts: { excerptLength: 0 } }, 'posts.excerptLength'],
+    [{ posts: { shareChannels: [] } }, 'posts.shareChannels'],
+    [{ posts: { shareChannels: ['copy', 'copy'] } }, 'posts.shareChannels'],
+    [{ posts: { metaOrder: Array(6).fill('author') } }, 'posts.metaOrder'],
+    [{ theme: { ...config.theme, nightStart: '24:00' } }, 'theme.nightStart'],
+    [{ theme: { ...config.theme, nightEnd: config.theme.nightStart } }, 'theme.nightEnd'],
+    [{ articleOverrides: { 'wp/1': { outdatedDays: -1 } } }, 'articleOverrides.wp/1.outdatedDays'],
+    [{ articleOverrides: { 'md/test': { articleId: 'md/other' } } }, 'articleOverrides.md/test'],
     [{ rightbar: { ...config.rightbar, recentPostsCount: 21 } }, 'rightbar.recentPostsCount'],
     [{ theme }, 'theme.defaultColorMode'],
   ]) {

@@ -1,8 +1,9 @@
 /** 站点配置在构建阶段校验，输入与解析结果的类型均从这里推导。 */
 import { z } from 'astro/zod';
+import { articleIdPattern } from '../content-sources/article-id.ts';
 
 import { parseHttpUrl, siteHref, tryParseUrl } from '../utils/url.ts';
-import { colorModes, fontOptions, layoutOptions, maxCardRadius, shadowOptions } from './preferences.ts';
+import { colorModes, fontOptions, layoutOptions, maxCardRadius, postListOptions, shadowOptions } from './preferences.ts';
 
 function validLocale(value: string) {
   try {
@@ -23,7 +24,17 @@ function validTimeZone(value: string) {
 }
 
 const siteLink = z.string().trim().min(1).transform(siteHref);
-const optionalImage = siteLink.or(z.literal('')).optional();
+const webLink = siteLink.refine(
+  (value) => parseHttpUrl(value, 'https://example.invalid/'),
+  '请填写站内路径或 HTTP、HTTPS 网址。',
+);
+
+// 图片仅作为 img 的 src 使用，兼容旧配置中内嵌的图片。
+const imageLink = siteLink.refine(
+  (value) => parseHttpUrl(value, 'https://example.invalid/') || /^data:image\/[a-z0-9.+-]+[;,]/i.test(value),
+  '请填写站内图片路径、HTTP 或 HTTPS 图片地址，或内嵌图片。',
+);
+const optionalImage = imageLink.or(z.literal('')).optional();
 
 const navigationLink = siteLink.refine((value) => {
   const url = tryParseUrl(value, 'https://example.invalid/');
@@ -68,6 +79,32 @@ const socialLinkSchema = z.strictObject({
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, '请填写有效的时分。');
+const coverScope = z.enum(['both', 'list', 'detail', 'none']);
+const coverPosition = z.enum(['card', 'banner']);
+const channelIds = ['wechat', 'douban', 'qq', 'qzone', 'weibo', 'facebook', 'twitter', 'telegram', 'copy'] as const;
+const metaIds = ['published', 'updated', 'author', 'categories', 'words', 'reading'] as const;
+const unique = (values: string[]) => new Set(values).size === values.length;
+const outdatedDays = z.number().int().min(0);
+
+// Frontmatter 和按永久 ID 配置的本地规则只允许覆盖展示字段。
+export const displaySchema = z.strictObject({
+  cover: coverScope,
+  autoCover: z.boolean(),
+  coverPosition,
+  showToc: z.boolean(),
+  showWordCount: z.boolean(),
+  showReadingTime: z.boolean(),
+  showPublished: z.boolean(),
+  showAuthor: z.boolean(),
+  simpleMeta: z.boolean(),
+  showShare: z.boolean(),
+  showDonation: z.boolean(),
+  outdatedDays,
+  footerNote: z.string(),
+}).partial();
+export type DisplayOptions = z.infer<typeof displaySchema>;
+
 export const siteConfigSchema = z.strictObject({
   site: z.strictObject({
     title: z.string().min(1),
@@ -81,7 +118,7 @@ export const siteConfigSchema = z.strictObject({
     timeZone: z.string().min(1).refine(validTimeZone, '请填写有效的时区，例如 Asia/Taipei。'),
     author: z.strictObject({
       name: z.string().min(1),
-      avatar: siteLink,
+      avatar: imageLink,
       bio: z.string(),
       location: z.string().optional(),
     }),
@@ -92,7 +129,9 @@ export const siteConfigSchema = z.strictObject({
     postsDir: z.string().min(1),
     pagesDir: z.string().min(1),
   }),
+  search: z.strictObject({ includePages: z.boolean().default(true) }).prefault({}),
   wordpress: z.strictObject({
+    homepage: z.enum(['source', 'posts']).default('source'),
     navigation: z.enum(['source', 'local']),
     media: z.enum(['auto', 'direct', 'proxy']),
     cacheTtl: z.number().int().min(0),
@@ -101,7 +140,16 @@ export const siteConfigSchema = z.strictObject({
 
   // 旧配置未指定文章选项时保留原有显示效果。
   posts: z.strictObject({
-    cover: z.enum(['both', 'list', 'detail', 'none']).default('both'),
+    cover: coverScope.default('both'),
+    autoCover: z.boolean().default(false),
+    coverPosition: coverPosition.default('card'),
+    cardStyle: z.enum(['overlay', 'side', 'stacked']).default('overlay'),
+    excerptLength: z.number().int().min(1).max(5000).default(175),
+    excerptShortcodes: z.enum(['text', 'omit']).default('text'),
+    showPublished: z.boolean().default(true),
+    showAuthor: z.boolean().default(false),
+    simpleMeta: z.boolean().default(false),
+    metaOrder: z.array(z.enum(metaIds)).length(metaIds.length).refine(unique, '信息项不能重复。').default([...metaIds]),
     showExcerpt: z.boolean().default(true),
     excerptLines: z.number().int().min(0).max(12).default(0),
     showListTags: z.boolean().default(true),
@@ -115,14 +163,44 @@ export const siteConfigSchema = z.strictObject({
       lines: z.number().int().positive().default(20),
     }).prefault({}),
     showToc: z.boolean().default(true),
+    tocNumbered: z.boolean().default(false),
     tocDepth: z.number().int().min(1).max(6).default(6),
     imageViewer: z.boolean().default(true),
     readingProgress: z.boolean().default(true),
     showAdjacent: z.boolean().default(true),
+    relatedCount: z.number().int().min(0).max(10).default(0),
+    relatedBy: z.enum(['both', 'categories', 'tags']).default('both'),
+    relatedSort: z.enum(['relevance', 'newest', 'oldest', 'updated', 'title']).default('relevance'),
+    outdatedDays: outdatedDays.default(0),
+    outdatedBasis: z.enum(['published', 'updated']).default('updated'),
+    outdatedStyle: z.enum(['inline', 'toast']).default('inline'),
+    outdatedMessage: z.string().trim().min(1).default('本文距%basis%已有 %days% 天，部分内容可能已过时。'),
+    showDonation: z.boolean().default(true),
+    shareChannels: z.array(z.enum(channelIds)).min(1).refine(unique, '分享渠道不能重复。').default([...channelIds]),
+    showShare: z.boolean().default(true),
+    donation: z.strictObject({
+      qrCode: webLink.or(z.literal('')).default(''),
+      url: webLink.or(z.literal('')).default(''),
+      message: z.string().trim().default('感谢你的支持！'),
+    }).prefault({}),
     footerNote: z.string().default(''),
   }).prefault({}),
 
+  pages: z.strictObject({
+    showCover: z.boolean().default(false),
+    showShare: z.boolean().default(false),
+    showPublished: z.boolean().default(false),
+    showAuthor: z.boolean().default(false),
+    showWordCount: z.boolean().default(false),
+    showReadingTime: z.boolean().default(false),
+  }).prefault({}),
+  articleOverrides: z.record(z.string().regex(articleIdPattern), displaySchema).default({}),
+
   theme: z.strictObject({
+    nightStart: clockTime.default('22:00'),
+    nightEnd: clockTime.default('07:00'),
+    showNightButton: z.boolean().default(false),
+    showSideButton: z.boolean().default(false),
     defaultFont: z.enum(fontOptions.map(({ value }) => value)).default('sans'),
     cardShadow: z.enum(shadowOptions.map(({ value }) => value)).default('default'),
     primaryColor: hexColor,
@@ -137,6 +215,8 @@ export const siteConfigSchema = z.strictObject({
     allowUserColorPicker: z.boolean(),
     enableAmoledDark: z.boolean(),
     presetColors: z.array(hexColor).min(1),
+  }).refine((theme) => theme.nightStart !== theme.nightEnd, {
+    path: ['nightEnd'], message: '夜间模式起止时间不能相同。',
   }).refine((theme) => theme.enableAmoledDark || theme.defaultColorMode !== 'amoled', {
     path: ['defaultColorMode'],
     message: '默认使用纯黑模式时需要开启 AMOLED。',
@@ -144,7 +224,7 @@ export const siteConfigSchema = z.strictObject({
 
   layout: z.strictObject({
     mode: z.enum(layoutOptions.map(({ value }) => value)),
-    postListColumns: z.union([z.literal(1), z.literal(2)]),
+    postListColumns: z.literal(postListOptions.map(({ value }) => value)),
     showBannerWave: z.boolean(),
   }),
 
@@ -157,6 +237,7 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   navbar: z.strictObject({
+    mode: z.enum(['fixed', 'auto', 'static']).default('fixed'),
     brandText: z.string().min(1).optional(),
     enableSearch: z.boolean(),
     searchPlaceholder: z.string(),
@@ -168,10 +249,7 @@ export const siteConfigSchema = z.strictObject({
     showStats: z.boolean().default(true),
     searchPlaceholder: z.string(),
     /** 配置归档时间轴后，站点概览中的文章数才可点击。 */
-    archiveUrl: siteLink.refine(
-      (value) => parseHttpUrl(value, 'https://example.invalid/'),
-      '归档链接请填写站内路径或 HTTP、HTTPS 网址。',
-    ).optional(),
+    archiveUrl: webLink.optional(),
     menus: z.array(menuItemSchema),
     socialLinks: z.array(socialLinkSchema),
   }),

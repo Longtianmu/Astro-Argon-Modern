@@ -99,6 +99,9 @@
               <label>独立页面目录<input name="markdown.pagesDir" required></label>
             </div>
             <div class="fields" data-source="wordpress">
+              <label>博客首页<select name="wordpress.homepage">
+                <option value="source">跟随源站静态首页，未设置时展示文章列表</option><option value="posts">始终展示文章列表</option>
+              </select></label>
               <label>媒体加载方式<select name="wordpress.media">
                 <option value="auto">自动选择</option><option value="direct">直接访问</option><option value="proxy">签名代理</option>
               </select></label>
@@ -114,8 +117,11 @@
             <div class="fields">
               <fieldset class="wide">
                 <legend>默认显示模式</legend>
-                <div class="choices four" id="color-modes"></div>
+                <div class="choices five" id="color-modes"></div>
               </fieldset>
+              <label>定时夜间开始<input type="time" name="theme.nightStart" required></label>
+              <label>定时夜间结束<input type="time" name="theme.nightEnd" required></label>
+              <p class="wide hint">按访客设备时间切换，支持跨午夜。访客可以在外观面板中选择定时或跟随系统。</p>
               <div>
                 <label for="hex">主题色</label>
                 <div class="color-field">
@@ -152,7 +158,11 @@
           </div>
           <div class="panel">
             <h2>访客设置</h2>
-            <label class="toggle">显示外观设置按钮<input type="checkbox" role="switch" name="theme.showSettingsButton"></label>
+            <div class="fields">
+              <label class="toggle">显示外观设置按钮<input type="checkbox" role="switch" name="theme.showSettingsButton"></label>
+              <label class="toggle">浮动按钮左右换边<input type="checkbox" role="switch" name="theme.showSideButton"></label>
+              <label class="toggle">夜间模式快捷按钮<input type="checkbox" role="switch" name="theme.showNightButton"></label>
+            </div>
             <div class="fields" data-when="theme.showSettingsButton">
               <label class="toggle">允许访客自选颜色<input type="checkbox" role="switch" name="theme.allowUserColorPicker"></label>
               <label class="toggle" id="amoled-option">允许 AMOLED 纯黑模式<input type="checkbox" role="switch" name="theme.enableAmoledDark"></label>
@@ -200,15 +210,23 @@
             <div class="fields">
               <fieldset>
                 <legend>列表排版</legend>
-                <div class="choices">
-                  <label><input type="radio" name="layout.postListColumns" data-number value="1">单列</label>
-                  <label><input type="radio" name="layout.postListColumns" data-number value="2">双列</label>
-                </div>
+                <div class="choices three" id="post-lists"></div>
               </fieldset>
               <label>每页文章数<input type="number" name="pagination.pageSize" min="1" required></label>
               <label>封面显示位置<select name="posts.cover">
                 <option value="both">列表和正文</option><option value="list">仅列表</option>
                 <option value="detail">仅正文</option><option value="none">隐藏</option>
+              </select></label>
+              <label>列表卡片样式<select name="posts.cardStyle">
+                <option value="overlay">封面叠字</option><option value="side">左图右文</option><option value="stacked">上图下标题</option>
+              </select></label>
+              <label>详情页封面位置<select name="posts.coverPosition">
+                <option value="card">正文卡片顶部</option><option value="banner">替换顶部横幅</option>
+              </select></label>
+              <label class="toggle">无封面时取正文首图<input type="checkbox" role="switch" name="posts.autoCover"></label>
+              <label data-when="posts.showExcerpt">自动摘要长度（字符）<input type="number" name="posts.excerptLength" min="1" max="5000" required></label>
+              <label data-when="posts.showExcerpt">自动摘要中的短代码<select name="posts.excerptShortcodes">
+                <option value="text">保留可见文字</option><option value="omit">略过短代码内容</option>
               </select></label>
               <label data-when="posts.showExcerpt">摘要行数<select name="posts.excerptLines" data-number><option value="0">不限</option></select></label>
             </div>
@@ -220,12 +238,19 @@
           <div class="panel">
             <h2>文章信息</h2>
             <div class="fields">
+              <label class="toggle">发布时间<input type="checkbox" role="switch" name="posts.showPublished"></label>
+              <label class="toggle">作者<input type="checkbox" role="switch" name="posts.showAuthor"></label>
+              <label class="toggle">简洁模式（短日期、无图标）<input type="checkbox" role="switch" name="posts.simpleMeta"></label>
               <label class="toggle">所属分类<input type="checkbox" role="switch" name="posts.showCategories"></label>
               <label class="toggle">更新时间<input type="checkbox" role="switch" name="posts.showUpdated"></label>
               <label class="toggle">文章字数<input type="checkbox" role="switch" name="posts.showWordCount"></label>
               <label class="toggle">预计阅读时长<input type="checkbox" role="switch" name="posts.showReadingTime"></label>
             </div>
-            <details data-when="posts.showReadingTime">
+            <details>
+              <summary>信息排列顺序</summary>
+              <div id="meta-order" class="order-fields"></div>
+            </details>
+            <details>
               <summary>阅读速度（每分钟）</summary>
               <div class="fields">
                 <label>中文字符<input name="posts.readingSpeed.han" type="number" min="1" required></label>
@@ -241,16 +266,75 @@
               <label class="toggle">阅读进度<input type="checkbox" role="switch" name="posts.readingProgress"></label>
               <label class="toggle">图片灯箱<input type="checkbox" role="switch" name="posts.imageViewer"></label>
               <label class="toggle">上一篇与下一篇<input type="checkbox" role="switch" name="posts.showAdjacent"></label>
+              <label data-when="posts.showToc" class="toggle">目录层级编号<input type="checkbox" role="switch" name="posts.tocNumbered"></label>
               <label data-when="posts.showToc">目录显示至<select name="posts.tocDepth" data-number></select></label>
-              <label>文末附言<textarea name="posts.footerNote" rows="3"></textarea></label>
+              <label>相关文章篇数（0 关闭）<input type="number" name="posts.relatedCount" min="0" max="10" required></label>
+              <label data-when="posts.relatedCount">相关文章匹配<select name="posts.relatedBy">
+                <option value="both">标签与分类</option><option value="tags">仅标签</option><option value="categories">仅分类</option>
+              </select></label>
+              <label data-when="posts.relatedCount">相关文章排序<select name="posts.relatedSort">
+                <option value="relevance">相关度优先</option><option value="newest">最新发布</option>
+                <option value="oldest">最早发布</option><option value="updated">最近更新</option><option value="title">标题顺序</option>
+              </select></label>
+              <label>过时提醒天数（0 关闭）<input type="number" name="posts.outdatedDays" min="0" required></label>
+              <label>过时提醒从何时算起<select name="posts.outdatedBasis">
+                <option value="updated">最后更新，没有更新时用发布日</option><option value="published">发布日期</option>
+              </select></label>
+              <label>过时提醒形式<select name="posts.outdatedStyle">
+                <option value="inline">正文卡片内</option><option value="toast">底部浮动提示</option>
+              </select></label>
+              <label class="wide">过时提醒文案<input name="posts.outdatedMessage" required>
+                <span class="hint">%basis% 表示发布或上次更新，%days% 表示已过天数。</span>
+              </label>
+              <label class="toggle">分享文章<input type="checkbox" role="switch" name="posts.showShare"></label>
+              <label class="wide">文末附言<textarea name="posts.footerNote" rows="3"></textarea>
+                <span class="hint">支持 %title% 标题、%author% 作者、%url% 网址、%link% 带链接的标题。留空关闭。</span>
+              </label>
             </div>
+          </div>
+          <div class="panel">
+            <h2>独立页面</h2>
+            <div class="fields">
+              <label class="toggle">显示封面<input type="checkbox" role="switch" name="pages.showCover"></label>
+              <label class="toggle">分享页面<input type="checkbox" role="switch" name="pages.showShare"></label>
+              <label class="toggle">发布时间<input type="checkbox" role="switch" name="pages.showPublished"></label>
+              <label class="toggle">作者<input type="checkbox" role="switch" name="pages.showAuthor"></label>
+              <label class="toggle">字数<input type="checkbox" role="switch" name="pages.showWordCount"></label>
+              <label class="toggle">预计阅读时长<input type="checkbox" role="switch" name="pages.showReadingTime"></label>
+            </div>
+            <p class="hint">独立页沿用文章的封面位置、首图提取、信息排序和分享渠道。没有发布日期时自动省略该项。</p>
+          </div>
+          <details class="panel">
+            <summary>分享渠道及顺序</summary>
+            <p class="hint">勾选要显示的渠道，至少保留一项。关闭分享请使用文章或独立页的分享开关。</p>
+            <div id="share-order" class="order-fields"></div>
+          </details>
+          <details class="panel">
+            <summary>逐篇设置</summary>
+            <p class="hint">输入永久文章 ID，例如 md/welcome 或 wp/123。文章 Markdown 文件中的 display 字段优先。</p>
+            <div id="article-rules" class="stack"></div>
+          </details>
+          <div class="panel">
+            <h2>文章赞赏</h2>
+            <label class="toggle">显示赞赏按钮<input type="checkbox" role="switch" name="posts.showDonation"></label>
+            <div class="fields">
+              <label>收款码图片<input name="posts.donation.qrCode" placeholder="图片网址或站内路径"></label>
+              <label>赞赏链接<input name="posts.donation.url" placeholder="赞赏平台网址或站内路径"></label>
+              <label class="wide">赞赏留言<input name="posts.donation.message"></label>
+            </div>
+            <p class="hint">请填写收款码图片或赞赏链接。可在逐篇设置中单独启用或关闭赞赏。</p>
           </div>
         </section>
 
         <section id="menu" hidden>
           <div class="panel">
             <h2>顶栏与搜索</h2>
+            <label class="toggle">搜索包含公开独立页面<input type="checkbox" role="switch" name="search.includePages"></label>
             <div class="fields">
+              <label>顶栏滚动方式<select name="navbar.mode">
+                <option value="fixed">始终固定</option><option value="auto">下滚隐藏，上滚恢复</option>
+                <option value="static">随页面滚动</option>
+              </select></label>
               <label>导航文字<input name="navbar.brandText" data-optional placeholder="站点名称"></label>
               <label data-source="wordpress">菜单来源<select name="wordpress.navigation">
                 <option value="source">优先读取 WordPress 菜单</option><option value="local">只使用本地菜单</option>
@@ -339,6 +423,8 @@
           <div class="lines"></div>
         </div>
         <div class="mock-posts" aria-hidden="true">
+          <div><div class="lines"></div></div>
+          <div><div class="lines"></div></div>
           <div><div class="lines"></div></div>
           <div><div class="lines"></div></div>
         </div>

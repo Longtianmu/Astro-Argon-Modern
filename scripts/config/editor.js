@@ -1,3 +1,4 @@
+import { renderReading } from './reading.js';
 import { addButton, renderList, setupIconPicker } from './lists.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -17,6 +18,7 @@ let saving = false;
 let previewDark;
 let savedTimer;
 let fallbackMenus;
+let idPattern;
 
 function showSection(id) {
   for (const section of form.querySelectorAll('section')) section.hidden = section.id !== id;
@@ -142,12 +144,17 @@ function populate() {
   renderList($('#leftbar-menus'), draft.leftbar.menus, { onChange: update });
   renderList($('#social-links'), draft.leftbar.socialLinks, { social: true, onChange: update });
   renderPalette();
+  renderReading(draft, update, idPattern);
   update();
 }
 
 function applyAppearance() {
   const { theme, site } = draft;
-  const dark = previewDark ?? (theme.defaultColorMode === 'system'
+  const clock = new Date().toTimeString().slice(0, 5);
+  const scheduled = theme.nightStart <= theme.nightEnd
+    ? clock >= theme.nightStart && clock < theme.nightEnd
+    : clock >= theme.nightStart || clock < theme.nightEnd;
+  const dark = previewDark ?? (theme.defaultColorMode === 'schedule' ? scheduled : theme.defaultColorMode === 'system'
     ? matchMedia('(prefers-color-scheme: dark)').matches
     : theme.defaultColorMode !== 'light');
   preview.classList.toggle('darkmode', dark);
@@ -172,7 +179,8 @@ function applyAppearance() {
 function showPreview() {
   const { site, layout, banner, navbar, rightbar, posts } = draft;
   $('#mock').dataset.layout = layout.mode;
-  $('.mock-posts').style.gridTemplateColumns = 'repeat(' + layout.postListColumns + ', minmax(0, 1fr))';
+  $('.mock-posts').dataset.columns = layout.postListColumns;
+  $('.mock-posts').dataset.style = posts.cardStyle;
   $('.mock-posts').classList.toggle('with-cover', ['both', 'list'].includes(posts.cover));
   for (const lines of document.querySelectorAll('.mock-posts .lines')) {
     lines.hidden = !posts.showExcerpt;
@@ -281,8 +289,10 @@ window.addEventListener('keydown', (event) => {
 });
 
 async function request(options) {
-  const response = await fetch('/api/config', options);
+  const signal = AbortSignal.timeout(10_000);
+  const response = await fetch('/api/config', { ...options, signal });
   const data = await response.json();
+  signal.throwIfAborted();
   if (!response.ok) {
     showError(data.error, data.path);
     return;
@@ -335,6 +345,7 @@ function choices(container, name, options) {
     input.type = 'radio';
     input.name = name;
     input.value = value;
+    if (typeof value === 'number') input.dataset.number = '';
     option.append(input);
     if (name === 'layout.mode') {
       const layout = document.createElement('span');
@@ -349,9 +360,11 @@ function choices(container, name, options) {
 async function init() {
   const data = await request();
   if (!data) return;
-  if (!saved.posts) return showError('请重启本机配置服务以载入新版文章设置。');
+  if (!saved.posts?.metaOrder || !saved.pages) return showError('请重启本机配置服务以载入新版文章设置。');
+  idPattern = new RegExp(data.articleIdPattern);
   choices($('#color-modes'), 'theme.defaultColorMode', data.colorModes);
   choices($('#layouts'), 'layout.mode', data.layoutOptions);
+  choices($('#post-lists'), 'layout.postListColumns', data.postListOptions);
   for (let i = 1; i <= 12; i++) form.elements.namedItem('posts.excerptLines').add(new Option(i + ' 行', i));
   for (let i = 1; i <= 6; i++) form.elements.namedItem('posts.tocDepth').add(new Option('H' + i + ' 标题', i));
   $('#radius-slider').max = $('#radius').max = data.maxCardRadius;

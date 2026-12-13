@@ -5,9 +5,10 @@ import { readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { parseArgs, parseEnv } from 'node:util';
 import { loadEnv } from 'vite';
+import { articleIdPattern } from '../../src/content-sources/article-id.ts';
 import { siteConfigSchema } from '../../src/config/schema.ts';
 import { devVarsFile, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
-import { colorModes, layoutOptions, maxCardRadius } from '../../src/config/preferences.ts';
+import { colorModes, layoutOptions, maxCardRadius, postListOptions } from '../../src/config/preferences.ts';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
@@ -15,6 +16,7 @@ const assets = new Map([
   ['/editor.css', ['editor.css', 'text/css']],
   ['/editor.js', ['editor.js', 'text/javascript']],
   ['/lists.css', ['lists.css', 'text/css']],
+  ['/reading.js', ['reading.js', 'text/javascript']],
   ['/lists.js', ['lists.js', 'text/javascript']],
 ]);
 
@@ -75,7 +77,7 @@ export function createConfigServer({ file = settingsFile, readEnv = () => ({}) }
       const overrides = { source: source.success ? source.data : 'invalid', cacheTtl: Boolean(WP_CACHE_TTL) };
       function sendConfig(text, config) {
         res.setHeader('ETag', revision(text));
-        json(200, { config, overrides, colorModes, layoutOptions, maxCardRadius });
+        json(200, { config, overrides, colorModes, layoutOptions, postListOptions, maxCardRadius, articleIdPattern: articleIdPattern.source });
       }
       if (req.method === 'GET') {
         const { text } = readSiteFile(file);

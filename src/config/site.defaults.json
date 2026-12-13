@@ -17,7 +17,9 @@
     "postsDir": "./content/posts",
     "pagesDir": "./content/pages"
   },
+  "search": { "includePages": true },
   "wordpress": {
+    "homepage": "source",
     "navigation": "source",
     "media": "auto",
     "cacheTtl": 60
@@ -27,6 +29,15 @@
   },
   "posts": {
     "cover": "both",
+    "autoCover": false,
+    "coverPosition": "card",
+    "cardStyle": "overlay",
+    "excerptLength": 175,
+    "excerptShortcodes": "text",
+    "showPublished": true,
+    "showAuthor": false,
+    "simpleMeta": false,
+    "metaOrder": ["published", "updated", "author", "categories", "words", "reading"],
     "showExcerpt": true,
     "excerptLines": 0,
     "showListTags": true,
@@ -40,13 +51,42 @@
       "lines": 20
     },
     "showToc": true,
+    "tocNumbered": false,
     "tocDepth": 6,
     "imageViewer": true,
     "readingProgress": true,
     "showAdjacent": true,
+    "relatedCount": 0,
+    "relatedBy": "both",
+    "relatedSort": "relevance",
+    "outdatedDays": 0,
+    "outdatedBasis": "updated",
+    "outdatedStyle": "inline",
+    "outdatedMessage": "本文距%basis%已有 %days% 天，部分内容可能已过时。",
+    "showDonation": true,
+    "shareChannels": ["wechat", "douban", "qq", "qzone", "weibo", "facebook", "twitter", "telegram", "copy"],
+    "showShare": true,
+    "donation": {
+      "qrCode": "",
+      "url": "",
+      "message": "感谢你的支持！"
+    },
     "footerNote": ""
   },
+  "pages": {
+    "showCover": false,
+    "showShare": false,
+    "showPublished": false,
+    "showAuthor": false,
+    "showWordCount": false,
+    "showReadingTime": false
+  },
+  "articleOverrides": {},
   "theme": {
+    "nightStart": "22:00",
+    "nightEnd": "07:00",
+    "showNightButton": false,
+    "showSideButton": false,
     "defaultFont": "sans",
     "cardShadow": "default",
     "primaryColor": "#ff8112",
@@ -83,6 +123,7 @@
     "enableTyping": false
   },
   "navbar": {
+    "mode": "fixed",
     "brandText": "Argon Blog",
     "enableSearch": true,
     "searchPlaceholder": "搜索什么...",
