@@ -38,6 +38,7 @@ npm run dev -- --background
 | 命令 | 说明 |
 | --- | --- |
 | `npm run config` | 启动本机配置页（macOS 也可双击 [配置博客.command](配置博客.command)） |
+| `npm run format:posts` | 为待发布的 Markdown 文章补写永久 ID，加 `-- --check` 只校验 |
 | `npm run dev -- --background` | 后台启动开发服务器（停止用 `npm run astro -- dev stop`） |
 | `npm run check` | 运行 Astro 与 TypeScript 类型检查 |
 | `npm test` | 运行单元测试与构建产物检查 |
@@ -93,6 +94,16 @@ pinned: false                     # 可选，设为 true 时置顶
 
 默认以文件名作为文章 slug，也可通过 `slug` 字段手动指定。
 
+#### 文章永久 ID
+
+新文章可省略 `articleId`。本地首次构建 Markdown 站点时，[文章 formatter](integrations/format-posts.ts) 会把 `articleId: md/<UUID>` 写回文章开头的 Frontmatter。它只补全缺失的字段，跳过 `draft: true` 的草稿和独立页面。开发预览和类型检查不会修改文章。
+
+- **Git 自动发布**时，在提交前运行 `npm run format:posts`，将生成的 ID 随文章一起提交。CI 只校验，缺少 ID 会停止构建，避免临时环境每次生成不同的 ID。
+- **改名、移动文件、调整分类和日期**时保留原 ID。复制文章写新篇时删掉副本的 `articleId` 和 `wordpress_id`。重复或冲突的 ID 会触发报错。
+- **从 WordPress 迁移**时保留原编号。例如 WordPress 文章 42 的永久 ID 为 `wp/42`，Markdown 可直接写 `articleId: wp/42`，也可以保留 `wordpress_id: 42` 让 formatter 自动补写。此约定以单个 WordPress 站点为范围。
+
+两种内容源都提供 `post.articleId`。本地菜单的 `post` 字段可填写永久 ID，文章改址后菜单会自动指向当前地址。文章详情的 `data-article-id` 和 `search-index.json` 也使用同一个值。原有的 `post.id` 继续用于读取 Markdown 文件或请求 WordPress 正文，文章网址规则保持不变。
+
 #### 友链与常用短代码
 
 单张卡片用 `[friend]`，多张卡片用 `[friendlinks]`。每行按 `link|网址|站名|简介|头像` 填写，可在头像后继续添加成对的图标和链接，例如 `|fa-github|https://github.com/withastro`。没有头像时保留空字段即可。
@@ -113,9 +124,11 @@ link|https://pagefind.app|Pagefind|静态搜索
 
 ### 2. 对接 WordPress
 
-无需安装 Argon 或授权查询主题。Astro 读取 REST 的 `content.rendered`，逐块识别已有的 Argon 结构，统一清洗 HTML 后使用本地样式和组件，并展开仍是文本的已知短代码。普通 Gutenberg 正文与这两类内容可以混排。其他插件依赖的脚本和任意内联样式不会自动加载。
+源站无需安装 Argon 主题：Astro 会读取 REST 返回的 `content.rendered`，清洗 HTML 后识别已有的 Argon 区块并展开文本短代码，同时兼容普通 Gutenberg 内容（第三方插件脚本与任意内联样式不会加载）。
 
-动态 `[friendlinks sort="rand"/]` 需要源站先输出名单。如果源站未展开它，Astro 无法从该标记取得 WordPress 的书签数据，可改用上面的成对短代码。
+列表、详情页描述与搜索索引优先使用源站的 `excerpt.rendered`（转为纯文本并保留省略标记）；若摘要为空或包含剧透内容，则自动从可见正文截取。
+
+动态短代码 `[friendlinks sort="rand"/]` 需要源站先展开输出；若源站未渲染，请改用上面的成对短代码写法。
 
 Worker 只读取**已公开且未加密**的文章、独立页面、分类、标签、导航菜单和媒体文件。参考 [.env.example](.env.example) 在 `.env` 中配置源站地址即可（若希望在配置页切换内容源，可省略第一行的 `CONTENT_SOURCE`）：
 
