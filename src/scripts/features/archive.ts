@@ -32,8 +32,10 @@ export function initArchive(): void {
     (link.closest('li') ?? link).hidden = hidden;
   }
   for (const nav of queryAll('nav', timeline)) nav.hidden = nav.querySelectorAll('a:not([hidden])').length <= 1;
-  if (valid && date.length === 10) filter.add(new Option(date, date));
+  // 原版布局只在访问旧的日期筛选链接时显示表单，关闭月份节点后也能回显原月份。
+  if (filter.form) filter.form.hidden = false;
   filter.value = total || date.length === 10 ? date : '';
+  if (valid && filter.selectedIndex === -1) filter.add(new Option(date, date, true, true));
   byId('archive-reset')!.hidden = false;
   byId('archive-status')!.textContent = total ? date + ' · ' + quantity(total, '篇文章') : t('该日期没有文章');
 }

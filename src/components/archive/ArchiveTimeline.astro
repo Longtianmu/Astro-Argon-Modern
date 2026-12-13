@@ -16,8 +16,9 @@ export interface Props {
 const { period, years, data: { chronological, sidebar } } = Astro.props;
 const { categories, tags, stats } = sidebar;
 const { archiveMonths, archiveView } = siteConfig.posts;
+const extended = archiveView === 'timeline';
 const timeline = (date: string) => '/archives?date=' + date + '#archive-timeline';
-const primary = archiveView === 'cards' ? dateHref : timeline;
+const primary = extended ? timeline : dateHref;
 const periods = new Set<string>();
 for (const { dateSegment } of chronological) {
   periods.add(dateSegment.slice(0, 4));
@@ -26,18 +27,19 @@ for (const { dateSegment } of chronological) {
 ---
 
 <article class="post post-full argon-card">
-  {/* 归档页头部统计 */}
-  <header class="border-b border-[var(--argon-border)] pb-6 text-center">
+  <header class={extended ? 'border-b border-[var(--argon-border)] pb-6 text-center' : 'post-header'}>
     <h1 class="post-title">{t('文章归档')}</h1>
-    <p class="mt-2 text-xs text-[var(--argon-text-muted)] sm:text-sm">
-      {t('目前共计')} <strong class="text-[var(--argon-text)]">{stats.postCount}</strong> {t('篇文章', { count: stats.postCount })} ·{' '}
-      <strong class="text-[var(--argon-text)]">{stats.categoryCount}</strong> {t('个分类', { count: stats.categoryCount })} ·{' '}
-      <strong class="text-[var(--argon-text)]">{stats.tagCount}</strong> {t('个标签', { count: stats.tagCount })}
-    </p>
+    {extended && (
+      <p class="mt-2 text-xs text-[var(--argon-text-muted)] sm:text-sm">
+        {t('目前共计')} <strong class="text-[var(--argon-text)]">{stats.postCount}</strong> {t('篇文章', { count: stats.postCount })} ·{' '}
+        <strong class="text-[var(--argon-text)]">{stats.categoryCount}</strong> {t('个分类', { count: stats.categoryCount })} ·{' '}
+        <strong class="text-[var(--argon-text)]">{stats.tagCount}</strong> {t('个标签', { count: stats.tagCount })}
+      </p>
+    )}
   </header>
 
-  {/* 分类目录与标签索引 */}
-  <div class="mt-6 grid grid-cols-1 gap-5 border-b border-[var(--argon-border)] pb-6 md:grid-cols-2">
+  {/* 原版布局只在访问分类或标签锚点时展示对应索引。 */}
+  <div class={extended ? 'mt-6 grid grid-cols-1 gap-5 border-b border-[var(--argon-border)] pb-6 md:grid-cols-2' : 'archive-index'}>
     <div id="archive-categories" class="scroll-mt-20">
       <h2 class="flex items-center gap-2 text-sm font-bold text-[var(--argon-text)]">
         <Icon name="ni ni-folder-17" class="h-4 w-4 text-[var(--themecolor)]" />
@@ -80,7 +82,7 @@ for (const { dateSegment } of chronological) {
   </div>
 
   <div id="archive-timeline" class="mt-8 scroll-mt-24 space-y-7" data-period={period}>
-    <form action="/archives#archive-timeline" method="get" class="flex flex-wrap items-center gap-3 text-sm">
+    <form action="/archives#archive-timeline" method="get" hidden={!extended && !period} class="flex flex-wrap items-center gap-3 text-sm">
       <label for="archive-date" class="font-semibold">{t('按日期浏览')}</label>
       <select id="archive-date" name="date" class="rounded border border-[var(--argon-border)] bg-[var(--argon-surface)] px-2 py-1.5">
         <option value="">{t('全部时间')}</option>
@@ -89,7 +91,7 @@ for (const { dateSegment } of chronological) {
             {archiveDate(date)}
           </option>
         ))}
-        {period?.length === 10 && <option selected value={period}>{period}</option>}
+        {period && !periods.has(period) && <option selected value={period}>{period}</option>}
       </select>
       <button type="submit" class="argon-accent-bg cursor-pointer rounded px-3 py-1.5 text-white">{t('筛选')}</button>
       <a id="archive-reset" class="argon-accent-text underline" href="/archives#archive-timeline" hidden={!period}>{t('查看全部')}</a>
@@ -97,7 +99,7 @@ for (const { dateSegment } of chronological) {
         {period && `${period} · ${quantity(years[0]?.count ?? 0, '篇文章')}`}
       </span>
     </form>
-    {years.length > 1 && (
+    {extended && years.length > 1 && (
       <nav aria-label={t('快速跳转到年份')} class="flex flex-wrap gap-3 text-sm">
         {years.map(({ year }) => <a href={'#archive-' + year} class="argon-accent-text">{year}</a>)}
       </nav>
@@ -109,7 +111,7 @@ for (const { dateSegment } of chronological) {
             <a href={primary(year)} title={t('仅查看本年')}>{year}</a>
             <small class="sr-only">{quantity(count, '篇')}</small>
           </h2>
-          {archiveMonths && months.length > 1 && (
+          {extended && archiveMonths && months.length > 1 && (
             <nav aria-label={t('{year} 年月份', { year })} class="archive-shortcuts flex flex-wrap gap-3 text-xs">
               {months.map(({ month }) => <a href={'#archive-' + month} class="argon-accent-text">{archiveDate(month, true)}</a>)}
             </nav>
@@ -138,6 +140,8 @@ for (const { dateSegment } of chronological) {
 </article>
 
 <style>
+  .archive-index > :not(:target) { display: none; }
+
   /* 原版归档轴在正文左侧 110px，标题距轴心 28px，日期右对齐。 */
   .archive-years {
     margin-left: 110px;
