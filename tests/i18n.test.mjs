@@ -30,7 +30,9 @@ test('主题按站点语言和中文书写系统选取译文，未支持的语�
 test('动态文本只替换一次，保留搜索词、站长自定义文案和站点日期', async () => {
   const { t, translateDefault, quantity, archiveDate } = await ui('en-GB');
   const query = '{count} $& <test>';
-  assert.equal(t('关键词“{query}”共找到 {count} 条结果', { query, count: 1 }), '1 result for “' + query + '”');
+  assert.equal(t('{query} 的搜索结果', { query }), 'Search results for ' + query);
+  assert.equal(quantity(1, '个结果'), '1 result');
+  assert.equal(quantity(2, '个结果'), '2 results');
   assert.equal(translateDefault('搜索什么...', '搜索什么...'), 'Search…');
   assert.equal(translateDefault('文章归档', '搜索什么...'), '文章归档');
   assert.equal(quantity(2, '篇文章'), '2 posts');

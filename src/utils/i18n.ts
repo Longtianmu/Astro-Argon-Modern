@@ -28,7 +28,7 @@ export function translateDefault(value: string, original: Message): string {
   return value === original ? t(original) : value;
 }
 
-export function quantity(count: number, unit: '篇文章' | '篇' | '个分类' | '个标签' | '字' | '小时' | '分钟') {
+export function quantity(count: number, unit: '篇文章' | '篇' | '个分类' | '个标签' | '个结果' | '字' | '小时' | '分钟') {
   const number = locale === 'ru' ? String(count).replace('.', ',') : String(count);
   return number + ' ' + t(unit, { count });
 }

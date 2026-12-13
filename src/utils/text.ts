@@ -21,13 +21,23 @@ export interface ReadingMetrics {
   hideReadingTime?: boolean;
 }
 
+/** 在已计算的截断位置回退孤立的左括号或半个 [12] 引用，保留普通方括号内的文字。 */
+export function excerptPrefix(text: string, end: number): string {
+  const prefix = text.slice(0, end);
+  const partial = /\[\d*$/.exec(prefix.trimEnd());
+  if (partial && (partial[0] === '[' || /^\[\d+\]/.test(text.slice(partial.index)))) {
+    return prefix.slice(0, partial.index).trimEnd();
+  }
+  return prefix;
+}
+
 /** 按最大字符数截断纯文本并附加省略号。 */
 export function buildExcerptFromPlain(plain: string, maxLength = 175): string {
   if (plain.length <= maxLength) return plain;
   let end = 0;
   let count = 0;
   for (const char of plain) {
-    if (count++ === maxLength) return `${plain.slice(0, end).trim()}...`;
+    if (count++ === maxLength) return `${excerptPrefix(plain, end).trim()}...`;
     end += char.length;
   }
   return plain;
