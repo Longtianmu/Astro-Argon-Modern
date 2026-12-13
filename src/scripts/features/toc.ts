@@ -3,7 +3,7 @@ import { decodeSegment } from '@/utils/url';
 import { byId, markElementBound, queryAll } from '../core/dom';
 import { expandAncestorCollapse } from './shortcodes';
 
-const TOC_ACTIVE_OFFSET = 108;
+const TOC_ACTIVE_OFFSET = 80;
 const headingSelector = '.post-content :is(h1,h2,h3,h4,h5,h6)';
 
 let cachedLinks: HTMLAnchorElement[] = [];
@@ -74,7 +74,8 @@ export function measureActiveTocHeading(): string | undefined {
   const nearBottom =
     window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
 
-  const threshold = nearBottom ? window.innerHeight * 0.85 : TOC_ACTIVE_OFFSET;
+  const threshold = nearBottom ? window.innerHeight * 0.85
+    : byId('archive-timeline') ? 100 : TOC_ACTIVE_OFFSET;
   let activeHeading: HTMLElement | undefined;
   for (const heading of cachedHeadings) {
     if (heading.closest('[hidden]')) continue;

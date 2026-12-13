@@ -1,6 +1,7 @@
 /** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
 import { preferenceIds, type EffectivePreferences } from '@/config/preferences';
 import { byId } from './core/dom';
+import { initWheelScroll } from './features/wheel';
 import { initArchive } from './features/archive';
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
@@ -15,6 +16,7 @@ import {
   updateNavbarScroll,
 } from './features/navbar';
 import { initNavigationProgress } from './features/navigation-progress';
+import { destroyReading, initReading } from './features/reading';
 import { initPost } from './features/post';
 import {
   handleBackToTopClick,
@@ -49,6 +51,7 @@ declare global {
   interface Window {
     __applyArgonPreferences?: (doc?: Document) => void;
     __argonClientInitialized?: boolean;
+    __argonManualMode?: 'dark' | 'light' | null;
     __argonPreferences?: EffectivePreferences;
     __argonLocalOverrides?: Record<string, string | null>;
   }
@@ -87,6 +90,7 @@ function initPageFeatures(restoredScrollY?: number): void {
   syncAllPreferenceUI();
   void initBannerTyping();
   initPost();
+  initReading();
   // 先收起非活动选项卡，再按最终排版定位锚点。
   initShortcodes(scheduleScrollUI);
   initCodeblocks();
@@ -139,6 +143,7 @@ function bootstrapClient(): void {
   let restoredScrollY: number | undefined;
   initNavbarBreakpointWatcher();
   initNavigationProgress();
+  initWheelScroll();
   window.addEventListener('scroll', scheduleScrollUI, { passive: true });
   window.addEventListener('resize', scheduleScrollUI);
   window.addEventListener('argon:state-change', (event) => {
@@ -155,7 +160,8 @@ function bootstrapClient(): void {
     articleResize.disconnect();
     if (scrollFrame !== undefined) window.cancelAnimationFrame(scrollFrame);
     scrollFrame = undefined;
-    destroyBannerTyping();
+    destroyBannerTyping(event.newDocument);
+    destroyReading();
     destroyColorPicker();
     destroySearch();
     exitFullscreenCodeblock();
@@ -164,11 +170,13 @@ function bootstrapClient(): void {
     setSettingsPopupOpen(false);
     if (import.meta.env.DEV_SERVER) setTestPanelOpen(false);
   });
-  document.addEventListener('astro:page-load', () => {
+  const onLoad = () => {
     initPageFeatures(restoredScrollY);
     const article = byId('argon-article-body');
     if (article) articleResize.observe(article);
-  });
+  };
+  if (document.documentElement.dataset.navigation === 'document') onLoad();
+  else document.addEventListener('astro:page-load', onLoad);
 
   document.addEventListener('click', (event) => {
     const target = event.target as HTMLElement | null;

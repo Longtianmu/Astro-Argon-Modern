@@ -25,25 +25,35 @@ export function updateScrollProgress(scrollTop: number, percent: number | null):
   }
 }
 
-/** 沿用 Argon 的 800ms easeOutExpo，访客重新滚动时立即交还控制。 */
-export function handleBackToTopClick(target: HTMLElement): boolean {
-  if (!target.closest('#fabtn_back_to_top')) return false;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    return true;
+/** 脚注和回顶使用原版的 easeOutExpo。新跳转、用户滚动或页面切换均中止上一段动画。 */
+export function scrollToReadingPosition(top: number, duration: number): void {
+  if (animation !== undefined) window.cancelAnimationFrame(animation);
+  animation = undefined;
+  const startY = window.scrollY;
+  const end = Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight));
+  if (startY === end || document.documentElement.dataset.scroll === 'instant' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.scrollTo({ top: end, behavior: 'instant' });
+    return;
   }
-
+  const page = document.body;
   const start = performance.now();
-  const from = window.scrollY;
-  let previous = from;
-  function step(): void {
-    if (window.scrollY !== previous) return;
-    const elapsed = (performance.now() - start) / 800;
-    const top = elapsed >= 1 ? 0 : from * 2 ** (-10 * elapsed);
+  let previous = startY;
+  function step() {
+    animation = undefined;
+    if (document.body !== page || window.scrollY !== previous) return;
+    const elapsed = (performance.now() - start) / duration;
+    const top = elapsed >= 1 ? end : end + (startY - end) * 2 ** (-10 * elapsed);
     window.scrollTo({ top, behavior: 'instant' });
     previous = window.scrollY;
-    if (elapsed < 1 && previous > 0) window.requestAnimationFrame(step);
+    if (elapsed < 1 && previous !== end) animation = window.requestAnimationFrame(step);
   }
-  window.requestAnimationFrame(step);
+  animation = window.requestAnimationFrame(step);
+}
+
+let animation: number | undefined;
+
+export function handleBackToTopClick(target: HTMLElement): boolean {
+  if (!target.closest('#fabtn_back_to_top')) return false;
+  scrollToReadingPosition(0, 800);
   return true;
 }

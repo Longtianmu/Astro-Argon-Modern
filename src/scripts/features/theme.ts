@@ -1,7 +1,8 @@
 /** 访客的外观偏好与右下角设置面板。 */
 import type Pickr from '@simonwep/pickr';
 
-import { preferenceIds, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
+import { t } from '../../utils/i18n.ts';
+import { preferenceIds, SESSION_KEYS, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
 import { hexToRgb } from '@/utils/color';
 import { byId, markElementBound, queryAll, setButtonActive } from '../core/dom';
 import {
@@ -36,14 +37,14 @@ function initNativeColorPicker(el: HTMLElement, color: string): void {
   input.type = 'color';
   input.id = 'theme-color-native';
   input.value = color;
-  input.setAttribute('aria-label', '自定义主题色');
+  input.setAttribute('aria-label', t('自定义主题色'));
   input.addEventListener('change', () => {
     if (input.isConnected) setPrimaryColor(input.value);
   });
 
   const reset = document.createElement('button');
   reset.type = 'button';
-  reset.textContent = '恢复默认主题色';
+  reset.textContent = t('恢复默认主题色');
   reset.addEventListener('click', () => setPrimaryColor());
   el.removeAttribute('id');
   el.className = 'setting-options';
@@ -74,16 +75,16 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
       interaction: { hex: true, rgba: true, input: true, clear: true, save: true },
     },
     i18n: {
-      'ui:dialog': '主题色',
-      'btn:toggle': '自定义主题色',
-      'btn:swatch': '预设主题色',
-      'btn:save': '确定',
-      'btn:clear': '恢复博客默认',
-      'aria:btn:save': '确定',
-      'aria:btn:clear': '恢复博客默认',
-      'aria:input': '颜色值',
-      'aria:palette': '饱和度和亮度',
-      'aria:hue': '色相',
+      'ui:dialog': t('主题色'),
+      'btn:toggle': t('自定义主题色'),
+      'btn:swatch': t('预设主题色'),
+      'btn:save': t('确定'),
+      'btn:clear': t('恢复博客默认'),
+      'aria:btn:save': t('确定'),
+      'aria:btn:clear': t('恢复博客默认'),
+      'aria:input': t('颜色值'),
+      'aria:palette': t('饱和度和亮度'),
+      'aria:hue': t('色相'),
     },
   });
   picker.on('change', (color: Pickr.HSVaColor) => {
@@ -126,6 +127,7 @@ export function setSettingsPopupOpen(open: boolean): void {
   popup.setAttribute('data-open', String(open));
   trigger?.setAttribute('aria-expanded', String(open));
   if (open) {
+    popup.scrollTop = 0;
     byId('blog-settings-close')?.focus({ preventScroll: true });
     const el = byId('theme-color-picker');
     if (markElementBound(el)) void initColorPicker(el);
@@ -141,11 +143,12 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
   if (nightMode && darkSwitch) {
     nightMode.value = state.colorMode === 'system' || state.colorMode === 'schedule'
       ? state.colorMode
-      : state.amoledPref ? 'amoled' : 'dark';
+      : 'manual';
+    byId('argon-amoled')?.setAttribute('aria-pressed', String(state.amoledPref));
     darkSwitch.checked = state.isDark;
   }
 
-  byId('fabtn_side')?.setAttribute('aria-label', state.floatingSide === 'right' ? '移至左侧' : '移至右侧');
+  byId('fabtn_side')?.setAttribute('aria-label', state.floatingSide === 'right' ? t('移至左侧') : t('移至右侧'));
   byId('fabtn_night')?.setAttribute('aria-pressed', String(state.isDark));
 
   const radius = byId<HTMLInputElement>('blog_setting_card_radius');
@@ -170,25 +173,58 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
   else syncPickerColor(state.primaryColor);
 }
 
+function setManualMode(mode: 'dark' | 'light' | null) {
+  clearTestOverrideKeys('colorMode');
+  // 受限存储环境仍在当前文档内生效。
+  window.__argonManualMode = mode;
+  try {
+    if (mode) sessionStorage.setItem(SESSION_KEYS.manualMode, mode);
+    else sessionStorage.removeItem(SESSION_KEYS.manualMode);
+  } catch { /* 仅保留内存中的选择。 */ }
+}
+
+function setCollapsed(collapsed: boolean) {
+  const trigger = byId('fabtn_collapse');
+  if (!trigger) return;
+  trigger.setAttribute('aria-expanded', String(!collapsed));
+  trigger.setAttribute('aria-label', collapsed ? t('展开工具栏') : t('收起工具栏'));
+}
+
+function keepSettingsFocus(event: KeyboardEvent) {
+  if (event.key !== 'Tab') return;
+  const popup = byId(preferenceIds.settings);
+  if (popup?.dataset.open !== 'true') return;
+  const root = colorPicker?.isOpen() ? document.querySelector('.theme-color-picker-box') : popup;
+  if (!root) return;
+  const items = queryAll('button, input, select, a[href], [tabindex]', root)
+    .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+  const first = items[0];
+  const last = items.at(-1);
+  if (root.contains(document.activeElement) && document.activeElement !== (event.shiftKey ? first : last)) return;
+  event.preventDefault();
+  (event.shiftKey ? last : first)?.focus();
+}
+
 export function initSettingsPopup(): void {
+  try { setCollapsed(sessionStorage.getItem(SESSION_KEYS.collapsed) === 'true'); } catch { /* 本页仍可收起。 */ }
+  document.addEventListener('keydown', keepSettingsFocus);
   const nightMode = byId<HTMLSelectElement>('argon-night-mode');
   const darkSwitch = byId<HTMLInputElement>('blog_setting_darkmode_switch');
   const radius = byId<HTMLInputElement>('blog_setting_card_radius');
   if (markElementBound(nightMode)) {
     nightMode.addEventListener('change', () => {
-      clearTestOverrideKeys('colorMode');
-      const mode = nightMode.value;
-      if (mode === 'amoled' || mode === 'dark') {
-        writeLocalStorage(STORAGE_KEYS.amoledDark, String(mode === 'amoled'));
+      if (nightMode.value === 'manual') {
+        setManualMode(window.__argonPreferences?.isDark ? 'dark' : 'light');
+      } else {
+        setManualMode(null);
+        writeLocalStorage(STORAGE_KEYS.colorMode, nightMode.value);
       }
-      writeLocalStorage(STORAGE_KEYS.colorMode, mode === 'amoled' ? 'dark' : mode);
       applyPreferences();
     });
   }
   if (markElementBound(darkSwitch)) {
     darkSwitch.addEventListener('change', () => {
-      clearTestOverrideKeys('colorMode');
-      writeLocalStorage(STORAGE_KEYS.colorMode, darkSwitch.checked ? 'dark' : 'light');
+      setManualMode(darkSwitch.checked ? 'dark' : 'light');
       applyPreferences();
     });
   }
@@ -208,14 +244,45 @@ export function handleSettingsClick(target: HTMLElement): boolean {
     return true;
   }
 
+  const collapse = target.closest('#fabtn_collapse');
+  if (collapse) {
+    setSettingsPopupOpen(false);
+    const collapsed = collapse.getAttribute('aria-expanded') === 'true';
+    setCollapsed(collapsed);
+    try { sessionStorage.setItem(SESSION_KEYS.collapsed, String(collapsed)); } catch { /* 会话存储不可用。 */ }
+    return true;
+  }
   if (target.closest('#fabtn_side')) {
-    writeLocalStorage(STORAGE_KEYS.floatingSide, window.__argonPreferences?.floatingSide === 'left' ? 'right' : 'left');
+    const buttons = byId('float_action_buttons')!;
+    if (buttons.hasAttribute('data-moving')) return true;
+    const side = window.__argonPreferences?.floatingSide === 'left' ? 'right' : 'left';
+    const move = () => {
+      writeLocalStorage(STORAGE_KEYS.floatingSide, side);
+      applyPreferences();
+      buttons.removeAttribute('data-moving');
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) move();
+    else {
+      buttons.setAttribute('data-moving', '');
+      // 在交换文档之前提交已选位置，防止动画结束后修改下一页的偏好。
+      const finish = () => {
+        window.clearTimeout(timer);
+        document.removeEventListener('astro:before-swap', finish, true);
+        move();
+      };
+      const timer = window.setTimeout(finish, 300);
+      document.addEventListener('astro:before-swap', finish, { capture: true, once: true });
+    }
+    return true;
+  }
+  if (target.closest('#argon-amoled')) {
+    clearTestOverrideKeys('colorMode');
+    writeLocalStorage(STORAGE_KEYS.amoledDark, String(!window.__argonPreferences?.amoledPref));
     applyPreferences();
     return true;
   }
   if (target.closest('#fabtn_night')) {
-    clearTestOverrideKeys('colorMode');
-    writeLocalStorage(STORAGE_KEYS.colorMode, window.__argonPreferences?.isDark ? 'light' : 'dark');
+    setManualMode(window.__argonPreferences?.isDark ? 'light' : 'dark');
     applyPreferences();
     return true;
   }

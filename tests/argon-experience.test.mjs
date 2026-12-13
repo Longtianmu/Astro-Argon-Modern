@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import { runnerImport } from 'vite';
+import rehypeRaw from 'rehype-raw';
+
+import { masonryColumns } from '../src/scripts/features/masonry.ts';
+import { spaceCjk } from '../src/scripts/features/reading.ts';
+import { formatPhpDate } from '../src/utils/date.ts';
+import { highlight } from '../src/content-sources/pipeline/highlight.ts';
+import { argonCodeblockTransformer, codeThemes, rehypeArticleMedia } from '../src/content-sources/pipeline/rehype-codeblock.ts';
+import { testAliases } from './fixtures/config.mjs';
+
+const vite = { configFile: false, envDir: false, resolve: { alias: testAliases } };
+const { module: { postOptions } } = await runnerImport('./src/content-sources/display.ts', vite);
+const { module: { postMeta, searchCard } } = await runnerImport('./src/content-sources/post-meta.ts', vite);
+const { module: { relatedPosts } } = await runnerImport('./src/content-sources/taxonomy.ts', vite);
+const { module: { archiveCollections, authorHref, dateHref, homePosts } } =
+  await runnerImport('./src/content-sources/archives.ts', vite);
+
+const post = {
+  id: '2', articleId: 'wp/2', dateSegment: '2025-11-28', publishedAt: new Date('2025-11-28T04:00:00Z'),
+  author: '测试 / Reader', title: '海岸', href: '/coast',
+  categories: [{ name: '旅行', slug: 'travel', href: '/categories/travel' }],
+  tags: [{ name: '海边', slug: 'coast', href: '/tags/coast' }],
+  metrics: { wordCount: 410, readingMinutes: 1.4 },
+};
+const ids = (meta) => meta.visible.map(({ id }) => id);
+
+test('瀑布流按内容区宽度区分单双列、固定三列、自动三列，列数不超过文章数', () => {
+  assert.deepEqual([560, 640, 649, 650, 700, 1500].map((w) => masonryColumns('masonry', w, 8)), [1, 1, 1, 2, 2, 2]);
+  assert.deepEqual([799, 800].map((w) => masonryColumns('masonry-3', w, 8)), [1, 3]);
+  assert.deepEqual([649, 650, 1000, 1001].map((w) => masonryColumns('masonry-auto', w, 8)), [1, 2, 2, 3]);
+  assert.equal(masonryColumns('masonry-auto', 1500, 2), 2);
+  assert.equal(masonryColumns('2', 1500, 3), 1);
+});
+
+test('两个搜索索引使用相同卡片信息，关闭的字段和日期提示不会重现', () => {
+  const display = { showPublished: false, showUpdated: false, showCategories: false,
+    showAuthor: false, showWordCount: false, showReadingTime: false };
+  const hidden = searchCard({ ...post, display });
+  assert.deepEqual(hidden.visible, []);
+  assert.equal(hidden.dateTitle, undefined);
+  assert.equal(hidden.date, undefined);
+  const simple = { ...post, display: { simpleMeta: true } };
+  const simpleCard = searchCard(simple);
+  assert.deepEqual(ids(simpleCard), ['words', 'reading']);
+  assert.deepEqual(simpleCard.visible, postMeta(simple, postOptions(simple)).visible);
+  assert.deepEqual(simpleCard.tags, [{ name: '海边', href: '/tags/coast' }]);
+  const detailOnly = { ...post, display: { simpleMeta: true, simpleMetaScope: 'detail', showAuthor: true } };
+  assert.deepEqual(ids(searchCard(detailOnly)), ['published', 'author', 'categories', 'words', 'reading']);
+  assert.deepEqual(ids(postMeta(detailOnly, postOptions(detailOnly), true)), ['words', 'reading']);
+  assert.equal(searchCard(detailOnly).visible[1].links[0].href, authorHref(post.author));
+});
+
+test('隐藏阅读时长可覆盖整行或只隐藏时间，字数分别取列表与详情口径', () => {
+  const counts = (han) => ({ han, words: 0, lines: 0 });
+  const hidden = { ...post, metrics: { ...post.metrics, hideReadingTime: true,
+    argon: { list: counts(20), source: counts(40) } }, display: { simpleMeta: true } };
+  assert.deepEqual(ids(searchCard(hidden)), []);
+  hidden.display.hideReadingScope = 'time';
+  assert.deepEqual(ids(searchCard(hidden)), ['words']);
+  assert.equal(searchCard(hidden).visible[0].text, '20 字');
+  assert.equal(postMeta(hidden, postOptions(hidden), true).visible[0].text, '40 字');
+});
+
+test('首页排除不影响作者、年月归档和推荐文章，ID 按数字大小排序', () => {
+  const other = { ...post, articleId: 'wp/12', id: '12', author: 'Reader', dateSegment: '2024-08-01', tags: [] };
+  const all = [post, other];
+  assert.deepEqual(homePosts(all, { excludeCategories: [], excludeTags: ['海边'] }), [other]);
+  assert.deepEqual(homePosts(all, { excludeCategories: ['travel'], excludeTags: [] }), []);
+  const groups = archiveCollections(all);
+  assert.deepEqual(groups.get(dateHref('2025')).posts, [post]);
+  assert.deepEqual(groups.get(dateHref('2024-08')).posts, [other]);
+  assert.deepEqual(groups.get(authorHref(post.author)).posts, [post]);
+  assert.notEqual(authorHref('A / B'), authorHref('A B'));
+  assert.match(authorHref(post.author), /^\/archives\/by\/author\/[\w-]+$/);
+  const current = { ...post, id: '1' };
+  const order = (relatedOrder) => relatedPosts(current, all, 5, { relatedBy: 'categories', relatedSort: 'id', relatedOrder });
+  assert.deepEqual(order('asc'), [post, other]);
+  assert.deepEqual(order('desc'), [other, post]);
+  assert.equal(all.length, 2);
+});
+
+test('日期格式按站点时区跨年、ISO 周及英文星期计算，保留转义', () => {
+  assert.equal(formatPhpDate('2025-11-12T04:00:00Z', 'Y D l F M jS'), '2025 Wed Wednesday November Nov 12th');
+  assert.equal(formatPhpDate('2020-12-31T16:00:00Z', 'Y-m-d o-W N z g:i A P'), '2021-01-01 2020-53 5 0 12:00 AM +08:00');
+  assert.equal(formatPhpDate('2024-02-29', 'L t \\D D'), '1 29 D Thu');
+  assert.equal(spaceCjk('用Argon写博客，2025年拍摄了12张照片。'), '用 Argon 写博客，2025 年拍摄了 12 张照片。');
+  assert.equal(spaceCjk('含有 HTML5 的文章。'), '含有 HTML5 的文章。');
+});
+
+test('手写 HTML 与围栏代码各包装一次，保留纯 pre、禁用标记、图片尺寸与首屏加载声明', async () => {
+  const markdown = await createMarkdownProcessor({
+    smartypants: false,
+    rehypePlugins: [rehypeRaw, () => rehypeArticleMedia(highlight)],
+    shikiConfig: { themes: codeThemes, defaultColor: false, transformers: [argonCodeblockTransformer()] },
+  });
+  const { code } = await markdown.render([
+    '<pre class="code" id="old">one\ntwo</pre>',
+    '<pre><code class="language-js">const value = 1;</code></pre>',
+    '```js\nconst second = 2;\n```',
+    '<pre>保留缩进</pre>',
+    '<pre class="code no-hljs">忽略</pre>',
+    '<pre><code class="language-js no-hljs">禁用</code></pre>',
+    '<img src="/a.jpg" width="200" height="120">',
+    '![远处](/b.jpg)',
+    '<img src="/now.jpg" loading="eager">',
+  ].join('\n\n'));
+  assert.equal(code.match(/<figure class="argon-codeblock"/g)?.length, 3);
+  assert.equal(code.match(/data-code-action=/g)?.length, 15);
+  assert.match(code, /<pre[^>]*id="old"/);
+  assert.match(code, /<pre>保留缩进<\/pre>/);
+  assert.match(code, /<pre class="code no-hljs">忽略<\/pre>/);
+  assert.match(code, /width="200" height="120" loading="lazy"/);
+  assert.equal(code.match(/loading="lazy"/g)?.length, 2);
+  assert.match(code, /src="\/now.jpg" loading="eager"/);
+});

@@ -1,5 +1,6 @@
 /** 代码块工具栏：复制、行号、换行、折叠与顶层全屏查看。 */
 
+import { t } from '../../utils/i18n.ts';
 import { markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
 
 type CopyFeedback = { originalTitle: string; timer?: number };
@@ -27,7 +28,7 @@ function enterFullscreenCodeblock(block: HTMLElement, button: HTMLButtonElement)
   function setFullscreen(active: boolean): void {
     block.classList.toggle('is-fullscreen', active);
     button.classList.toggle('is-active', active);
-    button.title = active ? '退出全屏' : title;
+    button.title = active ? t('退出全屏') : title;
     button.setAttribute('aria-label', button.title);
     syncFoldState(block);
     syncBodyScrollLock();
@@ -53,7 +54,7 @@ async function copyCodeContent(block: HTMLElement, button: HTMLButtonElement): P
 
   const previous = copyFeedback.get(button);
   if (previous?.timer !== undefined) window.clearTimeout(previous.timer);
-  const request: CopyFeedback = { originalTitle: previous?.originalTitle ?? (button.title || '复制代码') };
+  const request: CopyFeedback = { originalTitle: previous?.originalTitle ?? (button.title || t('复制代码')) };
   copyFeedback.set(button, request);
   const status = block.querySelector('.argon-code-feedback');
   if (status) status.textContent = '';
@@ -69,7 +70,7 @@ async function copyCodeContent(block: HTMLElement, button: HTMLButtonElement): P
   }
   // 多次点击的剪贴板请求可能乱序完成。
   if (copyFeedback.get(button) !== request) return;
-  const message = copied ? '已复制' : '复制失败';
+  const message = copied ? t('已复制') : t('复制失败');
   if (copied) button.classList.add('is-active');
   if (status) status.textContent = message;
   button.title = message;
@@ -94,12 +95,14 @@ function handleCodeAction(
   if (action === 'linenos') {
     const hidden = block.classList.toggle('hide-line-numbers');
     button.classList.toggle('is-active', !hidden);
+    button.setAttribute('aria-pressed', String(!hidden));
     return;
   }
 
   if (action === 'wrap') {
     const wrapped = block.classList.toggle('wrap-lines');
     button.classList.toggle('is-active', wrapped);
+    button.setAttribute('aria-pressed', String(wrapped));
     return;
   }
 

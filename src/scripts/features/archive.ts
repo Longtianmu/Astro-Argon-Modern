@@ -1,3 +1,5 @@
+/** 静态归档页按 URL ?date= 参数筛选时间线与目录。 */
+import { t, quantity } from '../../utils/i18n.ts';
 import { byId, queryAll } from '../core/dom';
 
 /** 静态页面在目录初始化前应用 URL 日期。动态页已在服务端选好文章。 */
@@ -22,7 +24,7 @@ export function initArchive(): void {
       count += matches;
     }
     year.hidden = count === 0;
-    year.querySelector('small')!.textContent = count + ' 篇';
+    year.querySelector('small')!.textContent = quantity(count, '篇');
     total += count;
   }
   for (const link of queryAll<HTMLAnchorElement>('[data-toc-link], #archive-timeline nav a')) {
@@ -33,5 +35,5 @@ export function initArchive(): void {
   if (valid && date.length === 10) filter.add(new Option(date, date));
   filter.value = total || date.length === 10 ? date : '';
   byId('archive-reset')!.hidden = false;
-  byId('archive-status')!.textContent = total ? date + ' · ' + total + ' 篇文章' : '该日期没有文章';
+  byId('archive-status')!.textContent = total ? date + ' · ' + quantity(total, '篇文章') : t('该日期没有文章');
 }

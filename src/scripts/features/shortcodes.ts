@@ -1,4 +1,5 @@
 /** 短代码交互、仓库信息、日期补全和脚注跳转。 */
+import { t } from '../../utils/i18n.ts';
 import { formatPhpDate } from '@/utils/date';
 import { parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound, queryAll } from '../core/dom';
@@ -158,7 +159,7 @@ function registerShortcodeElements(): void {
           this.applyRepoStats(payload);
         } catch {
           // 仓库链接始终可用，网络异常时结束加载状态。
-          this.applyRepoStats({ description: '获取 Repo 信息失败', stars: '-', forks: '-' });
+          this.applyRepoStats({ description: t('获取 Repo 信息失败'), stars: '-', forks: '-' });
         } finally {
           window.clearTimeout(timer);
         }

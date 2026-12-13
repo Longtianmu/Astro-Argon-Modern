@@ -2,11 +2,14 @@
 import { navigate } from 'astro:transitions/client';
 
 import type { SearchEntry } from '@/content-sources';
+import { t } from '../../utils/i18n.ts';
 import { normalizePath, parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound } from '../core/dom';
 import { setDrawerOpen, setMobileMenuOpen } from './navbar';
 
-const SEARCH_PAGE_SIZE = 30;
+function pageSize() {
+  return Number(byId('argon-search-page')?.dataset.pageSize) || 30;
+}
 const navbarInputIds = ['navbar_search_input', 'navbar_mobile_search_input'];
 
 interface SearchResultItem {
@@ -16,14 +19,15 @@ interface SearchResultItem {
   /** JSON 索引使用纯文本和高亮正则，Pagefind 自带高亮标记。 */
   highlight?: RegExp;
   titleHighlight?: RegExp;
-  metaText?: string;
+  card?: SearchEntry['card'];
+  cover?: string;
 }
 
 interface PagefindHit {
   data: () => Promise<{
     url: string;
     excerpt: string;
-    meta?: { title?: string };
+    meta?: { title?: string; cover?: string; card?: string };
   }>;
 }
 
@@ -94,6 +98,10 @@ function submitSearch(input: HTMLInputElement): void {
   }
 
   const targetUrl = `/search?q=${encodeURIComponent(q)}`;
+  if (document.documentElement.dataset.navigation === 'document') {
+    location.assign(targetUrl);
+    return;
+  }
   void navigate(targetUrl).catch(() => {
     window.location.href = targetUrl;
   });
@@ -121,7 +129,7 @@ async function loadPagefind(): Promise<PagefindModule | null> {
 
 async function fetchIndex(): Promise<SearchEntry[]> {
   const response = await fetch('/search-index.json');
-  if (!response.ok) throw new Error(`搜索索引加载失败（HTTP ${response.status}）`);
+  if (!response.ok) throw new Error(t('搜索索引加载失败（HTTP {status}）', { status: response.status }));
   return response.json();
 }
 
@@ -189,46 +197,140 @@ async function searchWithFallback(query: string, type: string): Promise<SearchRe
     const fields = [entry.title, entry.excerpt, ...entry.categories, ...entry.tags, entry.plainText];
     if (!terms.every((pattern) => fields.some((field) => pattern.test(field)))) continue;
 
-    const metaParts: string[] = entry.type === 'page' ? ['独立页'] : [];
-    if (entry.date) metaParts.push(entry.date);
-    if (entry.categories.length > 0) metaParts.push(entry.categories.join(' / '));
-
     matched.push({
       title: entry.title,
       url: entry.href,
+      cover: entry.cover,
       excerpt: snippet(entry, highlight),
       highlight,
-      metaText: metaParts.join(' · '),
+      card: entry.card,
     });
   }
 
   return matched;
 }
 
-function buildResultCard(item: SearchResultItem): HTMLElement {
-  const article = document.createElement('article');
-  article.className = 'argon-card p-5 transition-colors';
-  const heading = document.createElement('h2');
-  heading.className = 'text-lg font-bold text-[var(--argon-text)]';
-  const link = document.createElement('a');
-  link.className = 'hover:text-[var(--argon-accent-text)] transition-colors';
-  const url = parseHttpUrl(item.url, window.location.href);
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (text) element.textContent = text;
+  return element;
+}
+
+function addIcon(parent: HTMLElement, icon: string) {
+  const template = byId<HTMLTemplateElement>('search-icons');
+  const image = template?.content.querySelector('[data-icon="' + CSS.escape(icon) + '"] svg');
+  if (image) parent.append(image.cloneNode(true));
+}
+
+function linkTo(href: string, name = '', external = false) {
+  const link = node('a', 'transition-colors', name);
+  const url = parseHttpUrl(href, location.href);
   if (url) link.href = url.href;
-  const highlight = item.titleHighlight ?? item.highlight;
-  if (highlight) appendSnippet(link, { ...item, excerpt: item.title || item.url, highlight });
-  else link.textContent = item.title || item.url;
-  heading.append(link);
-  article.append(heading);
-  if (item.metaText) {
-    const meta = document.createElement('div');
-    meta.className = 'mt-1 text-xs text-[var(--argon-text-muted)]';
-    meta.textContent = item.metaText;
-    article.append(meta);
+  if (external) {
+    link.target = '_blank';
+    link.rel = 'noopener';
   }
-  const body = document.createElement('p');
-  body.className = 'mt-2 text-sm leading-relaxed text-[var(--argon-text-secondary)]';
-  appendSnippet(body, item);
-  article.append(body);
+  return link;
+}
+
+function addMeta(group: HTMLElement, card: SearchResultItem['card']) {
+  if (!card || (!card.pinned && !card.visible.length)) return;
+  const meta = node('div', 'post-meta flex flex-wrap items-center justify-center gap-x-2');
+  if (card.simpleMeta && !card.pinned && card.split === 0) meta.classList.add('post-meta-only-reading');
+  if (card.pinned) {
+    const sticky = node('span', 'post-meta-detail post-meta-detail-sticky inline-flex items-center gap-1 font-semibold text-[#fb6340]');
+    addIcon(sticky, 'thumb-tack');
+    sticky.append(t('置顶'));
+    meta.append(sticky);
+  }
+  card.visible.forEach(({ id, text, icon, links }, index) => {
+    if (index || card.pinned) {
+      const separator = index === card.split ? node('span', 'basis-full') : node('span', 'post-meta-divider opacity-50', '|');
+      separator.setAttribute('aria-hidden', 'true');
+      meta.append(separator);
+    }
+    const field = node('span', 'post-meta-detail inline-flex flex-wrap items-center gap-1');
+    field.classList.add('post-meta-detail-' + (id === 'published' ? 'time' : id));
+    addIcon(field, icon);
+    if (links) {
+      links.forEach(({ href, name }, i) => {
+        if (i) field.append(',');
+        field.append(linkTo(href, name, id === 'categories'));
+      });
+    } else if (id === 'published') {
+      const time = node('time', '', text);
+      time.dateTime = card.date ?? '';
+      time.title = card.dateTitle ?? '';
+      field.append(time);
+    } else field.append(text);
+    meta.append(field);
+  });
+  group.append(meta);
+}
+
+/** 只从本地模板复制图标，命中内容按文本和 mark 节点写入。 */
+function buildResultCard(item: SearchResultItem): HTMLElement {
+  const { card } = item;
+  const style = card?.cardStyle ?? 'overlay';
+  const article = node('article', 'post post-card argon-card flex scroll-mt-20 flex-col');
+  article.dataset.postCard = '';
+  article.dataset.style = style;
+  const header = node('header', 'post-header');
+  const cover = item.cover && parseHttpUrl(item.cover, location.href);
+  if (cover) {
+    const image = new Image();
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.src = cover.href;
+    if (style === 'overlay') {
+      image.className = 'post-thumbnail';
+      header.classList.add('has-cover');
+      header.append(image);
+    } else {
+      const coverLink = linkTo(item.url);
+      coverLink.className = 'list-cover';
+      coverLink.tabIndex = -1;
+      coverLink.setAttribute('aria-hidden', 'true');
+      coverLink.append(image);
+      article.append(coverLink);
+    }
+  }
+  const group = node('div', 'post-heading');
+  const heading = node('h2', 'post-title');
+  const link = linkTo(item.url);
+  const title = node('span', '');
+  const highlight = item.titleHighlight ?? item.highlight;
+  if (highlight) appendSnippet(title, { ...item, excerpt: item.title || item.url, highlight });
+  else title.textContent = item.title || item.url;
+  link.append(title);
+  heading.append(link);
+  group.append(heading);
+  if (style !== 'side') addMeta(group, card);
+  header.append(group);
+  article.append(header);
+  if (card?.showExcerpt !== false && item.excerpt) {
+    const body = node('p', 'post-content flex-1');
+    if (card?.excerptLines) {
+      const excerpt = node('span', 'excerpt');
+      excerpt.style.webkitLineClamp = String(card.excerptLines);
+      appendSnippet(excerpt, item);
+      body.append(excerpt);
+    } else appendSnippet(body, item);
+    article.append(body);
+  }
+  if (style === 'side') addMeta(article, card);
+  if (card?.tags?.length) {
+    const tags = node('div', 'post-tags flex flex-wrap items-center gap-2');
+    addIcon(tags, 'tags');
+    for (const { name, href } of card.tags) {
+      const tag = linkTo(href, name, true);
+      tag.rel = 'tag noopener';
+      tags.append(tag);
+    }
+    article.append(tags);
+  }
   return article;
 }
 
@@ -248,20 +350,20 @@ function syncLoadMoreButton(resultsEl: HTMLElement): void {
   button.type = 'button';
   button.className =
     'argon-card argon-accent-text px-5 py-2 text-sm font-semibold hover:bg-[var(--argon-surface-muted)] transition-colors cursor-pointer';
-  button.textContent = `加载更多（剩余 ${remaining} 条）`;
+  button.textContent = t('加载更多（剩余 {count} 条）', { count: remaining });
   button.addEventListener('click', async () => {
     button.disabled = true;
     try {
       await appendNextSearchPage();
     } catch {
-      button.textContent = '加载失败，点击重试';
+      button.textContent = t('加载失败，点击重试');
     } finally {
       button.disabled = false;
     }
   });
 
   wrap.appendChild(button);
-  resultsEl.appendChild(wrap);
+  resultsEl.after(wrap);
 }
 
 /** 只记录当前历史项的分页进度，保留 Astro 管理的位置和导航索引。 */
@@ -275,6 +377,8 @@ async function resolvePagefindItems(hits: PagefindHit[], query: string): Promise
   return resolved.map(({ meta, url, excerpt }) => ({
     titleHighlight,
     title: meta?.title || url,
+    cover: meta?.cover,
+    card: meta?.card ? JSON.parse(decodeURIComponent(meta.card)) : undefined,
     url,
     excerpt: excerpt || '',
   }));
@@ -285,7 +389,7 @@ async function appendNextSearchPage(): Promise<void> {
   if (!resultsEl || !paginationState) return;
 
   const state = paginationState;
-  const nextEnd = Math.min(state.totalCount, state.shownCount + SEARCH_PAGE_SIZE);
+  const nextEnd = Math.min(state.totalCount, state.shownCount + pageSize());
   let nextItems: SearchResultItem[] = [];
 
   if (state.pagefindHits) {
@@ -315,18 +419,19 @@ function renderSearchResults(
   const emptyEl = byId('argon-search-empty');
   if (!resultsEl) return;
 
+  byId('argon-search-load-more-wrap')?.remove();
   const trimmed = query.trim();
   if (!trimmed) {
     resultsEl.replaceChildren();
     if (summaryEl) {
-      summaryEl.textContent = '请输入关键词检索标题、分类、标签与正文内容';
+      summaryEl.textContent = t('请输入关键词检索标题、分类、标签与正文内容');
     }
     emptyEl?.classList.add('hidden');
     return;
   }
 
   if (summaryEl) {
-    summaryEl.textContent = `关键词“${trimmed}”共找到 ${totalCount} 条结果`;
+    summaryEl.textContent = t('关键词“{query}”共找到 {count} 条结果', { query: trimmed, count: totalCount });
   }
 
   if (totalCount === 0 || items.length === 0) {
@@ -344,6 +449,7 @@ function renderSearchResults(
 }
 
 function renderSearchError(): void {
+  byId('argon-search-load-more-wrap')?.remove();
   currentQuery = undefined;
   const resultsEl = byId('argon-search-results');
   const summaryEl = byId('argon-search-summary');
@@ -351,13 +457,13 @@ function renderSearchError(): void {
   paginationState = null;
 
   if (summaryEl) {
-    summaryEl.textContent = '搜索服务暂时不可用，请刷新页面后重试';
+    summaryEl.textContent = t('搜索服务暂时不可用，请刷新页面后重试');
   }
   emptyEl?.classList.add('hidden');
   if (resultsEl) {
     const message = document.createElement('div');
     message.className = 'argon-card p-6 text-center text-sm text-[var(--argon-text-secondary)]';
-    message.textContent = '无法加载站内搜索索引，请检查网络连接或稍后重试。';
+    message.textContent = t('无法加载站内搜索索引，请检查网络连接或稍后重试。');
     resultsEl.replaceChildren(message);
   }
 }
@@ -371,7 +477,9 @@ async function executeSearchPageQuery(
   const trimmed = query.trim();
   syncSearchInputs(query, trigger === 'input' ? document.activeElement : null);
   // 输入防抖和表单提交可能紧接着发生，保留进行中的请求和已展开的分页。
-  const type = byId<HTMLSelectElement>('search-type')?.value || '';
+  const scope = byId('search-type');
+  const selected = scope?.querySelectorAll<HTMLInputElement>('input:checked');
+  const type = !selected || selected.length === 2 ? '' : selected[0]?.value ?? 'none';
   const key = type + ':' + trimmed;
   if (key === currentQuery) return;
   currentQuery = key;
@@ -386,24 +494,26 @@ async function executeSearchPageQuery(
     } else {
       url.searchParams.delete('q');
     }
-    if (type) url.searchParams.set('post_type', type);
+    if (type) url.searchParams.set('post_type', type === 'none' ? '' : type);
     else url.searchParams.delete('post_type');
-    saveSearchCount(SEARCH_PAGE_SIZE, url);
+    saveSearchCount(pageSize(), url);
   }
 
-  if (!trimmed) {
+  if (!trimmed || type === 'none') {
     renderSearchResults('', [], 0);
+    const hint = byId('argon-search-summary');
+    if (hint && type === 'none') hint.textContent = t('请至少选择一种搜索范围');
     return;
   }
 
   const pageUrl = searchPageUrl();
   const summary = byId('argon-search-summary');
-  if (summary) summary.textContent = '正在搜索…';
+  if (summary) summary.textContent = t('正在搜索…');
   byId('argon-search-empty')?.classList.add('hidden');
   const savedCount = window.history.state?.argonSearchCount;
   const initialCount = restoredScrollY !== undefined && Number.isSafeInteger(savedCount)
-    ? Math.max(SEARCH_PAGE_SIZE, savedCount)
-    : SEARCH_PAGE_SIZE;
+    ? Math.max(pageSize(), savedCount)
+    : pageSize();
   // Pagefind 适合连续的中日韩文本。英文子串、带符号的标识符和多词查询统一按 JSON 索引匹配。
   const pagefind = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+$/u.test(trimmed)
     ? await loadPagefind()
@@ -459,10 +569,13 @@ export function initSearchAndFilter(restoredScrollY?: number): void {
   const searchPageEl = byId('argon-search-page');
 
   if (searchPageEl) {
-    const filter = byId<HTMLSelectElement>('search-type');
+    const filter = byId('search-type');
     if (markElementBound(filter)) {
-      const type = params.get('post_type');
-      filter.value = type === 'post' || type === 'page' ? type : '';
+      // 未提供参数时默认全选，原版链接中的空参数表示用户取消了全部选项。
+      const types = params.get('post_type')?.split(',');
+      for (const input of filter.querySelectorAll<HTMLInputElement>('input')) {
+        input.checked = !types || types.includes(input.value);
+      }
       filter.addEventListener('change', () => {
         void executeSearchPageQuery(byId<HTMLInputElement>('search_page_input')?.value ?? '', 'submit');
       });
@@ -475,6 +588,18 @@ export function initSearchAndFilter(restoredScrollY?: number): void {
   for (const id of navbarInputIds) {
     const input = byId<HTMLInputElement>(id);
     if (!markElementBound(input)) continue;
+    if (id === 'navbar_search_input' && input.closest('[data-collapse-search]')) {
+      const button = byId('navbar_search_btn');
+      button?.addEventListener('click', (event) => {
+        if ((input.parentElement?.clientWidth ?? 0) > 48) return;
+        event.preventDefault();
+        input.focus();
+        input.select();
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); input.blur(); }
+      });
+    }
     input.form?.addEventListener('submit', (event) => {
       event.preventDefault();
       submitSearch(input);
