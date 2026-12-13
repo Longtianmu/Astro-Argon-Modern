@@ -3,20 +3,21 @@
 import siteConfig from '@/config';
 import { postOptions, pageOptions, hasCover, type HeadingItem } from '@/content-sources/display';
 import { searchCard } from '@/content-sources/post-meta';
+import PostCover from './PostCover.astro';
 import PostMeta from './PostMeta.astro';
 
 interface Props {
   post: HeadingItem & { excerpt?: string };
   page?: boolean;
   detail?: boolean;
+  eager?: boolean;
 }
 
-const { post, detail = false } = Astro.props;
+const { post, detail = false, eager = detail } = Astro.props;
 const options = Astro.props.page ? pageOptions(post.display) : postOptions(post);
 const overlay = detail ? options.coverPosition === 'card' || siteConfig.banner.size === 'hide' : options.cardStyle === 'overlay';
 const image = overlay && hasCover(options.cover, detail) ? post.cover : undefined;
 const searchCover = detail && hasCover(options.cover, Boolean(Astro.props.page)) && post.cover;
-const sizes = '(max-width: 900px) 100vw, 900px';
 ---
 
 <header class:list={['post-header', { 'has-cover': image }]}>
@@ -25,17 +26,7 @@ const sizes = '(max-width: 900px) 100vw, 900px';
     <span hidden data-pagefind-meta="summary[data-summary]" data-summary={encodeURIComponent(post.excerpt)} />
   )}
   {searchCover && <span hidden data-pagefind-meta="cover[data-src]" data-src={searchCover} />}
-  {image && (
-    <img
-      class="post-thumbnail"
-      src={image}
-      srcset={post.coverSrcset}
-      sizes={post.coverSrcset && (detail ? sizes : 'auto, ' + sizes)}
-      alt=""
-      loading={detail ? 'eager' : 'lazy'}
-      decoding="async"
-    />
-  )}
+  {image && <PostCover src={image} srcset={post.coverSrcset} overlay eager={eager} />}
   <div class="post-heading">
     {detail ? (
       <h1 class="post-title" data-pagefind-meta="title"><a href={post.href}>{post.title}</a></h1>

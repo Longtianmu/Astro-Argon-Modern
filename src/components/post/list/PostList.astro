@@ -11,11 +11,12 @@ interface Props {
 }
 
 const { posts = [], search = false } = Astro.props;
+const fullscreen = siteConfig.banner.size === 'fullscreen' && Astro.url.pathname === '/';
 const animate = siteConfig.posts.entryAnimation && siteConfig.theme.pageAnimation && siteConfig.theme.clientNavigation;
 ---
 
 <argon-post-list id={search ? 'argon-search-results' : undefined} class="argon-post-list" data-entry-animation={animate || undefined}>
-  {posts.map((post) => <PostCard post={post} />)}
+  {posts.map((post, index) => <PostCard post={post} eager={index === 0 && !fullscreen} />)}
   {!search && !posts.length && <p class="argon-card p-8 text-center">{t('暂无文章')}</p>}
 </argon-post-list>
 

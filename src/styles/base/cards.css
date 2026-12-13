@@ -200,14 +200,12 @@ html.frosted .argon-card {
   border-radius: 9999px;
 }
 
-/* === 日间与夜间全屏背景图层切换 === */
-/* 只设置日间背景时，夜间继续使用同一张图。 */
-html.darkmode .argon-day-bg:has(+ .argon-night-bg) {
-  opacity: 0 !important;
+.argon-page-bg {
+  background-image: var(--day-bg, none);
 }
 
-html.darkmode .argon-night-bg {
-  opacity: 1 !important;
+html.darkmode .argon-page-bg {
+  background-image: var(--night-bg, var(--day-bg, none));
 }
 
 #leftbar_banner,

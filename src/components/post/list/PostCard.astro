@@ -3,15 +3,17 @@
 import { hasCover, postOptions } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
 
+import PostCover from '../PostCover.astro';
 import PostHeader from '../PostHeader.astro';
 import PostMeta from '../PostMeta.astro';
 import PostTags from '../PostTags.astro';
 
 interface Props {
   post: PostItem;
+  eager: boolean;
 }
 
-const { post } = Astro.props;
+const { post, eager } = Astro.props;
 const options = postOptions(post);
 const { showExcerpt, excerptLines, showListTags, cardStyle } = options;
 const separateImage = cardStyle !== 'overlay' && hasCover(options.cover, false) && post.cover;
@@ -20,10 +22,10 @@ const separateImage = cardStyle !== 'overlay' && hasCover(options.cover, false) 
 <article class="post post-card argon-card flex scroll-mt-20 flex-col" data-post-card data-style={cardStyle}>
   {separateImage && (
     <a class="list-cover" href={post.href} tabindex="-1" aria-hidden="true">
-      <img src={post.cover} srcset={post.coverSrcset} sizes={post.coverSrcset && 'auto, 900px'} alt="" loading="lazy" decoding="async" />
+      <PostCover src={separateImage} srcset={post.coverSrcset} eager={eager} />
     </a>
   )}
-  <PostHeader post={post} />
+  <PostHeader post={post} eager={eager} />
   {showExcerpt && post.excerpt && (
     <p class="post-content flex-1">
       {excerptLines ? <span class="excerpt" style={`-webkit-line-clamp: ${excerptLines}`}>{post.excerpt}</span> : post.excerpt}

@@ -53,11 +53,19 @@ function initNativeColorPicker(el: HTMLElement, color: string): void {
 
 /** 取色器挂在 body 下，以免被设置面板的滚动区域裁切。 */
 async function initColorPicker(el: HTMLElement): Promise<void> {
-  const module = await import('@simonwep/pickr').catch(() => null);
+  const assets = await Promise.all([
+    import('@simonwep/pickr'),
+    import('@simonwep/pickr/dist/themes/monolith.min.css?inline'),
+  ]).catch(() => null);
   const primary = window.__argonPreferences?.primaryColor;
   if (!primary || el !== byId('theme-color-picker')) return;
-  if (!module) return initNativeColorPicker(el, primary);
+  if (!assets) return initNativeColorPicker(el, primary);
 
+  // ClientRouter 会替换 head。每页首次打开时复用缓存的样式，放在本地窄屏规则之前。
+  const [module, theme] = assets;
+  const style = document.createElement('style');
+  style.textContent = theme.default;
+  document.head.prepend(style);
   const picker = module.default.create({
     el,
     theme: 'monolith',

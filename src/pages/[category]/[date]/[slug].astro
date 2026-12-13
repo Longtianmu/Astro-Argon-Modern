@@ -4,7 +4,7 @@ import siteConfig from '@/config';
 import { getHomepageData, getPostDetail, type HomepageData } from '@/content-sources';
 import { hasCover, postOptions } from '@/content-sources/display';
 import { parseHttpUrl } from '@/utils/url';
-import 'katex/dist/katex.min.css';
+import katexStyles from 'katex/dist/katex.min.css?url';
 import '@/styles/components/post-actions.css';
 
 import PageLayout from '@/layouts/PageLayout.astro';
@@ -49,6 +49,7 @@ const banner = cover && options.coverPosition === 'banner'
   isArticle
 >
   <Fragment slot="head">
+    {body.hasMath && <link rel="stylesheet" href={katexStyles} />}
     <meta property="og:type" content="article" />
     {cover && <meta property="og:image" content={cover.href} />}
     <meta property="article:published_time" content={post.publishedAt.toISOString()} />

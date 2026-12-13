@@ -1,0 +1,27 @@
+---
+/** 列表和详情的卡片封面。横幅已有图片时，优先下载横幅。 */
+import siteConfig from '@/config';
+
+interface Props {
+  src: string;
+  srcset?: string;
+  overlay?: boolean;
+  eager: boolean;
+}
+
+const { src, srcset, overlay, eager } = Astro.props;
+const { size, transparent, coverImage } = siteConfig.banner;
+const hasBannerImage = size !== 'hide' && !transparent && coverImage;
+const sizes = '(max-width: 900px) 100vw, 900px';
+---
+
+<img
+  class={overlay ? 'post-thumbnail' : undefined}
+  src={src}
+  srcset={srcset}
+  sizes={srcset && (eager ? sizes : 'auto, ' + sizes)}
+  alt=""
+  loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={eager && !hasBannerImage ? 'high' : undefined}
+  decoding="async"
+/>

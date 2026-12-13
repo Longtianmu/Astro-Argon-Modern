@@ -32,7 +32,11 @@ for (const [codeHighlight, codeStyle, math, codeTheme] of [
     const { parseArticle } = await load('wordpress/html');
     const { highlight } = await load('pipeline/highlight');
     const { codeThemes, argonCodeblockTransformer, rehypeArticleMedia } = await load('pipeline/rehype-codeblock');
-    const wp = parseArticle(html, wordpressOrigin + '/post/', dates, { posts: [] }, undefined, highlight, renderToString).html;
+    const renderWP = (body) => parseArticle(body, wordpressOrigin + '/post/', dates, { posts: [] }, undefined, highlight, renderToString);
+    const { html: wp, hasMath } = renderWP(html);
+    assert.equal(hasMath, math);
+    assert.equal(renderWP('<span class="katex-display">y^2</span>').hasMath, math);
+    assert.equal(renderWP('<p>KaTeX</p><code>&lt;span class="katex"&gt;</code>').hasMath, false);
     assert.equal(wp.includes('katex-html'), math);
     if (!math) assert.match(wp, />x\^2<\/span>/);
     const processor = await createMarkdownProcessor({

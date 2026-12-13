@@ -29,7 +29,7 @@ const webLink = siteLink.refine(
   '请填写站内路径或 HTTP、HTTPS 网址。',
 );
 
-// 图片仅作为 img 的 src 使用，兼容旧配置中内嵌的图片。
+// 头像和背景图也支持内嵌图片。页面背景在渲染时单独转义为 CSS 字符串。
 const imageLink = siteLink.refine(
   (value) => parseHttpUrl(value, 'https://example.invalid/') || /^data:image\/[a-z0-9.+-]+[;,]/i.test(value),
   '请填写站内图片路径、HTTP 或 HTTPS 图片地址，或内嵌图片。',

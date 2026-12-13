@@ -2,7 +2,7 @@
 /** 独立页面与 WordPress 指定的静态首页共用标题、目录和正文。 */
 import siteConfig from '@/config';
 import type { getPageDetail } from '@/content-sources';
-import 'katex/dist/katex.min.css';
+import katexStyles from 'katex/dist/katex.min.css?url';
 import '@/styles/components/post-actions.css';
 import { hasCover, pageOptions } from '@/content-sources/display';
 import { t } from '@/utils/i18n';
@@ -34,6 +34,7 @@ const banner = cover && options.coverPosition === 'banner'
   isArticle
 >
   <Fragment slot="head">
+    {page.hasMath && <link rel="stylesheet" href={katexStyles} />}
     {cover && <meta property="og:image" content={cover.href} />}
   </Fragment>
   <article id="argon-article-body" class="post post-full argon-card" data-pagefind-filter="type:page" data-pagefind-body={siteConfig.search.includePages || undefined}>

@@ -108,12 +108,17 @@ function renderEntry(entry: CollectionEntry<'posts' | 'pages'>, data: ContentRou
   return render({ ...entry, rendered: { ...rendered, html } });
 }
 
+// 行内与独立公式都会生成同一个 KaTeX 容器。只在详情页检查现成的 HTML。
+function hasMath(entry: CollectionEntry<'posts' | 'pages'>) {
+  return siteConfig.posts.math && !!entry.rendered?.html.includes('<span class="katex">');
+}
+
 export async function renderPost(post: PostItem, data: ContentRoutes) {
   const { id, metrics, excerpt } = post;
   const entry = await getEntry('posts', id);
   if (!entry) throw new Error(`找不到 Markdown 文章：${id}`);
   const { Content, headings } = await renderEntry(entry, data);
-  return { Content, headings, post, metrics, excerpt };
+  return { Content, headings, post, metrics, excerpt, hasMath: hasMath(entry) };
 }
 
 export async function loadSearchPages(pages: PageItem[]): Promise<SearchPage[]> {
@@ -136,6 +141,6 @@ export async function renderPage(id: string, data: ContentRoutes) {
   const { excerpt, metrics } = summary(entry);
   return {
     title: displayTitle(title), author, publishedAt, updatedAt, display,
-    excerpt, metrics, Content, headings, ...await coverInfo(entry.data),
+    excerpt, metrics, Content, headings, hasMath: hasMath(entry), ...await coverInfo(entry.data),
   };
 }

@@ -53,6 +53,7 @@ const Title = Astro.url.pathname === '/' ? 'h1' : 'div';
       <>
         <img
           class="banner-cover pointer-events-none absolute inset-0 h-full w-full object-cover"
+          loading="eager" fetchpriority="high"
           src={coverImage} srcset={Astro.props.coverSrcset} sizes={Astro.props.coverSrcset && '100vw'} alt=""
         />
         {!Astro.props.coverImage && <div class="absolute inset-0 bg-black/25" aria-hidden="true" />}

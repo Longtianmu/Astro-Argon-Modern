@@ -68,6 +68,7 @@ export function parseArticle(
     return !ids.has(sourceId) && !reservedHeadings.has(sourceId) && !namedAnchors.has(sourceId);
   }
 
+  let hasMath = false;
   visit(clean, 'element', (node, index, parent) => {
     if (node.tagName === 'pre' && parent && index !== undefined) {
       const block = renderCodeBlock(node, highlightCode);
@@ -91,6 +92,7 @@ export function parseArticle(
       const formula = renderMath(tex.value, { displayMode, throwOnError: false });
       const [rendered] = fromHtml(formula, { fragment: true }).children;
       if (rendered?.type === 'element') {
+        hasMath = true;
         rendered.properties.id = props.id;
         Object.assign(node, rendered);
       }
@@ -107,5 +109,5 @@ export function parseArticle(
     restoreArgonBlock(node);
   });
 
-  return { html: toHtml(clean), headings, metrics, excerpt, firstImage: autoCover ? firstArticleImage(clean) : undefined };
+  return { html: toHtml(clean), headings, metrics, excerpt, hasMath, firstImage: autoCover ? firstArticleImage(clean) : undefined };
 }
