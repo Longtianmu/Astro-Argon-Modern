@@ -1,6 +1,6 @@
 ---
 /**
- * 顶部导航栏搜索框：点击按钮聚焦展开并提交关键词。
+ * 顶部导航栏搜索框：点击图标展开，按回车搜索。
  */
 import { t, translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
@@ -22,24 +22,27 @@ const placeholder = translateDefault(Astro.props.placeholder, '搜索什么...')
 >
   <div
     id="navbar_search_input_container"
-    class="input-group-alternative flex items-center gap-2 px-3 text-white"
+    class="input-group-alternative flex items-center text-white"
   >
     <button
-      type="submit"
+      type="button"
       id="navbar_search_btn"
       aria-label={t('搜索')}
-      class="inline-flex shrink-0 cursor-pointer items-center justify-center transition-opacity hover:opacity-80"
+      class="inline-flex h-full w-10 shrink-0 cursor-pointer items-center justify-center transition-opacity hover:opacity-80"
     >
       <Icon name="fa fa-search" class="h-4 w-4" />
     </button>
     <input
       id="navbar_search_input"
       name="q"
-      type="search"
+      type="text"
+      role="searchbox"
+      inputmode="search"
+      enterkeyhint="search"
       placeholder={placeholder}
       aria-label={placeholder}
       autocomplete="off"
-      class="w-full min-w-0 border-0 bg-transparent text-sm focus:outline-none"
+      class="h-full min-w-0 flex-1 border-0 bg-transparent text-sm focus:outline-none"
     />
   </div>
 </form>

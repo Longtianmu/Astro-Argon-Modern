@@ -2,15 +2,16 @@
 import { navigate } from 'astro:transitions/client';
 
 import type { SearchEntry } from '@/content-sources';
-import { t } from '../../utils/i18n.ts';
-import { normalizePath, parseHttpUrl } from '@/utils/url';
+import { quantity, t } from '../../utils/i18n.ts';
+import { paginationItems } from '@/utils/pagination';
+import { parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound } from '../core/dom';
 import { setDrawerOpen, setMobileMenuOpen } from './navbar';
 
 function pageSize() {
   return Number(byId('argon-search-page')?.dataset.pageSize) || 30;
 }
-const navbarInputIds = ['navbar_search_input', 'navbar_mobile_search_input'];
+const inputIds = ['navbar_search_input', 'navbar_mobile_search_input', 'leftbar_search_input'];
 
 interface SearchResultItem {
   title: string;
@@ -27,7 +28,7 @@ interface PagefindHit {
   data: () => Promise<{
     url: string;
     excerpt: string;
-    meta?: { title?: string; cover?: string; card?: string };
+    meta?: { title?: string; cover?: string; card?: string; summary?: string };
   }>;
 }
 
@@ -38,73 +39,68 @@ interface PagefindModule {
   }>;
 }
 
-interface SearchPaginationState {
-  pageUrl: string;
-  totalCount: number;
-  shownCount: number;
-  pagefindHits?: PagefindHit[];
-  query: string;
-  fallbackItems?: SearchResultItem[];
-}
-
 let cachedPagefind: PagefindModule | null | undefined;
 let cachedIndex: Promise<SearchEntry[]> | null = null;
-let searchDebounceTimer: number | undefined;
 let activeRequestId = 0;
-let currentQuery: string | undefined;
-let paginationState: SearchPaginationState | null = null;
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** 同页锚点跳转不改变搜索结果，后退到其他查询时则不能再写入历史项。 */
-function searchPageUrl(): string {
-  return window.location.pathname + window.location.search;
-}
-
 export function destroySearch(): void {
   activeRequestId += 1;
-  currentQuery = undefined;
   if (import.meta.env.WORDPRESS) cachedIndex = null;
-  window.clearTimeout(searchDebounceTimer);
-  paginationState = null;
 }
 
-/** 防抖等待期间可能已切换到另一个搜索框，只有显式提交或清空时才覆盖正在编辑的值。 */
-function syncSearchInputs(value: string, editing: Element | null = null): void {
-  for (const id of [...navbarInputIds, 'leftbar_search_input', 'search_page_input']) {
-    const input = byId<HTMLInputElement>(id);
-    if (input && input !== editing && input.value !== value) input.value = value;
-  }
-}
-
-/** 顶栏和侧栏共用搜索提交逻辑，在搜索页内直接复用已加载的索引。 */
-function submitSearch(input: HTMLInputElement): void {
-  const q = input.value.trim();
-  if (!q) {
-    input.focus();
-    return;
-  }
-
-  setMobileMenuOpen(false);
-  setDrawerOpen(false);
-  const pageInput = byId<HTMLInputElement>('search_page_input');
-  if (pageInput) {
-    void executeSearchPageQuery(q, 'submit');
-    pageInput.focus({ preventScroll: true });
-    pageInput.scrollIntoView({ block: 'center' });
-    return;
-  }
-
-  const targetUrl = `/search?q=${encodeURIComponent(q)}`;
+/** 关键词和筛选条件写入地址，让前进、后退和刷新都能恢复当前结果。 */
+function searchNavigate(url: URL): void {
+  url.searchParams.delete('page');
+  url.hash = '';
   if (document.documentElement.dataset.navigation === 'document') {
-    location.assign(targetUrl);
+    location.assign(url);
     return;
   }
-  void navigate(targetUrl).catch(() => {
-    window.location.href = targetUrl;
-  });
+  void navigate(url.href).catch(() => location.assign(url));
+}
+
+function bindSearchInputs(query: string): void {
+  for (const id of inputIds) {
+    const input = byId<HTMLInputElement>(id);
+    if (!markElementBound(input)) continue;
+    input.value = query;
+    if (id === 'navbar_search_input') {
+      byId('navbar_search_btn')?.addEventListener('click', () => {
+        input.focus();
+        input.select();
+      });
+    }
+    if (id === 'leftbar_search_input') {
+      input.addEventListener('focus', () => input.select());
+    }
+
+    // 只在正式提交时检索。输入法选字、清空或仅让输入框失焦均不更改结果。
+    let composing = false;
+    input.addEventListener('compositionstart', () => { composing = true; });
+    input.addEventListener('compositionend', () => { composing = false; });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !composing && !event.isComposing) {
+        event.preventDefault();
+        input.blur();
+      }
+    });
+    input.form?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (composing) return;
+      const word = input.value.trim();
+      input.blur();
+      if (id === 'navbar_mobile_search_input') setMobileMenuOpen(false);
+      if (!word) return;
+      setDrawerOpen(false);
+      const url = byId('argon-search-page') ? new URL(location.href) : new URL('/search', location.href);
+      url.searchParams.set('q', word);
+      searchNavigate(url);
+    });
+  }
 }
 
 async function loadPagefind(): Promise<PagefindModule | null> {
@@ -145,7 +141,9 @@ function loadFallbackIndex(): Promise<SearchEntry[]> {
 
 /** 从首个命中位置截取片段，仅在渲染结果时创建文本节点。 */
 function snippet(entry: SearchEntry, pattern: RegExp): string {
-  // 命中手写摘要或标签时，让结果显示真正包含关键词的字段。
+  // 标题或摘要已能说明命中原因时，保持首页原有的摘要和卡片高度。
+  if (entry.excerpt && (entry.title.search(pattern) >= 0 || entry.excerpt.search(pattern) >= 0)) return entry.excerpt;
+  // 仅正文或标签命中时截取上下文。
   const source = [entry.plainText, entry.excerpt, ...entry.tags, ...entry.categories]
     .find((field) => field.search(pattern) >= 0) || entry.excerpt || entry.plainText;
   const start = Math.max(0, source.search(pattern) - 48);
@@ -223,14 +221,10 @@ function addIcon(parent: HTMLElement, icon: string) {
   if (image) parent.append(image.cloneNode(true));
 }
 
-function linkTo(href: string, name = '', external = false) {
+function linkTo(href: string, name = '') {
   const link = node('a', 'transition-colors', name);
   const url = parseHttpUrl(href, location.href);
   if (url) link.href = url.href;
-  if (external) {
-    link.target = '_blank';
-    link.rel = 'noopener';
-  }
   return link;
 }
 
@@ -256,7 +250,7 @@ function addMeta(group: HTMLElement, card: SearchResultItem['card']) {
     if (links) {
       links.forEach(({ href, name }, i) => {
         if (i) field.append(',');
-        field.append(linkTo(href, name, id === 'categories'));
+        field.append(linkTo(href, name));
       });
     } else if (id === 'published') {
       const time = node('time', '', text);
@@ -325,8 +319,8 @@ function buildResultCard(item: SearchResultItem): HTMLElement {
     const tags = node('div', 'post-tags flex flex-wrap items-center gap-2');
     addIcon(tags, 'tags');
     for (const { name, href } of card.tags) {
-      const tag = linkTo(href, name, true);
-      tag.rel = 'tag noopener';
+      const tag = linkTo(href, name);
+      tag.rel = 'tag';
       tags.append(tag);
     }
     article.append(tags);
@@ -334,305 +328,145 @@ function buildResultCard(item: SearchResultItem): HTMLElement {
   return article;
 }
 
-function syncLoadMoreButton(resultsEl: HTMLElement): void {
-  byId('argon-search-load-more-wrap')?.remove();
-  if (!paginationState || paginationState.shownCount >= paginationState.totalCount) {
-    return;
-  }
-
-  const remaining = paginationState.totalCount - paginationState.shownCount;
-  const wrap = document.createElement('div');
-  wrap.id = 'argon-search-load-more-wrap';
-  wrap.className = 'flex justify-center pt-2';
-
-  const button = document.createElement('button');
-  button.id = 'argon-search-load-more';
-  button.type = 'button';
-  button.className =
-    'argon-card argon-accent-text px-5 py-2 text-sm font-semibold hover:bg-[var(--argon-surface-muted)] transition-colors cursor-pointer';
-  button.textContent = t('加载更多（剩余 {count} 条）', { count: remaining });
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    try {
-      await appendNextSearchPage();
-    } catch {
-      button.textContent = t('加载失败，点击重试');
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  wrap.appendChild(button);
-  resultsEl.after(wrap);
-}
-
-/** 只记录当前历史项的分页进度，保留 Astro 管理的位置和导航索引。 */
-function saveSearchCount(count: number, url?: URL): void {
-  window.history.replaceState({ ...window.history.state, argonSearchCount: count }, '', url);
-}
-
 async function resolvePagefindItems(hits: PagefindHit[], query: string): Promise<SearchResultItem[]> {
   const resolved = await Promise.all(hits.map((hit) => hit.data()));
   const titleHighlight = new RegExp(escapeRegExp(query), 'gi');
-  return resolved.map(({ meta, url, excerpt }) => ({
-    titleHighlight,
-    title: meta?.title || url,
-    cover: meta?.cover,
-    card: meta?.card ? JSON.parse(decodeURIComponent(meta.card)) : undefined,
-    url,
-    excerpt: excerpt || '',
-  }));
+  return resolved.map(({ meta, url, excerpt }) => {
+    const title = meta?.title || url;
+    const summary = meta?.summary && decodeURIComponent(meta.summary);
+    const useSummary = summary && (title.search(titleHighlight) >= 0 || summary.search(titleHighlight) >= 0);
+    return {
+      titleHighlight,
+      title,
+      cover: meta?.cover,
+      card: meta?.card ? JSON.parse(decodeURIComponent(meta.card)) : undefined,
+      url,
+      excerpt: useSummary ? summary : excerpt || '',
+      highlight: useSummary ? titleHighlight : undefined,
+    };
+  });
 }
 
-async function appendNextSearchPage(): Promise<void> {
-  const resultsEl = byId('argon-search-results');
-  if (!resultsEl || !paginationState) return;
-
-  const state = paginationState;
-  const nextEnd = Math.min(state.totalCount, state.shownCount + pageSize());
-  let nextItems: SearchResultItem[] = [];
-
-  if (state.pagefindHits) {
-    nextItems = await resolvePagefindItems(state.pagefindHits.slice(state.shownCount, nextEnd), state.query);
-  } else if (state.fallbackItems) {
-    nextItems = state.fallbackItems.slice(state.shownCount, nextEnd);
-  }
-
-  if (state !== paginationState || state.pageUrl !== searchPageUrl()) return;
-  byId('argon-search-load-more-wrap')?.remove();
-  if (nextItems.length > 0) {
-    resultsEl.append(...nextItems.map(buildResultCard));
-    state.shownCount = nextEnd;
-    saveSearchCount(nextEnd);
-  }
-  syncLoadMoreButton(resultsEl);
-}
-
-function renderSearchResults(
-  query: string,
-  items: SearchResultItem[],
-  totalCount: number,
-  restoredScrollY?: number,
-): void {
-  const resultsEl = byId('argon-search-results');
-  const summaryEl = byId('argon-search-summary');
-  const emptyEl = byId('argon-search-empty');
-  if (!resultsEl) return;
-
-  byId('argon-search-load-more-wrap')?.remove();
-  const trimmed = query.trim();
-  if (!trimmed) {
-    resultsEl.replaceChildren();
-    if (summaryEl) {
-      summaryEl.textContent = t('请输入关键词检索标题、分类、标签与正文内容');
+function renderPagination(current: number, total: number): void {
+  const template = byId<HTMLTemplateElement>('search-pagination');
+  if (!template || total <= 1) return;
+  const nav = template.content.cloneNode(true) as DocumentFragment;
+  const list = nav.querySelector('ul')!;
+  const links = paginationItems(current, total).map(({ kind, page }) => {
+    const item = list.querySelector('[data-kind="' + kind + '"]')!.cloneNode(true) as HTMLElement;
+    const link = item.querySelector('a');
+    if (link && page) {
+      const url = new URL(location.href);
+      url.hash = '';
+      if (page === 1) url.searchParams.delete('page');
+      else url.searchParams.set('page', String(page));
+      link.href = url.href;
+      if (kind === 'page' || kind === 'current') link.textContent = String(page);
     }
-    emptyEl?.classList.add('hidden');
-    return;
-  }
-
-  if (summaryEl) {
-    summaryEl.textContent = t('关键词“{query}”共找到 {count} 条结果', { query: trimmed, count: totalCount });
-  }
-
-  if (totalCount === 0 || items.length === 0) {
-    resultsEl.replaceChildren();
-    emptyEl?.classList.remove('hidden');
-    return;
-  }
-
-  emptyEl?.classList.add('hidden');
-  resultsEl.replaceChildren(...items.map(buildResultCard));
-  syncLoadMoreButton(resultsEl);
-  if (restoredScrollY !== undefined) {
-    window.scrollTo({ top: restoredScrollY, behavior: 'instant' });
-  }
-}
-
-function renderSearchError(): void {
-  byId('argon-search-load-more-wrap')?.remove();
-  currentQuery = undefined;
-  const resultsEl = byId('argon-search-results');
-  const summaryEl = byId('argon-search-summary');
-  const emptyEl = byId('argon-search-empty');
-  paginationState = null;
-
-  if (summaryEl) {
-    summaryEl.textContent = t('搜索服务暂时不可用，请刷新页面后重试');
-  }
-  emptyEl?.classList.add('hidden');
-  if (resultsEl) {
-    const message = document.createElement('div');
-    message.className = 'argon-card p-6 text-center text-sm text-[var(--argon-text-secondary)]';
-    message.textContent = t('无法加载站内搜索索引，请检查网络连接或稍后重试。');
-    resultsEl.replaceChildren(message);
-  }
+    return item;
+  });
+  list.replaceChildren(...links);
+  template.after(nav);
 }
 
 async function executeSearchPageQuery(
   query: string,
-  trigger: 'init' | 'input' | 'submit',
+  type: string,
+  requestedPage: number,
   restoredScrollY?: number,
 ): Promise<void> {
-  window.clearTimeout(searchDebounceTimer);
-  const trimmed = query.trim();
-  syncSearchInputs(query, trigger === 'input' ? document.activeElement : null);
-  // 输入防抖和表单提交可能紧接着发生，保留进行中的请求和已展开的分页。
-  const scope = byId('search-type');
-  const selected = scope?.querySelectorAll<HTMLInputElement>('input:checked');
-  const type = !selected || selected.length === 2 ? '' : selected[0]?.value ?? 'none';
-  const key = type + ':' + trimmed;
-  if (key === currentQuery) return;
-  currentQuery = key;
+  const results = byId('argon-search-results');
+  const summary = byId('argon-search-summary');
+  const empty = byId('argon-search-empty');
+  if (!results || !summary || !empty) return;
   const requestId = ++activeRequestId;
-  paginationState = null;
-  byId('argon-search-load-more-wrap')?.remove();
+  const size = pageSize();
+  const pageRange = (total: number) => {
+    const pages = Math.ceil(total / size);
+    const page = Math.max(1, Math.min(requestedPage, pages));
+    return { pages, page, start: (page - 1) * size, end: page * size };
+  };
 
-  if (trigger !== 'init' && normalizePath(window.location.pathname) === '/search') {
-    const url = new URL(window.location.href);
-    if (trimmed) {
-      url.searchParams.set('q', trimmed);
-    } else {
-      url.searchParams.delete('q');
+  const show = (items: SearchResultItem[], total: number) => {
+    if (requestId !== activeRequestId) return;
+    const { page, pages } = pageRange(total);
+    summary.textContent = quantity(total, '个结果');
+    empty.hidden = total > 0;
+    if (!total && type === 'none') {
+      const hint = byId('argon-search-hint');
+      if (hint) hint.textContent = t('似乎没有勾选任何分类');
     }
-    if (type) url.searchParams.set('post_type', type === 'none' ? '' : type);
-    else url.searchParams.delete('post_type');
-    saveSearchCount(pageSize(), url);
-  }
+    results.replaceChildren(...items.map(buildResultCard));
+    renderPagination(page, pages);
+    if (restoredScrollY !== undefined) {
+      window.scrollTo({ top: restoredScrollY, behavior: 'instant' });
+    }
+  };
 
-  if (!trimmed || type === 'none') {
-    renderSearchResults('', [], 0);
-    const hint = byId('argon-search-summary');
-    if (hint && type === 'none') hint.textContent = t('请至少选择一种搜索范围');
+  if (type === 'none') {
+    show([], 0);
     return;
   }
-
-  const pageUrl = searchPageUrl();
-  const summary = byId('argon-search-summary');
-  if (summary) summary.textContent = t('正在搜索…');
-  byId('argon-search-empty')?.classList.add('hidden');
-  const savedCount = window.history.state?.argonSearchCount;
-  const initialCount = restoredScrollY !== undefined && Number.isSafeInteger(savedCount)
-    ? Math.max(pageSize(), savedCount)
-    : pageSize();
-  // Pagefind 适合连续的中日韩文本。英文子串、带符号的标识符和多词查询统一按 JSON 索引匹配。
-  const pagefind = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+$/u.test(trimmed)
+  summary.textContent = t('正在搜索…');
+  // Pagefind 适合连续的中日韩文本。英文子串、带符号的标识符和多词查询按 JSON 索引匹配。
+  const pagefind = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+$/u.test(query)
     ? await loadPagefind()
     : null;
   if (requestId !== activeRequestId) return;
-
   if (pagefind) {
     try {
-      const { results: hits } = await pagefind.search(`"${trimmed}"`, type ? { filters: { type } } : undefined);
+      const { results: hits } = await pagefind.search('"' + query + '"', type ? { filters: { type } } : undefined);
       if (requestId !== activeRequestId) return;
-      // Pagefind 分片加载失败时也可能返回空数组，此时用 JSON 索引再次核对。
+      // 只加载当前页分片。异常或空命中时仍通过完整索引复核。
       if (hits.length) {
-        const mapped = await resolvePagefindItems(hits.slice(0, initialCount), trimmed);
-        if (requestId !== activeRequestId) return;
-        paginationState = {
-          pageUrl,
-          totalCount: hits.length,
-          shownCount: mapped.length,
-          query: trimmed,
-          pagefindHits: hits,
-        };
-        renderSearchResults(trimmed, mapped, hits.length, restoredScrollY);
+        const { start, end } = pageRange(hits.length);
+        show(await resolvePagefindItems(hits.slice(start, end), query), hits.length);
         return;
       }
     } catch {
       if (requestId !== activeRequestId) return;
-      // Pagefind 异常时自动回退到 JSON 索引
     }
   }
-
   try {
-    const fallbackItems = await searchWithFallback(trimmed, type);
-    if (requestId !== activeRequestId) return;
-
-    const initialItems = fallbackItems.slice(0, initialCount);
-    paginationState = {
-      pageUrl,
-      totalCount: fallbackItems.length,
-      shownCount: initialItems.length,
-      query: trimmed,
-      fallbackItems,
-    };
-    renderSearchResults(trimmed, initialItems, fallbackItems.length, restoredScrollY);
+    const fallback = await searchWithFallback(query, type);
+    const { start, end } = pageRange(fallback.length);
+    show(fallback.slice(start, end), fallback.length);
   } catch {
     if (requestId !== activeRequestId) return;
-    renderSearchError();
+    summary.textContent = t('搜索服务暂时不可用，请刷新页面后重试');
+    results.replaceChildren(node('p', 'argon-card p-6 text-center', t('无法加载站内搜索索引，请检查网络连接或稍后重试。')));
   }
 }
 
 export function initSearchAndFilter(restoredScrollY?: number): void {
-  const params = new URLSearchParams(window.location.search);
-  const initialQuery = params.get('q') || '';
-  const searchPageEl = byId('argon-search-page');
-
-  if (searchPageEl) {
-    const filter = byId('search-type');
-    if (markElementBound(filter)) {
-      // 未提供参数时默认全选，原版链接中的空参数表示用户取消了全部选项。
-      const types = params.get('post_type')?.split(',');
-      for (const input of filter.querySelectorAll<HTMLInputElement>('input')) {
-        input.checked = !types || types.includes(input.value);
-      }
-      filter.addEventListener('change', () => {
-        void executeSearchPageQuery(byId<HTMLInputElement>('search_page_input')?.value ?? '', 'submit');
-      });
-    }
-    void executeSearchPageQuery(initialQuery, 'init', restoredScrollY);
-  } else {
-    syncSearchInputs(initialQuery);
+  const params = new URLSearchParams(location.search);
+  const page = byId('argon-search-page');
+  const query = page ? params.get('q')?.trim() ?? '' : '';
+  bindSearchInputs(query);
+  if (!markElementBound(page)) return;
+  const filter = byId('search-type');
+  if (!query) {
+    if (filter) filter.hidden = true;
+    return;
   }
 
-  for (const id of navbarInputIds) {
-    const input = byId<HTMLInputElement>(id);
-    if (!markElementBound(input)) continue;
-    if (id === 'navbar_search_input' && input.closest('[data-collapse-search]')) {
-      const button = byId('navbar_search_btn');
-      button?.addEventListener('click', (event) => {
-        if ((input.parentElement?.clientWidth ?? 0) > 48) return;
-        event.preventDefault();
-        input.focus();
-        input.select();
-      });
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { e.preventDefault(); input.blur(); }
-      });
-    }
-    input.form?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      submitSearch(input);
+  const heading = byId('argon-search-query');
+  if (heading) heading.textContent = query;
+  for (const affix of document.querySelectorAll<HTMLElement>('[data-search-affix]')) affix.hidden = false;
+  let type = '';
+  if (filter) {
+    const inputs = Array.from(filter.querySelectorAll<HTMLInputElement>('input'));
+    const types = params.get('post_type')?.split(',');
+    for (const input of inputs) input.checked = !types || types.includes(input.value);
+    const checked = () => inputs.filter((input) => input.checked).map((input) => input.value);
+    const selected = checked();
+    if (selected.length !== inputs.length) type = selected[0] ?? 'none';
+    filter.addEventListener('change', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('post_type', checked().join(',') || 'none');
+      searchNavigate(url);
     });
   }
-
-  const leftInput = byId<HTMLInputElement>('leftbar_search_input');
-  if (markElementBound(leftInput)) {
-    leftInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.isComposing) {
-        event.preventDefault();
-        submitSearch(leftInput);
-      }
-    });
-    byId('leftbar_search_trigger')?.addEventListener('click', () => submitSearch(leftInput));
-    byId('leftbar_search_clear')?.addEventListener('click', () => {
-      if (searchPageEl) void executeSearchPageQuery('', 'submit');
-      else syncSearchInputs('');
-    });
-  }
-
-  const pageInput = byId<HTMLInputElement>('search_page_input');
-  if (markElementBound(pageInput)) {
-    pageInput.form?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      void executeSearchPageQuery(pageInput.value, 'submit');
-    });
-    pageInput.addEventListener('input', () => {
-      window.clearTimeout(searchDebounceTimer);
-      const pageUrl = searchPageUrl();
-      searchDebounceTimer = window.setTimeout(() => {
-        if (pageUrl === searchPageUrl()) void executeSearchPageQuery(pageInput.value, 'input');
-      }, 180);
-    });
-  }
+  const number = Number(params.get('page'));
+  void executeSearchPageQuery(query, type, Number.isSafeInteger(number) && number > 0 ? number : 1, restoredScrollY);
 }

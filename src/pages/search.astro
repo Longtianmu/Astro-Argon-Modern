@@ -1,11 +1,10 @@
 ---
-/**
- * 全站搜索页路由：提供独立的站内检索输入框、匹配摘要统计、结果列表容器与空状态提示。
- */
+/** 关键词、类型筛选和命中数沿用 Argon 的通栏页头。检索入口仍在顶栏和侧栏。 */
 import siteConfig from '@/config';
 import { getHomepageData } from '@/content-sources';
 
 import { t } from '@/utils/i18n';
+import Pagination from '@/components/post/list/Pagination.astro';
 import PostList from '@/components/post/list/PostList.astro';
 import PageLayout from '@/layouts/PageLayout.astro';
 import Icon from '@/components/ui/Icon.astro';
@@ -15,6 +14,7 @@ const includePages = siteConfig.search.includePages;
 const hasEntries = homepageData.posts.length > 0 || (includePages && !!homepageData.pages?.length);
 const usePagefind = !import.meta.env.WORDPRESS && !import.meta.env.DEV_SERVER && hasEntries;
 const scope = includePages ? t('文章与独立页面') : t('文章').toLowerCase();
+const [prefix, suffix] = t('{query} 的搜索结果').split('{query}');
 const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可以通过{archive}浏览全部文章。').split('{archive}');
 ---
 
@@ -24,80 +24,88 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
   data={homepageData.sidebar}
   isArticle={false}
 >
-  <section id="argon-search-page" data-page-size={siteConfig.pagination.pageSize} aria-label={t('站内搜索')} class="space-y-5" data-use-pagefind={usePagefind || undefined}>
-    {/* 搜索输入与统计摘要卡片 */}
-    <header class="page-information-card argon-card mx-[15px] p-6 sm:mx-0 sm:p-8">
-      <div class="flex items-center gap-3">
-        <span class="argon-accent-soft inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-          <Icon name="fa fa-search" class="h-4.5 w-4.5" />
-        </span>
-        <div class="min-w-0 wrap-anywhere">
-          <h1 class="text-lg font-bold text-[var(--argon-text)] sm:text-xl">{t('站内搜索')}</h1>
-          <p id="argon-search-summary" role="status" class="mt-0.5 text-xs text-[var(--argon-text-muted)]">
-            {t('输入关键词检索全站{scope}', { scope })}
-          </p>
-          <noscript>
-            <p class="mt-2 text-sm">
-              {beforeArchive}<a href="/archives" class="argon-accent-text underline">{t('文章归档')}</a>{afterArchive}
-            </p>
-          </noscript>
-        </div>
-      </div>
+  <header slot="page-header" class="page-information-card argon-card p-6">
+    <h1 class="search-heading text-xl leading-[1.7] wrap-anywhere text-[var(--argon-text-secondary)]">
+      <span data-search-affix hidden>{prefix.trim()}</span>
+      <bdi id="argon-search-query" class="text-[28px] leading-normal text-[var(--argon-text)]">{t('搜索')}</bdi>
+      <span data-search-affix hidden>{suffix.trim()}</span>
+    </h1>
+    {includePages && (
+      <fieldset id="search-type" class="search-filters mt-3.5 flex flex-wrap items-center gap-x-4">
+        <legend class="sr-only">{t('搜索范围')}</legend>
+        {['post', 'page'].map((type) => (
+          <label class="search-filter-wrapper inline-flex cursor-pointer items-center gap-2 text-sm leading-[26px] text-[var(--argon-text-secondary)]">
+            <input type="checkbox" name={type} id={'search_filter_' + type} value={type} class="search-filter" checked />
+            {type === 'post' ? t('文章') : t('页面')}
+          </label>
+        ))}
+      </fieldset>
+    )}
+    <p class="mt-4 flex items-center gap-2 leading-[1.7] text-[var(--argon-text-secondary)] opacity-80">
+      <Icon name="fa fa-file-o" class="h-4 w-3.5" />
+      <span id="argon-search-summary" role="status">{t('输入关键词检索全站{scope}', { scope })}</span>
+    </p>
+    <noscript>
+      <p class="mt-2 text-sm">
+        {beforeArchive}<a href="/archives" class="argon-accent-text underline">{t('文章归档')}</a>{afterArchive}
+      </p>
+    </noscript>
+  </header>
 
-      <form
-        id="argon-search-page-form"
-        action="/search"
-        method="get"
-        role="search"
-        class="mt-5 flex items-center gap-2.5 rounded-lg border border-[var(--argon-border)] bg-[var(--argon-surface-muted)] px-3.5 py-2.5 transition-colors focus-within:border-[var(--themecolor)] focus-within:bg-[var(--argon-surface)]"
-      >
-        <Icon name="fa fa-search" class="h-4 w-4 shrink-0 text-[var(--argon-text-muted)]" />
-        <input
-          id="search_page_input"
-          name="q"
-          type="search"
-          placeholder={t('请输入搜索关键词…')}
-          aria-label={t('站内搜索关键词')}
-          autocomplete="off"
-          class="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--argon-text)] placeholder:text-[var(--argon-text-muted)] focus:outline-none"
-        />
-      </form>
-      {includePages && (
-        <fieldset id="search-type" class="mt-4 flex flex-wrap gap-4 text-sm text-[var(--argon-text-secondary)]">
-          <legend class="sr-only">{t('搜索范围')}</legend>
-          {['post', 'page'].map((type) => (
-            <label class="inline-flex cursor-pointer items-center gap-2">
-              <input type="checkbox" value={type} class="size-5 cursor-pointer accent-[var(--themecolor)]" checked />
-              {type === 'post' ? t('文章') : t('独立页')}
-            </label>
-          ))}
-        </fieldset>
-      )}
-    </header>
-
-    {/* 搜索结果卡片容器（由客户端脚本填充） */}
+  <section id="argon-search-page" data-page-size={siteConfig.pagination.pageSize} aria-label={t('站内搜索')} data-use-pagefind={usePagefind || undefined}>
     <PostList search />
+    <template id="search-pagination"><Pagination template /></template>
     <template id="search-icons">
-      {['clock-o', 'history', 'user', 'bookmark-o', 'file-word-o', 'hourglass-end', 'thumb-tack', 'tags'].map((icon) => (
+      {['clock-o', 'history', 'user-circle-o', 'bookmark-o', 'file-word-o', 'hourglass-end', 'thumb-tack', 'tags'].map((icon) => (
         <span data-icon={icon}><Icon name={'fa fa-' + icon} class={icon === 'tags' ? 'h-4 w-4' : 'h-3.5 w-3.5'} /></span>
       ))}
     </template>
 
-    {/* 无匹配结果提示卡片 */}
-    <div id="argon-search-empty" class="argon-card hidden p-10 text-center">
-      <div class="argon-accent-soft mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full">
-        <Icon name="fa fa-search" class="h-4.5 w-4.5" />
-      </div>
-      <h2 class="mt-3 text-base font-bold text-[var(--argon-text)]">{t('未找到匹配的内容')}</h2>
-      <p class="mt-1 text-xs text-[var(--argon-text-muted)]">
-        {t('请尝试更换搜索关键词，或返回首页浏览全部文章。')}
-      </p>
-      <a
-        href="/"
-        class="argon-accent-bg mt-4 inline-flex items-center gap-1.5 rounded px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
-      >
-        <span>{t('返回首页')}</span>
-      </a>
-    </div>
+    <article id="argon-search-empty" class="no-results post argon-card" hidden>
+      <header class="post-header">
+        <Icon name="fa fa-folder-o" class="mt-[30px] mb-[15px] size-20 opacity-60" />
+        <h2 class="post-title">{t('没有搜索结果')}</h2>
+        <span id="argon-search-hint">{t('换个关键词试试 ?')}</span>
+        <br />
+        <a href="/" data-astro-reload onclick="if (history.length > 1) { history.back(); return false; }"
+          class="mt-[45px] inline-flex items-center gap-3 rounded border border-[var(--themecolor)] px-5 py-2.5 text-sm font-semibold text-[var(--themecolor)] transition hover:-translate-y-px hover:bg-[var(--themecolor)] hover:text-white">
+          <Icon name="fa fa-chevron-left" class="size-3.5" />
+          {t('返回上一页')}
+        </a>
+      </header>
+    </article>
   </section>
 </PageLayout>
+
+<style>
+  .search-heading [data-search-affix] { font-weight: 300; }
+  .search-heading [data-search-affix]:not(:empty):first-child { margin-right: 8px; }
+  .search-heading [data-search-affix]:not(:empty):last-child { margin-left: 8px; }
+  .search-filter {
+    appearance: none;
+    cursor: pointer;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid var(--argon-border-strong);
+    transition: background-color .15s, border-color .15s;
+  }
+  .search-filter:checked {
+    border-color: var(--themecolor);
+    background-color: var(--themecolor);
+  }
+  .search-filter:checked::before {
+    content: "";
+    display: block;
+    width: 6px;
+    height: 10px;
+    margin: 3px 6px;
+    border: solid white;
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+  }
+  @media (forced-colors: active) {
+    .search-filter { appearance: auto; }
+    .search-filter:checked::before { display: none; }
+  }
+</style>

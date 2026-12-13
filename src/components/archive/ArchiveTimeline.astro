@@ -18,7 +18,6 @@ const { categories, tags, stats } = sidebar;
 const { archiveMonths, archiveView } = siteConfig.posts;
 const timeline = (date: string) => '/archives?date=' + date + '#archive-timeline';
 const primary = archiveView === 'cards' ? dateHref : timeline;
-const alternate = archiveView === 'cards' ? timeline : dateHref;
 const periods = new Set<string>();
 for (const { dateSegment } of chronological) {
   periods.add(dateSegment.slice(0, 4));
@@ -108,10 +107,7 @@ for (const { dateSegment } of chronological) {
         <section data-year={year}>
           <h2 id={'archive-' + year} class="archive-node scroll-mt-24">
             <a href={primary(year)} title={t('仅查看本年')}>{year}</a>
-            <span class="flex flex-wrap items-center gap-3 text-xs font-normal text-[var(--argon-text-muted)]">
-              <small class="text-xs">{quantity(count, '篇')}</small>
-              <a class="argon-accent-text" href={alternate(year)}>{archiveView === 'cards' ? t('时间线') : t('按卡片浏览')}</a>
-            </span>
+            <small class="sr-only">{quantity(count, '篇')}</small>
           </h2>
           {archiveMonths && months.length > 1 && (
             <nav aria-label={t('{year} 年月份', { year })} class="archive-shortcuts flex flex-wrap gap-3 text-xs">
@@ -126,13 +122,10 @@ for (const { dateSegment } of chronological) {
               <ul>
                 {posts.map((post) => (
                   <li class="archive-node">
-                    <a href={'/archives?date=' + post.dateSegment + '#archive-timeline'} title={t('仅查看当天')}>
+                    <a href={timeline(post.dateSegment)} title={t('仅查看当天')}>
                       <time datetime={post.dateSegment}>{post.dateSegment.slice(5)}</time>
                     </a>
-                    <a href={post.href} class="archive-title">
-                      {post.title}
-                      {post.categories[0] && <span class="text-xs text-[var(--argon-text-muted)]">{post.categories[0].name}</span>}
-                    </a>
+                    <a href={post.href} class="archive-title" title={post.categories[0]?.name}>{post.title}</a>
                   </li>
                 ))}
               </ul>
@@ -145,50 +138,51 @@ for (const { dateSegment } of chronological) {
 </article>
 
 <style>
+  /* 原版归档轴在正文左侧 110px，标题距轴心 28px，日期右对齐。 */
   .archive-years {
-    --axis: clamp(76px, 12vw, 120px);
-    --gap: clamp(15px, 5vw, 27px);
-    position: relative;
-    padding-block: 10px 1px;
+    margin-left: 110px;
+    border-left: 3px solid rgba(var(--themecolor-rgbstr), .2);
+    padding: 10px 0 10px 26px;
   }
-  .archive-years::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 var(--axis);
-    width: 3px;
-    background: rgba(var(--themecolor-rgbstr), .2);
-  }
+  .archive-years > section + section { padding-top: 5px; }
   .archive-node {
     position: relative;
-    display: grid;
-    grid-template-columns: var(--axis) minmax(0, 1fr);
-    column-gap: var(--gap);
-    align-items: baseline;
     margin-bottom: 25px;
-    line-height: 1.8;
+  }
+  .archive-node > a:first-child {
+    position: absolute;
+    top: 12px;
+    right: calc(100% + 51px);
+    white-space: nowrap;
+    line-height: 26px;
   }
   .archive-node::before {
     content: "";
     position: absolute;
-    top: .9em;
-    left: calc(var(--axis) + 1.5px);
+    top: 24px;
+    left: -28px;
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: var(--themecolor);
     translate: -50% -50%;
   }
-  h2.archive-node { font-size: 30px; font-weight: 700; color: var(--themecolor); }
+  h2.archive-node {
+    height: 50px;
+    font-size: 30px;
+    font-weight: 700;
+  }
   h2.archive-node::before { width: 14px; height: 14px; }
-  h3.archive-node { font-size: 24px; color: var(--themecolor); margin-bottom: 15px; }
-  .archive-node > :first-child { text-align: right; margin-right: var(--gap); white-space: nowrap; }
-  .archive-shortcuts { margin: -20px 0 15px calc(var(--axis) + var(--gap)); }
-  .archive-title { color: var(--argon-accent-text); font-size: 18px; }
-  .archive-title span { margin-inline-start: 8px; }
+  h2.archive-node:has(~ section h3) { margin-bottom: 15px; }
+  h3.archive-node { height: 30px; font-size: 24px; }
+  h3.archive-node a { opacity: .8; }
+  .archive-shortcuts { margin: -20px 0 15px; }
+  li.archive-node { padding-top: 7px; line-height: 1.8; font-size: 18px; }
+  :is(h2, h3).archive-node, .archive-title { color: var(--themecolor); }
+  :global(html.darkmode) :is(h2.archive-node, h3.archive-node, .archive-title) { color: var(--argon-title-color); }
   .archive-node a:is(:hover, :focus-visible) { text-decoration: underline; }
-  time { font-size: 15px; }
-  @media (max-width: 600px) {
-    .archive-years { margin-inline-start: -20px; --axis: 96px; }
-    .archive-title span { display: none; }
+  li.archive-node > a:first-child { font-size: 15px; }
+  @media (max-width: 900px) {
+    .archive-years { margin-left: 75px; }
   }
 </style>
