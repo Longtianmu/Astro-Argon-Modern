@@ -1,3 +1,4 @@
+/** robots.txt 输出路由：声明站点地图绝对地址。 */
 import type { APIRoute } from 'astro';
 import siteConfig from '@/config';
 

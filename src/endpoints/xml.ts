@@ -1,3 +1,4 @@
+/** XML 响应构造、XML 1.0 非法字符过滤与页面 canonical 地址拼接。 */
 import siteConfig from '@/config';
 
 /** 与页面的 canonical 一致。静态站按目录输出，Worker 使用不带尾斜杠的站内路由。 */

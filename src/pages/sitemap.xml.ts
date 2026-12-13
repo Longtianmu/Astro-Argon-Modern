@@ -1,3 +1,4 @@
+/** XML 站点地图输出路由（/sitemap.xml）。 */
 import type { APIRoute } from 'astro';
 
 import siteConfig from '@/config';

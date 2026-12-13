@@ -1,3 +1,4 @@
+/** 站点环境变量与 Cloudflare Workers 运行时绑定类型声明。 */
 interface ImportMetaEnv {
   readonly DEV_SERVER: boolean;
   readonly WORDPRESS: boolean;

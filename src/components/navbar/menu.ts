@@ -1,3 +1,4 @@
+/** 导航菜单项的当前页与父级高亮状态计算。 */
 import type { ResolvedNavMenuItem } from '@/content-sources';
 import { isPathActive } from '@/utils/url';
 

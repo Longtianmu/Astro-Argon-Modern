@@ -1,3 +1,4 @@
+/** 按 Argon 原版口径统计 HAST 树中的汉字数、英文词数与代码行数。 */
 import type { Parents, Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 import type { ReadingCounts } from '../../utils/text.ts';
