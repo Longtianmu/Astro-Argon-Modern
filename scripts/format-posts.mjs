@@ -1,3 +1,4 @@
+/** 为缺失永久 articleId 的已发布 Markdown 文章批量补写 ID（传 --check 仅校验）。 */
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 

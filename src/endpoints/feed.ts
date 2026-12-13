@@ -1,3 +1,4 @@
+/** 生成 RSS 2.0 与 Atom 1.0 订阅响应，按站点公开地址与永久 articleId 标识文章。 */
 import siteConfig from '@/config';
 import { getFeedPosts, type PostItem } from '@/content-sources';
 

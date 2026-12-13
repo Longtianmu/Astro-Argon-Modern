@@ -1,3 +1,4 @@
+/** 提取公开标题大纲供 Astro 生成唯一 ID，再还原完整正文树。 */
 import type { Element, Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 

@@ -1,3 +1,4 @@
+/** 客户端 DOM 查询、防重复绑定标记与全局滚动锁辅助函数。 */
 export function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }

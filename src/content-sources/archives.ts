@@ -1,3 +1,4 @@
+/** 首页排除过滤、年月归档及作者归集分组。 */
 import siteConfig from '../config/index.ts';
 import type { PostItem, TaxonomyRef } from './types';
 

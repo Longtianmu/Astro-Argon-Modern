@@ -1,3 +1,4 @@
+/** 本机配置页主脚本：表单绑定、ETag 并发校验、预览与保存。 */
 import { renderReading } from './reading.js';
 import { addButton, renderList, setupIconPicker } from './lists.js';
 

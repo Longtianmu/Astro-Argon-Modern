@@ -1,3 +1,4 @@
+/** 短代码容器内部文本行提取，用于解析时间轴与友链分组结构。 */
 import type { ElementContent } from 'hast';
 
 import { t } from '../../../utils/i18n.ts';

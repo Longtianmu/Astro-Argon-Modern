@@ -1,3 +1,4 @@
+/** HAST 节点构造、表格容器包装及可见文本过滤工具。 */
 import type { Element, ElementContent, Properties, Root, Text } from 'hast';
 import { toText } from 'hast-util-to-text';
 import { EXIT, SKIP, visit } from 'unist-util-visit';
