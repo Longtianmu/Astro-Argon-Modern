@@ -14,24 +14,16 @@ import shell from 'shiki/langs/shellscript.mjs';
 import sql from 'shiki/langs/sql.mjs';
 import typescript from 'shiki/langs/typescript.mjs';
 import yaml from 'shiki/langs/yaml.mjs';
-import dark from 'shiki/themes/github-dark.mjs';
-import light from 'shiki/themes/github-light.mjs';
-import vitesseDark from 'shiki/themes/vitesse-dark.mjs';
-import vitesseLight from 'shiki/themes/vitesse-light.mjs';
-import latte from 'shiki/themes/catppuccin-latte.mjs';
-import mocha from 'shiki/themes/catppuccin-mocha.mjs';
-import dawn from 'shiki/themes/rose-pine-dawn.mjs';
-import pine from 'shiki/themes/rose-pine.mjs';
-import oneLight from 'shiki/themes/one-light.mjs';
-import oneDark from 'shiki/themes/one-dark-pro.mjs';
 
-import { codeThemes } from './rehype-codeblock.ts';
+import siteConfig from '../../config/index.ts';
+import { resolveCodeThemes } from './code-themes.ts';
+
+export const codeThemes = await resolveCodeThemes(siteConfig.posts.codePalettes);
 
 function createHighlighter() {
   return createHighlighterCoreSync({
     engine: createJavaScriptRegexEngine(),
-    themes: [light, dark, vitesseLight, vitesseDark, latte, mocha, dawn, pine, oneLight, oneDark]
-      .filter(({ name }) => name === codeThemes.light || name === codeThemes.dark),
+    themes: Object.values(codeThemes),
     langs: [css, go, html, ini, javascript, json, nginx, php, python, shell, sql, typescript, yaml],
   });
 }
@@ -40,7 +32,7 @@ let highlighter: ReturnType<typeof createHighlighter> | undefined;
 
 export function highlight(code: string, lang: string) {
   highlighter ??= createHighlighter();
-  if (!highlighter.getLoadedLanguages().includes(lang)) return;
+  if (!highlighter.getLoadedLanguages().includes(lang)) lang = 'text';
   const [block] = highlighter.codeToHast(code, {
     lang, themes: codeThemes, defaultColor: false,
   }).children;

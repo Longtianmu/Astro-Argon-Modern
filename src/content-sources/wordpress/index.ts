@@ -302,8 +302,9 @@ export async function loadPreviews(posts: PostItem[]): Promise<PostItem[]> {
 
 async function renderArticle(body: string, link: string, post: ArticleInfo, routes: ContentRoutes, autoCover: boolean) {
   const { parseArticle } = await import('./html');
-  const hasLanguage = /<(?:pre|code)\b[^>]*(?:\blang(?:uage)?-|\bdata-lang(?:uage)?=)/i.test(body);
-  const highlight = siteConfig.posts.codeHighlight && hasLanguage ? (await import('../pipeline/highlight')).highlight : undefined;
+  // 未标注语言的代码块也要使用所选主题的前景、背景和固定明暗模式。
+  const hasCode = /<pre\b/i.test(body);
+  const highlight = siteConfig.posts.codeHighlight && hasCode ? (await import('../pipeline/highlight')).highlight : undefined;
   const renderMath = siteConfig.posts.math && body.includes('katex') ? (await import('katex')).renderToString : undefined;
   return parseArticle(body, link, post, routes, mediaProxy, highlight, renderMath, autoCover);
 }

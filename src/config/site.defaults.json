@@ -60,8 +60,13 @@
     "lazyThreshold": 800,
     "lazyEffect": "fade",
     "lazyPlaceholder": "none",
-    "codeTheme": "github",
-    "codeWrap": "mobile",
+    "codePalettes": {
+      "light": { "theme": "github-light", "colors": {} },
+      "dark": { "theme": "github-dark", "colors": {} }
+    },
+    "codeThemeMode": "auto",
+    "codeTransparent": false,
+    "codeWrap": true,
     "codeLineNumbers": true,
     "codeTransparentNumbers": false,
     "archiveMonths": true,

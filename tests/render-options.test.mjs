@@ -30,8 +30,8 @@ for (const [codeHighlight, codeStyle, math, codeTheme] of [
       configFile: false, envDir: false, resolve: { alias: { ...testAliases, './site-input.ts': file } },
     })).module;
     const { parseArticle } = await load('wordpress/html');
-    const { highlight } = await load('pipeline/highlight');
-    const { codeThemes, argonCodeblockTransformer, rehypeArticleMedia } = await load('pipeline/rehype-codeblock');
+    const { codeThemes, highlight } = await load('pipeline/highlight');
+    const { argonCodeblockTransformer, rehypeArticleMedia } = await load('pipeline/rehype-codeblock');
     const renderWP = (body) => parseArticle(body, wordpressOrigin + '/post/', dates, { posts: [] }, undefined, highlight, renderToString);
     const { html: wp, hasMath } = renderWP(html);
     assert.equal(hasMath, math);

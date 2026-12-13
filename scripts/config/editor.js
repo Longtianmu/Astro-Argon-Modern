@@ -1,4 +1,5 @@
 /** 本机配置页主脚本：表单绑定、ETag 并发校验、预览与保存。 */
+import { renderCodePalettes } from './code-palettes.js';
 import { setupImages, updateImages, imagePreviewUrl } from './images.js';
 import { renderReading } from './reading.js';
 import { addButton, renderList, setupIconPicker } from './lists.js';
@@ -13,6 +14,7 @@ const preview = $('#preview');
 const subtitle = $('#banner-subtitle');
 const extraSubtitles = $('#extra-subtitles');
 let gradients;
+let codeThemeOptions;
 let saved;
 let draft;
 let version;
@@ -151,6 +153,7 @@ function populate() {
   renderList($('#social-links'), draft.leftbar.socialLinks, { social: true, onChange: update });
   renderPalette();
   renderReading(draft, update, idPattern);
+  renderCodePalettes(draft.posts, codeThemeOptions, update);
   update();
 }
 
@@ -282,6 +285,8 @@ function updateVisibility(editing) {
     // 校验失败时会临时展开隐藏字段，保留正在更正的输入框。
     group.hidden = !visible && !group.contains(editing);
   }
+  $('#code-palettes').dataset.mode = posts.codeThemeMode;
+  $('#code-palettes').classList.toggle('transparent', posts.codeTransparent);
   const canAnimate = theme.clientNavigation && theme.pageAnimation;
   $('#entry-animation').hidden = !canAnimate;
   $('#entry-hint').hidden = canAnimate;
@@ -453,6 +458,8 @@ async function init() {
   const data = await request();
   if (!data) return;
   if (!saved.posts?.excludeCategories || !saved.pages) return showError('请重启本机配置服务以载入新版文章设置。');
+  codeThemeOptions = data.codeThemeOptions;
+  if (!codeThemeOptions) return showError('请重启本机配置服务以载入 Shiki 配色设置。');
   gradients = data.gradients;
   if (!gradients) return showError('请重启本机配置服务以载入新版横幅设置。');
   for (const radio of form.querySelectorAll('[name="banner.gradient"]')) {

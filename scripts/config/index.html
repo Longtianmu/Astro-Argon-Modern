@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/editor.css">
   <link rel="stylesheet" href="/lists.css">
   <link rel="stylesheet" href="/images.css">
+  <link rel="stylesheet" href="/code-palettes.css">
   <script type="module" src="/editor.js"></script>
 </head>
 <body>
@@ -379,7 +380,17 @@
             <div class="fields">
               <label class="toggle">语法高亮<input type="checkbox" role="switch" name="posts.codeHighlight"></label>
               <label class="toggle">Argon 工具栏与代码块样式<input type="checkbox" role="switch" name="posts.codeStyle"></label>
-              <label class="wide" data-when="posts.codeHighlight">代码配色<select name="posts.codeTheme"><option value="github">GitHub</option><option value="vitesse">Vitesse</option><option value="catppuccin">Catppuccin</option><option value="rose-pine">Rosé Pine</option><option value="one">One</option></select></label>
+              <div class="fields wide" data-when="posts.codeHighlight">
+                <label class="wide">代码配色模式<select name="posts.codeThemeMode">
+                  <option value="auto">跟随网站明暗模式</option>
+                  <option value="light">固定浅色</option>
+                  <option value="dark">固定深色</option>
+                </select></label>
+                <div class="fields wide" id="code-palettes"></div>
+                <p class="wide hint">上方示例由本机 Shiki 渲染。保存后请重启开发服务或重新构建站点。</p>
+              </div>
+              <label class="toggle wide">代码背景透明<input type="checkbox" role="switch" name="posts.codeTransparent"></label>
+              <p class="wide hint" data-when="posts.codeTransparent">透明时显示文章底色。建议让配色跟随网站明暗模式，避免文字与底色过于接近。全屏仍保留代码底色。</p>
               <label class="wide" data-when="posts.codeStyle">代码自动换行<select name="posts.codeWrap">
                 <option value="mobile">仅窄屏（窗口宽度不足 768 px）</option>
                 <option value="true">所有屏幕</option>

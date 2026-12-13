@@ -10,8 +10,8 @@ description: "使用本机配置页编辑 Astro 博客的 site.settings.json，�
 ## 启动与访问
 
 1. 确认仓库根目录及 [package.json](../../../package.json) 中的 `config` 脚本。全新检出后在 Node.js ≥ 22.23.4 下执行 `npm ci`，已有依赖则直接启动。
-2. 个人使用直接运行 `npm run config` 自动打开浏览器（macOS 也可双击 [配置博客.command](../../../配置博客.command)）。由 Agent 操作或需指定端口时运行 `npm run config -- --no-open`（支持 `-- --port <端口>`，默认动态分配端口），再访问终端输出的 `http://127.0.0.1:<端口>/`。若本仓库已有配置服务在运行，可直接复用。
-3. 若用户仅要求打开配置页，确认地址可访问后保持服务运行并告知本机地址即可（无需启动 Astro 开发服务）。提醒用户可在终端按 `Ctrl+C` 停止，或由 Agent 代为关闭。
+2. 个人使用直接运行 `npm run config` 自动打开浏览器（macOS 也可双击 [配置博客.command](../../../配置博客.command)）。自动化操作或需指定端口时运行 `npm run config -- --no-open`（支持 `-- --port <端口>`，默认动态分配端口），再访问终端输出的 `http://127.0.0.1:<端口>/`。若本仓库已有配置服务在运行，可直接复用。
+3. 若用户仅要求打开配置页，确认地址可访问后保持服务运行并告知本机地址即可（无需启动 Astro 开发服务）。提醒用户可在终端按 `Ctrl+C` 停止，或由助手代为关闭。
 
 ## 配置分类与字段范围
 
@@ -22,7 +22,7 @@ description: "使用本机配置页编辑 Astro 博客的 site.settings.json，�
 | 站点信息 | **基本信息**（标题、副标题、描述、公开站点地址 `site.url`、SEO 关键词 `site.keywords`）、**作者资料**（名称、头像、简介、所在地）、**语言与时区**（`site.lang`、`site.timeZone`）、**内容源与开发**（`contentSource`、Markdown 目录、WordPress 首页/菜单/媒体/缓存，以及开发测试面板开关 `dev.enableTestSwitcher`） |
 | 主题外观 | **默认外观**（亮暗模式、`theme.defaultAmoled` 夜间默认纯黑、定时起止时间、主题色、圆角、字体、阴影、沉浸色、毛玻璃）、**页面切换与滚动**（无刷新导航、切页动画、`theme.scrollAfterNavigation` 切页后回顶、平滑滚动）、**访客设置**（设置按钮、移动端按钮折叠 `theme.collapseButtons`、浮动按钮换边、夜间快捷按钮、自选主题色）、**预设颜色**、**页面背景**（日夜背景图 `dayBgImage`/`nightBgImage`、背景不透明度 `backgroundOpacity`） |
 | 布局与横幅 | **页面布局**（栏数、文章列表列数/瀑布流、瀑布流间距、宽屏最大宽度、横幅底部波浪）、**顶部横幅**（样式、日间渐变 `banner.gradient`、透明横幅 `banner.transparent`、标题阴影 `banner.textShadow`、背景几何装饰、标题、高度、背景图、副标题列表与打字机间隔） |
-| 文章与阅读 | **文章列表**（每页篇数、自动摘要长度/行数/短代码处理、首页排除分类或标签）、**封面与卡片**（展示范围、自动首图、详情位置、卡片样式、入场动画）、**文章信息**（发布/更新时间、作者、分类、字数、阅读时长、顺序、简洁模式及生效范围、Argon 计数与阅读速度、`[hide_reading_time]` 范围）、**正文阅读**（目录层级/编号、标题样式、日期格式、参考文献标题、中西文间距、作者归档）、**正文图片**（灯箱模式、滚轮行为、空闲隐藏、单图缩放参数与 `cubic-bezier` 缓动、懒加载预取/效果 `fade`/`slideDown`/`none` 与 14 种加载占位含 11 款 SVG 动画）、**代码块**（数学公式 `posts.math`、语法高亮 `posts.codeHighlight`、代码块工具栏 `posts.codeStyle`、5 套配色 `github`/`vitesse`/`catppuccin`/`rose-pine`/`one`、行号、透明行号、换行策略 `mobile`/布尔值）、**文章归档**（卡片/时间线视图与月份节点）、**文章推荐与分享**（含 `relatedOrder` 与 `shareChannels`）、**过时提醒与附言**（含 `posts.footerHtml` 文末附加 HTML）、**独立页面**、**文章赞赏**、**逐篇设置**（按永久 ID 配置 `articleOverrides`，优先级与规则见[逐篇设置](../../../content/posts/docs-appearance-and-reading.md#逐篇设置)） |
+| 文章与阅读 | **文章列表**（每页篇数、自动摘要长度/行数/短代码处理、首页排除分类或标签）、**封面与卡片**（展示范围、自动首图、详情位置、卡片样式、入场动画）、**文章信息**（发布/更新时间、作者、分类、字数、阅读时长、顺序、简洁模式及生效范围、Argon 计数与阅读速度、`[hide_reading_time]` 范围）、**正文阅读**（目录层级/编号、标题样式、日期格式、参考文献标题、中西文间距、作者归档）、**正文图片**（灯箱模式、滚轮行为、空闲隐藏、单图缩放比例/倍率/时长与 `cubic-bezier` 缓动、懒加载预取/效果 `fade`/`slideDown`/`none` 与 14 种加载占位含 11 款 SVG 动画）、**代码块**（数学公式 `posts.math`、语法高亮 `posts.codeHighlight`、代码块工具栏 `posts.codeStyle`、亮/暗独立配色 `posts.codePalettes` 含 Shiki 内置主题/Darcula/VS Code JSON 导入与语法颜色微调、跟随模式 `posts.codeThemeMode`、透明背景 `posts.codeTransparent`、行号、透明行号、自动换行 `posts.codeWrap` 默认开启，可选关闭或仅窄屏 `"mobile"`）、**文章归档**（卡片/时间线视图与月份节点）、**文章推荐与分享**（含 `relatedOrder` 与 `shareChannels`）、**过时提醒与附言**（含 `posts.footerHtml` 文末附加 HTML）、**独立页面**、**文章赞赏**、**逐篇设置**（按永久 ID 配置 `articleOverrides`，优先级与规则见[逐篇设置](../../../content/posts/docs-appearance-and-reading.md#逐篇设置)） |
 | 导航菜单 | **顶栏与搜索**（标志 `navbar.logo`、显示方式 `brandDisplay`、品牌文案与链接、毛玻璃 `blur`、渐变遮罩 `mask`、滚动模式、分组点击行为、失焦收起、搜索开关/提示词、`search.includePages`、`search.showFilters`、`search.pageFirst`、`search.defaultType` 与 WordPress 菜单来源）、**顶栏菜单**、**左侧栏菜单** |
 | 侧栏与页脚 | **个人侧栏**（署名 `leftbar.authorName`、标题、副标题、统计、文章数链接 `leftbar.archiveUrl`、搜索开关）、**社交链接**、**站点公告**（含 `rightbar.announcement.html`）、**右侧栏**（公告位置、近期文章条数、分类/标签云开关）、**页脚**（版权文案、自定义 HTML、隐藏主题作者）、**高级 · 全站 HTML 与脚本**（`site.headHtml`、`site.bodyEndHtml`） |
 
@@ -35,7 +35,7 @@ description: "使用本机配置页编辑 Astro 博客的 site.settings.json，�
 
 ## 效果验证
 
-配置页顶栏「预览」仅示意布局、横幅、渐变、背景图与配色（不渲染真实文章、菜单与高级 HTML 脚本）；验证真实页面、菜单与文章渲染需在仓库根目录启动 `npm run dev -- --background` 并访问输出地址（修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle`、`posts.codeTheme` 等构建期/启动期选项后需重启开发服务），或在干净副本中执行 `npm run build` 后运行 `npm run preview`。
+配置页顶栏「预览」仅示意布局、横幅、渐变、背景图与配色（不渲染真实文章、菜单与高级 HTML 脚本）；验证真实页面、菜单与文章渲染需在仓库根目录启动 `npm run dev -- --background` 并访问输出地址（修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle`、`posts.codePalettes`、`posts.codeThemeMode`、`posts.codeWrap` 等构建期/启动期选项后需重启开发服务），或在干净副本中执行 `npm run build` 后运行 `npm run preview`。
 
 - **外观与响应式**：建议使用无访客本地缓存的隐私窗口检查。三栏布局需 ≥ 1101 px，普通双列列表需 ≥ 768 px；[瀑布流](../../../src/scripts/features/masonry.ts)按主栏可用宽度自适应列数。若左下角开发测试面板覆盖了设置，点击「清除预览覆盖」恢复。
 - **环境变量覆盖**：配置页读取 `development` 模式环境。若 `.env*` 或 `.dev.vars*` 设置了 `CONTENT_SOURCE` 或 `WP_CACHE_TTL`，对应控件在界面中会被标记覆盖并隐藏/锁定。生产构建实际使用的内容源可通过 `npm run --silent deploy:plan` 核对。

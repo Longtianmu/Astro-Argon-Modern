@@ -30,7 +30,7 @@ pinned: true
 | :--- | :--- | :--- |
 | 渲染方式 | 服务端 PHP 实时渲染 | 构建期静态 HTML 输出 |
 | 图标方案 | 完整 Font Awesome 字体包 | 构建期按需内联 SVG |
-| 配置管理 | 数据库后台选项页 | `site.config.ts` + Zod 强校验 |
+| 配置管理 | 数据库后台选项页 | 本机可视化配置页 + Zod 校验 |
 | 部署成本 | 需要服务器与数据库 | 任意静态托管 / CDN 边缘节点 |
 | 访客偏好 | Cookie / LocalStorage | 同步 `<head>` 恢复，无首屏闪烁 |
 
@@ -38,31 +38,31 @@ pinned: true
 
 在设计这套主题时，我们严格遵循原版 Argon 的配置分层思路：
 
-1. **站长权威配置（构建期生效）**：包括页面栏数（`single` / `double` / `double-reverse` / `triple`）、文章列表列数、主色调、磨砂玻璃开关与卡片圆角。这些选项统一定义在 `src/config/site.config.ts`，不在前台暴露给访客随意修改，确保站点视觉统一。
+1. **站长全局配置（构建期生效）**：包括页面栏数（`single` / `double` / `double-reverse` / `triple`）、文章列表列数、主色调、磨砂玻璃开关与卡片圆角。这些选项通过本机配置页（`npm run config`）统一保存在 `src/config/site.settings.json`，不在前台暴露给访客随意修改，确保站点视觉统一。
 2. **访客阅读偏好（本地持久化）**：仅在右下角阅读设置面板中提供与阅读体验直接相关的选项——夜间模式（浅色 / 深色 / 跟随系统 / AMOLED 纯黑）、正文字体（无衬线 / 衬线）、卡片阴影深度与护眼滤镜。
 
 ## 集中式站点配置示例
 
-所有站点元数据、导航菜单与侧边栏小组件都通过 TypeScript 声明，并在构建时由 `astro/zod` 校验，避免因拼写错误导致线上页面异常：
+所有站点元数据、导航菜单与侧边栏组件都由本机配置页生成为 `src/config/site.settings.json`（未保存时读取仓库默认配置 `src/config/site.defaults.json`），并在构建时通过 `astro/zod` 校验，避免拼写或类型错误导致页面异常：
 
-```ts
-// src/config/site.config.ts
-export const rawSiteConfig: SiteConfig = {
-  layout: {
-    mode: 'double',          // 'single' | 'double' | 'double-reverse' | 'triple'
-    postListColumns: 1,      // 1 或 2 列文章卡片
-    showBannerWave: true,    // 顶部横幅底部动态波浪
+```json
+// src/config/site.settings.json（节选）
+{
+  "layout": {
+    "mode": "double",
+    "postListColumns": 1,
+    "showBannerWave": true
   },
-  theme: {
-    primaryColor: '#5e72e4',
-    defaultColorMode: 'light',
-    frostedGlass: false,
-    cardRadius: 6,
-    showSettingsButton: true,
-    allowUserColorPicker: false,
-    enableAmoledDark: true,
-  },
-};
+  "theme": {
+    "primaryColor": "#5e72e4",
+    "defaultColorMode": "light",
+    "frostedGlass": false,
+    "cardRadius": 6,
+    "showSettingsButton": true,
+    "allowUserColorPicker": false,
+    "defaultAmoled": false
+  }
+}
 ```
 
 ## 四种桌面布局与响应式适配
@@ -72,7 +72,7 @@ export const rawSiteConfig: SiteConfig = {
 - **单栏模式（`single`）**：主内容区居中展示，隐藏桌面侧边栏，适合纯阅读型技术专栏。
 - **双栏模式（`double`）**：左侧固定 `260px` 边栏（搜索、菜单、站点概览 / 文章目录）+ 右侧主内容流，是最经典的 Argon 布局。
 - **双栏反转（`double-reverse`）**：主内容居左、侧边栏居右，符合部分英文技术博客的阅读习惯。
-- **三栏模式（`triple`）**：在 `>=1280px` 宽屏下额外展开右侧边栏，集中呈现站点公告、分类统计、标签云与近期文章。
+- **三栏模式（`triple`）**：在 `≥ 1101 px` 宽屏下额外展开右侧边栏，集中呈现站点公告、分类统计、标签云与近期文章。
 
 在平板与移动端（`<1024px`）上，左侧边栏会自动收起为流畅的抽屉面板，不占用正文宽度，也不产生重复的 DOM 节点。
 
@@ -94,10 +94,10 @@ tags:
 
 ## 数学公式与多语言代码块支持
 
-技术写作经常需要表达算法复杂度或静态构建性能模型。例如，在中英文混排场景下，文章预估阅读时长 $T_{\text{read}}$ 可以按中文字符数 $N_{\text{cjk}}$ 与英文词数 $N_{\text{latin}}$ 联合估算：
+技术写作经常需要表达算法复杂度或静态构建性能模型。例如，在中英文混排场景下，文章预估阅读时长 $T_{\text{read}}$ 默认按每分钟 300 汉字、160 英文词与 20 行代码联合估算：
 
 $$
-T_{\text{read}} = \max\left(1, \left\lceil \frac{N_{\text{cjk}}}{300} + \frac{N_{\text{latin}}}{200} \right\rceil\right)
+T_{\text{read}} = \max\left(1, \left\lceil \frac{N_{\text{cjk}}}{300} + \frac{N_{\text{latin}}}{160} + \frac{N_{\text{code}}}{20} \right\rceil\right)
 $$
 
 在页面构建阶段，Astro 组件与静态部署配置同样享有完整的语法高亮与 macOS 风格工具栏：
@@ -120,4 +120,4 @@ location / {
 }
 ```
 
-祝写作愉快！如果你对页面布局、配色或正文排版有任何想法，欢迎直接修改 `src/config/site.config.ts` 进行体验。
+祝写作愉快！如果你对页面布局、配色或正文排版有任何想法，欢迎运行 `npm run config` 打开本机配置页调整体验。

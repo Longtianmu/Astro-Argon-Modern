@@ -1,20 +1,30 @@
-/* === Shiki 双主题变量绑定 === */
+/* === Shiki 由站点亮暗模式或固定配色驱动，工具栏与纯代码块共享 === */
 .astro-code,
 .astro-code span {
-  color: var(--shiki-light);
-  background-color: var(--shiki-light-bg);
+  color: var(--shiki-light, inherit);
+  font-style: var(--shiki-light-font-style, inherit);
+  font-weight: var(--shiki-light-font-weight, inherit);
+  text-decoration: var(--shiki-light-text-decoration, none);
 }
 
-html.darkmode .astro-code,
-html.darkmode .astro-code span {
-  color: var(--shiki-dark);
-  background-color: var(--shiki-dark-bg);
+.astro-code {
+  background-color: var(--shiki-light-bg, transparent);
 }
 
-/* 无语言围栏沿用普通代码块的主题色，无需为纯文本加载高亮器。 */
-.argon-codeblock[data-code-lang="TEXT"] .astro-code,
-.argon-codeblock[data-code-lang="TEXT"] .astro-code span {
-  color: inherit;
+html:is([data-code-theme="dark"], .darkmode:not([data-code-theme="light"])) .astro-code {
+  background-color: var(--shiki-dark-bg, transparent);
+}
+
+html:is([data-code-theme="dark"], .darkmode:not([data-code-theme="light"])) :is(.astro-code, .astro-code span) {
+  color: var(--shiki-dark, inherit);
+  font-style: var(--shiki-dark-font-style, inherit);
+  font-weight: var(--shiki-dark-font-weight, inherit);
+  text-decoration: var(--shiki-dark-text-decoration, none);
+}
+
+/* 覆盖代码外框和 pre 两层底色。全屏对话框保留实底，避免与后面的文章重叠。 */
+html[data-code-transparent] .argon-codeblock:not(.is-fullscreen),
+html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
   background-color: transparent;
 }
 

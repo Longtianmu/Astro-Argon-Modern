@@ -8,8 +8,8 @@ import { masonryColumns } from '../src/scripts/features/masonry.ts';
 import { spaceCjk } from '../src/scripts/features/reading.ts';
 import { paginationItems } from '../src/utils/pagination.ts';
 import { formatPhpDate } from '../src/utils/date.ts';
-import { highlight } from '../src/content-sources/pipeline/highlight.ts';
-import { argonCodeblockTransformer, codeThemes, rehypeArticleMedia } from '../src/content-sources/pipeline/rehype-codeblock.ts';
+import { codeThemes, highlight } from '../src/content-sources/pipeline/highlight.ts';
+import { argonCodeblockTransformer, rehypeArticleMedia } from '../src/content-sources/pipeline/rehype-codeblock.ts';
 import { testAliases } from './fixtures/config.mjs';
 
 const vite = { configFile: false, envDir: false, resolve: { alias: testAliases } };
@@ -128,8 +128,8 @@ test('手写 HTML 与围栏代码各包装一次，保留纯 pre、禁用标记�
     '![远处](/b.jpg)',
     '<img src="/now.jpg" loading="eager">',
   ].join('\n\n'));
-  assert.equal(code.match(/<figure class="argon-codeblock"/g)?.length, 4);
-  assert.equal(code.match(/data-wrap-mobile/g)?.length, 4);
+  assert.equal(code.match(/<figure class="argon-codeblock wrap-lines"/g)?.length, 4);
+  assert.doesNotMatch(code, /data-wrap-mobile/);
   assert.equal(code.match(/data-code-lang="TEXT"/g)?.length, 2);
   assert.equal(code.match(/data-code-action=/g)?.length, 20);
   assert.match(code, /<pre[^>]*id="old"/);

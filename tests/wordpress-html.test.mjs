@@ -31,7 +31,7 @@ test('旧版 pre.code 和标准 HTML 代码启用工具栏，普通排版与显�
     '<pre><code class="language-js no-hljs">asText()</code></pre>',
   );
   assert.equal(html.match(/data-code-action=/g)?.length, 10);
-  assert.equal(html.match(/data-wrap-mobile/g)?.length, 2);
+  assert.equal(html.match(/class="argon-codeblock wrap-lines"/g)?.length, 2);
   assert.match(html, /data-code-lang="TEXT".*id="wp-old"/s);
   assert.match(html, /data-code-lang="JS"/);
   assert.match(html, /<pre class="wp-block-preformatted">  列一    列二<\/pre>/);

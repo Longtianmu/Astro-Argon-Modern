@@ -76,7 +76,7 @@ test('配置表单覆盖站点选项，联动条件及下拉选项与校验规�
   });
   // 可增删的列表和由服务端下发选项的控件单独绘制。
   const dynamic = {
-    'layout.mode': 'layouts', 'layout.postListColumns': 'post-lists', 'theme.defaultColorMode': 'color-modes',
+    'posts.codePalettes': 'code-palettes', 'layout.mode': 'layouts', 'layout.postListColumns': 'post-lists', 'theme.defaultColorMode': 'color-modes',
     'theme.presetColors': 'palette', 'banner.subtitles': 'banner-subtitle', 'posts.metaOrder': 'meta-order',
     'posts.shareChannels': 'share-order', articleOverrides: 'article-rules', 'navbar.menus': 'navbar-menus',
     'leftbar.menus': 'leftbar-menus', 'leftbar.socialLinks': 'social-links',
@@ -90,16 +90,20 @@ test('配置表单覆盖站点选项，联动条件及下拉选项与校验规�
     const input = fields.get(path);
     assert.ok(input, path);
     if (Array.isArray(value)) assert.ok('dataTerms' in input.properties, path);
-    if (typeof value === 'boolean') assert.equal(input.properties.type, 'checkbox', path);
+    if (path === 'posts.codeWrap') {
+      assert.equal(input.tagName, 'select');
+      assert.deepEqual(input.children.filter((item) => item.tagName === 'option')
+        .map((option) => option.properties.value).sort(), ['false', 'mobile', 'true']);
+    } else if (typeof value === 'boolean') assert.equal(input.properties.type, 'checkbox', path);
     if (typeof value === 'number') assert.ok(input.properties.type === 'number' || 'dataNumber' in input.properties, path);
   }
   check(siteConfigSchema.parse(rawSiteConfig), '');
 });
 
-test('代码默认只在窄屏换行，保留旧版显式开启或关闭换行的设置', () => {
+test('代码默认开启换行，保留窄屏模式与旧版布尔设置', () => {
   const posts = siteConfigSchema.shape.posts;
-  assert.equal(posts.parse({}).codeWrap, 'mobile');
-  assert.equal(rawSiteConfig.posts.codeWrap, 'mobile');
+  assert.equal(posts.parse({}).codeWrap, true);
+  assert.equal(rawSiteConfig.posts.codeWrap, true);
   for (const codeWrap of [true, false, 'mobile']) {
     assert.equal(posts.parse({ codeWrap }).codeWrap, codeWrap);
   }
@@ -407,4 +411,26 @@ test('限制自定义缓动的横坐标并拒绝非 CSS 曲线', () => {
   for (const value of ['ease; color: red', 'cubic-bezier(1.2,0,1,0)', 'cubic-bezier(0,0,1)', 'cubic-bezier(0,,1,1)']) {
     assert.equal(posts.safeParse({ zoomEasing: value }).success, false);
   }
+});
+
+test('代码预览只读取配色，导入文件先校验，保存刷新后仍然保持独立主题', async (t) => {
+  const { config, origin, save, read, url } = await setup(t);
+  const before = read();
+  const preview = (palette) => fetch(origin + '/api/code-preview', {
+    method: 'POST', headers: { origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'dark', palette }),
+  });
+  const dark = { theme: 'darcula', colors: { comment: '#abcdef' } };
+  const response = await preview(dark);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).bg, '#2b2b2b');
+  assert.equal((await preview({ theme: 'custom' })).status, 422);
+  assert.equal(read(), before);
+  config.posts.codePalettes.dark = dark;
+  config.posts.codeThemeMode = 'dark';
+  config.posts.codeTransparent = true;
+  assert.equal((await save(config)).status, 200);
+  const data = await (await fetch(url)).json();
+  assert.deepEqual(data.config.posts, config.posts);
+  assert.ok(data.codeThemeOptions.some(({ id }) => id === 'darcula'));
 });

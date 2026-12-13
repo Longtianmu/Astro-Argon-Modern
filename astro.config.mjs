@@ -16,15 +16,16 @@ import remarkMath from 'remark-math';
 import { loadEnv } from 'vite';
 
 import { buildOutputIntegration } from './integrations/build-output.ts';
+import { codeThemePlugin } from './integrations/code-themes.ts';
 import { formatPosts } from './integrations/format-posts.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig, siteConfigSchema } from './src/config/index.ts';
 import { devVarsFile, settingsFile } from './src/config/site-files.ts';
 import { siteInputPath } from './src/config/site-input.ts';
 import { footnoteBackLabel, t, themeI18n } from './src/utils/i18n.ts';
-import { highlight } from './src/content-sources/pipeline/highlight.ts';
+import { codeThemes, highlight } from './src/content-sources/pipeline/highlight.ts';
 import { wrapTables } from './src/content-sources/pipeline/hast.ts';
-import { argonCodeblockTransformer, codeThemes, rehypeArticleMedia } from './src/content-sources/pipeline/rehype-codeblock.ts';
+import { argonCodeblockTransformer, rehypeArticleMedia } from './src/content-sources/pipeline/rehype-codeblock.ts';
 import { rehypeHeadingOutline, rehypeRestoreArticle } from './src/content-sources/pipeline/rehype-headings.ts';
 import {
   rehypeArgonShortcodes,
@@ -116,6 +117,7 @@ export default defineConfig({
     },
     plugins: [
       tailwindcss(),
+      codeThemePlugin(siteConfig.posts.codePalettes),
       wordpress && {
         name: 'exclude-worker-preview-vars',
         apply: 'build',

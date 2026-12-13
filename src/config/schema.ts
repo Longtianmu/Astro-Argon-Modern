@@ -1,5 +1,6 @@
 /** 站点配置在构建阶段校验，输入与解析结果的类型均从这里推导。 */
 import { z } from 'astro/zod';
+import { codePalettes, legacyCodeThemes, legacyPalettes } from './code-theme-settings.ts';
 import { articleIdPattern } from '../content-sources/article-id.ts';
 
 import { parseHttpUrl, siteHref, tryParseUrl } from '../utils/url.ts';
@@ -183,9 +184,12 @@ export const siteConfigSchema = z.strictObject({
     lazyThreshold: z.number().int().min(0).max(5000).default(800),
     lazyEffect: z.enum(['fade', 'slideDown', 'none']).default('fade'),
     lazyPlaceholder: z.enum(['none', 'color', 'pulse', 'loader1', 'loader2', 'loader3', 'loader4', 'loader5', 'loader6', 'loader7', 'loader8', 'loader9', 'loader10', 'loader11']).default('none'),
-    codeTheme: z.enum(['github', 'vitesse', 'catppuccin', 'rose-pine', 'one']).default('github'),
+    codeTheme: z.enum(Object.keys(legacyCodeThemes) as (keyof typeof legacyCodeThemes)[]).optional(),
+    codePalettes: codePalettes.default(() => legacyPalettes()),
+    codeThemeMode: z.enum(['auto', 'light', 'dark']).default('auto'),
+    codeTransparent: z.boolean().default(false),
     // 旧配置中的布尔值仍分别表示始终换行和始终保留原行。
-    codeWrap: z.literal([true, false, 'mobile']).default('mobile'),
+    codeWrap: z.literal([true, false, 'mobile']).default(true),
     codeLineNumbers: z.boolean().default(true),
     codeTransparentNumbers: z.boolean().default(false),
     archiveMonths: z.boolean().default(true),
@@ -237,6 +241,10 @@ export const siteConfigSchema = z.strictObject({
       message: z.string().trim().default('感谢你的支持！'),
     }).prefault({}),
     footerNote: z.string().default(''),
+  }).overwrite(({ codeTheme, ...posts }) => {
+    // 一次性展开旧的成对预设，保存后只保留独立配色。
+    if (codeTheme) posts.codePalettes = legacyPalettes(codeTheme);
+    return posts;
   }).prefault({}),
 
   pages: z.strictObject({

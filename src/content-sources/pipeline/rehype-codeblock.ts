@@ -11,14 +11,7 @@ import siteConfig from '../../config/index.ts';
 import type { highlight } from './highlight.ts';
 import { h, textNode } from './hast.ts';
 
-const { codeTheme, codeWrap, codeLineNumbers, codeTransparentNumbers } = siteConfig.posts;
-export const codeThemes = ({
-  github: { light: 'github-light', dark: 'github-dark' },
-  vitesse: { light: 'vitesse-light', dark: 'vitesse-dark' },
-  catppuccin: { light: 'catppuccin-latte', dark: 'catppuccin-mocha' },
-  'rose-pine': { light: 'rose-pine-dawn', dark: 'rose-pine' },
-  one: { light: 'one-light', dark: 'one-dark-pro' },
-} as const)[codeTheme];
+const { codeWrap, codeLineNumbers, codeTransparentNumbers } = siteConfig.posts;
 
 /**
  * 从 `<pre>` 节点或其子 `<code>` 节点提取代码语言标识，默认回退为 `TEXT`。

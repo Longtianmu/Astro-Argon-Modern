@@ -44,7 +44,7 @@ function markdownFiles(base: string) {
         codeStyle: siteConfig.posts.codeStyle,
         codeHighlight: siteConfig.posts.codeHighlight,
         math: siteConfig.posts.math,
-        codeTheme: siteConfig.posts.codeTheme,
+        codePalettes: siteConfig.posts.codePalettes,
         codeWrap: siteConfig.posts.codeWrap,
         codeLineNumbers: siteConfig.posts.codeLineNumbers,
         codeTransparentNumbers: siteConfig.posts.codeTransparentNumbers,

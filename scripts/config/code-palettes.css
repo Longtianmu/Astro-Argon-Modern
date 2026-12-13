@@ -1,0 +1,24 @@
+/* 两个主题使用同一段示例。透明状态透出模拟的日间或夜间文章底色。 */
+.code-palette { display: grid; min-width: 0; gap: 12px; }
+.sample-paper { background: white; border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
+[data-side="dark"] .sample-paper { background: #22252a; }
+.sample-paper pre {
+  margin: 0;
+  padding: 16px;
+  min-height: 120px;
+  overflow-x: auto;
+  font: 13px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.sample-paper pre > span { display: block; }
+#code-palettes.transparent pre { background-color: transparent !important; }
+#code-palettes[data-mode="dark"] [data-side="dark"] .sample-paper,
+#code-palettes[data-mode="light"] [data-side="light"] .sample-paper { outline: 2px solid var(--primary); }
+.code-palette summary { justify-content: flex-start; color: var(--accent); }
+.code-palette details > :not(summary) { margin-top: 14px; }
+.palette-error { color: #98263b; overflow-wrap: anywhere; }
+.code-colors { display: grid; gap: 8px; }
+.code-colors > div { display: grid; grid-template-columns: 1fr minmax(88px, 44%); align-items: center; gap: 10px; }
+.code-colors label, .code-import { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.code-colors input[type="text"] { height: 36px; padding: 0 8px; font-family: ui-monospace, monospace; }
+.code-import { flex-wrap: wrap; }
+.code-palette button { font-size: 13px; padding: 0 10px; height: 36px; }

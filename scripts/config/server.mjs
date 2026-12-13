@@ -9,6 +9,8 @@ import { parseArgs, parseEnv } from 'node:util';
 import { loadEnv } from 'vite';
 import { articleIdPattern } from '../../src/content-sources/article-id.ts';
 import { siteConfigSchema } from '../../src/config/schema.ts';
+import { codeThemeOptions } from '../../src/config/code-theme-catalog.ts';
+import { codePalettes } from '../../src/config/code-theme-settings.ts';
 import { gradients } from '../../src/config/gradients.ts';
 import { devVarsFile, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
 import { colorModes, layoutOptions, maxCardRadius, postListOptions } from '../../src/config/preferences.ts';
@@ -18,6 +20,8 @@ const assets = new Map([
   ['/favicon.svg', ['../../public/favicon.svg', 'image/svg+xml']],
   ['/editor.css', ['editor.css', 'text/css']],
   ['/editor.js', ['editor.js', 'text/javascript']],
+  ['/code-palettes.js', ['code-palettes.js', 'text/javascript']],
+  ['/code-palettes.css', ['code-palettes.css', 'text/css']],
   ['/images.css', ['images.css', 'text/css']],
   ['/images.js', ['images.js', 'text/javascript']],
   ['/lists.css', ['lists.css', 'text/css']],
@@ -125,20 +129,21 @@ export function createConfigServer({
         res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'");
         return createReadStream(file).on('error', () => res.destroy()).pipe(res);
       }
-      if (req.url !== '/api/config') return json(404, { error: '找不到页面。' });
+      const preview = req.url === '/api/code-preview' && req.method === 'POST';
+      if (!preview && req.url !== '/api/config') return json(404, { error: '找不到页面。' });
       const { CONTENT_SOURCE, WP_CACHE_TTL } = readEnv();
       const source = siteConfigSchema.shape.contentSource.optional().safeParse(CONTENT_SOURCE);
       const overrides = { source: source.success ? source.data : 'invalid', cacheTtl: Boolean(WP_CACHE_TTL) };
       function sendConfig(text, config) {
         res.setHeader('ETag', revision(text));
-        json(200, { config, overrides, gradients, colorModes, layoutOptions, postListOptions, maxCardRadius, articleIdPattern: articleIdPattern.source });
+        json(200, { config, overrides, codeThemeOptions, gradients, colorModes, layoutOptions, postListOptions, maxCardRadius, articleIdPattern: articleIdPattern.source });
       }
       if (req.method === 'GET') {
         const { text } = readSiteFile(file);
         const checked = validate(JSON.parse(text));
         return checked.error ? json(422, checked) : sendConfig(text, checked.config);
       }
-      if (req.method !== 'PUT') return json(405, { error: '不支持该请求。' });
+      if (!preview && req.method !== 'PUT') return json(405, { error: '不支持该请求。' });
       if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
         return json(415, { error: '仅支持 JSON。' });
       }
@@ -154,6 +159,18 @@ export function createConfigServer({
         input = JSON.parse(body);
       } catch {
         return json(400, { error: '配置不是有效的 JSON。' });
+      }
+      if (preview) {
+        const type = input?.type;
+        if (type !== 'light' && type !== 'dark') return json(422, { error: '请选择浅色或深色。' });
+        const result = codePalettes.shape[type].safeParse(input.palette);
+        if (!result.success) return json(422, { error: '主题无效。请使用含 tokenColors 数组的独立 VS Code JSON 主题，颜色需为十六进制。' });
+        try {
+          const { codePreview } = await import('./code-preview.mjs');
+          return json(200, await codePreview(type, result.data));
+        } catch {
+          return json(422, { error: 'Shiki 无法解析这个主题，请检查主题的颜色和语法规则。' });
+        }
       }
       const checked = validate(input);
       if (checked.error) return json(422, checked);
