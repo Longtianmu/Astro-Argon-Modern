@@ -31,6 +31,16 @@ const settings = {
     author: { ...defaults.site.author, name: GITHUB_REPOSITORY.split('/')[0], bio: description },
   },
   markdown: { postsDir, pagesDir: './content/docs-pages' },
+  theme: { ...defaults.theme, defaultColorMode: 'system' },
+  layout: { ...defaults.layout, postListColumns: 'masonry', showBannerWave: true },
+  posts: {
+    ...defaults.posts,
+    codeThemeMode: 'dark',
+    codePalettes: {
+      ...defaults.posts.codePalettes,
+      dark: { ...defaults.posts.codePalettes.dark, theme: 'darcula' },
+    },
+  },
   banner: { ...defaults.banner, title, subtitles: ['使用文档与主题演示'] },
   navbar: { ...defaults.navbar, brandText: title, menus: [guides[0], { label: '文档目录', children: guides }, github] },
   leftbar: { ...defaults.leftbar, menus: [...guides, github] },
