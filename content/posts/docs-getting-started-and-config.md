@@ -53,7 +53,7 @@ npm run dev -- --background
 
 运行 `npm run config` 会启动只监听 `127.0.0.1` 的本机配置页，包含六个分类：**站点信息**、**主题外观**、**布局与横幅**、**文章与阅读**、**导航菜单**、**侧栏与页脚**。
 
-- 首次打开读取仓库默认配置 `src/config/site.defaults.json`，保存后生成被 Git 忽略的 `src/config/site.settings.json`（使用 ETag 并发校验防止旧窗口覆盖新保存的配置，并由 `src/config/schema.ts` 验证字段）。
+- 首次打开读取仓库默认配置 `src/config/site.defaults.json`，保存后生成被 Git 忽略的 `src/config/site.settings.json`（自动检查配置版本，防止旧标签页覆盖新保存的内容，并由 `src/config/schema.ts` 校验字段）。
 - 横幅背景图、日夜背景图、顶栏标志、头像与赞赏收款码均支持点击「选择站内图片」从 `public/` 目录选取（自动排除 `public-loaders/`、隐藏文件与符号链接）；外链图片需先点击「预览外链」才会加载预览。
 - 配置页顶栏「预览」可查看布局、横幅、渐变、背景图、顶栏毛玻璃与配色组合；实际文章、菜单与高级 HTML/脚本效果请运行 `npm run dev` 或 `npm run preview` 查看。修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle` 或 `posts.codeTheme` 等构建期选项后，需重启开发服务。
 - 开发模式下默认在左下角显示外观测试面板（可在「站点信息 → 内容源与开发」通过 `dev.enableTestSwitcher` 关闭），用于临时测试布局、配色与亮暗模式。
@@ -71,7 +71,7 @@ npm run dev -- --background
 
 内容源优先级：**进程环境变量 `CONTENT_SOURCE` > Vite 环境文件 > 站点配置**（默认 `markdown`）。若需通过配置页切换内容源，请移除环境变量中的 `CONTENT_SOURCE`（切勿设为空字符串）。配置页与 `astro dev` 读取 `development` 环境，构建与部署脚本读取 `production` 环境，可通过 `npm run deploy:plan` 核对生产构建的实际内容源。
 
-WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读取回源变量；存在该文件时请将回源变量集中放在其中，否则沿用 Vite 环境变量。`WP_CACHE_TTL` 会覆盖配置页保存的缓存时长。
+WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读取源站连接配置；存在该文件时请将相关变量集中放在其中，否则沿用 Vite 环境变量。`WP_CACHE_TTL` 会覆盖配置页保存的缓存时长。
 
 ---
 
@@ -81,7 +81,7 @@ WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读�
 
 | 地址 | 内容 |
 | --- | --- |
-| `/rss.xml`、`/atom.xml` | 按发布时间倒序输出最近 20 篇公开文章的标题、作者、分类、标签、摘要与原文链接（置顶不改变订阅顺序）。页脚提供订阅复制入口，页面头部包含自动发现标记。 |
+| `/rss.xml`、`/atom.xml` | 按发布时间倒序输出最近 20 篇公开文章的标题、作者、分类、标签、摘要与原文链接（置顶不改变订阅顺序）。页脚提供 RSS 与 Atom 链接，页面头部包含自动发现标记。 |
 | `/sitemap.xml` | 收录首页、公开文章、独立页、归档、分类、标签与分页，跳过搜索、404 与重定向别名；文章与独立页有时间信息时优先使用更新日期。 |
 | `/robots.txt` | 声明站点地图的完整网址。 |
 

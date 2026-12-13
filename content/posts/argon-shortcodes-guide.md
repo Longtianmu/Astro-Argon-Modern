@@ -18,7 +18,7 @@ tags:
 
 通过 `[alert]` 可以快速强调补充说明，支持 `indigo`、`green`、`blue`、`orange`、`red`、`black` 六种语义配色及自定义图标：
 
-[alert title="构建期零运行时开销" color="indigo" icon="ni ni-spaceship"]
+[alert title="构建期渲染" color="indigo" icon="fa fa-rocket"]
 所有提示框都在 Astro 构建阶段解析为语义化 HTML，不依赖前端模板引擎。
 [/alert]
 
@@ -30,11 +30,17 @@ tags:
 当在短代码内部书写代码或公式时，请确保成对标签完整闭合，避免跨文件截断。
 [/warning]
 
+需要浅色标题栏和左侧色条时，可用 `[admonition]`。默认使用 `indigo`，中性灰可写作 `grey` 或 `gray`。
+
+[admonition title="补充说明" color="grey" icon="fa fa-info-circle"]
+提示内容可以分段，也可以包含列表和链接。
+[/admonition]
+
 ## 折叠面板与嵌套内容（`[collapse]` / `[fold]`）
 
-折叠面板支持默认展开（`collapsed="false"`）与默认折叠（`collapsed="true"`），并且内部可以自然嵌套 Markdown 列表、KaTeX 公式与 Shiki 代码块：
+面板默认折叠，标题栏透明（`color="none"`），左侧无色条。指定颜色后，加上 `showleftborder="true"` 可显示 3px 色条。设置 `collapsed="false"` 可让读者打开页面时就看到内容。
 
-[collapse title="默认展开的架构说明（含公式与代码块）" color="blue" collapsed="false" icon="fa fa-layer-group"]
+[collapse title="默认展开的架构说明（含公式与代码块）" color="blue" showleftborder="true" collapsed="false" icon="fa fa-list-ol"]
 
 ### 管线执行顺序
 

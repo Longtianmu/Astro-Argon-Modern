@@ -25,7 +25,7 @@ description: "将本项目的 WordPress SSR 动态博客发布到 Cloudflare Wor
 
 当 `WP_CACHE_TTL` 与 `WP_PUBLIC_WINDOW` 均大于 `0` 时，正文和搜索内容最多缓存两者中较短的时长，命中缓存不续期；撤稿或设密后短时间内仍可能读到旧内容（详见[缓存实现](../../../src/content-sources/wordpress/cache.ts)与[回归测试](../../../tests/wordpress-cache.test.mjs)）。
 
-**启用的凭据机制**：任一组凭据只填了一半时，[部署脚本](../../../scripts/cloudflare.mjs)会告警并跳过整组。脚本通过 `--keep-vars` 保留已有变量，更新源站、缓存参数与 `WP_ACTIVE_SECRETS`，并通过 `--secrets-file` 同步本次密钥——运行时只有 `WP_ACTIVE_SECRETS` 列出的凭据才会生效。若源站要求认证但缺少对应凭据，直接停止发布，不要依赖远端旧值；切换源站前先核对密钥归属。
+**凭据生效规则**：任一组凭据只填了一半时，[部署脚本](../../../scripts/cloudflare.mjs)会告警并跳过整组。脚本通过 `--keep-vars` 保留已有变量，更新源站、缓存参数与 `WP_ACTIVE_SECRETS`，并通过 `--secrets-file` 同步本次密钥——运行时只有 `WP_ACTIVE_SECRETS` 列出的凭据才会生效。若源站要求认证但缺少对应凭据，直接停止发布，不要依赖远端旧值；切换源站前先核对密钥归属。
 
 ## 2. 本地试跑与预览
 
@@ -43,7 +43,7 @@ CONTENT_SOURCE=wordpress npm run deploy:check
 
 ### 核验与本地预览
 
-- `deploy:check` 会执行构建、产物校验与 `wrangler deploy --dry-run`。核对 `dist/server/wrangler.json` 的入口为 `entry.mjs`、`ASSETS` 仅指向 `dist/client/`；内网源站还需核对 `vpc_services` 中的 `VPC_SERVICE`（或旧绑定 `WP_VPC`），脚本会按生成配置复核媒体凭据。预期走内网却缺少绑定时停止，不要回退公网试访问。
+- `deploy:check` 会执行构建、产物校验与 `wrangler deploy --dry-run`。核对 `dist/server/wrangler.json` 的入口为 `entry.mjs`、`ASSETS` 仅指向 `dist/client/`；内网源站还需核对 `vpc_services` 中的 `VPC_SERVICE`（或旧绑定 `WP_VPC`），脚本会按生成配置复核媒体凭据。本应走内网却缺少绑定时直接停止，不要退回公网尝试访问。
 - 日志中出现 `Total Upload` 或空版本 ID 的 `deploy` 事件仍属于 `--dry-run` 试跑。试跑通过不代表真实认证、内网连通或已上线。
 - **本地预览**：确认最新构建对应本次 Worker 后运行 `npm run preview`。默认以 `--local`（持久化目录 `.wrangler/state`）启动 Wrangler，按 Vite `production` 模式合并环境文件与进程变量，仅传入所需 WordPress 绑定。打开页面前再次确认测试源站与密钥，避免误请求真实源站。
 - 显式传入 `npm run preview -- --env-file "${TEST_ENV_FILE:?}"` 会绕过脚本的默认合并与绑定校验，仅可在核对过的独立测试环境中使用，文件内需写全运行时变量与 `WP_ACTIVE_SECRETS`。
@@ -55,7 +55,7 @@ CONTENT_SOURCE=wordpress npm run deploy:check
 
 ### 本机或外部 CI 正式发布
 
-本机用 `npx wrangler whoami` 检查登录态；外部 CI 通过机密管理提供 `CLOUDFLARE_ACCOUNT_ID` 与 `CLOUDFLARE_API_TOKEN`。确认正式环境试跑通过且不含占位地址后再执行，脚本会重新构建并同步密钥：
+本机用 `npx wrangler whoami` 检查登录状态；外部 CI 通过机密管理提供 `CLOUDFLARE_ACCOUNT_ID` 与 `CLOUDFLARE_API_TOKEN`。确认正式环境试跑通过且不含占位地址后再执行，脚本会重新构建并同步密钥：
 
 ```sh
 CONTENT_SOURCE=wordpress npm run deploy

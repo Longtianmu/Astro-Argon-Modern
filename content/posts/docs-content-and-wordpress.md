@@ -41,10 +41,10 @@ pinned: false                     # 可选，设为 true 时在首页列表置�
 
 ### 文章永久 ID
 
-新文章可省略 `articleId`。本地执行 `npm run build` 时，文章 formatter（`integrations/format-posts.ts`）会为缺失 ID 的非草稿文章自动向 Frontmatter 开头补写 `articleId: md/<UUID>`（跳过草稿与独立页面；`dev` 和 `check` 不会修改文件）。
+新文章可省略 `articleId`。本地执行 `npm run build` 时，文章格式化脚本（`integrations/format-posts.ts`）会为缺失 ID 的非草稿文章自动向 Frontmatter 开头补写 `articleId: md/<UUID>`（跳过草稿与独立页面；`dev` 和 `check` 不会修改文件）。
 
 - **Git 自动发布**：提交前运行 `npm run format:posts` 将生成的 `articleId` 随文章一起提交；CI 环境只校验不写入，缺少 ID 会报错终止构建。
-- **迁移与改名**：重命名、移动文件或调整分类/日期时保留原 `articleId`；复制旧文写新文章时请删除副本的 `articleId` 与 `wordpress_id`。从 WordPress 迁移时可写 `articleId: wp/42` 或保留 `wordpress_id: 42` 由 formatter 自动转换。
+- **迁移与改名**：重命名、移动文件或调整分类/日期时保留原 `articleId`；复制旧文写新文章时请删除副本的 `articleId` 与 `wordpress_id`。从 WordPress 迁移时可写 `articleId: wp/42` 或保留 `wordpress_id: 42` 由格式化脚本自动转换。
 - 菜单中的 `post` 引用、详情页 `data-article-id` 与搜索索引均使用同一永久 ID，文章改址后菜单链接自动更新。
 
 ### 短代码与友链
@@ -82,7 +82,7 @@ link|https://pagefind.app|Pagefind|静态搜索
 
 - **首页与路由**：`wordpress.homepage` 默认为 `"source"`（跟随源站静态首页，文章列表在 `/page/1`；未找到静态首页或设为 `"posts"` 时，首页直接展示文章列表）。文章路径按最小分类 ID 确定，父分类归档自动汇总子分类文章，并兼容识别旧永久链接、日期归档与搜索跳转。
 - **摘要与阅读信息**：优先使用 WordPress 手写摘要，缺失、仅含 `[…]` 占位符或存在剧透时自动从可见正文截取。若源站已将 `[hide_reading_time]` 展开为空，可在「逐篇设置」中按 `wp/<ID>` 关闭该篇的字数与阅读时长。
-- **署名、日期与正文**：作者优先取 REST 公开返回的显示名，缺失时回退站长名称；日期与路径统一按 `site.timeZone` 格式化。支持识别带 TeX 源码的 `span.katex` / `span.katex-display`；原始 `<pre><code>` 对预载语言（见 `src/content-sources/pipeline/highlight.ts`）启用 Shiki 高亮，带 `no-hljs` 或普通 `<pre>` 保留原样。支持的 YouTube、Vimeo 与哔哩哔哩嵌入转为观看链接，其他 `iframe` 与 `hidden` 元素会被过滤；`data-pagefind-ignore` 区域可见但不计入目录、统计与搜索。
+- **署名、日期与正文**：作者优先取 REST 公开返回的显示名，缺失时回退站长名称；日期与路径统一按 `site.timeZone` 格式化。支持识别带 TeX 源码的 `span.katex` / `span.katex-display`；原始 `<pre><code>` 对预设高亮语言（见 `src/content-sources/pipeline/highlight.ts`）启用 Shiki 高亮，带 `no-hljs` 或普通 `<pre>` 保留原样。支持的 YouTube、Vimeo 与哔哩哔哩嵌入转为观看链接，其他 `iframe` 与 `hidden` 元素会被过滤；`data-pagefind-ignore` 区域可见但不计入目录、统计与搜索。
 
 Worker 仅读取**已公开且未加密**的内容。参考 `.env.example` 在 `.env` 中配置（若希望在配置页切换内容源，请省略 `CONTENT_SOURCE`）：
 

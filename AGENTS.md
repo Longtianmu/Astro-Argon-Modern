@@ -27,7 +27,7 @@
 
 | 模块 | 入口与验证重点 |
 | --- | --- |
-| 站点与主题 | [本机配置页](content/posts/docs-getting-started-and-config.md#本机配置页)读写 `src/config/site.settings.json`，博客通过 `src/config/index.ts` 加载。表单与服务在 `scripts/config/`，与博客共用 `src/config/schema.ts` 校验。主题选项见 `src/config/preferences.ts`，样式从 `src/styles/base/tokens.css` 与 `src/styles/global.css` 查起 |
+| 站点与主题 | [本机配置页](content/posts/docs-getting-started-and-config.md#本机配置页)读写 `src/config/site.settings.json`，博客通过 `src/config/index.ts` 加载。表单与服务在 `scripts/config/`，与博客共用 `src/config/schema.ts` 进行字段校验。主题选项见 `src/config/preferences.ts`，样式从 `src/styles/base/tokens.css` 与 `src/styles/global.css` 查起 |
 | 文章与路由 | `src/content.config.ts` 定义 Markdown 字段。页面通过 `src/content-sources/index.ts` 读取内容，路由在 `src/pages/` 与 `src/endpoints/`。修改 `src/content-sources/pipeline/` 时需同时覆盖 Markdown 与 WordPress 两种输入 |
 | 客户端交互 | `src/scripts/main.ts` 管理页面切换与事件委派，具体功能在 `src/scripts/features/`。需验证直接进入、站内无刷新跳转、浏览器后退、移动端布局、亮暗主题与事件防重复绑定 |
 | 构建与预览 | [Astro 配置](astro.config.mjs) 选择适配器，[产物检查](integrations/build-output.ts) 校验公开目录与入口，[部署脚本](scripts/cloudflare.mjs) 处理预览与发布，[Pages 客户端](scripts/pages.mjs) 核对项目、分支与部署状态 |

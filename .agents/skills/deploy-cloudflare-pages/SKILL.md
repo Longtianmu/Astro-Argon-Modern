@@ -34,7 +34,7 @@ CONTENT_SOURCE=markdown npm run deploy:pages:check
 
 ## 3. 上传前核对
 
-1. 本机运行 `npx wrangler whoami` 检查登录态，未登录先执行 `npx wrangler login`。在当前 shell 导出 32 位十六进制的 `CLOUDFLARE_ACCOUNT_ID`（仅写在 `.env` 中对 Wrangler 不生效）。外部 CI 通过机密管理注入具备 Pages Write 权限的 `CLOUDFLARE_API_TOKEN`。切勿把令牌或完整 API 响应打印到日志。
+1. 本机运行 `npx wrangler whoami` 检查登录状态，未登录先执行 `npx wrangler login`。在当前 shell 导出 32 位十六进制的 `CLOUDFLARE_ACCOUNT_ID`（仅写在 `.env` 中对 Wrangler 不生效）。外部 CI 通过机密管理注入具备 Pages Write 权限的 `CLOUDFLARE_API_TOKEN`。切勿把令牌或完整 API 响应打印到日志。
 2. 运行 `npx wrangler pages project list --json` 查看已有项目、域名与 Git 状态，再通过控制台或[项目详情 API](https://developers.cloudflare.com/api/pages/methods/get/) 核对生产分支。不要借用 Worker 名称，也不要默认假设生产分支就是 `main`；列表为空、超时或权限不足均不能说明项目不存在。
 3. 检查传入 `--branch` 与 `--production-branch` 的值：为空、以 `-` 开头、含空白或控制字符时立即停止，不要自行裁剪或改名。`--branch` 仅指定 Pages 部署环境，不会切换本地 Git 分支。
 4. **区分新建与复用**：仅获准新建时，遇到同名项目即停止（即使生产分支一致也不复用）；允许复用时，确认归属后按已有项目上传，不要加 `--create`。归属未确认前禁止上传。
@@ -44,7 +44,7 @@ CONTENT_SOURCE=markdown npm run deploy:pages:check
 新建前先确认生产分支；若预览分支与生产分支同名，停止并说明冲突。
 
 - **仅允许新建项目时**：通过 [Pages 创建 API](https://developers.cloudflare.com/api/pages/methods/create/) 提交 `name` 与 `production_branch`，核对返回的项目 ID 与详情，名称冲突即停止。只建站时到此为止；若同时获准上传，再按已有项目执行上传命令。
-- **允许「有则复用、无则新建」并上传时**：确认目标后在命令末尾加 `--create --production-branch "${PRODUCTION_BRANCH:?}"`。注意 `--production-branch` 仅声明生产分支，`--production` 才表示发布到生产环境。不要直接调用 `wrangler pages project create`，锁定版 Wrangler 可能把新项目转交给 Workers。
+- **允许「有则复用、无则新建」并上传时**：确认目标后在命令末尾加 `--create --production-branch "${PRODUCTION_BRANCH:?}"`。注意 `--production-branch` 仅声明生产分支，`--production` 才表示发布到生产环境。不要直接调用 `wrangler pages project create`，当前锁定的 Wrangler 版本可能会把新项目创建到 Workers。
 
 ## 4. 执行上传
 

@@ -3,7 +3,7 @@ articleId: md/c2e0b89b-6fd3-46c1-b34f-2d5e22c59c45
 title: "外观主题、布局与阅读体验配置"
 publishedAt: 2026-12-14 00:10:00
 updatedAt: 2026-12-14 00:10:00
-excerpt: "详解 Astro Argon Modern 的多栏布局、横幅、亮暗与 AMOLED 模式、站内搜索、图片灯箱、代码块、阅读统计以及逐篇展示覆盖规则。"
+excerpt: "详解 Astro Argon Modern 的多栏布局、横幅、亮暗与 AMOLED 模式、站内搜索、图片灯箱、代码块、阅读统计以及逐篇独立设置规则。"
 categories:
   - "主题文档"
 tags:
@@ -39,7 +39,7 @@ tags:
 将图片放进 `public/`，点击配置项下方的「选择站内图片」，按目录或文件名搜索。横幅、日夜背景、顶栏标志、头像和收款码都可以使用这个选择器。选择图片只会填入地址，清除地址也会保留原文件。外部图片需要点击「预览外链」才会在配置页加载。
 
 - 在「布局与横幅」清空横幅背景图，可选择七种日间渐变（`banner.gradient`：`primary`、`default`、`dark`、`success`、`info`、`warning`、`danger`）。标题留空会沿用站点名称。浅色图片可以搭配标题阴影（`banner.textShadow`）与顶栏渐变遮罩（`navbar.mask`）。
-- 要让页面背景延伸到横幅，先在「主题外观 → 页面背景」设置背景图与不透明度（`theme.backgroundOpacity`），再开启「透明横幅」（`banner.transparent`）。夜间背景图留空时沿用日间图。详情页用文章封面替换横幅时，封面优先。
+- 要让页面背景延伸到横幅，先在「主题外观 → 页面背景」设置背景图与不透明度（`theme.backgroundOpacity`），再开启「透明横幅」（`banner.transparent`）。浏览器只加载当前模式的背景图，夜间图留空时沿用日间图。不透明度设为 0 时不加载背景图。详情页用文章封面替换横幅时，封面优先。
 - 「主题外观」里的夜间默认纯黑（`theme.defaultAmoled`）可搭配跟随系统或定时切换。访客已保存的偏好优先。切页后平滑回顶（`theme.scrollAfterNavigation`）可独立开启，返回历史页或跳到锚点时保留原定位。
 - 「导航菜单 → 顶栏与搜索」可设置标志显示方式（`navbar.brandDisplay`：`auto` / `both` / `text` / `logo` / `none`）。品牌链接（`navbar.brandLink`）留空即可关闭跳转。顶栏毛玻璃（`navbar.blur`）可单独控制。个人侧栏署名（`leftbar.authorName`）留空沿用站点作者。
 - 收录独立页面后可以关闭显示搜索筛选器（`search.showFilters`），搜索范围仍包括文章和独立页面。显示筛选器时可按需开启「独立页面优先」（`search.pageFirst`）和设置默认筛选（`search.defaultType`：`all` / `post` / `page`），网址中的筛选条件优先。
@@ -62,9 +62,10 @@ Markdown 和 WordPress 共用「文章与阅读」设置。置顶仅影响首页
 - **阅读统计**：`posts.argonCounting` 默认开启，逐字统计汉字并按连续片段统计词数（Markdown 列表按渲染结果计数，详情优先使用短代码展开前的统计；含剧透的文章只统计可见内容）；关闭后恢复逐字计数。`posts.readingSpeed` 可分别配置汉字/分钟、英文词/分钟与代码行/分钟速率。`[hide_reading_time]` 默认隐藏整行（`hideReadingScope: "row"`），设为 `"time"` 可保留字数、只隐藏时长。
 - **归档与首页排除**：点击归档年份或月份默认打开分页文章卡片（`archiveView: "cards"`），设为 `"timeline"` 可在原时间线上按年月筛选；`archiveMonths` 控制是否显示月份节点；`authorArchive` 为作者名添加链接并按显示名归集文章。首页排除分类或标签填写名称或别名（每行一个），被排除的文章仍保留在搜索、归档、订阅与站点地图中。
 - **正文排版与代码块**：支持标题样式（`plain` / `underline` / `bar`）、日期格式（`YMD` / `DMY` / `MDY`）、参考文献标题（`referenceTitle`）与中西文间距（`pangu`）。公式渲染（`posts.math`）、语法高亮（`posts.codeHighlight`）与代码块工具栏（`posts.codeStyle`）可独立开关。代码配色（`posts.codeTheme`）可选 `github`、`vitesse`、`catppuccin`、`rose-pine`、`one`，均含亮暗两套颜色。工具栏启用时可设置行号与透明行号；`posts.codeWrap` 默认为 `"mobile"`（仅窄屏 < 768 px 自动换行），也可设为 `true`（始终换行）或 `false`（始终不换行），读者可单独切换单个代码块，复制始终使用原始代码。
-- **图片加载**：默认保留图片尺寸，启用原生懒加载与异步解码，可配置预取距离（`lazyThreshold`）、过渡效果（`lazyEffect`：`fade` 淡入 / `slideDown` 向下展开 / `none` 无过渡）与占位（`lazyPlaceholder`：`none` / `color` / `pulse` / `loader1`–`loader11`）。11 款 SVG 加载动画位于 `public/public-loaders/`，支持在配置页就地预览。单图放大支持自定义 `cubic-bezier(.4,0,0,1)` 等曲线。首屏文章封面优先加载。
+- **正文图片**默认保留图片尺寸，启用原生懒加载与异步解码，可配置预取距离（`lazyThreshold`）、过渡效果（`lazyEffect`：`fade` 淡入 / `slideDown` 向下展开 / `none` 无过渡）与占位（`lazyPlaceholder`：`none` / `color` / `pulse` / `loader1`–`loader11`）。11 款 SVG 加载动画位于 `public/public-loaders/`，支持在配置页就地预览。单图放大支持自定义 `cubic-bezier(.4,0,0,1)` 等曲线。
+- **横幅与封面**单独加载。横幅有图时优先加载横幅图。详情页卡片封面和文章列表第一张卡片的封面会立即加载，横幅无图时获得高优先级。首页使用全屏横幅时，列表封面均延迟加载。
 - **分享与赞赏**：分享支持微信（浏览器本地生成二维码）、豆瓣、QQ、QQ 空间、微博、Facebook、Twitter、Telegram 与复制链接，可自定义启用渠道与顺序。赞赏按钮位于正文之后、附言与标签之前，支持收款码图片（外链或 `public/` 路径）或赞赏链接，两项均空时隐藏。
-- **过时提醒、相关文章与附言**：过时提醒支持按发布日或更新日计算（完整天数严格大于阈值才提示，`0` 或 `-1` 关闭），支持行内或右上角浮动提示（8 秒后自动关闭，悬停或聚焦暂停），支持 `%basis%`、`%days%`、`%date_delta%`、`%post_date_delta%`、`%modify_date_delta%`。相关文章可按共同标签、分类或两者匹配，支持相关度、发布/更新时间、标题、作者、ID 或随机排序及方向控制，最多推荐 100 篇，篇数设为 `0` 关闭。文末附言支持 `%title%`、`%author%`、`%url%`、`%link%` 与 `%title_link%`。
+- **过时提醒、相关文章与附言**：过时提醒支持按发布日或更新日计算（满整天且超过设定天数后才提示，设为 `0` 或 `-1` 关闭），支持行内或右上角浮动提示（8 秒后自动关闭，悬停或聚焦暂停），支持 `%basis%`、`%days%`、`%date_delta%`、`%post_date_delta%`、`%modify_date_delta%`。相关文章可按共同标签、分类或两者匹配，支持相关度、发布/更新时间、标题、作者、ID 或随机排序及方向控制，最多推荐 100 篇，篇数设为 `0` 关闭。文末附言支持 `%title%`、`%author%`、`%url%`、`%link%` 与 `%title_link%`。
 
 ### 逐篇设置
 
