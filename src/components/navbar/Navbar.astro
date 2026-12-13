@@ -17,16 +17,19 @@ export interface Props {
 }
 
 const { menus, brandText } = Astro.props;
-const { logo, brandDisplay, brandLink, blur } = siteConfig.navbar;
+const { logo, brandDisplay, brandLink, blur, mode, enableSearch, searchPlaceholder } = siteConfig.navbar;
 const showLogo = logo && !['none', 'text'].includes(brandDisplay);
 const showText = ['text', 'both'].includes(brandDisplay) || (brandDisplay === 'auto' && !logo);
 const Brand = brandLink ? 'a' : 'span';
-const { enableSearch, searchPlaceholder } = siteConfig.navbar;
+const noBanner = siteConfig.banner.size === 'hide';
+// 隐藏横幅时直接渲染滚动后的顶栏，避免换页后等到下一帧才收起。
+const compact = noBanner && mode !== 'static';
 ---
 
 <header id="navbar-main" data-blur={blur || undefined} data-mask={siteConfig.navbar.mask || undefined}
   data-collapse-search={siteConfig.navbar.collapseSearch || undefined}
-  data-no-banner={siteConfig.banner.size === 'hide' || undefined} data-mode={siteConfig.navbar.mode} class="navbar-main fixed inset-x-0 top-0 z-40">
+  data-no-banner={noBanner || undefined} data-mode={mode}
+  class:list={['navbar-main fixed inset-x-0 top-0 z-40', compact && 'navbar-scrolled navbar-blurred']}>
   <nav
     class="navbar-inner mx-auto flex items-center justify-between gap-4 px-[15px]"
     aria-label={t('主导航')}
