@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+import { parseFrontmatter } from '@astrojs/markdown-remark';
+import { runnerImport } from 'vite';
+
+import { formatPosts } from '../integrations/format-posts.ts';
+import { testAliases } from './fixtures/config.mjs';
+
+function posts(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'argon-posts-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+const markdown = (fields) => '---\ntitle: 文章\npublishedAt: 2026-01-01\n' + fields + '\n---\n正文';
+const read = (file) => readFileSync(file, 'utf8');
+const id = (file) => parseFrontmatter(read(file)).frontmatter.articleId;
+
+test('草稿发布后分配一次永久 ID，移动、改名、改日期和重复执行不改变 ID 或原文', (t) => {
+  const dir = posts(t);
+  const file = join(dir, '原文.md');
+  const source = '\uFEFF' + markdown('draft: true # 备注\nexcerpt: |\n  摘要\n  articleId: 示例').replaceAll('\n', '\r\n');
+  writeFileSync(file, source);
+  assert.equal(formatPosts(dir), 0);
+  assert.equal(read(file), source);
+  const published = source.replace('draft: true', 'draft: false');
+  writeFileSync(file, published);
+  assert.throws(() => formatPosts(dir, true), /npm run format:posts/);
+  assert.equal(read(file), published);
+  assert.equal(formatPosts(dir), 1);
+  const assigned = id(file);
+  assert.match(assigned, /^md\/[a-f0-9-]{36}$/);
+  assert.equal(read(file), published.replace('---\r\n', '---\r\narticleId: ' + assigned + '\r\n'));
+  mkdirSync(join(dir, 'notes'));
+  const moved = join(dir, 'notes/新文.md');
+  renameSync(file, moved);
+  const updated = read(moved).replace('2026-01-01', '2026-02-02').replace('文章', '新标题');
+  writeFileSync(moved, updated);
+  assert.equal(formatPosts(dir), 0);
+  assert.equal(formatPosts(dir, true), 0);
+  assert.equal(read(moved), updated);
+  assert.equal(id(moved), assigned);
+});
+
+test('迁移文章使用原 WordPress ID，保留已有永久 ID 和 TOML 格式', (t) => {
+  const dir = posts(t);
+  const legacy = join(dir, 'legacy.md');
+  const manual = join(dir, 'manual.md');
+  const toml = join(dir, 'other.md');
+  writeFileSync(legacy, markdown('wordpress_id: 42'));
+  writeFileSync(manual, markdown('articleId: md/astro-start'));
+  writeFileSync(toml, '+++\ntitle = "其他"\npublishedAt = 2026-01-02\n+++\n正文');
+  assert.equal(formatPosts(dir), 2);
+  assert.equal(id(legacy), 'wp/42');
+  assert.equal(id(manual), 'md/astro-start');
+  assert.match(id(toml), /^md\//);
+  assert.equal(formatPosts(dir), 0);
+});
+
+test('发现重复、迁移冲突或格式错误时，整批校验失败且不修改其他文章', (t) => {
+  const dir = posts(t);
+  const first = join(dir, 'a.md');
+  writeFileSync(first, markdown('wordpress_id: 42'));
+  for (const [fields, error] of [
+    ['articleId: wp/42', /重复/],
+    ['articleId: md/valid\nwordpress_id: 42', /冲突/],
+    ['articleId: md/../x', /格式错误/],
+    ['wordpress_id: -2', /正整数/],
+  ]) {
+    writeFileSync(join(dir, 'b.md'), markdown(fields));
+    assert.throws(() => formatPosts(dir), error);
+    assert.equal(read(first), markdown('wordpress_id: 42'));
+  }
+});
+
+test('菜单中的永久 ID 跟随文章当前地址，兼容原来的文件 ID 和短名', async () => {
+  const { module: { resolveMenus } } = await runnerImport('./src/content-sources/menus.ts', {
+    configFile: false, envDir: false, resolve: { alias: testAliases },
+  });
+  const post = { articleId: 'wp/42', id: 'network/dn42', slug: 'dn42', href: '/notes/2026-01-01/dn42' };
+  const menus = [post.articleId, post.id, post.slug].map((target) => ({ label: '文章', post: target }));
+  const config = { site: { title: '站点' }, navbar: { menus }, leftbar: { menus: [] } };
+  assert.deepEqual(resolveMenus(config, [post], [], []).navbar.map((item) => item.href), Array(3).fill(post.href));
+  const moved = { ...post, id: 'new/file', slug: 'file', href: '/new/2026-01-02/file' };
+  config.navbar.menus = menus.slice(0, 1);
+  assert.equal(resolveMenus(config, [moved], [], []).navbar[0].href, moved.href);
+});

@@ -9,6 +9,7 @@ const SEARCH_PAGE_SIZE = 30;
 const navbarInputIds = ['navbar_search_input', 'navbar_mobile_search_input'];
 
 interface SearchIndexEntry {
+  articleId?: string;
   title: string;
   href: string;
   excerpt: string;

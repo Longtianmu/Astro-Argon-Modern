@@ -81,6 +81,20 @@ async function setup(t, ttl = 60, navigation = 'source') {
   return { wp, posts, requests, failures, storage };
 }
 
+test('WordPress 文章换网址后沿用永久 ID，正文继续按数字 ID 回读', async (t) => {
+  const { wp, posts, requests } = await setup(t, 0);
+  const original = (await wp.loadIndex()).posts[0];
+  assert.equal(original.articleId, 'wp/1');
+  posts[0].slug = 'renamed';
+  posts[0].link = wordpressOrigin + '/renamed';
+  const next = (await wp.loadIndex()).posts[0];
+  assert.notEqual(next.href, original.href);
+  assert.equal(next.articleId, original.articleId);
+  assert.equal((await wp.loadSearchPosts())[0].articleId, original.articleId);
+  await wp.loadPreviews([next]);
+  assert.equal(requests.at(-1), '1');
+});
+
 test('使用本地菜单时只读取文章和页面，不请求 WordPress 菜单', async (t) => {
   const { wp, requests } = await setup(t, 60, 'local');
   await wp.loadIndex();
