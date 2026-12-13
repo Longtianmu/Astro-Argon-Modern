@@ -3,6 +3,8 @@ import siteConfig from '@/config';
 import type { MarkdownHeading } from 'astro';
 import type { SidebarData } from '@/content-sources';
 
+import { t } from '@/utils/i18n';
+import AnnouncementCard from '../right/AnnouncementCard.astro';
 import MenuCard from './MenuCard.astro';
 import OverviewTab from './OverviewTab.astro';
 import TaxonomyDialog from './TaxonomyDialog.astro';
@@ -15,6 +17,7 @@ export interface Props {
 }
 
 const { data, tocHeadings = [] } = Astro.props;
+const { rightbar } = siteConfig;
 const hasToc = tocHeadings.length > 0;
 ---
 
@@ -23,8 +26,13 @@ const hasToc = tocHeadings.length > 0;
 <aside
   id="leftbar"
   class="argon-leftbar argon-thin-scrollbar space-y-2.5"
-  aria-label="左侧边栏"
+  aria-label={t('左侧边栏')}
 >
+  {rightbar.showAnnouncement && rightbar.announcementPosition !== 'right' && (
+    <div id="leftbar_announcement" data-placement={rightbar.announcementPosition}>
+      <AnnouncementCard {...rightbar.announcement} />
+    </div>
+  )}
   <MenuCard menus={data.menus.leftbar} />
 
   <div id="leftbar_part2" class="argon-card argon-thin-scrollbar overflow-y-auto p-5 pb-[30px]">
@@ -35,7 +43,7 @@ const hasToc = tocHeadings.length > 0;
 
 {siteConfig.leftbar.showStats && (
   <>
-    <TaxonomyDialog id="blog_categories" title="分类" terms={data.categories} />
-    <TaxonomyDialog id="blog_tags" title="标签" terms={data.tags} />
+    <TaxonomyDialog id="blog_categories" title={t('分类')} terms={data.categories} />
+    <TaxonomyDialog id="blog_tags" title={t('标签')} terms={data.tags} />
   </>
 )}

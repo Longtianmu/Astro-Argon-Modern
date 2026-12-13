@@ -2,6 +2,7 @@
 /**
  * 文章列表分页导航组件：当总页数大于 1 时渲染页码窗口（首尾页、邻近页与省略号）及上下页按钮。
  */
+import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 import { archiveHref } from '@/utils/url';
 
@@ -48,14 +49,14 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
 
 {
   totalPages > 1 && (
-    <nav id="argon-pagination" class="mt-6 flex justify-center" aria-label="分页导航">
+    <nav id="argon-pagination" class="mt-6 flex justify-center" aria-label={t('分页导航')}>
       <ul class="pagination inline-flex flex-wrap items-center justify-center gap-1.5 [--argon-card-radius:9999px]">
         {currentPage > 1 && (
           <li class="page-item">
             <a
               href={pageHref(currentPage - 1)}
               class="argon-card inline-flex h-9 w-9 items-center justify-center rounded-full text-sm text-[var(--argon-text-secondary)] transition hover:text-[var(--themecolor)]"
-              aria-label="上一页"
+              aria-label={t('上一页')}
             >
               <Icon name="fa fa-angle-left" class="h-4 w-4" />
             </a>
@@ -95,7 +96,7 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
             <a
               href={pageHref(currentPage + 1)}
               class="argon-card inline-flex h-9 w-9 items-center justify-center rounded-full text-sm text-[var(--argon-text-secondary)] transition hover:text-[var(--themecolor)]"
-              aria-label="下一页"
+              aria-label={t('下一页')}
             >
               <Icon name="fa fa-angle-right" class="h-4 w-4" />
             </a>

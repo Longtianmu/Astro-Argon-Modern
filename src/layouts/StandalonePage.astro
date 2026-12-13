@@ -5,6 +5,7 @@ import type { getPageDetail } from '@/content-sources';
 import 'katex/dist/katex.min.css';
 import '@/styles/components/post-actions.css';
 import { hasCover, pageOptions } from '@/content-sources/display';
+import { t } from '@/utils/i18n';
 import { parseHttpUrl } from '@/utils/url';
 import PostHeader from '@/components/post/PostHeader.astro';
 import PostShare from '@/components/post/detail/PostShare.astro';
@@ -43,5 +44,5 @@ const banner = cover && options.coverPosition === 'banner'
     </div>
   </article>
   {options.showShare && <PostShare title={page.title} excerpt={page.excerpt} />}
-  {home && <a class="argon-card argon-accent-text mt-6 block p-4 text-center" href="/page/1">浏览全部文章</a>}
+  {home && <a class="argon-card argon-accent-text mt-6 block p-4 text-center" href="/page/1">{t('浏览全部文章')}</a>}
 </PageLayout>

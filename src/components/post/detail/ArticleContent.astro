@@ -3,6 +3,7 @@
 import siteConfig from '@/config';
 import { postOptions } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
+import { t, translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 import PostHeader from '../PostHeader.astro';
@@ -18,8 +19,10 @@ const options = postOptions(post);
 const footerNote = options.footerNote.trim();
 const permalink = new URL(post.href, siteConfig.site.url).href;
 const useUpdate = options.outdatedBasis === 'updated' && Boolean(post.updatedAt);
-const noticeText = options.outdatedMessage.replaceAll('%basis%', useUpdate ? '上次更新' : '发布');
+const noticeText = translateDefault(options.outdatedMessage, '本文距%basis%已有 %days% 天，部分内容可能已过时。')
+  .replaceAll('%basis%', useUpdate ? t('上次更新') : t('发布'));
 const floating = options.outdatedStyle === 'toast';
+const showNotice = options.outdatedMode === 'always' || (options.outdatedMode !== 'never' && options.outdatedDays > 0);
 ---
 
 <article
@@ -32,15 +35,15 @@ const floating = options.outdatedStyle === 'toast';
   data-updated-at={(post.updatedAt ?? post.publishedAt).toISOString()}
 >
   <PostHeader post={post} detail />
-  {options.outdatedDays > 0 && (
-    <aside id="post-outdated" data-days={options.outdatedDays}
+  {showNotice && (
+    <aside id="post-outdated" data-days={options.outdatedDays} data-mode={options.outdatedMode}
       data-basis={options.outdatedBasis} data-message={noticeText} data-pagefind-ignore hidden
       data-floating={floating || undefined} role="status"
-      class="argon-accent-soft mb-5 rounded border-l-4 border-[var(--themecolor)] p-4 text-sm leading-6">
-      <Icon name="fa fa-clock-o" class="mr-1 h-4 w-4" />
+    >
+      <Icon name="fa fa-info-circle" class="mr-3.5 inline-block size-4 align-middle" />
       <span></span>
       {floating && (
-        <button type="button" aria-label="关闭过时提醒" class="absolute top-1.5 right-1.5 grid size-8 cursor-pointer place-items-center">
+        <button type="button" aria-label={t('关闭过时提醒')} class="absolute top-1/2 right-0 grid size-7 -translate-y-1/2 cursor-pointer place-items-center">
           <Icon name="fa fa-times" />
         </button>
       )}
@@ -56,12 +59,12 @@ const floating = options.outdatedStyle === 'toast';
   {options.showDonation && <PostDonation />}
   {footerNote && (
     <p class="additional-content-after-post whitespace-pre-line" data-pagefind-ignore>
-      {footerNote.split(/(%(?:title|author|url|link)%)/).map((part) => {
+      {footerNote.split(/(%(?:title|author|url|link|title_link)%)/).map((part) => {
         if (part === '%title%') return post.title;
         if (part === '%author%') return post.author || siteConfig.site.author.name;
-        if (part === '%url%' || part === '%link%') {
-          return <a href={permalink} class="argon-accent-text underline">{part === '%link%' ? post.title : permalink}</a>;
-        }
+        if (part === '%url%') return permalink;
+        if (part === '%link%') return <a href={permalink} target="_blank" rel="noopener" class="argon-accent-text underline">{permalink}</a>;
+        if (part === '%title_link%') return <a href={permalink} class="argon-accent-text underline">{post.title}</a>;
         return part;
       })}
     </p>

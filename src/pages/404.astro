@@ -1,17 +1,47 @@
 ---
 import siteConfig from '@/config';
+import { t, themeLocale } from '@/utils/i18n';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import BannerShapes from '@/components/banner/BannerShapes.astro';
+import Icon from '@/components/ui/Icon.astro';
 ---
 
-<BaseLayout title={`页面未找到 - ${siteConfig.site.title}`}>
-  <main class="grid min-h-screen place-items-center p-6">
-    <section class="argon-card p-10 text-center">
-      <h1 class="mb-4 text-2xl font-semibold">404 · 页面未找到</h1>
-      <nav class="flex flex-wrap justify-center gap-6 underline" aria-label="错误页导航">
-        <a href="/" onclick="if (history.length > 1) { history.back(); return false; }">返回上一页</a>
-        <a href="/">返回首页</a>
-        <a href="/archives">浏览归档</a>
+<BaseLayout title={`404 - ${t('找不到页面')} - ${siteConfig.site.title}`}>
+  <main class="missing-page relative min-h-dvh overflow-hidden text-white">
+    <BannerShapes />
+    <section class="relative mx-auto max-w-[1040px] px-[15px] pt-24 lg:pt-40">
+      <h1 class="text-[53px] leading-normal font-semibold">404</h1>
+      <p class="my-6 text-xl leading-[1.7] font-light">{themeLocale.startsWith('zh') && <><span lang="en">Page not found.</span><br /></>}{t('这个页面不见了')}</p>
+      <nav class="flex flex-wrap items-center gap-[13px] pt-6" aria-label={t('错误页导航')}>
+        <a class="back" href="/" data-astro-reload onclick="if (history.length > 1) { history.back(); return false; }">
+          <Icon name="fa fa-chevron-left" class="size-3.5" /> {t('返回上一页')}
+        </a>
+        <a class="home" href="/"><Icon name="fa fa-home" class="size-3.5" />{t('回到首页')}</a>
+        <a class="px-2 py-3 text-sm underline underline-offset-4" href="/archives">{t('浏览归档')}</a>
       </nav>
     </section>
   </main>
 </BaseLayout>
+
+<style>
+  .missing-page { background: linear-gradient(150deg, #7795f8 15%, #6772e5 70%, #555abf 94%); }
+  .back, .home {
+    display: inline-flex;
+    align-items: center;
+    gap: 15px;
+    padding: 11px 21px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .025em;
+    box-shadow: 0 4px 6px rgb(50 50 93 / 11%), 0 1px 3px rgb(0 0 0 / 8%);
+    transition: translate .15s;
+  }
+  :is(.back, .home):is(:hover, :focus-visible) { translate: 0 -1px; }
+  .back { background: #11cdef; }
+  .home { background: white; color: #212529; }
+  :global(html.darkmode) .missing-page { background: #262626; color: #ffffffbf; }
+  :global(html.amoled-dark) .missing-page { background: black; }
+  :global(html.darkmode) .home { background: #424242; color: #eee; }
+  :global(html.darkmode) .back { background: #0a7f94; color: #eee; }
+</style>

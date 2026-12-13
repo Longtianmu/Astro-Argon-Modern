@@ -5,6 +5,7 @@
 import siteConfig from '@/config';
 import { getHomepageData } from '@/content-sources';
 
+import { t, archiveDate, quantity } from '@/utils/i18n';
 import PageLayout from '@/layouts/PageLayout.astro';
 import ArchiveTimeline from '@/components/archive/ArchiveTimeline.astro';
 
@@ -22,14 +23,18 @@ const years = Array.from(Map.groupBy(chronological, (post) => post.dateSegment.s
   months: Array.from(Map.groupBy(items, (post) => post.dateSegment.slice(0, 7)), ([month, posts]) => ({ month, posts })),
 }));
 const headings = years.flatMap(({ year, months }) => [
-  { depth: 1, slug: 'archive-' + year, text: year + ' 年' },
-  ...months.map(({ month }) => ({ depth: 2, slug: 'archive-' + month, text: month.slice(5) + ' 月' })),
+  { depth: 1, slug: 'archive-' + year, text: archiveDate(year) },
+  ...(siteConfig.posts.archiveMonths ? months : []).map(({ month }) => ({ depth: 2, slug: 'archive-' + month, text: archiveDate(month, true) })),
 ]);
 ---
 
 <PageLayout
-  title={`${period ? period + ' ' : ''}文章归档 - ${siteConfig.site.title}`}
-  description={`共收录 ${stats.postCount} 篇文章、${stats.categoryCount} 个分类与 ${stats.tagCount} 个标签。`}
+  title={`${period ? period + ' ' : ''}${t('文章归档')} - ${siteConfig.site.title}`}
+  description={t('共收录 {posts}、{categories} 与 {tags}。', {
+    posts: quantity(stats.postCount, '篇文章'),
+    categories: quantity(stats.categoryCount, '个分类'),
+    tags: quantity(stats.tagCount, '个标签'),
+  })}
   data={homepageData.sidebar}
   tocHeadings={headings}
   isArticle={false}

@@ -4,6 +4,7 @@
  */
 import { getHomepageData, getPageDetail, getPostPage } from '@/content-sources';
 
+import { t } from '@/utils/i18n';
 import PageLayout from '@/layouts/PageLayout.astro';
 import StandalonePage from '@/layouts/StandalonePage.astro';
 import PostList from '@/components/post/list/PostList.astro';
@@ -17,7 +18,7 @@ const list = detail ? undefined : await getPostPage(1, target ? {} : { data });
 
 {detail && <StandalonePage detail={detail} home />}
 {list && <PageLayout data={list.sidebar}>
-  <section aria-label="文章列表">
+  <section aria-label={t('文章列表')}>
     <PostList posts={list.posts} />
     <Pagination totalPages={list.totalPages} />
   </section>

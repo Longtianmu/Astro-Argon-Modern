@@ -69,8 +69,8 @@
 .banner-shapes span:nth-child(9) { right: 2%; bottom: 1%; }
 
 @media (max-width: 767px) {
-  .banner-shapes span {
-    width: 90px;
+  .banner-shapes span:not(:nth-child(6)) {
+    height: 90px;
   }
 }
 
@@ -82,7 +82,8 @@ html.darkmode .banner-shapes {
   display: none;
 }
 
-.typed-cursor:not([hidden]) {
+.typing::after {
+  content: '';
   display: inline-block;
   height: 30px;
   outline: 1px solid currentColor;
@@ -90,7 +91,7 @@ html.darkmode .banner-shapes {
   animation: argon-cursor-flash 1s infinite;
 }
 
-.banner-subtitle .typed-cursor {
+.banner-subtitle .typing::after {
   height: 16px;
   outline-width: 0.5px;
   transform: translate(5px, 2px);
@@ -141,8 +142,52 @@ html[data-hide-wave="true"] .shape-wave {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typed-cursor:not([hidden]),
+  .typing::after,
   .waves .argon-wave-parallax > use {
     animation: none;
   }
+}
+
+/* 自定义高度只覆盖常规横幅。隐藏时仍保留顶栏所需的空间。 */
+#banner[data-size="hide"] {
+  display: block;
+  min-height: 70px;
+  margin-bottom: 25px;
+  padding: 0;
+  background: none;
+}
+#banner[data-size="hide"] .banner-inner { display: none; }
+#banner[data-size="mini"], #banner[data-size="fullscreen"] {
+  display: grid;
+  align-items: center;
+  margin-bottom: 25px;
+  min-height: 210px;
+  padding-block: 80px 50px;
+}
+#banner:is([data-size="mini"], [data-size="fullscreen"]) .banner-inner {
+  width: 100%;
+  height: auto;
+  padding-inline: 15px;
+}
+#banner[data-size="mini"] .banner-title { font-size: 1.5rem; }
+#banner[data-size="fullscreen"] {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-block: 90px;
+}
+.banner-scroll {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 10px;
+  color: white;
+  z-index: 1;
+  @media (prefers-reduced-motion: no-preference) { animation: banner-scroll 1.8s infinite ease-in-out; }
+}
+@keyframes banner-scroll { 50% { transform: translateY(7px); } }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  /* 脚本未能载入时仍会自动恢复静态标题。 */
+  [data-typing-pending] { animation: banner-fallback 2s step-end both; }
+  @keyframes banner-fallback { from { visibility: hidden; } to { visibility: visible; } }
 }

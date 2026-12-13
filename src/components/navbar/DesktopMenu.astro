@@ -1,6 +1,8 @@
 ---
+import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
+import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 import { menuState } from './menu';
 import MenuItems from './MenuItems.astro';
@@ -17,6 +19,7 @@ const currentPath = Astro.url.pathname;
   {
     menus.map((item) => {
       const hasChildren = Boolean(item.children?.length);
+      const linkParent = item.href && (!hasChildren || siteConfig.navbar.groupAction === 'link');
       const { active, current } = menuState(currentPath, item);
       const triggerClass = [
         'inline-flex cursor-pointer items-center gap-2.5 rounded py-4 text-[0.9rem] leading-normal transition-colors hover:text-white/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
@@ -31,7 +34,7 @@ const currentPath = Astro.url.pathname;
 
       return (
         <li class="relative flex items-center">
-          {item.href && (
+          {linkParent && (
             <a
               href={item.href}
               target={item.external ? '_blank' : undefined}
@@ -43,15 +46,15 @@ const currentPath = Astro.url.pathname;
           {item.children?.length ? (
             <details class="argon-nav-dropdown" name="navbar-dropdown">
               <summary
-                class:list={[...triggerClass, 'list-none', item.href ? 'justify-center w-10' : 'px-5']}
-                aria-label={item.href ? `${item.label}子菜单` : undefined}
+                class:list={[...triggerClass, 'list-none', linkParent ? 'justify-center w-10' : 'px-5']}
+                aria-label={linkParent ? t('{label}子菜单', { label: item.label }) : undefined}
               >
-                {!item.href && label}
+                {!linkParent && label}
                 <Icon name="fa fa-angle-down" class="h-3.5 w-3.5 opacity-80 transition-transform duration-200" />
               </summary>
               <div class="argon-dropdown-panel absolute top-full left-0 pt-1.5">
                 <ul class="argon-card argon-thin-scrollbar max-h-[calc(100dvh-96px)] min-w-[176px] overflow-y-auto overscroll-contain py-1.5 text-[var(--argon-text)] shadow-lg">
-                  <MenuItems menus={item.children} />
+                  <MenuItems menus={item.children} variant="dropdown" />
                 </ul>
               </div>
             </details>

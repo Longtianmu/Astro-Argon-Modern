@@ -1,6 +1,8 @@
 ---
 /** Argon 默认封面布局：有图时标题和元信息叠在图上，无图时直接居中显示。 */
+import siteConfig from '@/config';
 import { postOptions, pageOptions, hasCover, type HeadingItem } from '@/content-sources/display';
+import { searchCard } from '@/content-sources/post-meta';
 import PostMeta from './PostMeta.astro';
 
 interface Props {
@@ -11,12 +13,15 @@ interface Props {
 
 const { post, detail = false } = Astro.props;
 const options = Astro.props.page ? pageOptions(post.display) : postOptions(post);
-const overlay = detail ? options.coverPosition === 'card' : options.cardStyle === 'overlay';
+const overlay = detail ? options.coverPosition === 'card' || siteConfig.banner.size === 'hide' : options.cardStyle === 'overlay';
 const image = overlay && hasCover(options.cover, detail) ? post.cover : undefined;
+const searchCover = detail && hasCover(options.cover, Boolean(Astro.props.page)) && post.cover;
 const sizes = '(max-width: 900px) 100vw, 900px';
 ---
 
 <header class:list={['post-header', { 'has-cover': image }]}>
+  {detail && !import.meta.env.WORDPRESS && <span hidden data-pagefind-meta="card[data-card]" data-card={encodeURIComponent(JSON.stringify(searchCard(post, Astro.props.page)))} />}
+  {searchCover && <span hidden data-pagefind-meta="cover[data-src]" data-src={searchCover} />}
   {image && (
     <img
       class="post-thumbnail"
@@ -34,6 +39,6 @@ const sizes = '(max-width: 900px) 100vw, 900px';
     ) : (
       <h2 class="post-title"><a href={post.href}><span>{post.title}</span></a></h2>
     )}
-    <PostMeta post={post} detail={detail} options={options} />
+    {(detail || options.cardStyle !== 'side') && <PostMeta post={post} detail={detail} options={options} />}
   </div>
 </header>

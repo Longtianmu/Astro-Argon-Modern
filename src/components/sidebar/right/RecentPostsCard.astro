@@ -1,6 +1,7 @@
 ---
 import type { RecentPost } from '@/content-sources';
 
+import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
@@ -15,7 +16,7 @@ const { posts } = Astro.props;
     <span class="argon-accent-soft inline-flex h-7 w-7 items-center justify-center rounded-lg">
       <Icon name="ni ni-time-alarm" class="h-4 w-4" />
     </span>
-    <span>近期文章</span>
+    <span>{t('近期文章')}</span>
   </h3>
   <ul class="mt-3.5 divide-y divide-[var(--argon-border)]">
     {

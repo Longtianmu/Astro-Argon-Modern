@@ -90,7 +90,7 @@ html[data-argon-filter="grayscale"] #argon-filter-overlay {
 
 /* Argon 外层卡片从顶部中央展开。嵌套卡片和浮层由外层或自身控制。 */
 @media (prefers-reduced-motion: no-preference) {
-  #argon-page-content .argon-card:not(.argon-card .argon-card) {
+  html:not([data-page-animation="false"]) #argon-page-content .argon-card:not(.argon-card .argon-card) {
     transform-origin: center top;
     animation: argon-card-show 0.25s ease-out;
   }
@@ -229,3 +229,6 @@ html.darkmode #footer {
   background: var(--argon-surface);
   color: var(--argon-text-secondary);
 }
+
+html[data-scroll="instant"] { scroll-behavior: auto; }
+html[data-page-animation="false"]::view-transition-group(*) { animation: none; }

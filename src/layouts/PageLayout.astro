@@ -4,6 +4,7 @@ import type { MarkdownHeading } from 'astro';
 import siteConfig from '@/config';
 import type { SidebarData } from '@/content-sources';
 
+import { t } from '@/utils/i18n';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/navbar/Navbar.astro';
 import Banner, { type Props as BannerProps } from '@/components/banner/Banner.astro';
@@ -36,9 +37,9 @@ const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ dep
 <BaseLayout title={title} description={description} author={author}>
   <slot name="head" slot="head" />
   <a
-    href="#argon-main-content"
+    id="argon-skip-link" href="#argon-main-content"
     class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-[var(--argon-surface)] focus:px-4 focus:py-2"
-  >跳转到正文</a>
+  >{t('跳转到正文')}</a>
   <Navbar menus={data.menus.navbar} brandText={data.menus.brandText} />
   <Banner {...banner} />
 

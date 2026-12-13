@@ -1,12 +1,11 @@
 /* === 右下角悬浮操作按钮组 === */
 #float_action_buttons {
-  --button-offset: clamp(8px, (100% - var(--argon-page-width)) / 2 + 8px, 28px);
-  right: var(--button-offset);
+  right: 28px;
   transition: opacity 0.3s;
 }
 
 [data-floating-side="left"] #float_action_buttons {
-  left: var(--button-offset);
+  left: 20px;
   right: auto;
 }
 
@@ -44,7 +43,7 @@
   background-color: var(--argon-widget);
   transition:
     height 0.3s, margin-top 0.3s, opacity 0.3s, visibility 0.3s,
-    color 0.3s, background-color 0.3s, box-shadow 0.3s;
+    color 0.3s, background-color 0.3s, box-shadow 0.3s, transform 0.3s ease;
 }
 
 #float_action_buttons .fabtn:is(:hover, :focus-visible) {
@@ -75,6 +74,18 @@
 .fabtn:is(:hover, :focus-visible):not(.fabtn-hidden, [aria-expanded="true"])::before {
   transform: none;
   opacity: 0.7;
+}
+
+[data-floating-side="left"] #fabtn_side svg { transform: rotate(180deg); }
+#float_action_buttons[data-moving] { opacity: 0; pointer-events: none; }
+
+/* 精确指针悬停时显露换边入口，触屏、键盘或只有换边按钮时保持可用。 */
+#fabtn_side { height: 30px; }
+@media (hover: hover) and (pointer: fine) {
+  #float_action_buttons:has(#fabtn_toggle_blog_settings_popup, #fabtn_night):not(:hover):not(:has(:focus-visible)) #fabtn_side {
+    transform: translateY(8px);
+    opacity: 0;
+  }
 }
 
 #fabtn_reading_progress {
@@ -143,12 +154,25 @@
 }
 
 #argon-night-mode {
+  min-width: 0;
   appearance: none;
   cursor: pointer;
   background: transparent;
 }
 
+#argon-amoled {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 13px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--argon-text-muted);
+}
+#argon-amoled[aria-pressed="true"] { color: var(--argon-accent-text); background: var(--argon-border); }
+
 #blog_setting_darkmode_switch {
+  flex-shrink: 0;
   appearance: none;
   width: 50px;
   height: 24px;
@@ -329,20 +353,8 @@ html.darkmode .fabtn {
   }
 }
 
-/* 将浮动按钮放进正文右侧留白，避免覆盖行尾。 */
-@media (max-width: 900px) {
-  #float_action_buttons {
-    --button-offset: 2px;
-  }
-
-  .fabtn {
-    width: 36px;
-    height: 36px;
-  }
-}
-
 @media (max-width: 600px) {
-  #float_action_buttons:not(:hover, :has([data-open="true"])) {
+  #float_action_buttons:not(:hover, :has([data-open="true"]), [data-moving]) {
     opacity: 0.5;
   }
 }
@@ -379,4 +391,23 @@ html.darkmode .fabtn {
   visibility: visible;
   pointer-events: auto;
   transform: scale(1) translateY(0);
+}
+
+#fabtn_collapse { display: none; }
+#fabtn_blog_settings_popup, .theme-color-picker-box { overscroll-behavior: contain; }
+
+@media (max-width: 900px), (max-height: 500px) {
+  #fabtn_collapse { display: inline-flex; margin-top: 8px; height: 32px; }
+  #float_action_buttons:has(#fabtn_collapse[aria-expanded="false"]) #fabtn_controls { display: none; }
+  #float_action_buttons:has([data-open="true"]) #fabtn_collapse { visibility: hidden; }
+  #float_action_buttons { bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 450px) {
+  #fabtn_controls { max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain; }
+  #fabtn_controls .fabtn { flex-shrink: 0; }
+  .theme-color-picker-box { max-height: calc(100dvh - 16px); overflow-y: auto; }
+  #fabtn_blog_settings_popup { padding-top: 40px; }
+}
+@media (max-width: 450px) {
+  #fabtn_blog_settings_popup[data-open="true"] { transform: none; }
 }

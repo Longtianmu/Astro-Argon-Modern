@@ -4,6 +4,8 @@
  */
 import siteConfig from '@/config';
 
+import { t } from '@/utils/i18n';
+import BannerShapes from './BannerShapes.astro';
 import WaveDivider from './WaveDivider.astro';
 
 export interface Props {
@@ -28,43 +30,51 @@ const {
   coverImage = siteConfig.banner.coverImage,
 } = Astro.props;
 
+const { showShapes, size, typingInterval } = siteConfig.banner;
+const preset = size === 'fullscreen' && Astro.url.pathname !== '/' ? 'full' : size;
+const typing = enableTyping && preset !== 'hide';
 const firstSubtitle = subtitles[0];
 const Title = Astro.url.pathname === '/' ? 'h1' : 'div';
 ---
 
 <section
-  id="banner"
+  id="banner" data-size={preset} data-interval={typingInterval}
   class:list={['banner relative w-full overflow-hidden', { 'banner-custom-height': height }]}
   style={height ? `--argon-banner-height: ${height}px` : undefined}
 >
-  <div class="banner-shapes absolute inset-0" aria-hidden="true">
-    {Array.from({ length: 9 }, () => <span />)}
-  </div>
+  {showShapes && preset !== 'hide' && <BannerShapes />}
 
   {/* 可选封面图与遮罩 */}
   {
-    coverImage && (
+    preset !== 'hide' && coverImage && (
       <>
         <img
           class="banner-cover pointer-events-none absolute inset-0 h-full w-full object-cover"
           src={coverImage} srcset={Astro.props.coverSrcset} sizes={Astro.props.coverSrcset && '100vw'} alt=""
         />
-        <div class="absolute inset-0 bg-black/25" aria-hidden="true" />
+        {!Astro.props.coverImage && <div class="absolute inset-0 bg-black/25" aria-hidden="true" />}
       </>
     )
   }
 
   {/* 居中文案内容 */}
-  <div id="banner_container" class="banner-inner relative mx-auto grid content-center text-center text-white">
+  <div id="banner_container" data-typing-pending={typing || undefined} class:list={['banner-inner relative mx-auto grid content-center text-center text-white', { 'drop-shadow-md': Astro.props.coverImage }]}>
     <Title class="banner-title">
-      <span class="banner-title-inner" data-typed-title={enableTyping ? title : undefined}>{title}</span>
+      <span class="banner-title-inner" data-typed-title={typing ? title : undefined}>{title}</span>
     </Title>
     {firstSubtitle && (
       <p class="banner-subtitle">
-        <span data-typed-strings={enableTyping ? JSON.stringify(subtitles) : undefined}>{firstSubtitle}</span>
+        <span data-typed-strings={typing ? JSON.stringify(subtitles) : undefined}>{firstSubtitle}</span>
       </p>
     )}
   </div>
 
-  <WaveDivider />
+  {preset === 'fullscreen' && (
+    <a href="#argon-main-content" class="banner-scroll" aria-label={t('跳转到正文')}>
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+        <path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </a>
+  )}
+  {preset !== 'hide' && <WaveDivider />}
 </section>

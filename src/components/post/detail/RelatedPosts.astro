@@ -1,6 +1,7 @@
 ---
 import { postOptions, hasCover } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
+import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 interface Props {
@@ -12,7 +13,7 @@ const { posts } = Astro.props;
 
 <nav class="argon-card mt-[25px] pt-5" aria-labelledby="related-posts-title">
   <h2 id="related-posts-title" class="mx-6 flex items-center gap-2 text-xl">
-    <Icon name="fa fa-book" class="size-5" /> 推荐文章
+    <Icon name="fa fa-book" class="size-5" /> {t('推荐文章')}
   </h2>
   <div class="argon-thin-scrollbar flex gap-2.5 overflow-x-auto px-6 py-3">
     {posts.map((post) => {

@@ -16,7 +16,7 @@
   font-weight: 600;
   line-height: 1.5;
   margin-block: 18px 15px;
-  scroll-margin-top: 5.25rem;
+  scroll-margin-top: 72px;
 }
 
 .argon-prose h1 {
@@ -370,4 +370,24 @@ details[open] > summary .collapse-icon {
 html.amoled-dark .github-info-card {
   background: #000;
   border-color: #222;
+}
+
+html[data-heading-style="underline"] .argon-prose :is(h1,h2,h3,h4,h5,h6) {
+  border-bottom: 1px solid var(--argon-border-strong);
+  padding-bottom: .35em;
+}
+html[data-heading-style="bar"] .argon-prose :is(h1,h2,h3,h4,h5,h6) {
+  padding-inline-start: .55em;
+  border-inline-start: 4px solid var(--themecolor);
+}
+
+.argon-prose img:is([data-placeholder="color"], [data-placeholder="pulse"]) {
+  background: var(--argon-surface-muted);
+  min-height: 3rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .argon-prose img[data-placeholder="pulse"] { animation: argon-image-pulse 1.2s infinite alternate; }
+  .argon-prose img.argon-image-loaded { animation: argon-image-in .45s ease-out; }
+  @keyframes argon-image-pulse { to { opacity: .4; } }
+  @keyframes argon-image-in { from { opacity: 0; } }
 }

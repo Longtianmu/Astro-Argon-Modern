@@ -5,6 +5,7 @@
 import siteConfig from '@/config';
 import type { SidebarData } from '@/content-sources';
 
+import { t } from '@/utils/i18n';
 import AnnouncementCard from './AnnouncementCard.astro';
 import CategoryCard from './CategoryCard.astro';
 import TagCloudCard from './TagCloudCard.astro';
@@ -20,8 +21,8 @@ const { rightbar } = siteConfig;
 const { categories, tags, recentPosts } = data;
 ---
 
-<aside id="rightbar" class="argon-rightbar space-y-5" aria-label="右侧边栏">
-  {rightbar.showAnnouncement && <AnnouncementCard {...rightbar.announcement} />}
+<aside id="rightbar" class="argon-rightbar space-y-5" aria-label={t('右侧边栏')}>
+  {rightbar.showAnnouncement && rightbar.announcementPosition !== 'left' && <AnnouncementCard {...rightbar.announcement} />}
 
   {rightbar.showCategories && categories.length > 0 && <CategoryCard categories={categories} />}
 

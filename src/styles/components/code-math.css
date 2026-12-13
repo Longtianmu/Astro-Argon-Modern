@@ -249,3 +249,9 @@ html.darkmode .astro-code span {
 .argon-prose .katex {
   font-size: 1.05em;
 }
+
+.argon-codeblock:not(.transparent-numbers) .astro-code .line::before {
+  background-color: var(--argon-border);
+  padding-right: .4rem;
+}
+.argon-codeblock.hide-line-numbers .astro-code .line::before { padding-right: 0; }

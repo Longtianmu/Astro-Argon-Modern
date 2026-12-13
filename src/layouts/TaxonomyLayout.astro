@@ -3,6 +3,7 @@
 import siteConfig from '@/config';
 import type { PostItem, SidebarData, TaxonomyItem } from '@/content-sources';
 
+import { t, quantity } from '@/utils/i18n';
 import Pagination from '@/components/post/list/Pagination.astro';
 import PostList from '@/components/post/list/PostList.astro';
 import Icon from '@/components/ui/Icon.astro';
@@ -18,12 +19,12 @@ interface Props {
 }
 
 const { sidebar, posts, totalPages, term, kind, currentPage = 1 } = Astro.props;
-const title = `${kind === 'category' ? '分类' : '标签'}：${term.name}`;
+const title = t(kind === 'category' ? '分类：{name}' : '标签：{name}', { name: term.name });
 ---
 
 <PageLayout
-  title={`${title}${currentPage > 1 ? ` - 第 ${currentPage} 页` : ''} - ${siteConfig.site.title}`}
-  description={term.description || `${title}，共收录 ${term.count} 篇文章。`}
+  title={`${title}${currentPage > 1 ? ` - ${t('第 {page} 页', { page: currentPage })}` : ''} - ${siteConfig.site.title}`}
+  description={term.description || t('{title}，共收录 {posts}。', { title, posts: quantity(term.count, '篇文章') })}
   data={sidebar}
 >
   <header slot="page-header" class="page-information-card argon-card p-6">
@@ -31,7 +32,7 @@ const title = `${kind === 'category' ? '分类' : '标签'}：${term.name}`;
     {term.description && <p class="mt-3 leading-[1.7] wrap-anywhere">{term.description}</p>}
     <p class="mt-4 flex items-center gap-2 leading-[1.7] text-[var(--argon-text-secondary)] opacity-80">
       <Icon name="fa fa-file-o" class="h-4 w-3.5" />
-      {term.count} 篇文章
+      {quantity(term.count, '篇文章')}
     </p>
   </header>
   <section aria-label={title}>

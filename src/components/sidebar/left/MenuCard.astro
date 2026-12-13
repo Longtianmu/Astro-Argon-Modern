@@ -5,6 +5,7 @@
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
+import { t, translateDefault } from '@/utils/i18n';
 import MenuItems from '@/components/navbar/MenuItems.astro';
 import Icon from '@/components/ui/Icon.astro';
 
@@ -15,16 +16,20 @@ export interface Props {
 
 const { menus } = Astro.props;
 const { site, leftbar } = siteConfig;
+const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什么...');
 ---
 
 <div id="leftbar_part1" class="argon-card overflow-hidden">
   <div id="leftbar_banner" class="relative flex items-center justify-center px-5">
-    <span id="leftbar_banner_title" class="min-w-0 wrap-anywhere text-xl leading-normal">{site.title}</span>
+    <div class="min-w-0 text-center wrap-anywhere">
+      <span id="leftbar_banner_title" class="text-xl leading-normal">{leftbar.title || site.title}</span>
+      {leftbar.subtitle && <p class="mt-1 text-sm text-white/90">{leftbar.subtitle}</p>}
+    </div>
     <button
       type="button"
       id="leftbar-drawer-close"
       class="-mr-2 ml-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/15 focus-visible:outline-2"
-      aria-label="关闭侧边栏"
+      aria-label={t('关闭侧边栏')}
     >
       <Icon name="ni ni-fat-remove" class="h-4 w-4" />
     </button>
@@ -42,16 +47,16 @@ const { site, leftbar } = siteConfig;
         type="button"
         id="leftbar_search_trigger"
         class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 font-semibold"
-        aria-label="搜索"
+        aria-label={t('搜索')}
       >
         <Icon name="fa fa-search" class="h-3.5 w-3.5" />
-        <span class="search-label">搜索</span>
+        <span class="search-label">{t('搜索')}</span>
       </button>
       <input
         type="search"
         id="leftbar_search_input"
-        placeholder={leftbar.searchPlaceholder}
-        aria-label={leftbar.searchPlaceholder}
+        placeholder={searchPlaceholder}
+        aria-label={searchPlaceholder}
         autocomplete="off"
         class="w-full min-w-0 border-0 bg-transparent text-xs focus:outline-none"
       />
@@ -59,7 +64,7 @@ const { site, leftbar } = siteConfig;
         type="button"
         id="leftbar_search_clear"
         class="hidden shrink-0 cursor-pointer"
-        aria-label="清空搜索"
+        aria-label={t('清空搜索')}
       >
         <Icon name="ni ni-fat-remove" class="h-3.5 w-3.5" />
       </button>

@@ -2,6 +2,7 @@
 /**
  * 普通页脚文字按纯文本呈现，保留原有 HTML 与主题署名位置。
  */
+import { t } from '@/utils/i18n';
 import siteConfig from '@/config';
 
 const { text, customHtml, hideThemeAuthor } = siteConfig.footer;
@@ -14,7 +15,7 @@ const { text, customHtml, hideThemeAuthor } = siteConfig.footer;
   {text && <div class="whitespace-pre-line">{text}</div>}
   {customHtml && <div set:html={customHtml} />}
   <div>
-    Theme{' '}
+    {t('Theme')}{' '}
     <a
       href="https://github.com/solstice23/argon-theme"
       target="_blank"
@@ -23,6 +24,10 @@ const { text, customHtml, hideThemeAuthor } = siteConfig.footer;
     >
       <strong>Argon</strong>
     </a>
-    {!hideThemeAuthor && ' By solstice23'}
+    {!hideThemeAuthor && ' ' + t('By') + ' solstice23'}
+    <span aria-hidden="true"> · </span>
+    <a href="/rss.xml" title={t('订阅 RSS')} class="hover:underline" data-astro-reload>RSS</a>
+    <span aria-hidden="true"> · </span>
+    <a href="/atom.xml" title={t('订阅 Atom')} class="hover:underline" data-astro-reload>Atom</a>
   </div>
 </footer>

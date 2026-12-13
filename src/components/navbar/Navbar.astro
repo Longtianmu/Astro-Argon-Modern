@@ -3,6 +3,7 @@
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
+import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 import DesktopMenu from './DesktopMenu.astro';
 import MenuItems from './MenuItems.astro';
@@ -18,16 +19,18 @@ const { menus, brandText } = Astro.props;
 const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 ---
 
-<header id="navbar-main" data-mode={siteConfig.navbar.mode} class="navbar-main fixed inset-x-0 top-0 z-40">
+<header id="navbar-main" data-mask={siteConfig.navbar.mask || undefined}
+  data-collapse-search={siteConfig.navbar.collapseSearch || undefined}
+  data-no-banner={siteConfig.banner.size === 'hide' || undefined} data-mode={siteConfig.navbar.mode} class="navbar-main fixed inset-x-0 top-0 z-40">
   <nav
     class="navbar-inner mx-auto flex items-center justify-between gap-4 px-[15px]"
-    aria-label="主导航"
+    aria-label={t('主导航')}
   >
     <button
       type="button"
       id="fabtn_open_sidebar"
       class="inline-flex h-10 w-10 cursor-pointer items-center justify-center"
-      aria-label="打开侧边栏"
+      aria-label={t('打开侧边栏')}
       aria-controls="leftbar"
       aria-expanded="false"
     >
@@ -36,10 +39,12 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 
     <div class="flex min-w-0 items-center gap-4">
       <a
-        href="/"
+        href={siteConfig.navbar.brandLink}
         class="navbar-brand shrink-0 py-1 text-sm font-semibold tracking-normal text-white transition-opacity hover:opacity-90"
       >
-        {brandText}
+        {siteConfig.navbar.logo
+          ? <img class="mx-auto max-h-9 max-w-40 object-contain" src={siteConfig.navbar.logo} alt={brandText || siteConfig.site.title} />
+          : brandText}
       </a>
 
       <DesktopMenu menus={menus} />
@@ -48,7 +53,7 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
     <div class="navbar-tools flex items-center gap-2.5">
       <noscript>
         <details class="min-[901px]:hidden">
-          <summary class="cursor-pointer list-none px-3 py-2">菜单</summary>
+          <summary class="cursor-pointer list-none px-3 py-2">{t('菜单')}</summary>
           <ul class="argon-card absolute inset-x-3 top-full max-h-[75dvh] overflow-y-auto p-4 text-left text-[var(--argon-text)]">
             <MenuItems menus={menus} variant="mobile" />
           </ul>
@@ -60,7 +65,7 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
         type="button"
         id="navbar-mobile-toggle"
         class="navbar-toggler inline-flex size-11 cursor-pointer items-center justify-center rounded text-white/95 transition-colors hover:bg-white/15 hover:text-white min-[901px]:hidden"
-        aria-label={enableSearch ? '搜索与导航' : '展开导航菜单'}
+        aria-label={enableSearch ? t('搜索与导航') : t('展开导航菜单')}
         aria-haspopup="dialog"
         aria-expanded="false"
         aria-controls="navbar-mobile-panel"

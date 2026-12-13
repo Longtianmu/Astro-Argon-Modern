@@ -98,6 +98,11 @@ const sessionKeys = SESSION_KEYS;
       var baseMode = cfg.defaultColorMode === 'amoled' ? 'dark' : cfg.defaultColorMode;
       var storedMode = safeGet(storageKeys.colorMode);
       var colorMode = cfg.modes.includes(storedMode) ? storedMode : baseMode;
+      var manual = window.__argonManualMode;
+      if (manual === undefined) {
+        try { manual = sessionStorage.getItem(sessionKeys.manualMode); } catch (_) {}
+      }
+      if (manual === 'light' || manual === 'dark') colorMode = manual;
 
       var storedAmoled = safeGet(storageKeys.amoledDark);
       var amoledPref = cfg.enableAmoledDark

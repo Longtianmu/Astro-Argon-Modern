@@ -3,6 +3,7 @@
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
+import { t, translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 import MenuItems from './MenuItems.astro';
 
@@ -11,10 +12,11 @@ export interface Props {
 }
 
 const { menus } = Astro.props;
-const { enableSearch, searchPlaceholder } = siteConfig.navbar;
+const { enableSearch } = siteConfig.navbar;
+const searchPlaceholder = translateDefault(siteConfig.navbar.searchPlaceholder, '搜索什么...');
 ---
 
-<dialog id="navbar-mobile-panel" class="argon-dialog" aria-label="移动导航">
+<dialog id="navbar-mobile-panel" class="argon-dialog" aria-label={t('移动导航')}>
   <div class="argon-card p-6 text-[var(--argon-text)]">
     <div class="mb-4 flex items-center gap-2">
       {enableSearch && (
@@ -44,7 +46,7 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
         <button
           type="submit"
           class="inline-flex size-11 cursor-pointer items-center justify-center rounded hover:bg-[var(--argon-surface-muted)]"
-          aria-label="关闭导航菜单"
+          aria-label={t('关闭导航菜单')}
         >
           <Icon name="ni ni-fat-remove" class="h-5 w-5" />
         </button>

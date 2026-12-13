@@ -1,4 +1,5 @@
 ---
+import { t } from '@/utils/i18n';
 import type { MarkdownHeading } from 'astro';
 
 import siteConfig from '@/config';
@@ -9,7 +10,7 @@ interface Props {
 }
 
 const { headings, archive } = Astro.props;
-const label = archive ? '归档目录' : '文章目录';
+const label = archive ? t('归档目录') : t('文章目录');
 // 按实际出现的父标题编号，跳级时不产生 1.0.1 一类空层级。
 const levels = [{ depth: 0, prefix: '', children: 0 }];
 const numbers = !archive && siteConfig.posts.tocNumbered && headings.map(({ depth }) => {
@@ -26,7 +27,7 @@ const firstLevel = Math.min(...headings.map((heading) => heading.depth));
   id="leftbar_part2_inner_nav"
   class="-mx-2.5 -mt-[5px] mb-5 grid grid-cols-2 justify-items-center text-[13px] leading-normal"
   role="tablist"
-  aria-label={label + '与站点概览切换'}
+  aria-label={t('{label}与站点概览切换', { label })}
 >
   <button
     type="button"
@@ -47,7 +48,7 @@ const firstLevel = Math.min(...headings.map((heading) => heading.depth));
     aria-controls="leftbar_overview"
     data-leftbar-tab="overview"
   >
-    站点概览
+    {t('站点概览')}
   </button>
 </div>
 

@@ -1,4 +1,6 @@
 ---
+import { t } from '@/utils/i18n';
+
 interface Props {
   id: string;
   title: string;
@@ -11,7 +13,7 @@ const { id, title } = Astro.props;
   <header class="flex items-center justify-between border-b border-[var(--argon-border-strong)] p-5">
     <h2 id={`${id}_title`} class="text-xl leading-[1.1]">{title}</h2>
     <form method="dialog" class="flex">
-      <button type="submit" aria-label="关闭">×</button>
+      <button type="submit" aria-label={t('关闭')}>×</button>
     </form>
   </header>
   <slot />

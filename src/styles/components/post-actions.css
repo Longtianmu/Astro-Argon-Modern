@@ -77,8 +77,7 @@
   margin-left: auto;
   display: flex;
   flex-wrap: wrap;
-  /* 提示从按钮右沿向左展开，折行后仍需为提示留出空间。 */
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 15px 9px;
   transition: transform 0.3s ease, opacity 0.3s ease;
 }
@@ -173,7 +172,7 @@
 
 #wechat-qrcode {
   position-anchor: --wechat-button;
-  padding: 15px 30px;
+  padding: 19px 30px;
   transition-duration: 0.25s;
   --qr-start: translateY(-10px) perspective(100px) rotateX(3deg);
 }
@@ -283,17 +282,66 @@
   }
 }
 
+#post-outdated {
+  overflow-wrap: anywhere;
+  color: var(--argon-accent-text);
+  line-height: 1.8;
+}
+
+#post-outdated:not([data-floating]) {
+  border-left: 2px solid var(--themecolor);
+  padding: 5px 20px;
+  margin: 10px 0 25px;
+  background: rgba(var(--themecolor-rgbstr), 0.1);
+}
+
+.post-header.has-cover + #post-outdated { margin-top: -10px; }
+
 #post-outdated[data-floating] {
   position: fixed;
-  z-index: 38;
-  inset: auto 0 max(18px, env(safe-area-inset-bottom));
-  margin: auto;
-  width: min(29rem, 100vw - 104px);
+  z-index: 60;
+  top: max(15px, env(safe-area-inset-top));
+  right: 15px;
+  width: 310px;
+  max-width: calc(100vw - 30px);
   max-height: 38dvh;
-  padding-right: 2.6rem;
+  padding: 15px 31px 15px 12px;
+  border-radius: 4px;
   overflow: auto;
-  background: var(--argon-surface);
-  color: var(--argon-text);
-  box-shadow: 0 4px 32px #0003;
-  overflow-wrap: anywhere;
+  background: var(--themecolor);
+  color: white;
+  box-shadow: var(--argon-shadow);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+#post-outdated[data-floating] > svg {
+  width: 14px;
+  margin-right: 6px;
+}
+
+@media (max-width: 600px) {
+  #post-outdated[data-floating] {
+    inset: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    border-radius: 0;
+    padding-top: max(15px, env(safe-area-inset-top));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #post-outdated[data-floating] { animation: notice-enter 0.3s ease-out; }
+  #post-outdated[data-floating]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: white;
+    transform-origin: left;
+    animation: notice-timer var(--notice-duration) linear forwards;
+  }
+  #post-outdated[data-floating]:is(:hover, :focus-within)::after { animation-play-state: paused; }
+  @keyframes notice-enter { from { transform: translateY(-15px); opacity: 0; } }
+  @keyframes notice-timer { to { transform: scaleX(0); } }
 }

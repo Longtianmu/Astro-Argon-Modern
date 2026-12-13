@@ -3,6 +3,7 @@
  * 右下角悬浮功能按钮组：集成博客设置弹窗开关、文章阅读进度与回到顶部按钮。
  */
 import siteConfig from '@/config';
+import { t } from '@/utils/i18n';
 import { preferenceIds } from '@/config/preferences';
 
 import Icon from '@/components/ui/Icon.astro';
@@ -23,14 +24,28 @@ const { showSettingsButton, showNightButton, showSideButton } = siteConfig.theme
 >
   {showSettingsButton && <SettingsPopup />}
 
-  <div class="flex flex-col-reverse items-center gap-2">
+  <div id="fabtn_controls" class="flex flex-col-reverse items-center gap-2">
+    {
+      isArticle && siteConfig.posts.readingProgress && (
+        <div
+          id="fabtn_reading_progress"
+          class="fabtn fabtn-hidden argon-card inline-flex items-center justify-center text-sm font-semibold select-none"
+          role="progressbar"
+          aria-label={t('文章阅读进度')}
+          aria-valuenow="0"
+        >
+          0%
+        </div>
+      )
+    }
+
     {
       showSettingsButton && (
         <button
           type="button"
           id={preferenceIds.settingsToggle}
           class="fabtn argon-card inline-flex cursor-pointer items-center justify-center"
-          aria-label="博客设置"
+          aria-label={t('博客设置')}
           aria-controls={preferenceIds.settings}
           aria-expanded="false"
         >
@@ -39,38 +54,31 @@ const { showSettingsButton, showNightButton, showSideButton } = siteConfig.theme
       )
     }
 
-    {showSideButton && (
-      <button type="button" id="fabtn_side" class="fabtn argon-card inline-flex cursor-pointer items-center justify-center" aria-label="移至左侧">
-        <Icon name="fa fa-exchange" />
-      </button>
-    )}
     {showNightButton && (
-      <button type="button" id="fabtn_night" class="fabtn argon-card inline-flex cursor-pointer items-center justify-center" aria-label="夜间模式" aria-pressed="false">
-        <Icon name="fa fa-moon-o" />
+      <button type="button" id="fabtn_night" class="fabtn argon-card inline-flex cursor-pointer items-center justify-center" aria-label={t('夜间模式')} aria-pressed="false">
+        <Icon name="fa fa-moon-o" class="size-3.5" />
       </button>
     )}
-
-    {
-      isArticle && siteConfig.posts.readingProgress && (
-        <div
-          id="fabtn_reading_progress"
-          class="fabtn fabtn-hidden argon-card inline-flex items-center justify-center font-mono text-[11px] font-semibold select-none"
-          role="progressbar"
-          aria-label="文章阅读进度"
-          aria-valuenow="0"
-        >
-          0%
-        </div>
-      )
-    }
 
     <button
       type="button"
       id="fabtn_back_to_top"
       class="fabtn fabtn-hidden argon-card inline-flex cursor-pointer items-center justify-center"
-      aria-label="回到顶部"
+      aria-label={t('回到顶部')}
     >
       <Icon name="fa fa-angle-up" class="h-4.5 w-4.5" />
     </button>
+
+    {showSideButton && (
+      <button type="button" id="fabtn_side" class="fabtn argon-card inline-flex cursor-pointer items-center justify-center" aria-label={t('移至左侧')}>
+        <Icon name="fa fa-caret-left" class="size-3.5" />
+      </button>
+    )}
   </div>
+  {siteConfig.theme.collapseButtons && (
+    <button type="button" id="fabtn_collapse" class="fabtn argon-card cursor-pointer items-center justify-center"
+      aria-controls="fabtn_controls" aria-label={t('收起工具栏')} aria-expanded="true">
+      <Icon name="fa fa-ellipsis-h" class="size-4" />
+    </button>
+  )}
 </div>

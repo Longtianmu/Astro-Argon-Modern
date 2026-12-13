@@ -1,47 +1,85 @@
 ---
-/** 首页、分页、分类和标签页共用的卡片列表。 */
+/** 常规列表、归档与异步搜索共用同一个容器。 */
+import siteConfig from '@/config';
 import type { PostItem } from '@/content-sources';
+import { t } from '@/utils/i18n';
 import PostCard from './PostCard.astro';
 
 interface Props {
-  posts: PostItem[];
+  posts?: PostItem[];
+  search?: boolean;
 }
 
-const { posts } = Astro.props;
+const { posts = [], search = false } = Astro.props;
+const animate = siteConfig.posts.entryAnimation && siteConfig.theme.pageAnimation && siteConfig.theme.clientNavigation;
 ---
 
-<argon-post-list class="argon-post-list">
+<argon-post-list id={search ? 'argon-search-results' : undefined} class="argon-post-list" data-entry-animation={animate || undefined}>
   {posts.map((post) => <PostCard post={post} />)}
-  {posts.length === 0 && <p class="argon-card p-8 text-center">暂无文章</p>}
+  {!search && !posts.length && <p class="argon-card p-8 text-center">{t('暂无文章')}</p>}
 </argon-post-list>
 
 <script>
+  import { masonryColumns } from '@/scripts/features/masonry';
+
   class PostList extends HTMLElement {
-    private resize?: ResizeObserver;
+    private heights = new WeakMap<Element, number>();
+    private resize = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const size = entry.borderBoxSize[0];
+        if (size && entry.target !== this) this.heights.set(entry.target, size.blockSize);
+      }
+      this.layout();
+    });
+    private changes = new MutationObserver(() => this.observeCards());
+    private cards: HTMLElement[] = [];
 
     connectedCallback() {
-      // 开发面板可随时切换排版。正式站只为瀑布流观察卡片尺寸。
-      if (!import.meta.env.DEV_SERVER && document.documentElement.dataset.postColumns !== 'masonry') return;
-      const cards = Array.from(this.querySelectorAll<HTMLElement>('[data-post-card]'));
-      const heights = new Map<Element, number>();
-      this.resize = new ResizeObserver((entries) => {
-        // 按实际边框盒高度布局，保留小数像素。
-        for (const { target, borderBoxSize } of entries) heights.set(target, borderBoxSize[0].blockSize);
-        const gap = parseFloat(getComputedStyle(this).columnGap);
-        const columns = [0, 0];
-        // 按文章顺序填充较短的一列，保留原有 DOM 和键盘阅读顺序。
-        for (const card of cards) {
-          const column = columns[0] <= columns[1] ? 0 : 1;
-          card.style.setProperty('--post-position', `1 / ${column + 1}`);
-          card.style.setProperty('--post-offset', columns[column] + 'px');
-          columns[column] += heights.get(card)! + gap;
-        }
+      if (!import.meta.env.DEV_SERVER && !document.documentElement.dataset.postColumns?.startsWith('masonry')) return;
+      this.changes.observe(this, { childList: true, attributes: true, attributeFilter: ['data-entering'] });
+      if (import.meta.env.DEV_SERVER) {
+        this.changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-post-columns'] });
+      }
+      this.observeCards();
+    }
+
+    private observeCards() {
+      this.resize.disconnect();
+      this.cards = Array.from(this.querySelectorAll<HTMLElement>(':scope > [data-post-card]'));
+      this.resize.observe(this);
+      for (const card of this.cards) this.resize.observe(card, { box: 'border-box' });
+      this.layout();
+    }
+
+    private layout() {
+      if (!this.isConnected || this.hasAttribute('data-entering')) return;
+      const padding = parseFloat(getComputedStyle(this).getPropertyValue('--list-padding'));
+      const width = this.parentElement!.clientWidth + 2 * padding;
+      const count = masonryColumns(document.documentElement.dataset.postColumns, width, this.cards.length);
+      if (count === 1) {
+        delete this.dataset.columns;
+        return;
+      }
+      if (this.dataset.columns !== String(count)) {
+        this.dataset.columns = String(count);
+        this.heights = new WeakMap();
+      }
+      // 先读取全部高度再写样式，文章在 DOM 和键盘导航中始终按发布时间排列。
+      // 入场 scale 会改变 getBoundingClientRect 的数值，但不改变布局所需的实际高度。
+      const heights = this.cards.map((card) => this.heights.get(card) ?? card.offsetHeight);
+      const gap = parseFloat(getComputedStyle(this).columnGap);
+      const columns: number[] = Array(count).fill(0);
+      this.cards.forEach((card, index) => {
+        const column = columns.indexOf(Math.min(...columns));
+        card.style.setProperty('--post-position', '1 / ' + (column + 1));
+        card.style.setProperty('--post-offset', columns[column] + 'px');
+        columns[column] += heights[index] + gap;
       });
-      for (const card of cards) this.resize.observe(card, { box: 'border-box' });
     }
 
     disconnectedCallback() {
-      this.resize?.disconnect();
+      this.changes.disconnect();
+      this.resize.disconnect();
     }
   }
 

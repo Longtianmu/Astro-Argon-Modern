@@ -27,6 +27,8 @@ const {
 const authoritativeStyle = [
   `--themecolor: ${siteConfig.theme.primaryColor}`,
   `--themecolor-rgbstr: ${hexToRgb(siteConfig.theme.primaryColor)}`,
+  `--argon-wide-width: ${siteConfig.layout.wideWidth}px`,
+  `--argon-masonry-gap: ${siteConfig.layout.masonryGap}px`,
   `--argon-card-radius: ${siteConfig.theme.cardRadius}px`,
 ].join('; ');
 
@@ -44,6 +46,14 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
 <html
   transition:animate="none"
   lang={siteConfig.site.lang}
+  data-pangu={String(siteConfig.posts.pangu)}
+  data-lazy-threshold={siteConfig.posts.lazyThreshold}
+  data-lazy-effect={siteConfig.posts.lazyEffect}
+  data-lazy-placeholder={siteConfig.posts.lazyPlaceholder}
+  data-heading-style={siteConfig.posts.headingStyle}
+  data-scroll={siteConfig.theme.smoothScroll}
+  data-page-animation={String(siteConfig.theme.pageAnimation)}
+  data-navigation={siteConfig.theme.clientNavigation ? 'client' : 'document'}
   data-layout={siteConfig.layout.mode}
   data-post-columns={String(siteConfig.layout.postListColumns)}
   data-hide-wave={String(!siteConfig.layout.showBannerWave)}
@@ -68,6 +78,8 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
     <meta name="description" content={description} />
     <meta name="author" content={author} />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl.toString()} />}
+    <link rel="alternate" type="application/rss+xml" title={siteConfig.site.title + ' · RSS'} href="/rss.xml" />
+    <link rel="alternate" type="application/atom+xml" title={siteConfig.site.title + ' · Atom'} href="/atom.xml" />
     <meta property="og:site_name" content={siteConfig.site.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -75,7 +87,7 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
     <slot name="head" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <ClientRouter fallback="swap" />
+    {siteConfig.theme.clientNavigation && <ClientRouter fallback="swap" />}
     <ThemeInitScript />
   </head>
   <body class="min-h-screen">

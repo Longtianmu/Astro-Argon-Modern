@@ -1,5 +1,6 @@
 ---
 /** 下拉菜单、移动端和侧栏共用多级列表。分组标题可以同时拥有链接和展开按钮。 */
+import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
 import Icon from '@/components/ui/Icon.astro';
@@ -21,10 +22,11 @@ const spacing = {
 
 {menus.map((item) => {
   const { active, current } = menuState(path, item);
-  const Link = item.href ? 'a' : 'span';
+  const href = item.children?.length && siteConfig.navbar.groupAction === 'expand' ? undefined : item.href;
+  const Link = href ? 'a' : 'span';
   const link = (
     <Link
-      href={item.href}
+      href={href}
       target={item.external ? '_blank' : undefined}
       rel={item.external ? 'noopener noreferrer' : undefined}
       aria-current={current ? 'page' : undefined}

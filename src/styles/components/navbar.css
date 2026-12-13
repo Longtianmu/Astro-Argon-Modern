@@ -3,19 +3,21 @@
   background-color: color-mix(in srgb, var(--argon-navbar-bg) calc(var(--navbar-opacity, 0) * 100%), transparent);
   color: #ffffff;
   transition:
-    translate 0.22s ease,
+    translate 0.3s ease,
     background-color 0.3s ease,
     box-shadow 0.3s ease,
     -webkit-backdrop-filter 0.3s ease,
     backdrop-filter 0.3s ease;
 }
 
+#navbar-main[data-mask] { background-image: linear-gradient(#0005, transparent); }
+#navbar-main[data-no-banner] { background-color: var(--themecolor); }
 #navbar-main[data-mode="static"] {
   position: absolute;
 }
 
 #navbar-main.navbar-hidden:not(:focus-within, :has([open])) {
-  translate: 0 -105%;
+  translate: 0 -100%;
 }
 
 #navbar-main.navbar-scrolled {
@@ -121,15 +123,20 @@
 }
 
 /* === 桌面端下拉菜单 === */
+/* 由面板自行过渡，避免原生折叠直接跳过首尾帧。 */
+.argon-nav-dropdown::details-content { content-visibility: visible; }
 .argon-nav-dropdown > .argon-dropdown-panel {
-  transition: opacity 0.25s, transform 0.25s;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px) perspective(200px) rotateX(-2deg);
+  transition: opacity .25s, transform .25s, visibility .25s;
 }
-
-@starting-style {
-  .argon-nav-dropdown[open] > .argon-dropdown-panel {
-    opacity: 0;
-    transform: translateY(10px) perspective(200px) rotateX(-2deg);
-  }
+.argon-nav-dropdown[open] > .argon-dropdown-panel {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
 }
 
 .argon-nav-dropdown[open] > summary > svg,
@@ -157,7 +164,7 @@
 
 /* 按钮按下时保持位置，提交空表单并聚焦输入框后再展开。 */
 #navbar_search_input_container:has(input:focus),
-#navbar_search_input_container:has(input:not(:placeholder-shown)) {
+#navbar-main:not([data-collapse-search]) #navbar_search_input_container:has(input:not(:placeholder-shown)) {
   width: 240px;
   background-color: var(--argon-widget);
   color: var(--argon-text-muted);
@@ -176,7 +183,7 @@
 #leftbar_search_container {
   position: relative;
   height: 30px;
-  margin: 26px 24px 24px;
+  margin: 16px 24px 24px;
   border-radius: 4px;
   background: var(--argon-border-strong);
   color: var(--argon-text);
@@ -395,4 +402,11 @@ html.immersion-color:not(.darkmode) #leftbar_search_container {
   color: var(--argon-text);
   padding: 0 2px;
   border-radius: 2px;
+}
+
+#argon-search-results .has-cover mark {
+  color: white;
+  background: rgb(0 0 0 / 32%);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

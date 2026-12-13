@@ -1,7 +1,7 @@
 ---
-import siteConfig from '@/config';
+import { postMeta } from '@/content-sources/post-meta';
 import type { HeadingItem, postOptions } from '@/content-sources/display';
-import { formatDate, formatPhpDate } from '@/utils';
+import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
@@ -11,62 +11,32 @@ export interface Props {
 }
 
 const { post, options, detail = false } = Astro.props;
-const { publishedAt, updatedAt, categories, metrics } = post;
-const { simpleMeta } = options;
-const dateTitle = publishedAt && '发布于 ' + formatPhpDate(publishedAt) +
-  (options.showUpdated && updatedAt ? ' | 编辑于 ' + formatPhpDate(updatedAt) : '');
-const updated = detail && options.showUpdated && updatedAt && (!publishedAt || formatDate(updatedAt) !== formatDate(publishedAt));
-
-function formatReadingTime(minutes: number) {
-  if (minutes < 0.3) return '几秒读完';
-  if (minutes < 1) return '1 分钟内';
-  if (minutes >= 60) return `${Math.round(minutes / 6) / 10} 小时`;
-  return `${Math.ceil(minutes)} 分钟`;
-}
-
-const fields = {
-  published: options.showPublished && publishedAt && {
-    icon: 'clock-o', text: simpleMeta ? formatDate(publishedAt) : formatPhpDate(publishedAt, 'Y-n-d G:i'),
-  },
-  updated: updated && updatedAt && { icon: 'history', text: '更新于 ' + formatDate(updatedAt) },
-  author: options.showAuthor && { icon: 'user', text: post.author || siteConfig.site.author.name },
-  categories: options.showCategories && categories?.length && { icon: 'bookmark-o', text: '' },
-  words: options.showWordCount && metrics && { icon: 'file-word-o', text: metrics.wordCount + ' 字' },
-  reading: options.showReadingTime && metrics && !metrics.hideReadingTime && {
-    icon: 'hourglass-end',
-    text: (detail && !simpleMeta && metrics.readingMinutes >= 1 ? '阅读约 ' : '') + formatReadingTime(metrics.readingMinutes),
-  },
-};
-const visible = options.metaOrder.flatMap((id) => {
-  const field = fields[id];
-  return field ? [{ ...field, id }] : [];
-});
-// 默认排序下，字数与预计时长单独一行。自定义排序时让信息按可用宽度换行。
-const split = !simpleMeta && options.metaOrder.slice(-2).join() === 'words,reading'
-  ? visible.findIndex(({ id }) => id === 'words' || id === 'reading') : -1;
+const { visible, split, simpleMeta, dateTitle, date } = postMeta(post, options, detail);
 ---
 
 {(post.pinned || visible.length > 0) && (
-  <div class:list={['post-meta flex flex-wrap items-center justify-center gap-x-2', { 'meta-simple': simpleMeta }]} data-pagefind-ignore>
+  <div class:list={['post-meta flex flex-wrap items-center justify-center gap-x-2', {
+    'post-meta-only-reading': !post.pinned && simpleMeta && split === 0,
+  }]} data-pagefind-ignore>
     {post.pinned && (
       <span class="post-meta-detail post-meta-detail-sticky inline-flex items-center gap-1 font-semibold text-[#fb6340]">
-        <Icon name="fa fa-thumb-tack" class="h-3.5 w-3.5" /> 置顶
+        <Icon name="fa fa-thumb-tack" class="h-3.5 w-3.5" /> {t('置顶')}
       </span>
     )}
-    {visible.map(({ id, text, icon }, index) => (
+    {visible.map(({ id, text, icon, links }, index) => (
       <>
         {(index > 0 || post.pinned) && (index === split
           ? <span class="basis-full" aria-hidden="true"></span>
-          : <span class="post-meta-divider opacity-50" aria-hidden="true">{simpleMeta ? '·' : '|'}</span>)}
+          : <span class="post-meta-divider opacity-50" aria-hidden="true">|</span>)}
         <span class={`post-meta-detail post-meta-detail-${id === 'published' ? 'time' : id} inline-flex flex-wrap items-center gap-1`}>
-          {!simpleMeta && <Icon name={'fa fa-' + icon} class="h-3.5 w-3.5" />}
+          <Icon name={'fa fa-' + icon} class="h-3.5 w-3.5" />
           {id === 'published' ? (
-            <time datetime={publishedAt!.toISOString()} title={dateTitle}>{text}</time>
-          ) : id === 'categories' ? (
-            categories!.map((cat, i) => (
+            <time datetime={date} title={dateTitle}>{text}</time>
+          ) : links ? (
+            links.map((cat, i) => (
               <>
                 {i > 0 && <span>,</span>}
-                <a href={cat.href} target="_blank" rel="noopener" class="transition-colors">{cat.name}</a>
+                <a href={cat.href} target={id === 'categories' ? '_blank' : undefined} rel="noopener" class="transition-colors">{cat.name}</a>
               </>
             ))
           ) : text}

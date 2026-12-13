@@ -1,31 +1,39 @@
 ---
+import siteConfig from '@/config';
+import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 ---
 
-<dialog id="argon-image-viewer" class="argon-dialog" aria-label="查看大图">
-  <div class="viewer-toolbar">
-    <span data-counter aria-live="polite"></span>
-    <button type="button" data-action="out" aria-label="缩小" title="缩小 (-)"><Icon name="fa fa-minus" /></button>
-    <button type="button" data-action="reset" aria-label="恢复大小" title="恢复大小 (0)">100%</button>
-    <button type="button" data-action="in" aria-label="放大" title="放大 (+)"><Icon name="fa fa-plus" /></button>
-    <button type="button" data-action="fullscreen" aria-label="切换全屏" title="切换全屏 (F)"><Icon name="fa fa-expand" /></button>
-    <button type="button" data-action="close" aria-label="关闭大图" title="关闭 (Esc)" autofocus><Icon name="fa fa-times" class="h-5 w-5" /></button>
-  </div>
+<dialog id="argon-image-viewer" aria-label={t('查看大图')}
+  data-wheel={siteConfig.posts.imageWheel} data-mode={siteConfig.posts.imageMode}
+  data-idle={siteConfig.posts.imageIdle} data-zoom={siteConfig.posts.imageZoom}
+  data-duration={siteConfig.posts.zoomDuration} data-easing={siteConfig.posts.zoomEasing}
+  style={`--zoom-size: ${siteConfig.posts.zoomScale * 100}%; --zoom-duration: ${siteConfig.posts.zoomDuration}ms`}>
   <div class="viewer-stage">
     <img alt="" decoding="async" draggable="false" />
   </div>
-  <button type="button" data-action="prev" aria-label="上一张"><Icon name="fa fa-chevron-left" /></button>
-  <button type="button" data-action="next" aria-label="下一张"><Icon name="fa fa-chevron-right" /></button>
-  <div class="viewer-footer">
-    <p data-caption></p>
-    <div data-thumbnails class="argon-thin-scrollbar" role="group" aria-label="缩略图"></div>
+  <div class="viewer-toolbar">
+    <span data-counter aria-live="polite"></span>
+    <button type="button" data-action="out" aria-label={t('缩小')} title={t('缩小') + ' (-)'}><Icon name="fa fa-search-minus" /></button>
+    <button type="button" data-action="reset" aria-label={t('恢复大小')} title={t('恢复大小') + ' (0)'}>100%</button>
+    <button type="button" data-action="in" aria-label={t('放大')} title={t('放大') + ' (+)'}><Icon name="fa fa-search-plus" /></button>
+    <button type="button" data-action="fullscreen" aria-label={t('切换全屏')} title={t('切换全屏') + ' (F)'}><Icon name="fa fa-expand" /></button>
+    <button type="button" data-action="thumbs" aria-label={t('缩略图')} title={t('缩略图') + ' (G)'} aria-controls="viewer-thumbnails" aria-expanded="false"><Icon name="fa fa-th-large" /></button>
+    <button type="button" data-action="close" aria-label={t('关闭大图')} title={t('关闭') + ' (Esc)'} autofocus><Icon name="fa fa-times" class="size-4" /></button>
   </div>
+  <button type="button" data-action="prev" aria-label={t('上一张')}><Icon name="fa fa-arrow-left" class="size-3.5" /></button>
+  <button type="button" data-action="next" aria-label={t('下一张')}><Icon name="fa fa-arrow-right" class="size-3.5" /></button>
+  <p data-caption hidden></p>
+  <div id="viewer-thumbnails" data-thumbnails class="argon-thin-scrollbar" role="group" aria-label={t('缩略图')} hidden></div>
 </dialog>
 
 <style>
   :global(html:has(#argon-image-viewer[open])) { overflow: hidden; }
   dialog {
-    width: 100vw;
+    --rail: 0px;
+    position: fixed;
+    inset: 0;
+    width: 100%;
     height: 100dvh;
     max-width: none;
     max-height: none;
@@ -35,64 +43,114 @@ import Icon from '@/components/ui/Icon.astro';
     overflow: hidden;
     user-select: none;
   }
-  dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-  dialog::backdrop { background: rgb(8 10 15 / 93%); }
+  dialog:has([data-action="thumbs"][aria-expanded="true"]) { --rail: min(212px, 29vw); }
+  dialog::backdrop {
+    background: rgb(30 30 30 / 87%);
+    transition: opacity 366ms cubic-bezier(.22,.61,.36,1);
+  }
+  dialog[data-mode="zoom"]::backdrop { transition-duration: var(--zoom-duration); }
+  dialog[data-mode="zoom"] .viewer-stage img { max-width: var(--zoom-size); max-height: var(--zoom-size); cursor: zoom-out; }
+  dialog[data-mode="zoom"] .viewer-toolbar > :not([data-action="close"]) { display: none; }
+  dialog[data-closing]::backdrop { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    dialog[open]::backdrop { transition: none; }
+  }
+  @starting-style { dialog[open]::backdrop { opacity: 0; } }
   .viewer-stage {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    position: absolute;
+    inset: 0 var(--rail) 0 0;
+    display: grid;
+    place-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     overflow: hidden;
     touch-action: none;
-    cursor: zoom-out;
   }
-  .viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .viewer-stage img {
+    grid-area: 1 / 1;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    cursor: zoom-in;
+  }
   .viewer-stage[data-zoomed] img { cursor: grab; }
   .viewer-stage[data-zoomed]:active img { cursor: grabbing; }
-  .viewer-toolbar, .viewer-footer { padding: 8px 12px; font-size: 14px; min-width: 0; }
   .viewer-toolbar {
+    position: absolute;
+    inset: env(safe-area-inset-top) var(--rail) auto 0;
     display: flex;
     align-items: center;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
-    padding-top: max(8px, env(safe-area-inset-top));
+    pointer-events: none;
   }
-  [data-counter] { margin-right: auto; }
+  [data-counter] { margin-right: auto; padding: 0 10px; text-shadow: 0 1px 3px black; white-space: nowrap; }
   button:not([hidden]) {
     display: grid;
     place-items: center;
-    min-width: 42px;
-    height: 42px;
-    border-radius: 50%;
+    width: min(44px, 12vw);
+    height: 44px;
+    background: rgb(30 30 30 / 60%);
+    color: #eee;
     cursor: pointer;
+    pointer-events: auto;
   }
-  button:is(:hover, :focus-visible) { background: #ffffff24; }
-  [data-action="reset"] { width: 52px; }
-  [data-action="prev"], [data-action="next"] {
+  button:is(:hover, :focus-visible, [aria-expanded="true"]) { background: #181818e0; color: white; }
+  button:disabled { opacity: .55; cursor: default; }
+  button[data-action="reset"] { width: 53px; }
+  dialog:not(:has(.viewer-stage[data-zoomed])) :is([data-action="out"], [data-action="reset"]) { display: none; }
+  button:is([data-action="prev"], [data-action="next"]) {
     position: absolute;
-    top: calc(50% - 21px);
-    background: #0007;
+    top: calc(50% - 19px);
+    width: 38px;
+    height: 38px;
   }
-  [data-action="prev"] { left: 8px; }
-  [data-action="next"] { right: 8px; }
-  .viewer-footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); text-align: center; }
-  [data-caption] { max-height: 12dvh; overflow: auto; overflow-wrap: anywhere; }
-  [data-thumbnails]:not(:empty) {
-    display: flex;
-    gap: 6px;
-    width: fit-content;
-    max-width: 100%;
-    margin: 8px auto 0;
-    overflow-x: auto;
+  [data-action="prev"] { left: 6px; }
+  [data-action="next"] { right: calc(var(--rail) + 6px); }
+  [data-caption] {
+    position: absolute;
+    inset: auto var(--rail) env(safe-area-inset-bottom) 0;
+    padding: 20px 12px 12px;
+    max-height: 18dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    text-align: center;
+    background: linear-gradient(transparent, #000a);
+  }
+  .viewer-toolbar, [data-action="prev"], [data-action="next"], [data-caption] {
+    transition: opacity .25s ease, visibility .25s;
+  }
+  dialog:is([data-controls-hidden], [data-closing]) :is(.viewer-toolbar, [data-action="prev"], [data-action="next"], [data-caption]) {
+    visibility: hidden;
+    opacity: 0;
+  }
+  [data-thumbnails]:not([hidden]) {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    width: var(--rail);
+    grid-template-columns: repeat(auto-fit, minmax(min(80px, 100%), 1fr));
+    align-content: start;
+    gap: 4px;
+    overflow-y: auto;
+    background: #ddd;
+    padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom));
   }
   [data-thumbnails] :global(button) {
-    width: 56px;
-    height: clamp(32px, 8dvh, 48px);
-    border: 2px solid transparent;
-    border-radius: 6px;
-    flex-shrink: 0;
+    height: 75px;
     overflow: hidden;
     cursor: pointer;
-    opacity: .65;
+    opacity: .7;
   }
-  [data-thumbnails] :global(button:is(:hover, [aria-current], :focus-visible)) { opacity: 1; border-color: white; }
+  [data-thumbnails] :global(button:is(:hover, [aria-current], :focus-visible)) {
+    opacity: 1;
+    outline: 4px solid var(--themecolor);
+    outline-offset: -4px;
+  }
   [data-thumbnails] :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 600px) {
+    .viewer-toolbar { right: 0; }
+    [data-thumbnails]:not([hidden]) { top: calc(44px + env(safe-area-inset-top)); }
+    button:not([hidden]) { height: 40px; }
+    [data-counter] { padding-inline: 6px; font-size: 12px; }
+  }
 </style>

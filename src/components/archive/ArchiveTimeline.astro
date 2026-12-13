@@ -2,6 +2,9 @@
 /** 按文章 URL 中的站点日期分组，确保归档年份与链接路径一致。 */
 import type { HomepageData } from '@/content-sources';
 
+import siteConfig from '@/config';
+import { dateHref } from '@/content-sources/archives';
+import { t, archiveDate, quantity } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
@@ -12,21 +15,25 @@ export interface Props {
 
 const { period, years, data: { chronological, sidebar } } = Astro.props;
 const { categories, tags, stats } = sidebar;
+const { archiveMonths, archiveView } = siteConfig.posts;
+const timeline = (date: string) => '/archives?date=' + date + '#archive-timeline';
+const primary = archiveView === 'cards' ? dateHref : timeline;
+const alternate = archiveView === 'cards' ? timeline : dateHref;
 const periods = new Set<string>();
 for (const { dateSegment } of chronological) {
   periods.add(dateSegment.slice(0, 4));
-  periods.add(dateSegment.slice(0, 7));
+  if (archiveMonths) periods.add(dateSegment.slice(0, 7));
 }
 ---
 
-<article class="argon-card overflow-hidden p-6 sm:p-10">
+<article class="post post-full argon-card">
   {/* 归档页头部统计 */}
   <header class="border-b border-[var(--argon-border)] pb-6 text-center">
-    <h1 class="text-2xl font-bold text-[var(--argon-text)]">文章归档</h1>
+    <h1 class="post-title">{t('文章归档')}</h1>
     <p class="mt-2 text-xs text-[var(--argon-text-muted)] sm:text-sm">
-      目前共计 <strong class="text-[var(--argon-text)]">{stats.postCount}</strong> 篇文章 ·{' '}
-      <strong class="text-[var(--argon-text)]">{stats.categoryCount}</strong> 个分类 ·{' '}
-      <strong class="text-[var(--argon-text)]">{stats.tagCount}</strong> 个标签
+      {t('目前共计')} <strong class="text-[var(--argon-text)]">{stats.postCount}</strong> {t('篇文章', { count: stats.postCount })} ·{' '}
+      <strong class="text-[var(--argon-text)]">{stats.categoryCount}</strong> {t('个分类', { count: stats.categoryCount })} ·{' '}
+      <strong class="text-[var(--argon-text)]">{stats.tagCount}</strong> {t('个标签', { count: stats.tagCount })}
     </p>
   </header>
 
@@ -35,7 +42,7 @@ for (const { dateSegment } of chronological) {
     <div id="archive-categories" class="scroll-mt-20">
       <h2 class="flex items-center gap-2 text-sm font-bold text-[var(--argon-text)]">
         <Icon name="ni ni-folder-17" class="h-4 w-4 text-[var(--themecolor)]" />
-        <span>分类目录</span>
+        <span>{t('分类目录')}</span>
       </h2>
       <div class="mt-3 flex flex-wrap gap-2">
         {
@@ -55,7 +62,7 @@ for (const { dateSegment } of chronological) {
     <div id="archive-tags" class="scroll-mt-20">
       <h2 class="flex items-center gap-2 text-sm font-bold text-[var(--argon-text)]">
         <Icon name="fa fa-tags" class="h-3.5 w-3.5 text-[var(--themecolor)]" />
-        <span>标签索引</span>
+        <span>{t('标签索引')}</span>
       </h2>
       <div class="mt-3 flex flex-wrap gap-1.5">
         {
@@ -75,62 +82,113 @@ for (const { dateSegment } of chronological) {
 
   <div id="archive-timeline" class="mt-8 scroll-mt-24 space-y-7" data-period={period}>
     <form action="/archives#archive-timeline" method="get" class="flex flex-wrap items-center gap-3 text-sm">
-      <label for="archive-date" class="font-semibold">按日期浏览</label>
+      <label for="archive-date" class="font-semibold">{t('按日期浏览')}</label>
       <select id="archive-date" name="date" class="rounded border border-[var(--argon-border)] bg-[var(--argon-surface)] px-2 py-1.5">
-        <option value="">全部时间</option>
+        <option value="">{t('全部时间')}</option>
         {Array.from(periods, (date) => (
           <option value={date} selected={period === date}>
-            {date.length === 4 ? date + ' 年' : date.replace('-', ' 年 ') + ' 月'}
+            {archiveDate(date)}
           </option>
         ))}
         {period?.length === 10 && <option selected value={period}>{period}</option>}
       </select>
-      <button type="submit" class="argon-accent-bg cursor-pointer rounded px-3 py-1.5 text-white">筛选</button>
-      <a id="archive-reset" class="argon-accent-text underline" href="/archives#archive-timeline" hidden={!period}>查看全部</a>
+      <button type="submit" class="argon-accent-bg cursor-pointer rounded px-3 py-1.5 text-white">{t('筛选')}</button>
+      <a id="archive-reset" class="argon-accent-text underline" href="/archives#archive-timeline" hidden={!period}>{t('查看全部')}</a>
       <span id="archive-status" role="status" class="text-[var(--argon-text-muted)]">
-        {period && `${period} · ${years[0]?.count ?? 0} 篇文章`}
+        {period && `${period} · ${quantity(years[0]?.count ?? 0, '篇文章')}`}
       </span>
     </form>
     {years.length > 1 && (
-      <nav aria-label="快速跳转到年份" class="flex flex-wrap gap-3 text-sm">
+      <nav aria-label={t('快速跳转到年份')} class="flex flex-wrap gap-3 text-sm">
         {years.map(({ year }) => <a href={'#archive-' + year} class="argon-accent-text">{year}</a>)}
       </nav>
     )}
-    {years.map(({ year, count, months }) => (
-      <section data-year={year}>
-        <h2 id={'archive-' + year} class="flex scroll-mt-24 items-center gap-2.5 text-lg font-bold text-[var(--argon-text)]">
-          <span class="argon-accent-bg h-2.5 w-2.5 rounded-full" />
-          {year}
-          <small class="rounded bg-[var(--argon-surface-muted)] px-2 py-0.5 text-xs font-normal text-[var(--argon-text-muted)]">
-            {count} 篇
-          </small>
-        </h2>
-        {months.length > 1 && (
-          <nav aria-label={year + ' 年月份'} class="mt-2 ml-5 flex flex-wrap gap-3 text-xs">
-            {months.map(({ month }) => <a href={'#archive-' + month} class="argon-accent-text">{month.slice(5)} 月</a>)}
-          </nav>
-        )}
-        {months.map(({ month, posts }) => (
-          <section data-month={month} class="mt-5 ml-1.25 border-l-2 border-[var(--argon-border)] pl-4">
-            <h3 id={'archive-' + month} class="mb-1 scroll-mt-24 px-3 text-sm font-semibold text-[var(--argon-text-secondary)]">
-              <a href={'/archives?date=' + month + '#archive-timeline'} title="仅查看本月">{month.slice(5)} 月</a>
-            </h3>
-            <ul>
-              {posts.map((post) => (
-                <li class="flex items-baseline gap-3 rounded px-3 transition-colors hover:bg-[var(--argon-surface-muted)]">
-                  <a href={'/archives?date=' + post.dateSegment + '#archive-timeline'} title="仅查看当天" class="shrink-0 font-mono text-xs text-[var(--argon-text-muted)] hover:text-[var(--themecolor)]">
-                    <time datetime={post.dateSegment}>{post.dateSegment.slice(5)}</time>
-                  </a>
-                  <a href={post.href} class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-2 py-2.5 font-medium wrap-anywhere text-[var(--argon-text)] hover:text-[var(--themecolor)]">
-                    {post.title}
-                    {post.categories[0] && <span class="text-xs text-[var(--argon-text-muted)]">{post.categories[0].name}</span>}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </section>
-    ))}
+    <div class="archive-years">
+      {years.map(({ year, count, months }) => (
+        <section data-year={year}>
+          <h2 id={'archive-' + year} class="archive-node scroll-mt-24">
+            <a href={primary(year)} title={t('仅查看本年')}>{year}</a>
+            <span class="flex flex-wrap items-center gap-3 text-xs font-normal text-[var(--argon-text-muted)]">
+              <small class="text-xs">{quantity(count, '篇')}</small>
+              <a class="argon-accent-text" href={alternate(year)}>{archiveView === 'cards' ? t('时间线') : t('按卡片浏览')}</a>
+            </span>
+          </h2>
+          {archiveMonths && months.length > 1 && (
+            <nav aria-label={t('{year} 年月份', { year })} class="archive-shortcuts flex flex-wrap gap-3 text-xs">
+              {months.map(({ month }) => <a href={'#archive-' + month} class="argon-accent-text">{archiveDate(month, true)}</a>)}
+            </nav>
+          )}
+          {months.map(({ month, posts }) => (
+            <section data-month={month}>
+              {archiveMonths && <h3 id={'archive-' + month} class="archive-node scroll-mt-24">
+                <a href={primary(month)} title={t('仅查看本月')}>{archiveDate(month, true)}</a>
+              </h3>}
+              <ul>
+                {posts.map((post) => (
+                  <li class="archive-node">
+                    <a href={'/archives?date=' + post.dateSegment + '#archive-timeline'} title={t('仅查看当天')}>
+                      <time datetime={post.dateSegment}>{post.dateSegment.slice(5)}</time>
+                    </a>
+                    <a href={post.href} class="archive-title">
+                      {post.title}
+                      {post.categories[0] && <span class="text-xs text-[var(--argon-text-muted)]">{post.categories[0].name}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </section>
+      ))}
+    </div>
   </div>
 </article>
+
+<style>
+  .archive-years {
+    --axis: clamp(76px, 12vw, 120px);
+    --gap: clamp(15px, 5vw, 27px);
+    position: relative;
+    padding-block: 10px 1px;
+  }
+  .archive-years::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 var(--axis);
+    width: 3px;
+    background: rgba(var(--themecolor-rgbstr), .2);
+  }
+  .archive-node {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--axis) minmax(0, 1fr);
+    column-gap: var(--gap);
+    align-items: baseline;
+    margin-bottom: 25px;
+    line-height: 1.8;
+  }
+  .archive-node::before {
+    content: "";
+    position: absolute;
+    top: .9em;
+    left: calc(var(--axis) + 1.5px);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--themecolor);
+    translate: -50% -50%;
+  }
+  h2.archive-node { font-size: 30px; font-weight: 700; color: var(--themecolor); }
+  h2.archive-node::before { width: 14px; height: 14px; }
+  h3.archive-node { font-size: 24px; color: var(--themecolor); margin-bottom: 15px; }
+  .archive-node > :first-child { text-align: right; margin-right: var(--gap); white-space: nowrap; }
+  .archive-shortcuts { margin: -20px 0 15px calc(var(--axis) + var(--gap)); }
+  .archive-title { color: var(--argon-accent-text); font-size: 18px; }
+  .archive-title span { margin-inline-start: 8px; }
+  .archive-node a:is(:hover, :focus-visible) { text-decoration: underline; }
+  time { font-size: 15px; }
+  @media (max-width: 600px) {
+    .archive-years { margin-inline-start: -20px; --axis: 96px; }
+    .archive-title span { display: none; }
+  }
+</style>

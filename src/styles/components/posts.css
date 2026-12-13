@@ -32,18 +32,18 @@
 
   /* 瀑布流只缩放文字，避免换行重排卡片。链接的伪元素仍覆盖整张封面。 */
   @media (min-width: 768px) {
-    html[data-post-columns="masonry"] .post-card .post-title a {
+    .argon-post-list[data-columns] .post-card .post-title a {
       letter-spacing: inherit;
       transition: none;
     }
 
-    html[data-post-columns="masonry"] .post-card .post-title a > span {
+    .argon-post-list[data-columns] .post-card .post-title a > span {
       display: inline-block;
       max-width: 100%;
       transition: transform 0.3s ease;
     }
 
-    html[data-post-columns="masonry"] .post-card .post-title a:hover > span {
+    .argon-post-list[data-columns] .post-card .post-title a:hover > span {
       transform: scale(1.02);
     }
   }
@@ -53,10 +53,8 @@
   margin-top: 10px;
   color: var(--argon-text-secondary);
   font-size: 14.5px;
-  line-height: 24px;
+  line-height: 25px;
 }
-
-.post-meta.meta-simple { font-size: 13px; line-height: 1.6; }
 
 .post-meta-detail:not(.post-meta-detail-categories) {
   opacity: 0.8;
@@ -73,29 +71,37 @@
 .post-header.has-cover {
   display: grid;
   align-items: end;
-  min-height: max(250px, 25vh);
+  min-height: 250px;
   margin: calc(-1 * var(--post-padding)) calc(-1 * var(--post-padding)) 35px;
   background: var(--themecolor);
   isolation: isolate;
 }
 
-.post-full .has-cover {
-  min-height: max(250px, 30vh);
+/* 正文首段留白由行内提醒或正文自身提供。 */
+.post-full:not(:has(> #post-outdated:not([hidden], [data-floating]))) > .post-content {
+  padding-top: 24px;
 }
 
+.post-meta-only-reading { padding-top: 25px; }
+
 .post-thumbnail {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
   z-index: -1;
   width: 100%;
-  height: 100%;
+  min-height: 250px;
+  max-height: 25vh;
   object-fit: cover;
 }
 
+.post-full .post-thumbnail { max-height: 30vh; }
+
 .has-cover .post-heading {
-  padding: 50px 18px 35px;
-  background: linear-gradient(transparent, rgb(10 14 38 / 48%) 80%);
-  text-shadow: 0 2px 5px rgb(0 0 0 / 40%);
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 35px 0;
+  opacity: .9;
+  background: linear-gradient(transparent, rgb(0 0 0 / 30%) 80%);
+  text-shadow: 0 2px 3px rgb(0 0 0 / 35%);
 }
 
 .has-cover .post-title,
@@ -104,6 +110,8 @@
 .has-cover .post-meta-detail-sticky {
   color: white;
 }
+
+.has-cover .post-title { color: rgb(255 255 255 / 95%); }
 
 .has-cover .post-title a::after {
   content: '';
@@ -120,6 +128,8 @@
   pointer-events: auto;
 }
 
+.post-card .has-cover + .post-content { margin-top: 6px; }
+
 .post-card .post-content {
   font-size: 16px;
   line-height: 1.8;
@@ -127,8 +137,8 @@
 }
 
 .post-tags {
-  margin-top: 16px;
-  padding-bottom: 4px;
+  margin-top: 15px;
+  padding-bottom: 3px;
 }
 
 .post-tags a {
@@ -148,13 +158,14 @@
 }
 
 @media (max-width: 900px) {
-  .post-header.has-cover {
-    min-height: max(250px, 30vh);
-  }
-
+  .post-thumbnail { max-height: 30vh; }
   .has-cover .post-heading {
-    padding: 25px 12px 20px;
+    padding-bottom: 20px;
   }
+}
+
+@media (max-width: 600px) {
+  .post-full { margin-inline: -10px; }
 }
 
 @media (max-width: 360px) {
@@ -162,7 +173,38 @@
     --post-padding: 20px;
   }
 
-  .post-full .post-content {
-    margin-right: 10px;
-  }
+  .post-full { --post-padding: 25px; }
+}
+
+/* 搜索动态创建的卡片共用这些样式。 */
+.list-cover {
+  display: block;
+  margin: calc(-1 * var(--post-padding)) calc(-1 * var(--post-padding)) 25px;
+  overflow: hidden;
+}
+.list-cover img { width: 100%; min-height: 250px; max-height: 20vh; object-fit: cover; }
+.post-card[data-style="stacked"] .post-header { margin-bottom: 10px; }
+.post-card[data-style="side"] {
+  position: relative;
+  padding-block: 25px;
+}
+.post-card[data-style="side"]:has(.list-cover) {
+  min-height: 250px;
+  padding-left: calc(min(33%, 500px) + var(--post-padding));
+}
+.post-card[data-style="side"] .list-cover {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(33%, 500px);
+  margin: 0;
+}
+.post-card[data-style="side"] img { height: 100%; max-height: none; }
+.post-card[data-style="side"] .post-header { text-align: left; margin-bottom: 0; }
+.post-card[data-style="side"] .post-content { margin-block: 10px; }
+.post-card[data-style="side"] .post-tags { padding-bottom: 0; }
+.post-card[data-style="side"] .post-meta { justify-content: flex-start; }
+.excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

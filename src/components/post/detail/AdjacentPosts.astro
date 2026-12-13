@@ -1,5 +1,6 @@
 ---
 import type { AdjacentPosts as AdjacentPostsData } from '@/content-sources';
+import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
@@ -13,12 +14,12 @@ const { prev, next } = Astro.props.adjacent;
   (prev || next) && (
     <nav
       class="post-navigation argon-card mt-[25px] grid grid-cols-2 gap-5 px-[25px] pt-[25px] pb-[30px] text-lg wrap-anywhere"
-      aria-label="相邻文章导航"
+      aria-label={t('相邻文章导航')}
     >
       {prev && (
         <a rel="prev" href={prev.href} class="transition-colors hover:text-[var(--themecolor)]">
           <span class="mb-[15px] flex items-center gap-2.5 text-[22px] opacity-85">
-            <Icon name="fa fa-arrow-circle-o-left" class="size-5" /> 上一篇
+            <Icon name="fa fa-arrow-circle-o-left" class="size-5" /> {t('上一篇')}
           </span>
           {prev.title}
         </a>
@@ -26,7 +27,7 @@ const { prev, next } = Astro.props.adjacent;
       {next && (
         <a rel="next" href={next.href} class="col-start-2 text-right transition-colors hover:text-[var(--themecolor)]">
           <span class="mb-[15px] flex items-center justify-end gap-2.5 text-[22px] opacity-85">
-            下一篇 <Icon name="fa fa-arrow-circle-o-right" class="size-5" />
+            {t('下一篇')} <Icon name="fa fa-arrow-circle-o-right" class="size-5" />
           </span>
           {next.title}
         </a>
