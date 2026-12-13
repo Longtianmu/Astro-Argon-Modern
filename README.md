@@ -55,7 +55,7 @@ npm run dev -- --background
 [文档构建脚本](scripts/prepare-docs.mjs) 在 CI 中从 `content/posts/` 选取以下五篇指南，生成文档导航。普通博客仍使用自己的内容目录和配置。其他平台部署到子目录时，可将 `site.url` 或构建环境变量 `SITE_URL` 设为包含目录的完整公开地址，详见[部署指南](content/posts/docs-build-and-deploy.md)。
 
 - [快速开始与站点配置指南](content/posts/docs-getting-started-and-config.md) — 本机配置页、配置文件优先级、环境变量与 RSS/站点地图
-- [外观主题、布局与阅读体验配置](content/posts/docs-appearance-and-reading.md) — 横幅渐变与背景、动画、导航、搜索、灯箱、懒加载占位、代码块配色与逐篇覆盖
+- [外观主题、布局与阅读体验配置](content/posts/docs-appearance-and-reading.md) — 横幅渐变与背景、动画、导航、搜索、灯箱、懒加载占位、代码块配色与逐篇覆盖。另见[配置占位符](content/posts/docs-appearance-and-reading.md#配置占位符)，包括横幅必应每日一图 `--bing--`、左栏一言 `--hitokoto--`、过时提醒与文末附言
 - [内容管理指南：本地 Markdown 与 WordPress 对接](content/posts/docs-content-and-wordpress.md) — Frontmatter 规范、永久 `articleId`、短代码、友链与 WordPress REST 回源
 - [构建与部署指南：Cloudflare、Vercel 与 GitHub Pages](content/posts/docs-build-and-deploy.md) — GitHub Pages、Cloudflare Pages、Vercel 与 Cloudflare Workers（含 VPC Service）
 - [Argon 短代码完整排版指南](content/posts/argon-shortcodes-guide.md) — 全部短代码语法、参数说明与交互效果演示

@@ -2,7 +2,7 @@
 import type { DisplayOptions } from '@/config/schema';
 import type { ReadingMetrics } from '@/utils/text';
 
-/** WordPress 提供固定短名，Markdown 按词条名称生成。 */
+/** WordPress 提供固定别名（slug），Markdown 按词条名称生成。 */
 export interface Term {
   name: string;
   slug?: string;

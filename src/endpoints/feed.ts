@@ -11,7 +11,7 @@ const description = site.description || site.subtitle || site.title;
 
 function feedItem(post: PostItem) {
   const link = pageUrl(post.href);
-  // 以公开站点和永久 ID 标识文章，改分类、短名或迁移内容源后仍是同一条订阅。
+  // 以公开站点和永久 ID 标识文章，改分类、别名（slug）或迁移内容源后仍是同一条订阅。
   const id = post.articleId ? home + '#' + post.articleId : link;
   return {
     id: xml(id), link: xml(link), title: xml(post.title), author: xml(post.author || site.author.name),

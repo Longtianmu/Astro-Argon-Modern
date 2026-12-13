@@ -1,8 +1,9 @@
 ---
 articleId: md/cfcecce9-7db1-4f24-ae9a-2f5859dea1fc
-title: "Astro Content Layer 实战：类型安全的 Markdown 内容管线"
+title: "Astro Content Layer 实战：类型安全的内容加载与处理"
 publishedAt: 2026-04-01
-excerpt: "深入剖析 Astro Content Layer 的 glob loader 与 Zod Schema，构建兼顾中英文阅读时长统计、置顶排序、相邻文章导航与分类标签聚合的数据层。"
+updatedAt: 2026-12-14
+excerpt: "介绍 Astro 7 Content Layer 的 glob loader 与 Zod Schema 在本项目中的实际应用，包括双内容源统一入口、中英文与代码阅读统计以及目录提取。"
 categories:
   - "Astro 实践"
   - "前端工程"
@@ -13,99 +14,44 @@ tags:
   - "Zod"
 ---
 
-> 把内容源与视图层彻底解耦，是静态博客能够长期演进、甚至平滑接入 Headless CMS 的前提。
+> 把内容源与视图层解耦，是博客同时支持本地静态构建与远程动态渲染的基础。
 
-在 Astro 5 及 Astro 7 中，**Content Layer API** 彻底重构了内容集合的加载方式。我们不再被强制约束在固定的 `src/content/` 目录结构下，而是可以通过 `glob()` 或自定义 Loader 从任意本地目录乃至远程 API 拉取数据，并在构建期通过 Zod 进行严格的类型校验。
+在 Astro 7 中，**Content Layer API** 支持通过 `glob()` 或自定义 Loader 从本地目录拉取内容，并在构建期通过 Zod 进行类型校验。本项目在此基础上设计了统一的数据访问层，同时支持本地 Markdown 与 WordPress REST API 两种内容源。
 
-## 定义类型安全的集合 Schema
+## 定义集合 Schema
 
-在本项目中，所有本地 Markdown 文章存放在 `content/posts/` 目录下，由根目录的 `src/content.config.ts` 统一声明：
+本地 Markdown 文章与独立页面分别存放在 `content/posts/` 和 `content/pages/`（目录可在配置页调整），由 `src/content.config.ts` 统一声明：
 
-```ts
-// src/content.config.ts
-import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
-import { z } from 'astro/zod';
+- **文章集合（`posts`）**：包含 `title`、`slug`、`publishedAt`、`updatedAt`、`excerpt`、`cover`、`categories`、`tags`、`pinned`、`author`、`draft`、`articleId` 与逐篇展示覆盖 `display`；
+- **独立页面集合（`pages`）**：复用基础页面字段，并支持页面级的 `display` 覆盖；
+- **自动首图与摘要**：在集合加载阶段记录正文首图候选并生成渲染摘要，配置变更时通过配置摘要（digest）自动刷新缓存。
 
-import { siteConfig } from './config';
+日期字段兼容 YAML 原生日期、字符串与数字，默认按 `site.timeZone` 格式化；`categories`、`tags`、`pinned` 与 `draft` 均提供合理默认值，让日常写作的 Frontmatter 保持精简。
 
-const posts = defineCollection({
-  loader: glob({
-    pattern: '**/*.md',
-    base: siteConfig.markdown.postsDir,
-    generateId: ({ entry }) => entry.replace(/\.md$/i, ''),
-  }),
-  schema: z.object({
-    title: z.string(),
-    slug: z.string().trim().min(1).optional(),
-    publishedAt: z.coerce.date(),
-    updatedAt: z.coerce.date().optional(),
-    excerpt: z.string().optional(),
-    cover: z.string().optional(),
-    categories: z.array(z.string()).default(['未分类']),
-    tags: z.array(z.string()).default([]),
-    pinned: z.boolean().default(false),
-  }),
-});
+## 统一的数据访问层
 
-export const collections = { posts };
-```
+首页、归档、分类标签、搜索与文章详情页都通过 `src/content-sources/index.ts` 读取数据，构建时仅保留当前选中的内容源适配器：
 
-使用 `z.coerce.date()` 可以同时兼容 YAML 原生日期与 ISO 字符串，而为 `categories`、`tags`、`pinned` 提供默认值则让日常写作的 Frontmatter 保持精简。
-
-## 设计与页面解耦的数据访问层
-
-首页、文章归档页以及单篇文章详情页都需要消费文章列表与侧边栏统计数据。如果每个 `.astro` 页面都各自调用 `getCollection('posts')` 并重复编写排序和聚合逻辑，很快就会产生难以维护的重复代码。
-
-因此我们在 `src/content-sources/index.ts` 中封装了职责单一的数据访问入口：
-
-| 导出函数 | 返回结构 | 典型使用场景 |
+| 导出函数 | 返回内容 | 典型使用场景 |
 | :--- | :--- | :--- |
-| `getPosts()` | `PostItem[]` | 静态路由 `getStaticPaths()`、分页与归档页 |
-| `getTaxonomyIndex(posts?)` | `TaxonomyIndexResult` | 分类与标签静态路由聚合 |
-| `getSidebarData(posts?)` | `SidebarData` | 左/右侧边栏的统计、分类、标签与近期文章 |
-| `getHomepageData()` | `HomepageData` | 首页完整数据包 |
-| `getAdjacentPostsMap(posts)` | `Map<string, AdjacentPosts>` | 详情页单次遍历构建“上一篇 / 下一篇”导航 |
-| `renderPostContent(post)` | `{ Content, headings }` | 在详情页渲染文章正文与目录标题 |
+| `getHomepageData()` | 全站索引与侧栏统计 | 静态路由与侧栏聚合 |
+| `getPostPage(page)` | 分页文章列表与总页数 | 首页与分页列表 |
+| `getArchivePage(pathname)` | 按年月或日期筛选的归档数据 | 时间归档页 |
+| `getTaxonomyPage(...)` | 分类或标签下的分页文章 | 分类页与标签页 |
+| `getSearchIndex()` | 搜索条目数组 | `/search-index.json` 与站内检索 |
+| `getPostDetail(pathname)` | 文章正文、目录与相邻文章 | 文章详情页 |
+| `getPageDetail(pathname)` | 独立页面正文与元数据 | 独立页面 |
 
-### 中英文混合字数与阅读时长估算
+## 中英文与代码阅读统计
 
-直接把英文社区常用的 `reading-time` 库用在中文博客上时，由于中文没有空格分词，统计出的词数往往只有实际字数的几分之一。我们的改进方案非常直观：
+在 `src/content-sources/pipeline/argon-counts.ts` 中，`argonCounts(tree)` 直接基于渲染后的 HAST 语法树统计阅读指标：
 
-1. 先清除代码块、行内代码、Markdown 链接与标题符号，得到纯文本；
-2. 用正则 `/[\u4e00-\u9fff\u3400-\u4dbf]/g` 精准提取所有 CJK 汉字数量，按每分钟 300 字换算阅读时间；
-3. 将剔除汉字后的英文片段交给 `reading-time` 计算英文单词数与阅读时长，再与中文时长相加并向上取整。
+1. 跳过剧透遮罩（`argon-hidden`）、文末参考文献与代码块工具栏，只统计可见正文；
+2. 分别统计汉字数（`han`）、连续词段数（`words`，兼容中英日韩及拉丁词组）与代码块行数（`lines`）；
+3. 结合配置中的汉字、英文词与代码行阅读速率，计算预计阅读时长。
 
-```ts
-function computeReadingMetrics(markdownBody: string) {
-  const plain = stripMarkdown(markdownBody);
-  const cjkCount = (plain.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) ?? []).length;
-  const nonCjkText = plain.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').trim();
-  const latinStats = readingTime(nonCjkText);
+文章详情页还会通过 `headings` 自动生成多级目录，并与左侧栏的「文章目录 / 站点概览」切换联动。
 
-  const wordCount = cjkCount + (nonCjkText ? latinStats.words : 0);
-  const readingMinutes = Math.max(
-    1,
-    Math.ceil(cjkCount / 300 + (nonCjkText ? latinStats.minutes : 0)),
-  );
+## 双内容源共享渲染处理
 
-  return { wordCount, readingMinutes };
-}
-```
-
-### 在详情页渲染正文与自动目录（TOC）
-
-通过内容门面导出的 `renderPostContent(post)`，单篇文章路由 `src/pages/[category]/[date]/[slug].astro` 可以直接渲染正文与提取标题目录，无需在页面层耦合底层 `astro:content` API：
-
-```astro
----
-import { renderPostContent } from '@/content-sources';
-const { Content, headings } = await renderPostContent(post);
----
-```
-
-返回的 `headings` 数组包含每一级标题的 `depth`、`slug` 与 `text`，可以直接传给左侧边栏的目录组件，从而实现与原版 Argon 一致的“文章目录 / 站点概览”双标签切换体验。
-
-## 为未来扩展预留空间
-
-由于所有页面组件都只依赖统一门面 `@/content-sources` 导出的 `PostItem` 与 `SidebarData` 接口，未来如果想新增一个 WordPress REST API 或 Notion 数据源，只需要在 `src/content-sources/` 下补充一个新的适配器模块并在门面中接入，完全无需改动任何 UI 组件。
+由于所有页面组件都只依赖 `src/content-sources/index.ts` 导出的 `PostItem`、`PageItem` 与 `SidebarData` 结构，本地 Markdown（`src/content-sources/markdown/`）与 WordPress REST API（`src/content-sources/wordpress/`）共用 `src/content-sources/pipeline/` 中的短代码展开、代码高亮、数学公式与摘要提取逻辑，确保两种模式下呈现一致的排版与交互体验。

@@ -16,7 +16,7 @@ pinned: false
 为了延续经典 Argon 主题的写作习惯，本项目在渲染流程中完整支持了 Argon 全部常用短代码（Markdown 与 WordPress 双模式通用）。所有短代码在渲染阶段即转为语义化 HTML，配合轻量客户端脚本提供折叠、选项卡切换、脚注预览与 GitHub 仓库信息拉取等交互能力。
 
 > **通用书写规则**：
-> - 所有短代码均支持标准双引号、单引号，也兼容中文弯引号、无引号值及布尔简写（如 `active`）。
+> - 所有短代码均支持标准双引号、单引号，也兼容中文弯引号、无引号值及布尔简写（如 `active`；布尔值支持 `true`/`1`/`yes`/`on` 与 `false`/`0`/`no`/`off`）。
 > - `[collapse]`、`[alert]`、`[tabs]`、`[timeline]`、`[friendlinks]`、`[noshortcode]` 等跨段落短代码，建议各自独占一行并保持同级配对。
 > - 颜色参数通用语义值：`indigo`（`primary`/`purple`）、`green`（`success`）、`blue`（`info`）、`orange`（`warning`）、`red`（`danger`）、`black`（`dark`）。
 
@@ -54,7 +54,7 @@ pinned: false
 
 ### `[admonition]`
 
-需要浅色标题栏和左侧色条时使用 `[admonition]`。默认使用 `indigo`，中性灰使用 `grey`（或 `default`）。
+需要浅色标题栏和左侧色条时使用 `[admonition]`。默认使用 `indigo`，中性灰使用 `grey`（或 `default`）；`title` 与 `icon` 均可选，省略时不显示标题栏。
 
 [admonition title="补充说明" color="grey" icon="fa fa-info-circle"]
 提示内容可以分段，也可以包含列表、加粗文本和站内链接。
@@ -64,7 +64,7 @@ pinned: false
 
 ## 2. 折叠面板（`[collapse]` / `[fold]`）
 
-折叠面板默认收起，标题默认显示「点击展开」，标题栏使用 `indigo` 配色。可用 `title`、`icon`、`color` 自定义样式，用 `open="true"` 或 `collapsed="false"` 让面板默认展开。
+折叠面板支持 `[collapse]` 与 `[fold]` 两种标签，默认收起，标题默认显示「点击展开」，标题栏使用 `indigo` 配色。可用 `title`、`icon`、`color` 自定义样式，用 `open="true"` 或 `collapsed="false"` 让面板默认展开；嵌套使用时各层独立控制展开状态。
 
 如果正文目录或脚注链接指向折叠面板内部的内容，点击跳转时面板会自动展开。
 
@@ -105,7 +105,7 @@ export function getPipelineOrder(): string[] {
 在 `content/posts/` 或 `content/pages/` 的 `.md` 文件中直接书写短代码即可，构建时自动编译为静态 HTML。
 [/tab]
 [tab title="WordPress 模式"]
-既支持还原 Argon 主题的 Gutenberg 选项卡区块，也能在未安装 Argon 插件的 WordPress 站点中直接识别文本短代码。
+既支持还原 Argon 主题的 Gutenberg 选项卡区块，也能在普通 WordPress 站点中直接识别文本短代码。
 [/tab]
 [tab title="嵌套支持"]
 选项卡内部同样支持列表、代码块，以及通过正文目录锚点自动切换定位。
@@ -134,9 +134,9 @@ export function getPipelineOrder(): string[] {
 
 ### 进度条（`[progressbar]`）
 
-支持 `progress`（或 `value`）设置 0–100 的百分比（默认 `100`），`color` 除了语义色外还支持直接填写 `#RRGGBB` 十六进制色值；可通过 `text` 属性或标签内文本设置标题，`shape="round"` 启用胶囊圆角：
+支持 `progress`（或 `value`）设置 0–100 的百分比（默认 `100`），`color` 除了语义色外还支持直接填写 `#RRGGBB` 十六进制色值；可通过 `text` 属性或标签内文本设置标题（`text` 优先，两者均省略时默认显示「进度」），`shape="round"`（或 `pill`）启用胶囊圆角：
 
-[progressbar progress="100" color="green" shape="round"]静态管线完成度[/progressbar]
+[progressbar progress="100" color="green" shape="round"]静态构建完成度[/progressbar]
 [progressbar value="72" color="indigo"]主题细节打磨[/progressbar]
 [progressbar value="45" color="#ec4899" text="自定义十六进制配色示例"]自定义颜色[/progressbar]
 
@@ -165,7 +165,7 @@ export function getPipelineOrder(): string[] {
 
 ### 单张友链卡片（`[friend]`）
 
-推荐单个站点时使用自闭合的 `[friend]`，支持 `url`（必填）、`name`、`desc`、`avatar` 与 `style`（默认 `1`，可选 `1-square`、`2`、`2-big`）：
+推荐单个站点时使用自闭合的 `[friend]`，支持 `url`（必填）、`name`（省略时默认显示网址）、`desc`、`avatar` 与 `style`（默认 `1`，可选 `1-square`、`2`、`2-big`）：
 
 [friend name="Astro 官方文档" url="https://docs.astro.build/" desc="查阅组件、路由与内容集合的完整用法。" avatar="/favicon.svg" /]
 
@@ -217,7 +217,7 @@ link|https://tailwindcss.com|Tailwind CSS|现代 CSS 工具库|/covers/argon-gra
 
 ## 9. GitHub 仓库卡片（`[github]`）
 
-通过 `[github author="用户名" project="仓库名"]`（`project` 也可写作 `repo`）插入仓库卡片，支持 `size="full"`（默认完整卡片）与 `size="mini"`（紧凑卡片）。页面加载后会在浏览器端拉取仓库简介、主页链接、Star 与 Fork 数并缓存在当前会话中：
+通过 `[github author="用户名" project="仓库名"]`（`project` 也可写作 `repo`，缺少必填参数时保留原文）插入仓库卡片，支持 `size="full"`（默认完整卡片）与 `size="mini"`（紧凑卡片）。页面加载后会在浏览器端拉取仓库简介、主页链接、Star 与 Fork 数并缓存在当前会话中：
 
 [github author="solstice23" project="argon-theme" size="full"]
 
@@ -229,7 +229,7 @@ link|https://tailwindcss.com|Tailwind CSS|现代 CSS 工具库|/covers/argon-gra
 
 输出原生 HTML5 媒体播放器卡片：
 
-- `[video]` 支持 `url`（别名 `mp4`、`src`）、`poster`、`width`、`height` 与 `autoplay`（设为 `true` 时自动静音播放）；
+- `[video]` 支持 `url`（别名 `mp4`、`src`）、`poster`、`width`、`height`（设为 `"auto"` 时按原始比例自适应）与 `autoplay`（设为 `true` 时自动静音播放）；
 - `[audio]` 支持 `url`（别名 `src`、`mp3`）与 `title`（别名 `name`）。
 
 [video url="/media/sample-clip.mp4" poster="/media/video-poster.svg"]

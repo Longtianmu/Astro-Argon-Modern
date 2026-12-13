@@ -1,5 +1,5 @@
 /**
- * Astro 站点构建配置文件：配置站点 URL、适配器、Tailwind CSS v4 与 Markdown 渲染管线（短代码、数学公式与 Argon 代码块）。
+ * Astro 站点构建配置文件：配置站点 URL、适配器、Tailwind CSS v4 与 Markdown 渲染流程（短代码、数学公式与 Argon 代码块）。
  */
 
 // @ts-check

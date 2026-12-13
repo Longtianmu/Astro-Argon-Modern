@@ -55,6 +55,7 @@ npm run dev -- --background
 
 - 首次打开读取仓库默认配置 `src/config/site.defaults.json`，保存后生成被 Git 忽略的 `src/config/site.settings.json`（自动检查配置版本，防止旧标签页覆盖新保存的内容，并由 `src/config/schema.ts` 校验字段）。
 - 横幅背景图、日夜背景图、顶栏标志、头像与赞赏收款码均支持点击「选择站内图片」从 `public/` 目录选取（自动排除 `public-loaders/`、隐藏文件与符号链接）；外链图片需先点击「预览外链」才会加载预览。
+- 横幅背景图填写 `--bing--` 可显示必应每日一图，左栏副标题填写 `--hitokoto--` 可显示一言。各字段的填写位置、示例及过时提醒、文末附言的变量见[配置占位符](./docs-appearance-and-reading.md#配置占位符)。
 - 配置页顶栏「预览」可查看布局、横幅、渐变、背景图、顶栏毛玻璃与配色组合；实际文章、菜单与高级 HTML/脚本效果请运行 `npm run dev` 或 `npm run preview` 查看。修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle`、`posts.codePalettes`、`posts.codeThemeMode` 或 `posts.codeWrap` 等构建期选项后，需重启开发服务。
 - 开发模式下默认在左下角显示外观测试面板（可在「站点信息 → 内容源与开发」通过 `dev.enableTestSwitcher` 关闭），用于临时测试布局、配色与亮暗模式。
 
@@ -85,7 +86,7 @@ WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读�
 | `/sitemap.xml` | 收录首页、公开文章、独立页、归档、分类、标签与分页，跳过搜索、404 与重定向别名；文章与独立页有时间信息时优先使用更新日期。 |
 | `/robots.txt` | 声明站点地图的完整网址。 |
 
-保留站点公开地址和文章 `articleId` 时，即使更改短名、调整分类或从 WordPress 迁移到 Markdown，阅读器仍能按同一标识识别文章。仅收录已公开的正式文章。WordPress 模式默认每次请求核对公开状态，开启 `WP_PUBLIC_WINDOW` 后撤稿和设密会受缓存窗口影响。
+保留站点公开地址和文章 `articleId` 时，即使更改路径别名（`slug`）、调整分类或从 WordPress 迁移到 Markdown，阅读器仍能按同一标识识别文章。仅收录已公开的正式文章。WordPress 模式默认每次请求核对公开状态，开启 `WP_PUBLIC_WINDOW` 后撤稿和设密会受缓存窗口影响。
 
 更多主题能力与配置可继续阅读：
 

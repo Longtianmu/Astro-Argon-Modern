@@ -1,5 +1,5 @@
 /**
- * Argon 短代码编译管线统一导出入口。
+ * Argon 短代码解析与渲染插件统一导出入口。
  */
 
 export { rehypeArgonShortcodes } from './rehype-shortcodes.ts';
