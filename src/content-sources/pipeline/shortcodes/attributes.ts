@@ -69,17 +69,11 @@ export function parseShortcodeAttributes(rawAttrs: string): Record<string, strin
 }
 
 /**
- * 将 Argon / Bootstrap 颜色别名归一化为标准短代码颜色类后缀。
+ * 只解析通用颜色。未知颜色由各组件按自己的默认值处理。
  */
-export function normalizeShortcodeColor(
-  raw?: string,
-  fallback: ShortcodeColor = 'indigo',
-): ShortcodeColor {
-  if (!raw) {
-    return fallback;
-  }
-  const key = raw.trim().toLowerCase();
-  return Object.hasOwn(COLOR_ALIASES, key) ? COLOR_ALIASES[key] : fallback;
+export function normalizeShortcodeColor(raw?: string): ShortcodeColor | undefined {
+  const key = raw?.trim().toLowerCase();
+  return key && Object.hasOwn(COLOR_ALIASES, key) ? COLOR_ALIASES[key] : undefined;
 }
 
 /**

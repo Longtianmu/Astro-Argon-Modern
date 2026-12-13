@@ -77,9 +77,9 @@
   isolation: isolate;
 }
 
-/* 正文首段留白由行内提醒或正文自身提供。 */
+/* 标题下留 20px，正文再留 6px。行内提醒已自带下边距。 */
 .post-full:not(:has(> #post-outdated:not([hidden], [data-floating]))) > .post-content {
-  padding-top: 24px;
+  padding-top: 6px;
 }
 
 .post-meta-only-reading { padding-top: 25px; }
@@ -169,11 +169,8 @@
 }
 
 @media (max-width: 360px) {
-  .post {
-    --post-padding: 20px;
-  }
-
-  .post-full { --post-padding: 25px; }
+  .post-card { --post-padding: 20px; }
+  .post-full:not(#argon-article-body) { --post-padding: 25px; }
 }
 
 /* 搜索动态创建的卡片共用这些样式。 */

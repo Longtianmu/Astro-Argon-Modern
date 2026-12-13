@@ -140,14 +140,14 @@ html.darkmode .astro-code span {
 /* === 代码块正文、行号与交互状态 === */
 .argon-codeblock pre,
 .argon-prose .argon-codeblock pre {
-  font-size: 0.85rem;
-  line-height: 1.65;
+  font-size: 1rem;
+  line-height: 1.5;
   overflow: auto;
   margin-block: 0;
   align-self: start;
   border: 0;
   border-radius: 0;
-  padding: 0.9rem 1rem;
+  padding: 0.9rem clamp(0.5rem, 2vw, 1rem);
   transition: padding-block var(--argon-fold), visibility 0.3s;
   counter-reset: code-line;
 }
@@ -163,7 +163,7 @@ html.darkmode .astro-code span {
   min-height: 1lh;
   min-width: 100%;
   /* 为整行留出行号栏，续行也与代码起点对齐。 */
-  padding-left: 2.9rem;
+  padding-left: 2.75rem;
   transition: padding-left 0.2s;
 }
 
@@ -173,9 +173,10 @@ html.darkmode .astro-code span {
   position: absolute;
   inset: 0 auto 0 0;
   width: 2rem;
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
   text-align: right;
   color: var(--argon-text-muted);
-  opacity: 0.55;
   user-select: none;
   transition: width 0.2s, opacity 0.2s;
 }
@@ -265,7 +266,7 @@ html.darkmode .astro-code span {
 }
 
 /* === KaTeX 数学公式排版 === */
-.katex-display {
+.argon-prose .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.5rem 0;
@@ -278,6 +279,6 @@ html.darkmode .astro-code span {
 
 .argon-codeblock:not(.transparent-numbers) .astro-code .line::before {
   background-color: var(--argon-border);
-  padding-right: .4rem;
+  padding-right: .3rem;
 }
 .argon-codeblock.hide-line-numbers .astro-code .line::before { padding-right: 0; }
