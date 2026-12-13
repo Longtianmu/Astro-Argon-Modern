@@ -54,8 +54,10 @@ export default defineConfig({
     name: 'site-settings',
     hooks: {
       // 首次保存也要重新选择配置文件、内容源和适配器。
-      'astro:config:setup': ({ addWatchFile, command, config, logger }) => {
+      'astro:config:setup': ({ addWatchFile, command, config, logger, updateConfig }) => {
         addWatchFile(settingsFile);
+        // 草稿和测试面板仅供开发服务器使用，构建时不受外部 NODE_ENV 影响。
+        updateConfig({ vite: { define: { 'import.meta.env.DEV_SERVER': command === 'dev' } } });
         if (wordpress || command !== 'build') return;
         const directory = fileURLToPath(new URL(siteConfig.markdown.postsDir, config.root));
         const ci = Boolean(process.env.CI && process.env.CI !== 'false') || Boolean(process.env.CF_PAGES || process.env.VERCEL);

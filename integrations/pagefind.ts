@@ -9,7 +9,8 @@ export function pagefindIntegration(): AstroIntegration {
     name: 'astro-argon-pagefind',
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
-        const { index, errors } = await createIndex();
+        // 没有已发布文章时也要限定索引范围，否则 Pagefind 会回退到整站正文。
+        const { index, errors } = await createIndex({ rootSelector: '[data-pagefind-body]' });
         if (!index) {
           throw new Error(`Pagefind 索引初始化失败: ${errors.join('; ')}`);
         }

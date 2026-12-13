@@ -1,4 +1,5 @@
 interface ImportMetaEnv {
+  readonly DEV_SERVER: boolean;
   readonly WORDPRESS: boolean;
   readonly WORDPRESS_DEV_SOURCE?: 'vite' | 'wrangler';
   readonly SITE_TIME_ZONE: string;
