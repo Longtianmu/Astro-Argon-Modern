@@ -44,6 +44,8 @@ const { showSettingsButton, showNightButton, showSideButton } = siteConfig.theme
         <button
           type="button"
           id={preferenceIds.settingsToggle}
+          data-collapsible={siteConfig.theme.collapseButtons || undefined}
+          aria-keyshortcuts={siteConfig.theme.collapseButtons ? 'Shift+Enter' : undefined}
           class="fabtn argon-card inline-flex cursor-pointer items-center justify-center"
           aria-label={t('博客设置')}
           aria-controls={preferenceIds.settings}
@@ -75,10 +77,4 @@ const { showSettingsButton, showNightButton, showSideButton } = siteConfig.theme
       </button>
     )}
   </div>
-  {siteConfig.theme.collapseButtons && (
-    <button type="button" id="fabtn_collapse" class="fabtn argon-card cursor-pointer items-center justify-center"
-      aria-controls="fabtn_controls" aria-label={t('收起工具栏')} aria-expanded="true">
-      <Icon name="fa fa-ellipsis-h" class="size-4" />
-    </button>
-  )}
 </div>

@@ -29,6 +29,67 @@ function codeblock(title) {
   return { block, click, state, feedback };
 }
 
+test('窄屏换行随窗口变化，手动切换只锁定当前块，换页后不重复监听', (t) => {
+  function sample() {
+    const { block } = codeblock('换行');
+    block.dataset.wrapMobile = '';
+    const classes = new Set();
+    const classList = {
+      contains: (name) => classes.has(name),
+      toggle: (name, on) => on ? classes.add(name) : classes.delete(name),
+    };
+    const button = {
+      classList, closest: () => button,
+      getAttribute: () => 'wrap',
+      setAttribute(name, value) { this[name] = value; },
+    };
+    block.classList = classList;
+    block.querySelector = (selector) => selector === '[data-code-action="wrap"]' ? button : null;
+    return {
+      block, click: () => block.click({ target: button }),
+      check(wrapped) {
+        assert.equal(classes.has('wrap-lines'), wrapped);
+        assert.equal(classes.has('is-active'), wrapped);
+        assert.equal(button['aria-pressed'], String(wrapped));
+      },
+    };
+  }
+  const first = sample();
+  const second = sample();
+  let blocks = [first.block, second.block];
+  const media = { matches: true, addEventListener: t.mock.fn() };
+  globalThis.window = { matchMedia: () => media };
+  globalThis.document = { querySelectorAll: (selector) => selector === '.argon-codeblock'
+    ? blocks : blocks.filter((block) => 'wrapMobile' in block.dataset) };
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.window;
+  });
+  initCodeblocks();
+  first.check(true);
+  first.click();
+  first.check(false);
+  second.check(true);
+  function resize(matches) {
+    media.matches = matches;
+    media.addEventListener.mock.calls[0].arguments[1](media);
+  }
+  resize(false);
+  second.check(false);
+  resize(true);
+  first.check(false);
+  second.check(true);
+  const next = sample();
+  blocks = [next.block];
+  initCodeblocks();
+  initCodeblocks();
+  next.check(true);
+  resize(false);
+  next.check(false);
+  second.check(true);
+  assert.equal(media.addEventListener.mock.callCount(), 1);
+});
+
 test('连续复制时各按钮在各自最后一次复制成功 1.5 秒后恢复原标题和样式', async (t) => {
   const first = codeblock('复制示例');
   const second = codeblock('复制代码');

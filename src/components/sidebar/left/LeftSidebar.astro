@@ -4,7 +4,6 @@ import type { MarkdownHeading } from 'astro';
 import type { SidebarData } from '@/content-sources';
 
 import { t } from '@/utils/i18n';
-import AnnouncementCard from '../right/AnnouncementCard.astro';
 import MenuCard from './MenuCard.astro';
 import OverviewTab from './OverviewTab.astro';
 import TaxonomyDialog from './TaxonomyDialog.astro';
@@ -18,6 +17,7 @@ export interface Props {
 
 const { data, tocHeadings = [] } = Astro.props;
 const { rightbar } = siteConfig;
+const { title, content } = rightbar.announcement;
 const hasToc = tocHeadings.length > 0;
 ---
 
@@ -29,9 +29,12 @@ const hasToc = tocHeadings.length > 0;
   aria-label={t('左侧边栏')}
 >
   {rightbar.showAnnouncement && rightbar.announcementPosition !== 'right' && (
-    <div id="leftbar_announcement" data-placement={rightbar.announcementPosition}>
-      <AnnouncementCard {...rightbar.announcement} />
-    </div>
+    <section id="leftbar_announcement" data-placement={rightbar.announcementPosition} class="argon-card">
+      <div class="leftbar-announcement-body">
+        <h3 class="text-[18px]">{title && title !== '站点公告' ? title : t('公告')}</h3>
+        <p class="pt-2 text-[15px] leading-[1.8] whitespace-pre-line opacity-90">{content}</p>
+      </div>
+    </section>
   )}
   <MenuCard menus={data.menus.leftbar} />
 

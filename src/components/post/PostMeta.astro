@@ -12,6 +12,7 @@ export interface Props {
 
 const { post, options, detail = false } = Astro.props;
 const { visible, split, simpleMeta, dateTitle, date } = postMeta(post, options, detail);
+const newTab = { target: '_blank', rel: 'noopener', title: t('在新标签页打开') };
 ---
 
 {(post.pinned || visible.length > 0) && (
@@ -33,10 +34,10 @@ const { visible, split, simpleMeta, dateTitle, date } = postMeta(post, options, 
           {id === 'published' ? (
             <time datetime={date} title={dateTitle}>{text}</time>
           ) : links ? (
-            links.map((cat, i) => (
+            links.map((link, i) => (
               <>
                 {i > 0 && <span>,</span>}
-                <a href={cat.href} target={id === 'categories' ? '_blank' : undefined} rel="noopener" class="transition-colors">{cat.name}</a>
+                <a href={link.href} class="transition-colors" {...(detail && id === 'categories' ? newTab : {})}>{link.name}</a>
               </>
             ))
           ) : text}

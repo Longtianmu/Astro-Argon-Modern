@@ -6,7 +6,7 @@ import { searchCard } from '@/content-sources/post-meta';
 import PostMeta from './PostMeta.astro';
 
 interface Props {
-  post: HeadingItem;
+  post: HeadingItem & { excerpt?: string };
   page?: boolean;
   detail?: boolean;
 }
@@ -21,6 +21,9 @@ const sizes = '(max-width: 900px) 100vw, 900px';
 
 <header class:list={['post-header', { 'has-cover': image }]}>
   {detail && !import.meta.env.WORDPRESS && <span hidden data-pagefind-meta="card[data-card]" data-card={encodeURIComponent(JSON.stringify(searchCard(post, Astro.props.page)))} />}
+  {detail && !import.meta.env.WORDPRESS && options.showExcerpt && post.excerpt && (
+    <span hidden data-pagefind-meta="summary[data-summary]" data-summary={encodeURIComponent(post.excerpt)} />
+  )}
   {searchCover && <span hidden data-pagefind-meta="cover[data-src]" data-src={searchCover} />}
   {image && (
     <img

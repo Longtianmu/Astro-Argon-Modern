@@ -85,7 +85,7 @@ html.argon-drawer-open #argon-drawer-backdrop {
 @media (scripting: none) {
   #fabtn_open_sidebar, #navbar-mobile-toggle, #leftbar-drawer-close,
   #float_action_buttons, #leftbar_search_container, #leftbar_part2_inner_nav,
-  #navbar_search_form, #argon-search-summary, #argon-search-page-form {
+  #navbar_search_form, #argon-search-summary, #search-type {
     display: none;
   }
 

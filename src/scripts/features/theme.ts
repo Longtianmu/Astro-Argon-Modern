@@ -183,11 +183,44 @@ function setManualMode(mode: 'dark' | 'light' | null) {
   } catch { /* 仅保留内存中的选择。 */ }
 }
 
-function setCollapsed(collapsed: boolean) {
-  const trigger = byId('fabtn_collapse');
-  if (!trigger) return;
-  trigger.setAttribute('aria-expanded', String(!collapsed));
-  trigger.setAttribute('aria-label', collapsed ? t('展开工具栏') : t('收起工具栏'));
+/** 窄屏可选的收起操作复用原版设置齿轮，单击依旧打开设置。 */
+function initToolbarCollapse() {
+  const trigger = byId(preferenceIds.settingsToggle);
+  const controls = byId('fabtn_controls');
+  if (!controls || !trigger?.hasAttribute('data-collapsible') || !markElementBound(trigger)) return;
+  const small = matchMedia('(max-width: 900px), (max-height: 500px)');
+  const update = (collapsed: boolean) => {
+    controls.toggleAttribute('data-collapsed', collapsed);
+    trigger.setAttribute('aria-description', collapsed ? t('长按或按 Shift + Enter 展开工具栏') : t('长按或按 Shift + Enter 收起工具栏'));
+  };
+  let collapsed = false;
+  try { collapsed = sessionStorage.getItem(SESSION_KEYS.collapsed) === 'true'; } catch { /* 使用默认值。 */ }
+  update(collapsed);
+
+  const toggle = (event: Event) => {
+    if (!small.matches) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setSettingsPopupOpen(false);
+    collapsed = !collapsed;
+    update(collapsed);
+    try { sessionStorage.setItem(SESSION_KEYS.collapsed, String(collapsed)); } catch { /* 只保留到本页关闭。 */ }
+  };
+  let pressedAt: number | undefined;
+  trigger.addEventListener('pointerdown', (event) => {
+    pressedAt = event.isPrimary && event.button === 0 ? event.timeStamp : undefined;
+  });
+  trigger.addEventListener('pointercancel', () => { pressedAt = undefined; });
+  trigger.addEventListener('contextmenu', (event) => {
+    if (small.matches && event.pointerType === 'touch') event.preventDefault();
+  });
+  trigger.addEventListener('click', (event) => {
+    if (event.detail && pressedAt !== undefined && event.timeStamp - pressedAt >= 500) toggle(event);
+    pressedAt = undefined;
+  });
+  trigger.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.shiftKey && !event.repeat) toggle(event);
+  });
 }
 
 function keepSettingsFocus(event: KeyboardEvent) {
@@ -206,7 +239,7 @@ function keepSettingsFocus(event: KeyboardEvent) {
 }
 
 export function initSettingsPopup(): void {
-  try { setCollapsed(sessionStorage.getItem(SESSION_KEYS.collapsed) === 'true'); } catch { /* 本页仍可收起。 */ }
+  initToolbarCollapse();
   document.addEventListener('keydown', keepSettingsFocus);
   const nightMode = byId<HTMLSelectElement>('argon-night-mode');
   const darkSwitch = byId<HTMLInputElement>('blog_setting_darkmode_switch');
@@ -244,14 +277,6 @@ export function handleSettingsClick(target: HTMLElement): boolean {
     return true;
   }
 
-  const collapse = target.closest('#fabtn_collapse');
-  if (collapse) {
-    setSettingsPopupOpen(false);
-    const collapsed = collapse.getAttribute('aria-expanded') === 'true';
-    setCollapsed(collapsed);
-    try { sessionStorage.setItem(SESSION_KEYS.collapsed, String(collapsed)); } catch { /* 会话存储不可用。 */ }
-    return true;
-  }
   if (target.closest('#fabtn_side')) {
     const buttons = byId('float_action_buttons')!;
     if (buttons.hasAttribute('data-moving')) return true;

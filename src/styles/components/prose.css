@@ -168,6 +168,13 @@
   border-radius: var(--argon-card-radius);
 }
 
+/* 夜间只降低正文插图的亮度。灯箱保留原色，手选暗化时避免重复处理。 */
+html.darkmode:not([data-argon-filter="dark"]) .post-content.argon-prose img:not(
+  [data-no-preview], [data-no-preview] img, .argon-friend-avatar, .avatar, .emoji, :focus-visible, a:focus-visible img
+) {
+  filter: brightness(.9);
+}
+
 .argon-prose img[aria-haspopup="dialog"] {
   cursor: zoom-in;
 }

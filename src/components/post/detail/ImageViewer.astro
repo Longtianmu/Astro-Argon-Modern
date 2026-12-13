@@ -50,6 +50,7 @@ import Icon from '@/components/ui/Icon.astro';
   }
   dialog[data-mode="zoom"]::backdrop { transition-duration: var(--zoom-duration); }
   dialog[data-mode="zoom"] .viewer-stage img { max-width: var(--zoom-size); max-height: var(--zoom-size); cursor: zoom-out; }
+  dialog[data-mode="zoom"] .viewer-toolbar { justify-content: flex-end; }
   dialog[data-mode="zoom"] .viewer-toolbar > :not([data-action="close"]) { display: none; }
   dialog[data-closing]::backdrop { opacity: 0; }
   @media (prefers-reduced-motion: reduce) {

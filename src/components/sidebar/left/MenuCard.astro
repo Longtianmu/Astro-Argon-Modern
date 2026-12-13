@@ -1,6 +1,6 @@
 ---
 /**
- * 左侧边栏顶部菜单卡片：包含站点横幅标题、无边框拟物风搜索框与主菜单导航链接。
+ * 左侧边栏顶部菜单卡片：包含站点横幅标题、点击展开的搜索按钮与主菜单导航链接。
  */
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
@@ -23,7 +23,7 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什
   <div id="leftbar_banner" class="relative flex items-center justify-center px-5">
     <div class="min-w-0 text-center wrap-anywhere">
       <span id="leftbar_banner_title" class="text-xl leading-normal">{leftbar.title || site.title}</span>
-      {leftbar.subtitle && <p class="mt-1 text-sm text-white/90">{leftbar.subtitle}</p>}
+      {leftbar.subtitle && <p class="leftbar-banner-subtitle">{leftbar.subtitle}</p>}
     </div>
     <button
       type="button"
@@ -42,32 +42,23 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什
   )}
 
   {leftbar.enableSearch && (
-    <div id="leftbar_search_container" class="flex items-center justify-center gap-2 px-2.5">
-      <button
-        type="button"
-        id="leftbar_search_trigger"
-        class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 font-semibold"
-        aria-label={t('搜索')}
-      >
-        <Icon name="fa fa-search" class="h-3.5 w-3.5" />
-        <span class="search-label">{t('搜索')}</span>
-      </button>
-      <input
-        type="search"
-        id="leftbar_search_input"
-        placeholder={searchPlaceholder}
-        aria-label={searchPlaceholder}
-        autocomplete="off"
-        class="w-full min-w-0 border-0 bg-transparent text-xs focus:outline-none"
-      />
-      <button
-        type="button"
-        id="leftbar_search_clear"
-        class="hidden shrink-0 cursor-pointer"
-        aria-label={t('清空搜索')}
-      >
-        <Icon name="ni ni-fat-remove" class="h-3.5 w-3.5" />
-      </button>
-    </div>
+    <form action="/search" method="get" role="search" class="leftbar-search-button">
+      <label id="leftbar_search_container" class="relative flex items-center justify-center gap-1 font-semibold">
+        <Icon name="fa fa-search" class="size-3.5" />
+        {t('搜索')}
+        <input
+          type="text"
+          name="q"
+          role="searchbox"
+          inputmode="search"
+          enterkeyhint="search"
+          id="leftbar_search_input"
+          placeholder={searchPlaceholder}
+          aria-label={searchPlaceholder}
+          autocomplete="off"
+          class="rounded border-0 px-3 text-sm font-normal focus:outline-none"
+        />
+      </label>
+    </form>
   )}
 </div>

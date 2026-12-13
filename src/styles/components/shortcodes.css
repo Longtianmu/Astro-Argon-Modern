@@ -140,7 +140,14 @@ argon-collapse[data-anchor-open] > .argon-collapse-body > .argon-collapse-body-i
   transition: none;
 }
 
-/* === 提示框 [alert] / [admonition] / [warning] === */
+/* [admonition] 复用正文中的 Argon 边框和标题底色。 */
+.argon-admonition > .admonition-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+/* === 提示框 [alert] / [warning] === */
 .argon-alert {
   display: flex;
   align-items: flex-start;
@@ -179,10 +186,12 @@ argon-collapse[data-anchor-open] > .argon-collapse-body > .argon-collapse-body-i
   color: var(--sc-text);
 }
 
+.argon-admonition > .admonition-body > :first-child,
 .argon-alert-content > :first-child {
   margin-top: 0;
 }
 
+.argon-admonition > .admonition-body > :last-child,
 .argon-alert-content > :last-child {
   margin-bottom: 0;
 }

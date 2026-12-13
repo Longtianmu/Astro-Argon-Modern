@@ -15,7 +15,7 @@ const { menus } = Astro.props;
 const currentPath = Astro.url.pathname;
 ---
 
-<ul id="toolbar_menu" class="hidden items-center gap-2 min-[901px]:flex">
+<ul id="toolbar_menu" class="hidden items-center gap-1 min-[901px]:flex">
   {
     menus.map((item) => {
       const hasChildren = Boolean(item.children?.length);
@@ -50,7 +50,7 @@ const currentPath = Astro.url.pathname;
                 aria-label={linkParent ? t('{label}子菜单', { label: item.label }) : undefined}
               >
                 {!linkParent && label}
-                <Icon name="fa fa-angle-down" class="h-3.5 w-3.5 opacity-80 transition-transform duration-200" />
+                {linkParent && <Icon name="fa fa-angle-down" class="h-3.5 w-3.5 opacity-80 transition-transform duration-200" />}
               </summary>
               <div class="argon-dropdown-panel absolute top-full left-0 pt-1.5">
                 <ul class="argon-card argon-thin-scrollbar max-h-[calc(100dvh-96px)] min-w-[176px] overflow-y-auto overscroll-contain py-1.5 text-[var(--argon-text)] shadow-lg">

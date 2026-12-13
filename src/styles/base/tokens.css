@@ -49,32 +49,31 @@ html.immersion-color {
 
 /* === 暗色模式变量 === */
 html.darkmode {
-  --argon-bg: #282828;
-  --argon-night-banner: #212121;
-  --argon-surface: #424242;
-  --argon-surface-muted: #3e3e3e;
-  --argon-surface-frosted: rgb(53 53 53 / 78%);
-  --argon-widget: #555;
+  --argon-bg: #202124;
+  --argon-night-banner: #1a1b1e;
+  --argon-surface: #333538;
+  --argon-surface-muted: #2d2f32;
+  --argon-surface-frosted: rgb(42 44 47 / 78%);
+  --argon-widget: #414348;
   --argon-gradient: var(--argon-widget);
   --argon-border: rgb(255 255 255 / 11%);
   --argon-border-strong: #777;
-  --argon-text: #eee;
-  --argon-text-secondary: #eee;
-  /* 计入暗色模式下页面上方的 20% 黑色遮罩。 */
-  --argon-text-muted: #ccc;
+  --argon-text: #f1f2f4;
+  --argon-text-secondary: #dfe1e5;
+  --argon-text-muted: #b9bec7;
   --argon-title-color: oklch(from var(--themecolor) max(l, 0.78) c h);
   --argon-accent-text: oklch(from var(--themecolor) max(l, 0.87) min(c, 0.1) h);
   --argon-shadow: 0 2px 5px rgb(0 0 0 / 15%);
   --argon-shadow-hover: 0 10px 25px rgb(0 0 0 / 40%);
-  --argon-navbar-bg: #212121;
+  --argon-navbar-bg: var(--argon-night-banner);
   color-scheme: dark;
 }
 
 html.immersion-color.darkmode:not(.amoled-dark) {
-  --argon-bg: color-mix(in srgb, var(--themecolor) 6%, #1e1e1e);
-  --argon-night-banner: color-mix(in srgb, var(--themecolor) 4%, #1e1e1e);
-  --argon-surface: color-mix(in srgb, var(--themecolor) 10%, #1e1e1e);
-  --argon-surface-muted: color-mix(in srgb, var(--themecolor) 14%, #1e1e1e);
+  --argon-bg: color-mix(in srgb, var(--themecolor) 5%, #18191b);
+  --argon-night-banner: color-mix(in srgb, var(--themecolor) 3%, #151618);
+  --argon-surface: color-mix(in srgb, var(--themecolor) 8%, #222326);
+  --argon-surface-muted: color-mix(in srgb, var(--themecolor) 11%, #28292c);
   --argon-navbar-bg: var(--argon-surface);
   --argon-widget: var(--argon-surface-muted);
   --argon-border: color-mix(in srgb, var(--themecolor) 18%, #1e1e1e);

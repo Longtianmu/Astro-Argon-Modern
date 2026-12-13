@@ -190,7 +190,11 @@
 }
 .post-card[data-style="side"]:has(.list-cover) {
   min-height: 250px;
-  padding-left: calc(min(33%, 500px) + var(--post-padding));
+  padding-inline: 0;
+}
+/* 侧图和文字都以卡片自身为参照。入场时卡片会变宽，所在的网格列保持原宽。 */
+.post-card[data-style="side"]:has(.list-cover) > :not(.list-cover) {
+  margin-inline: calc(min(33%, 500px) + var(--post-padding)) var(--post-padding);
 }
 .post-card[data-style="side"] .list-cover {
   position: absolute;

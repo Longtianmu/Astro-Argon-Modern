@@ -198,7 +198,7 @@ function bootstrapClient(): void {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || document.querySelector('dialog[open]') || closeColorPicker()) return;
+    if (event.key !== 'Escape' || event.isComposing || document.querySelector('dialog[open]') || closeColorPicker()) return;
     closeDesktopMenu();
     setDrawerOpen(false);
     setSettingsPopupOpen(false);

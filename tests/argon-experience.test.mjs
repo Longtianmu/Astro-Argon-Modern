@@ -6,6 +6,7 @@ import rehypeRaw from 'rehype-raw';
 
 import { masonryColumns } from '../src/scripts/features/masonry.ts';
 import { spaceCjk } from '../src/scripts/features/reading.ts';
+import { paginationItems } from '../src/utils/pagination.ts';
 import { formatPhpDate } from '../src/utils/date.ts';
 import { highlight } from '../src/content-sources/pipeline/highlight.ts';
 import { argonCodeblockTransformer, codeThemes, rehypeArticleMedia } from '../src/content-sources/pipeline/rehype-codeblock.ts';
@@ -51,6 +52,25 @@ test('两个搜索索引使用相同卡片信息，关闭的字段和日期提�
   assert.deepEqual(ids(searchCard(detailOnly)), ['published', 'author', 'categories', 'words', 'reading']);
   assert.deepEqual(ids(postMeta(detailOnly, postOptions(detailOnly), true)), ['words', 'reading']);
   assert.equal(searchCard(detailOnly).visible[1].links[0].href, authorHref(post.author));
+});
+
+test('搜索与归档共用分页窗口，首尾不产生越界链接', () => {
+  assert.deepEqual(paginationItems(1, 1), []);
+  assert.deepEqual(paginationItems(1, 3).map(({ kind, page }) => [kind, page]),
+    [['current', 1], ['page', 2], ['page', 3], ['next', 2]]);
+  assert.deepEqual(paginationItems(6, 12).map(({ page }) => page), [5, 1, undefined, 4, 5, 6, 7, 8, undefined, 12, 7]);
+  assert.equal(paginationItems(12, 12).at(-1).kind, 'current');
+});
+
+test('WordPress 搜索卡片跳过无效日期，保留其他元数据', () => {
+  const display = { showPublished: true, showUpdated: true, showAuthor: true };
+  const blank = searchCard({ ...post, display, publishedAt: new Date(''), updatedAt: new Date('') }, true);
+  assert.equal(blank.date, undefined);
+  assert.ok(!ids(blank).includes('published'));
+  assert.ok(ids(blank).includes('author'));
+  const valid = searchCard({ ...post, display, updatedAt: new Date('') });
+  assert.equal(valid.date, post.publishedAt.toISOString());
+  assert.ok(!valid.dateTitle.includes('编辑于'));
 });
 
 test('隐藏阅读时长可覆盖整行或只隐藏时间，字数分别取列表与详情口径', () => {
@@ -100,6 +120,7 @@ test('手写 HTML 与围栏代码各包装一次，保留纯 pre、禁用标记�
     '<pre class="code" id="old">one\ntwo</pre>',
     '<pre><code class="language-js">const value = 1;</code></pre>',
     '```js\nconst second = 2;\n```',
+    '```\nplain text\n```',
     '<pre>保留缩进</pre>',
     '<pre class="code no-hljs">忽略</pre>',
     '<pre><code class="language-js no-hljs">禁用</code></pre>',
@@ -107,8 +128,10 @@ test('手写 HTML 与围栏代码各包装一次，保留纯 pre、禁用标记�
     '![远处](/b.jpg)',
     '<img src="/now.jpg" loading="eager">',
   ].join('\n\n'));
-  assert.equal(code.match(/<figure class="argon-codeblock"/g)?.length, 3);
-  assert.equal(code.match(/data-code-action=/g)?.length, 15);
+  assert.equal(code.match(/<figure class="argon-codeblock"/g)?.length, 4);
+  assert.equal(code.match(/data-wrap-mobile/g)?.length, 4);
+  assert.equal(code.match(/data-code-lang="TEXT"/g)?.length, 2);
+  assert.equal(code.match(/data-code-action=/g)?.length, 20);
   assert.match(code, /<pre[^>]*id="old"/);
   assert.match(code, /<pre>保留缩进<\/pre>/);
   assert.match(code, /<pre class="code no-hljs">忽略<\/pre>/);

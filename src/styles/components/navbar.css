@@ -158,17 +158,15 @@
   transition:
     width 0.5s var(--argon-expand-ease),
     background-color 0.5s var(--argon-expand-ease),
-    color 0.5s var(--argon-expand-ease),
-    box-shadow 0.5s var(--argon-expand-ease);
+    color 0.5s var(--argon-expand-ease);
 }
 
-/* 按钮按下时保持位置，提交空表单并聚焦输入框后再展开。 */
+/* 原版顶栏在搜索框失焦后仅保留放大镜。 */
 #navbar_search_input_container:has(input:focus),
 #navbar-main:not([data-collapse-search]) #navbar_search_input_container:has(input:not(:placeholder-shown)) {
   width: 240px;
   background-color: var(--argon-widget);
   color: var(--argon-text-muted);
-  box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 #navbar_search_input {
@@ -179,65 +177,77 @@
   color: var(--argon-text-muted);
 }
 
-/* === 侧栏搜索在聚焦或有关键词时展开 === */
+/* 与原版的卡片内边距、输入框高度同步过渡，收起后菜单下方仍占 54px。 */
+.leftbar-search-button {
+  margin-top: 16px;
+  padding: 0 24px 24px;
+  transition: margin-top .3s var(--argon-expand-ease), padding .3s var(--argon-expand-ease);
+}
+
+.leftbar-search-button:focus-within {
+  margin-top: 7px;
+  padding: 0 15px 18px;
+}
+
 #leftbar_search_container {
-  position: relative;
   height: 30px;
-  margin: 16px 24px 24px;
   border-radius: 4px;
   background: var(--argon-border-strong);
-  color: var(--argon-text);
+  color: #212529;
   font-size: 14px;
-  transition:
-    height 0.3s var(--argon-expand-ease),
-    margin 0.3s var(--argon-expand-ease),
-    background-color 0.3s var(--argon-expand-ease),
-    box-shadow 0.15s;
+  transition: height .3s var(--argon-expand-ease), box-shadow .15s;
+}
+
+html.darkmode #leftbar_search_container {
+  color: var(--argon-text);
+}
+
+html.amoled-dark #leftbar_search_container {
+  background: #151515;
+}
+
+#leftbar_search_container:focus-within {
+  height: 45px;
 }
 
 #leftbar_search_input {
-  transition: opacity 0.3s var(--argon-expand-ease);
-}
-
-#leftbar_search_container:not(:focus-within):has(input:placeholder-shown) input {
   position: absolute;
-  inset: 0;
-  opacity: 0;
+  left: -1px;
+  top: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  color: var(--argon-text);
+  background: var(--argon-widget);
   cursor: pointer;
+  opacity: 0;
+  transition: opacity .3s var(--argon-expand-ease), box-shadow .3s var(--argon-expand-ease);
 }
 
-html.immersion-color:not(.darkmode) #leftbar_search_container {
-  color: color-mix(in srgb, var(--themecolor) 18%, #1e1e1e);
-}
-
-#leftbar_search_container:focus-within,
-#leftbar_search_container:has(input:not(:placeholder-shown)) {
-  height: 45px;
-  margin: 17px 15px 18px;
-  background-color: var(--argon-widget);
+#leftbar_search_input:focus {
+  cursor: text;
+  opacity: 1;
   box-shadow: 0 4px 6px rgb(50 50 93 / 11%), 0 1px 3px rgb(0 0 0 / 8%);
 }
 
-#leftbar_search_container:has(:focus-visible) {
-  outline: 1px solid var(--themecolor);
-}
-
-#leftbar_search_container:has(input:not(:placeholder-shown)) #leftbar_search_clear {
-  display: flex;
-}
-
-#leftbar_search_container:focus-within .search-label,
-#leftbar_search_container:has(input:not(:placeholder-shown)) .search-label {
-  display: none;
-}
-
 #leftbar_banner {
-  min-height: 78px;
+  padding-block: 24px;
 }
 
-.leftbar-menu-item a:hover,
-.leftbar-menu-item a[aria-current] {
-  background: var(--argon-widget);
+.leftbar-banner-subtitle {
+  margin: 15px 0 8px;
+  font-size: 13px;
+  opacity: .8;
+}
+
+.leftbar-menu-item > a,
+.leftbar-menu-item > details > summary {
+  border-radius: 0;
+  color: var(--argon-text);
+}
+
+.leftbar-menu-item > a:is(:hover, [aria-current]),
+.leftbar-menu-item > details > summary:hover {
+  background: var(--argon-border);
 }
 
 /* 桌面端侧栏向正文方向展开子菜单，保留小段悬停过渡间隙避免移出即关闭。 */
@@ -312,8 +322,16 @@ html.immersion-color:not(.darkmode) #leftbar_search_container {
 
 @media (max-width: 900px) {
   #leftbar_banner {
-    min-height: 110px;
+    padding-block: 40px;
     justify-content: flex-start;
+  }
+
+  #leftbar_banner > div {
+    text-align: left;
+  }
+
+  .leftbar-banner-subtitle {
+    margin-top: 10px;
   }
 }
 
@@ -400,7 +418,6 @@ html.immersion-color:not(.darkmode) #leftbar_search_container {
 #argon-search-results mark {
   background-color: color-mix(in srgb, var(--themecolor) 20%, transparent);
   color: var(--argon-text);
-  padding: 0 2px;
   border-radius: 2px;
 }
 

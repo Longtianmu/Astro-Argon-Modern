@@ -89,12 +89,50 @@ html.darkmode .site-state-item-name {
   background: var(--argon-border-strong);
 }
 
-#leftbar_announcement .argon-card {
-  background: linear-gradient(125deg, var(--themecolor), var(--argon-accent-solid));
+#leftbar_announcement {
+  background: var(--argon-gradient);
+  color: white;
   overflow-wrap: anywhere;
 }
-#leftbar_announcement :is(h3,p) { color: white; }
-#leftbar_announcement p { white-space: pre-line; }
+
+html.darkmode #leftbar_announcement {
+  background: var(--argon-surface);
+}
+
+.leftbar-announcement-body {
+  padding: 15px 1.2em 22px;
+}
+
+@media (max-width: 900px) {
+  #leftbar_announcement {
+    margin-bottom: 0;
+    background: linear-gradient(180deg, var(--themecolor-dark), var(--themecolor) 90%);
+  }
+
+  #leftbar_announcement::after {
+    content: "";
+    display: block;
+    height: 1px;
+    background: #fff;
+    opacity: .15;
+    margin-inline: 15px;
+  }
+
+  .leftbar-announcement-body {
+    padding-top: 20px;
+    opacity: .8;
+  }
+
+  #leftbar_announcement + #leftbar_part1 #leftbar_banner {
+    padding-block: 25px;
+    background: var(--themecolor);
+  }
+
+  html.darkmode :is(#leftbar_announcement, #leftbar_announcement + #leftbar_part1 #leftbar_banner) {
+    background: var(--argon-widget);
+  }
+}
+
 @media (min-width: 1101px) {
   html[data-layout="triple"] #leftbar_announcement[data-placement="auto"] { display: none; }
   html[data-layout="triple"] #leftbar_announcement[data-placement="auto"] + #leftbar_part1 { margin-top: 0; }

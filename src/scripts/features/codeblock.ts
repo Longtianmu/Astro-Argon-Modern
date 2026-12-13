@@ -5,6 +5,25 @@ import { markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
 
 type CopyFeedback = { originalTitle: string; timer?: number };
 const copyFeedback = new WeakMap<HTMLButtonElement, CopyFeedback>();
+let narrowScreen: MediaQueryList | undefined;
+
+function setWrap(block: HTMLElement, wrapped: boolean): void {
+  block.classList.toggle('wrap-lines', wrapped);
+  const button = block.querySelector('[data-code-action="wrap"]');
+  button?.classList.toggle('is-active', wrapped);
+  button?.setAttribute('aria-pressed', String(wrapped));
+}
+
+/** 只监听一次断点变化，页面切换后按当前文档查找尚未手动切换的代码块。 */
+function initMobileWrap(block: HTMLElement): void {
+  if (!narrowScreen) {
+    narrowScreen = window.matchMedia('(width < 768px)');
+    narrowScreen.addEventListener('change', ({ matches }) => {
+      for (const current of queryAll('.argon-codeblock[data-wrap-mobile]')) setWrap(current, matches);
+    });
+  }
+  setWrap(block, narrowScreen.matches);
+}
 
 /** 全屏时即使原先折叠，代码仍然可见。 */
 function syncFoldState(block: HTMLElement): void {
@@ -100,9 +119,8 @@ function handleCodeAction(
   }
 
   if (action === 'wrap') {
-    const wrapped = block.classList.toggle('wrap-lines');
-    button.classList.toggle('is-active', wrapped);
-    button.setAttribute('aria-pressed', String(wrapped));
+    delete block.dataset.wrapMobile;
+    setWrap(block, !block.classList.contains('wrap-lines'));
     return;
   }
 
@@ -127,6 +145,7 @@ export function initCodeblocks(): void {
   let nextId = 1;
   for (const block of blocks) {
     if (!markElementBound(block)) continue;
+    if (block.dataset.wrapMobile !== undefined) initMobileWrap(block);
 
     // 在交互前建立读屏提示区，旧版缓存的 Markdown 代码块也能直接使用。
     const header = block.querySelector('.argon-code-header-left');

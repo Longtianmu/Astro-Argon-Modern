@@ -42,16 +42,7 @@
   }
 }
 
-/* === 视口全局滤镜遮罩 === */
-html.darkmode body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  background: rgb(0 0 0 / 20%);
-  pointer-events: none;
-}
-
+/* 只有访客主动选择的滤镜作用于整个视口。 */
 #argon-filter-overlay {
   position: fixed;
   inset: 0;

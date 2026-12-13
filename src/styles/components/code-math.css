@@ -11,6 +11,13 @@ html.darkmode .astro-code span {
   background-color: var(--shiki-dark-bg);
 }
 
+/* 无语言围栏沿用普通代码块的主题色，无需为纯文本加载高亮器。 */
+.argon-codeblock[data-code-lang="TEXT"] .astro-code,
+.argon-codeblock[data-code-lang="TEXT"] .astro-code span {
+  color: inherit;
+  background-color: transparent;
+}
+
 /* === Argon 代码块外框与 macOS 风格顶栏 === */
 .argon-codeblock {
   display: grid;
@@ -150,33 +157,52 @@ html.darkmode .astro-code span {
 }
 
 .argon-codeblock .astro-code .line {
+  position: relative;
   display: inline-block;
+  vertical-align: top;
+  min-height: 1lh;
   min-width: 100%;
+  /* 为整行留出行号栏，续行也与代码起点对齐。 */
+  padding-left: 2.9rem;
+  transition: padding-left 0.2s;
 }
 
 .argon-codeblock .astro-code .line::before {
   content: counter(code-line);
   counter-increment: code-line;
-  display: inline-block;
+  position: absolute;
+  inset: 0 auto 0 0;
   width: 2rem;
-  margin-right: 0.9rem;
   text-align: right;
   color: var(--argon-text-muted);
   opacity: 0.55;
   user-select: none;
-  transition: width 0.2s, margin-right 0.2s, opacity 0.2s;
+  transition: width 0.2s, opacity 0.2s;
+}
+
+.argon-codeblock.hide-line-numbers .astro-code .line {
+  padding-left: 0;
 }
 
 .argon-codeblock.hide-line-numbers .astro-code .line::before {
   width: 0;
-  margin-right: 0;
   opacity: 0;
 }
 
-.argon-codeblock.wrap-lines pre,
-.argon-codeblock.wrap-lines code {
-  white-space: pre-wrap;
-  word-break: break-word;
+.argon-codeblock.wrap-lines {
+  --code-white-space: pre-wrap;
+}
+
+/* 首屏和无脚本阅读时也按窄屏排版，避免脚本加载后改动正文高度。 */
+@media (width < 768px) {
+  .argon-codeblock[data-wrap-mobile] {
+    --code-white-space: pre-wrap;
+  }
+}
+
+.argon-codeblock :is(pre, code) {
+  white-space: var(--code-white-space, pre);
+  overflow-wrap: anywhere;
 }
 
 .argon-codeblock.is-folded:not(.is-fullscreen) {

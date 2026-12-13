@@ -393,14 +393,11 @@ html.darkmode .fabtn {
   transform: scale(1) translateY(0);
 }
 
-#fabtn_collapse { display: none; }
 #fabtn_blog_settings_popup, .theme-color-picker-box { overscroll-behavior: contain; }
 
 @media (max-width: 900px), (max-height: 500px) {
-  #fabtn_collapse { display: inline-flex; margin-top: 8px; height: 32px; }
-  #float_action_buttons:has(#fabtn_collapse[aria-expanded="false"]) #fabtn_controls { display: none; }
-  #float_action_buttons:has([data-open="true"]) #fabtn_collapse { visibility: hidden; }
-  #float_action_buttons { bottom: max(12px, env(safe-area-inset-bottom)); }
+  #fabtn_controls[data-collapsed] .fabtn:not(#fabtn_toggle_blog_settings_popup) { display: none; }
+  #float_action_buttons { bottom: max(35px, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 450px) {
   #fabtn_controls { max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain; }
