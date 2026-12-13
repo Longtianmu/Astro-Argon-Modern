@@ -5,6 +5,7 @@ import { toText } from 'hast-util-to-text';
 import { EXIT, SKIP, visit } from 'unist-util-visit';
 
 import siteConfig from '@/config';
+import { excerptPrefix } from '@/utils/text';
 import { firstArticleImage, formulaSource, isSpoiler, skipInText, textNode } from '../pipeline/hast';
 import { articleSummary } from '../pipeline/summary';
 import { expandShortcodes, prepareArgonBlock, renderPreparedComponents, type PostDates } from './argon';
@@ -58,14 +59,14 @@ export function renderedExcerpt(html: string | undefined, dates: PostDates) {
 
 /** Argon 使用 wp_trim_words 的中文计数规则，HTML 实体在浏览器解码前已参与截取。 */
 function trimPreview(value: string) {
-  let preview = '';
+  let end = 0;
   let remaining = previewLength;
   for (const char of value) {
     remaining -= char === '&' ? '&amp;'.length : 1;
-    if (remaining < 0) return preview + '…';
-    preview += char;
+    if (remaining < 0) return excerptPrefix(value, end) + '…';
+    end += char.length;
   }
-  return preview;
+  return value;
 }
 
 /** 还原源站去标签后的空白，只有与可见正文一致时才采用，避免带出代码和隐藏内容。 */

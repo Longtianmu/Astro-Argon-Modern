@@ -1,4 +1,4 @@
-import siteConfig from '@/config';
+import siteConfig from '../config/index.ts';
 import type { PostItem, TaxonomyRef } from './types';
 
 /** 首页排除只影响列表和它的分页，不改变全文检索、永久链接和全站计数。 */

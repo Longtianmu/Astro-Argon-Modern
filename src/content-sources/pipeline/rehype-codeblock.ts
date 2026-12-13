@@ -65,7 +65,8 @@ function createActionButton(
 }
 
 export function wrapCodeblock(preNode: Element): Element {
-  const langUpper = extractCodeLanguage(preNode).toUpperCase();
+  const language = extractCodeLanguage(preNode).toUpperCase();
+  const langUpper = language === 'PLAINTEXT' ? 'TEXT' : language;
 
   const title = h('div', { className: ['argon-code-header-left'] }, [
     h('span', { className: ['argon-code-dots'], ariaHidden: 'true' }, [h('i'), h('i'), h('i')]),
@@ -88,7 +89,7 @@ export function wrapCodeblock(preNode: Element): Element {
       h('path', { d: 'M3 6h18M3 12h15a3 3 0 1 1 0 6h-4' }),
       h('polyline', { points: '16 16 14 18 16 20' }),
       h('line', { x1: '3', y1: '18', x2: '10', y2: '18' }),
-    ], codeWrap ? 'is-active' : undefined),
+    ], codeWrap === true ? 'is-active' : undefined),
     createActionButton('fullscreen', t('全屏查看代码'), [
       h('polyline', { points: '15 3 21 3 21 9' }),
       h('polyline', { points: '9 21 3 21 3 15' }),
@@ -101,10 +102,10 @@ export function wrapCodeblock(preNode: Element): Element {
     ]),
   ]);
   const className = ['argon-codeblock'];
-  if (codeWrap) className.push('wrap-lines');
+  if (codeWrap === true) className.push('wrap-lines');
   if (!codeLineNumbers) className.push('hide-line-numbers');
   if (codeTransparentNumbers) className.push('transparent-numbers');
-  return h('figure', { className, dataCodeLang: langUpper }, [
+  return h('figure', { className, dataCodeLang: langUpper, dataWrapMobile: codeWrap === 'mobile' ? '' : undefined }, [
     h('figcaption', { className: ['argon-code-header'], dataPagefindIgnore: '' }, [title, actions]),
     preNode,
   ]);

@@ -19,7 +19,8 @@ function cacheKey(name: CacheKey) {
   key.searchParams.set('ttl', String(indexTtl));
   key.searchParams.set('mode', reuseBodies ? 'window' : 'strict');
   if (name === 'search' || name.startsWith('texts/')) {
-    key.searchParams.set('metrics', '1');
+    // 行内代码分词与引用截断已更新，只刷新提取出的文本和统计。
+    key.searchParams.set('metrics', '2');
     key.searchParams.set('excerpt', siteConfig.posts.excerptLength + '-' + siteConfig.posts.excerptShortcodes);
   }
   if (name.startsWith('body/') && name.includes('/page/')) {

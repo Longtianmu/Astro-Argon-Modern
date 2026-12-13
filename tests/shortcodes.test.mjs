@@ -62,6 +62,33 @@ for (const [name, render] of Object.entries(sources)) {
     assert.equal(html.match(/class="argon-reference-item"/g)?.length, 1);
   });
 
+  test(name + ' 强调框按需显示标题和图标，保留提示框、警告框和正文结构', async () => {
+    const html = await render([
+      '<p>开始[admonition]<strong>重点</strong>[/admonition]</p>',
+      '<p>[admonition type="info" title="说明" icon="fa fa-bell"]第一段</p>',
+      '<p>第二段[alert color="green"]嵌套[/alert][/admonition]结束</p>',
+      '<p>[warning]注意[/warning]</p>',
+    ].join(''));
+    assert.match(html, /<p>开始<\/p><div class="admonition admonition-primary argon-admonition" role="note"><div class="admonition-body"><p><strong>重点<\/strong><\/p>/);
+    assert.match(html, /admonition-info argon-admonition" role="note"><div class="admonition-title"><i><svg[^>]*aria-hidden="true".*?<\/i>说明<\/div>/s);
+    assert.match(html, /<p>第一段<\/p>\s*<p>第二段<\/p>\s*<div class="argon-alert argon-sc-green".*嵌套.*<p>结束<\/p>/s);
+    assert.match(html, /class="argon-alert argon-sc-orange".*argon-alert-title.*注意/s);
+    assert.equal(html.match(/class="admonition-title"/g)?.length, 1);
+    assert.doesNotMatch(html, /\[\/?(?:admonition|alert|warning)\b/);
+  });
+
+  test(name + ' 强调框兼容短代码颜色和 Argon 语义配色，未知颜色回退到主色', async () => {
+    for (const [color, expected] of [
+      ['indigo', 'primary'], ['green', 'success'], ['red', 'danger'], ['blue', 'info'],
+      ['orange', 'warning'], ['black', 'default'], ['grey', 'grey'], ['default', 'default'],
+      ['DANGER', 'danger'], ['invalid extra-class', 'primary'],
+    ]) {
+      const html = await render('[admonition color="' + color + '" type="success"]正文[/admonition]');
+      assert.ok(html.includes('class="admonition admonition-' + expected + ' argon-admonition"'));
+      assert.doesNotMatch(html, /extra-class|argon-alert|admonition-title|<svg/);
+    }
+  });
+
   test(name + ' 合并相同的匿名脚注，保留每个回链和内容相似的独立脚注', async () => {
     const html = await render('甲[ref]<b>注释</b>[/ref]乙[ref]<b>注释</b>[/ref]丙[ref]注释[/ref]');
     assert.equal(html.match(/class="argon-reference-item"/g)?.length, 2);
@@ -74,13 +101,13 @@ for (const [name, render] of Object.entries(sources)) {
   });
 
   test(name + ' 略过短代码只影响自动摘要，搜索文字和阅读统计不变', async () => {
-    const html = await render('首段\n\n[alert]提示内容[/alert]\n\n末段 <code>demo</code>');
+    const html = await render('首段\n\n[alert]提示内容[/alert]\n\n[admonition]重点内容[/admonition]\n\n末段 <code>demo</code>');
     const tree = fromHtml(html, { fragment: true });
     const full = summary.articleSummary(tree, true, 'text');
     const omit = summary.articleSummary(tree, true, 'omit');
-    assert.match(full.excerptText, /提示内容/);
+    assert.match(full.excerptText, /提示内容.*重点内容/);
     assert.equal(omit.excerptText, '首段 末段');
-    assert.match(omit.plainText, /提示内容.*demo/);
+    assert.match(omit.plainText, /提示内容.*重点内容.*demo/);
     assert.deepEqual(omit.metrics, full.metrics);
   });
 
@@ -182,6 +209,32 @@ test('Markdown 转义不改变链接地址、图片说明、代码和 GFM 表格
   assert.match(html, /alt="图\[br\]"/);
   assert.match(html, /<code>\[br\]<\/code>/);
   assert.match(html, /<td>\[br\]<\/td>/);
+  assert.doesNotMatch(html, /argon-escaped-bracket|argon-sc-br/);
+});
+
+test('Markdown 同段的链接或裸网址不会使已转义的短代码重新生效', async () => {
+  const html = await sources.Markdown([
+    String.raw`\[br\] [链接](/post) \[br] [br\] [br] \\[br]`,
+    '', String.raw`https://example.org \[br\]`,
+    '', String.raw`## \[hr\] [链接](/post)`,
+    '', '| 示例 |', '| --- |', String.raw`| \[br\] https://example.org |`,
+  ].join('\n'));
+  assert.match(html, /\[br\] <a href="\/post">链接<\/a> \[br\] \[br\] <br class="argon-sc-br"> \\<br/);
+  assert.match(html, /<a href="https:\/\/example.org">https:\/\/example.org<\/a> \[br\]<\/p>/);
+  assert.match(html, /<h2[^>]*>\[hr\] <a href="\/post">链接<\/a><\/h2>/);
+  assert.match(html, /<td>\[br\] <a href="https:\/\/example.org"/);
+  assert.equal(html.match(/class="argon-sc-br"/g)?.length, 2);
+  assert.doesNotMatch(html, /argon-escaped-bracket|argon-sc-hr/);
+});
+
+test('Markdown 仍能重组被裸网址拆开的短代码属性和闭合标记', async () => {
+  const html = await sources.Markdown([
+    String.raw`\[br\] [video url= https://example.org/watch.mp4 poster="/pic"] \[br\]`,
+    '', String.raw`[hide]https://example.org[/hide] \[/hide\]`,
+  ].join('\n'));
+  assert.match(html, /<video [^>]*src="https:\/\/example.org\/watch.mp4"[^>]*poster="\/pic"/);
+  assert.match(html, /<argon-hidden [^>]*><a href="https:\/\/example.org">https:\/\/example.org<\/a><\/argon-hidden> \[\/hide\]/);
+  assert.equal(html.match(/\[br\]/g)?.length, 2);
   assert.doesNotMatch(html, /argon-escaped-bracket|argon-sc-br/);
 });
 

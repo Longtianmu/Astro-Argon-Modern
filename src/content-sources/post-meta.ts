@@ -7,7 +7,10 @@ import { authorHref } from './archives';
 import { pageOptions, postOptions, type HeadingItem } from './display';
 
 export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptions>, detail = false) {
-  const { publishedAt, updatedAt, categories } = post;
+  const { categories } = post;
+  // WordPress 返回空日期时只省略该字段，避免整组独立页退出搜索。
+  const publishedAt = Number.isFinite(post.publishedAt?.getTime()) ? post.publishedAt : undefined;
+  const updatedAt = Number.isFinite(post.updatedAt?.getTime()) ? post.updatedAt : undefined;
   const counts = post.metrics?.argon;
   const listMetrics = counts ? estimateReading(counts.list, options.readingSpeed) : post.metrics;
   const metrics = detail && counts?.source ? estimateReading(counts.source, options.readingSpeed) : listMetrics;
@@ -31,7 +34,7 @@ export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptio
       icon: 'clock-o', text: formatPhpDate(publishedAt, format + ' G:i'),
     },
     updated: updated && updatedAt && { icon: 'history', text: t('更新于 {date}', { date: formatPhpDate(updatedAt, format) }) },
-    author: options.showAuthor && { icon: 'user', text: author },
+    author: options.showAuthor && { icon: 'user-circle-o', text: author },
     categories: options.showCategories && categories?.length && { icon: 'bookmark-o', text: '' },
     words: !hideRow && options.showWordCount && metrics && { icon: 'file-word-o', text: quantity(metrics.wordCount, '字') },
     reading: options.showReadingTime && metrics && !post.metrics?.hideReadingTime && {

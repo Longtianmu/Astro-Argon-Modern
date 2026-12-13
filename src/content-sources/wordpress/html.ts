@@ -6,6 +6,7 @@ import type { renderToString } from 'katex';
 import { SKIP, visit } from 'unist-util-visit';
 
 import { slugify } from '@/utils/slug';
+import { decodeSegment } from '@/utils/url';
 
 import { firstArticleImage, wrapTables } from '../pipeline/hast';
 import { renderCodeBlock } from '../pipeline/rehype-codeblock';
@@ -33,12 +34,14 @@ export function parseArticle(
   const headings: MarkdownHeading[] = [];
   const ids = new Set<string>();
   const reservedHeadings = new Set<string>();
+  const namedAnchors = new Set<string>();
   visit(clean, 'element', (node) => {
     // 先为显式锚点预留 ID，避免前面的自动标题占用了后面的跳转目标。
     if (node.properties.id) {
       const target = headingTag.test(node.tagName) ? reservedHeadings : ids;
       target.add(node.properties.id);
     }
+    if (node.tagName === 'a' && typeof node.properties.name === 'string') namedAnchors.add(node.properties.name);
   });
 
   const { metrics, excerpt } = wordpressSummary(clean, post.excerpt);
@@ -54,6 +57,15 @@ export function parseArticle(
     props.id = slug;
     headings.push({ depth: Number(node.tagName[1]), text, slug });
   });
+
+  // 手写片段优先匹配作者的锚点。只有本篇实际生成的脚注或回链目标才沿用无前缀的 ID。
+  function linksToLocalReference(href: string) {
+    if (!href.startsWith('#')) return false;
+    const id = decodeSegment(href.slice(1));
+    if (!id.startsWith('argon-ref-') || !ids.has(id)) return false;
+    const sourceId = idPrefix + id;
+    return !ids.has(sourceId) && !reservedHeadings.has(sourceId) && !namedAnchors.has(sourceId);
+  }
 
   visit(clean, 'element', (node, index, parent) => {
     if (node.tagName === 'pre' && parent && index !== undefined) {
@@ -78,7 +90,7 @@ export function parseArticle(
       return SKIP;
     }
     if (node.tagName === 'a' && typeof props.href === 'string') {
-      if (!classes.includes('argon-ref-link') && !classes.includes('argon-ref-back')) {
+      if (!classes.includes('argon-ref-link') && !classes.includes('argon-ref-back') && !linksToLocalReference(props.href)) {
         props.href = links.href(props.href, props.download !== undefined || classes.includes('wp-block-file__button'));
       }
       if (props.target === '_blank') props.rel = ['noopener', 'noreferrer'];

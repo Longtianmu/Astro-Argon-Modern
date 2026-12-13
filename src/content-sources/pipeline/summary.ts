@@ -12,7 +12,7 @@ const ignoredClasses = new Set([
   'argon-friend-avatar', 'katex-html',
 ]);
 const shortcodeClasses = new Set([
-  'argon-collapse', 'argon-alert', 'argon-checkbox', 'argon-label', 'argon-progressbar', 'argon-tab',
+  'argon-collapse', 'argon-alert', 'argon-admonition', 'argon-checkbox', 'argon-label', 'argon-progressbar', 'argon-tab',
   'argon-timeline', 'argon-media-card', 'argon-post-time', 'argon-sfriendlinks', 'argon-references', 'github-info-card',
 ]);
 const separators = new Set([

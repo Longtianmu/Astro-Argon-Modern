@@ -1,4 +1,4 @@
-import type { Root } from 'hast';
+import type { Parents, Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 import type { ReadingCounts } from '../../utils/text.ts';
 import { formulaSource, skipInText, visibleText } from './hast.ts';
@@ -10,13 +10,21 @@ import { formulaSource, skipInText, visibleText } from './hast.ts';
 export function argonCounts(tree: Root): ReadingCounts {
   let lines = 0;
   const chunks: string[] = [];
-  visit(tree, (node) => {
-    if (node.type === 'text') chunks.push(node.value);
+  let lastTextParent: Parents | undefined;
+  visit(tree, (node, _index, parent) => {
+    if (node.type === 'text') {
+      if (parent && parent === lastTextParent) chunks[chunks.length - 1] += node.value;
+      else chunks.push(node.value);
+      lastTextParent = parent;
+      return;
+    }
+    // 原版先删除行内代码，再将其他标签换成空格。仅连接同级文本，保留作者写的空白。
+    if (node.type === 'element' && node.tagName === 'code' && !skipInText(node)) return SKIP;
+    lastTextParent = undefined;
     if (node.type !== 'element') return;
     const props = node.properties;
     if (skipInText(node) || 'dataFootnotes' in props || props.className?.some((name) =>
       name === 'argon-references' || name === 'argon-code-header' || name === 'argon-ref-back')) return SKIP;
-    if (node.tagName === 'code') return SKIP;
     if (node.tagName === 'pre') {
       const source = visibleText(node.children);
       if (source) lines += source.replace(/\r?\n$/, '').split('\n').length;

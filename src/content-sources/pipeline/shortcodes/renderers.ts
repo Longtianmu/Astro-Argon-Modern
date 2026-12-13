@@ -94,6 +94,32 @@ export function renderCollapseHast(
   );
 }
 
+/** 使用 Argon 原有的边框和标题配色，保留短代码的颜色别名。 */
+const admonitionColors: Record<ShortcodeColor, string> = {
+  indigo: 'primary', green: 'success', red: 'danger', blue: 'info', orange: 'warning', black: 'default',
+};
+
+export function renderAdmonitionHast(
+  attrs: Record<string, string>,
+  innerChildren: ElementContent[],
+): Element {
+  const value = (attrs.color ?? attrs.type)?.toLowerCase();
+  const color = value === 'grey' || value === 'default' ? value : admonitionColors[normalizeShortcodeColor(value)];
+  const icon = createIconNode(attrs.icon);
+  const children: ElementContent[] = [];
+  if (attrs.title || icon) {
+    const title: ElementContent[] = [];
+    if (icon) title.push(h('i', {}, [icon]));
+    if (attrs.title) title.push(textNode(attrs.title));
+    children.push(h('div', { className: ['admonition-title'] }, title));
+  }
+  children.push(h('div', { className: ['admonition-body'] }, innerChildren));
+  return h('div', {
+    className: ['admonition', `admonition-${color}`, 'argon-admonition'],
+    role: 'note',
+  }, children);
+}
+
 function resolveAlertMeta(
   attrs: Record<string, string>,
   isWarning = false,

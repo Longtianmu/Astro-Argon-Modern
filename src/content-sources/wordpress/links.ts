@@ -1,4 +1,6 @@
 /** 菜单、正文与旧地址跳转共用公开路由映射。媒体转换只用于正文和菜单。 */
+import siteConfig from '../../config/index.ts';
+import { dateHref } from '../archives.ts';
 import { archiveHref, normalizePath, parseHttpUrl, tryParseUrl } from '../../utils/url.ts';
 
 import { ContentUnavailable } from '../errors.ts';
@@ -78,7 +80,8 @@ function listingHref(base: string, page: number) {
 
 function searchOrDate(url: URL, path: string) {
   const params = url.searchParams;
-  // 旧站分页只改变起始位置，本地搜索和时间线共用完整结果。
+  // 搜索和卡片归档都保留旧站页码，只有时间线一次载入全部结果。
+  const page = Number(params.get('paged') ?? path.match(/\/page\/([1-9]\d*)$/)?.[1] ?? 1);
   const pretty = normalizePath(url.pathname.replaceAll('+', ' ')).replace(/\/page\/[1-9]\d*$/, '');
   const search = /^\/search\/(.+)$/.exec(pretty);
   const query = path === '/' ? params.get('s') : search?.[1];
@@ -86,6 +89,7 @@ function searchOrDate(url: URL, path: string) {
     params.delete('s');
     params.delete('paged');
     params.set('q', query);
+    if (Number.isSafeInteger(page) && page > 1) params.set('page', String(page));
     return '/search' + url.search;
   }
 
@@ -99,7 +103,11 @@ function searchOrDate(url: URL, path: string) {
   if (!year || !/^\d{4}$/.test(year) || (month && !/^(?:0?[1-9]|1[0-2])$/.test(month)) ||
       (day && (!month || !/^(?:0?[1-9]|[12]\d|3[01])$/.test(day)))) return;
   for (const key of ['m', 'year', 'monthnum', 'day', 'paged']) params.delete(key);
-  params.set('date', [year, month?.padStart(2, '0'), day?.padStart(2, '0')].filter(Boolean).join('-'));
+  const stamp = [year, month?.padStart(2, '0'), day?.padStart(2, '0')].filter(Boolean).join('-');
+  if (!day && (!month || siteConfig.posts.archiveMonths) && siteConfig.posts.archiveView === 'cards') {
+    return archiveHref(dateHref(stamp), Number.isSafeInteger(page) ? page : 1) + url.search;
+  }
+  params.set('date', stamp);
   return '/archives' + url.search;
 }
 

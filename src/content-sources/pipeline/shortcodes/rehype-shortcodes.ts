@@ -11,6 +11,7 @@ import { blockLines, parseFriendLinkGroups, parseTimelineEntries } from './block
 import { renderFriendLinksHast } from './friends.ts';
 import { crossParagraphTags, matchPairs, scanShortcodes, type Marker } from '../../../utils/shortcodes.ts';
 import {
+  renderAdmonitionHast,
   renderAlertHast,
   renderAudioHast,
   renderCheckboxHast,
@@ -179,6 +180,7 @@ function buildPairedShortcode(
   if (tag === 'collapse' || tag === 'fold') {
     return renderCollapseHast(attrs, content);
   }
+  if (tag === 'admonition') return renderAdmonitionHast(attrs, content);
   return renderAlertHast(attrs, content, tag === 'warning');
 }
 

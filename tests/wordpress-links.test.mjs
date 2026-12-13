@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import siteConfig from '../src/config/index.ts';
 import { legacyRequest, wordpressLinks } from '../src/content-sources/wordpress/links.ts';
 import { onRequest } from '../src/content-sources/wordpress/unavailable.ts';
 import { wordpressOrigin } from './fixtures/config.mjs';
@@ -63,11 +64,15 @@ test('附件查询由源站或媒体代理处理，不误指向当前文章或�
   assert.equal(proxied.href('https://external.invalid/?attachment_id=42'), 'https://external.invalid/?attachment_id=42');
 });
 
-test('普通搜索、美化搜索、年/月/日归档保留额外参数，正确区分空格和加号', async () => {
+test('普通搜索、美化搜索、年/月/日归档保留额外参数，正确区分空格和加号', async (t) => {
+  const { archiveView } = siteConfig.posts;
+  t.after(() => { siteConfig.posts.archiveView = archiveView; });
+  siteConfig.posts.archiveView = 'timeline';
   for (const [source, expected] of [
     ['/?s=Astro', '/search?q=Astro'],
     ['/?s=沿着海岸线&post_type=post', '/search?post_type=post&q=' + encodeURIComponent('沿着海岸线')],
-    ['/search/C%2B%2B+guide/page/2/', '/search?q=C%2B%2B+guide'],
+    ['/search/C%2B%2B+guide/page/2/', '/search?q=C%2B%2B+guide&page=2'],
+    ['/?s=Astro&paged=3&post_type=post', '/search?post_type=post&q=Astro&page=3'],
     ['/search/WordPress/?ref=old', '/search?ref=old&q=WordPress'],
     ['/?m=20260105', '/archives?date=2026-01-05'],
     ['/?year=2026&monthnum=1', '/archives?date=2026-01'],
@@ -184,4 +189,16 @@ test('search 分类优先匹配当前和旧文章路径，失效、保护或歧�
   }
   const explicit = wordpressLinks([entry], [{ ...pages[0], sourceUrl: wordpressOrigin + path }], origin);
   assert.equal(explicit.href(path), pages[0].href);
+});
+
+test('卡片归档接收旧站年、月和分页链接，按日及关闭月份后仍能筛选时间线', (t) => {
+  const { archiveView, archiveMonths } = siteConfig.posts;
+  t.after(() => Object.assign(siteConfig.posts, { archiveView, archiveMonths }));
+  siteConfig.posts.archiveView = 'cards';
+  assert.equal(links.href('/2026/'), '/archives/by/date/2026');
+  assert.equal(links.href('/2026/1/page/2/?source=old'), '/archives/by/date/2026-01/page/2?source=old');
+  assert.equal(links.href('/?m=202601&paged=3'), '/archives/by/date/2026-01/page/3');
+  assert.equal(links.href('/2026/01/05/'), '/archives?date=2026-01-05');
+  siteConfig.posts.archiveMonths = false;
+  assert.equal(links.href('/2026/01/'), '/archives?date=2026-01');
 });

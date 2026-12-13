@@ -31,6 +31,7 @@ test('旧版 pre.code 和标准 HTML 代码启用工具栏，普通排版与显�
     '<pre><code class="language-js no-hljs">asText()</code></pre>',
   );
   assert.equal(html.match(/data-code-action=/g)?.length, 10);
+  assert.equal(html.match(/data-wrap-mobile/g)?.length, 2);
   assert.match(html, /data-code-lang="TEXT".*id="wp-old"/s);
   assert.match(html, /data-code-lang="JS"/);
   assert.match(html, /<pre class="wp-block-preformatted">  列一    列二<\/pre>/);
@@ -129,6 +130,35 @@ test('REST 上标和已渲染的完整脚注均只统计一次脚注文字', () 
     assert.doesNotMatch(result.html, /备注/);
     assert.equal(result.html.match(/脚注/g)?.length, 1);
   }
+});
+
+test('手写片段可指向本篇生成的脚注与重复引用位置，不改变缺失目标和外链的规则', () => {
+  const { html } = render(
+    '<p><a href="#argon-ref-1">脚注</a><a href="#argon-ref-src-1-2">第二处</a>' +
+    '<a href="#argon-ref-%31">编码脚注</a>' +
+    '<a href="#argon-ref-2">没有这条</a><a href="https://example.org/#argon-ref-1">外链</a>' +
+    '[ref id="a"]注释[/ref]和[ref id="a"][/ref]</p>',
+  );
+  assert.match(html, /href="#argon-ref-1">脚注/);
+  assert.match(html, /href="#argon-ref-src-1-2">第二处/);
+  assert.match(html, /href="#argon-ref-%31">编码脚注/);
+  assert.match(html, /id="argon-ref-src-1-2"/);
+  assert.match(html, /id="argon-ref-1"/);
+  assert.match(html, /href="#wp-argon-ref-2">没有这条/);
+  assert.ok(html.includes('href="https://example.org/#argon-ref-1">外链'));
+});
+
+test('手写片段优先采用作者同名锚点，自动生成的脚注链接与回链仍互相指向', () => {
+  const { html } = render(
+    '<p><a href="#argon-ref-1">标题</a><a href="#argon-ref-src-1-1">段落</a>[ref]注释[/ref]</p>' +
+    '<h2 id="argon-ref-1">章节</h2><p id="argon-ref-src-1-1">正文</p>' +
+    '<p><a href="#argon-ref-2">具名锚点</a><a name="argon-ref-2"></a>[ref]另一条[/ref]</p>',
+  );
+  assert.match(html, /href="#wp-argon-ref-1">标题/);
+  assert.match(html, /href="#wp-argon-ref-src-1-1">段落/);
+  assert.match(html, /href="#wp-argon-ref-2">具名锚点/);
+  assert.match(html, /class="argon-ref-link" href="#argon-ref-1"/);
+  assert.match(html, /class="argon-ref-back" href="#argon-ref-src-1-1"/);
 });
 
 test('脚注中的富文本和代码保留可见部分，子节点的排除标记不影响旁边的文字', () => {
