@@ -42,7 +42,7 @@ const imageType = (path) => imageTypes.get(extname(path).toLowerCase());
 function listImages(dir, prefix = '') {
   const images = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || (!prefix && entry.name === 'public-loaders')) continue;
+    if (entry.name.startsWith('.') || (!prefix && ['public-loaders', 'code-textures'].includes(entry.name))) continue;
     const path = prefix + '/' + encodeURIComponent(entry.name);
     if (entry.isDirectory()) images.push(...listImages(join(dir, entry.name), path));
     else if (entry.isFile() && imageType(entry.name)) images.push(path);

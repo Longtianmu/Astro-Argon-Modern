@@ -2,6 +2,7 @@
 import { createHighlighterCoreSync } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import javascript from 'shiki/langs/javascript.mjs';
+import { codeBackground } from '../../src/config/code-theme-backgrounds.ts';
 import { resolveCodeTheme } from '../../src/content-sources/pipeline/code-themes.ts';
 
 export async function codePreview(type, palette) {
@@ -11,14 +12,14 @@ export async function codePreview(type, palette) {
   });
   try {
     const { bg, fg, tokens } = highlighter.codeToTokens(
-      '// 文章标题\nfunction title(name) {\n  return "Hello " + name\n}', { lang: 'js', theme: theme.name },
+      '// 文章标题\nfunction title(name) {\n  return "Hello " + name\n}', { lang: 'js', theme: theme.name, tokenizeTimeLimit: 0 },
     );
     const flat = tokens.flat();
     const swatches = { foreground: fg, background: bg };
     for (const [key, word] of Object.entries({ comment: '文章标题', keyword: 'function', function: 'title', variable: 'name', string: 'Hello' })) {
       swatches[key] = flat.find((token) => token.content.includes(word))?.color ?? fg;
     }
-    return { bg, fg, tokens, swatches, palette };
+    return { bg, fg, tokens, swatches, palette, image: codeBackground(palette, (path) => '/api/images' + path) };
   } finally {
     highlighter.dispose();
   }

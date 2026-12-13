@@ -3,21 +3,9 @@ import type { ThemeRegistration } from 'shiki';
 import { loadBundledTheme } from '../../config/code-theme-catalog.ts';
 import { codeColorScopes, type CodePalettes } from '../../config/code-theme-settings.ts';
 
-// 采用 Argon 原站 Darcula 色值，映射到 TextMate 语法作用域。
-const darcula: ThemeRegistration = {
-  name: 'darcula', type: 'dark', fg: '#bababa', bg: '#2b2b2b',
-  tokenColors: [
-    { scope: ['keyword', 'storage', 'entity.name.tag', 'variable', 'entity.other.attribute-name'], settings: { foreground: '#cb7832' } },
-    { scope: ['constant', 'string.regexp'], settings: { foreground: '#6896ba' } },
-    { scope: ['support', 'entity.name.function', 'entity.name.type'], settings: { foreground: '#e0c46c' } },
-    { scope: 'string', settings: { foreground: '#6a8759' } },
-    { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: '#7f7f7f' } },
-  ],
-};
-
 export async function resolveCodeTheme(type: 'light' | 'dark', { theme, custom, colors }: CodePalettes['light']): Promise<ThemeRegistration> {
   const base: ThemeRegistration = theme === 'custom' ? { ...custom, name: 'argon-' + type, type }
-    : theme === 'darcula' ? darcula : await loadBundledTheme(theme);
+    : await loadBundledTheme(theme);
   // Shiki 会给主题补全全局规则，不要修改复用的模块对象或用户原始设置。
   const rules = structuredClone(base.settings ?? base.tokenColors ?? []);
   const globalIndex = rules.findIndex((rule) => !rule.scope && !rule.name);

@@ -8,6 +8,7 @@ import { routeHref, withBase, withoutBase } from '@/utils/url';
 import { ClientRouter } from 'astro:transitions';
 
 import siteConfig from '@/config';
+import { codeBackground } from '@/config/code-theme-backgrounds';
 import { hexToRgb } from '@/utils';
 import '@/styles/global.css';
 
@@ -28,6 +29,10 @@ const {
 } = Astro.props;
 
 const authoritativeStyle = [
+  ...Object.entries(siteConfig.posts.codePalettes).flatMap(([mode, palette]) => {
+    const image = codeBackground(palette, withBase);
+    return image ? [`--argon-code-${mode}-image: ${image}`] : [];
+  }),
   `--themecolor: ${siteConfig.theme.primaryColor}`,
   `--themecolor-rgbstr: ${hexToRgb(siteConfig.theme.primaryColor)}`,
   `--argon-wide-width: ${siteConfig.layout.wideWidth}px`,

@@ -4,7 +4,8 @@ const labels = {
   variable: '变量', function: '函数', comment: '注释',
 };
 
-function drawSample(pre, { fg, bg, tokens }) {
+function drawSample(pre, { fg, bg, image, tokens }) {
+  pre.style.backgroundImage = image || 'none';
   pre.style.color = fg;
   pre.style.backgroundColor = bg;
   pre.replaceChildren();
@@ -53,7 +54,14 @@ function paletteEditor(type, palette, themes, update) {
   const error = panel.querySelector('.palette-error');
   const colors = panel.querySelector('.code-colors');
   const inputs = new Map();
-  for (const theme of themes.filter((t) => t.type === type)) select.add(new Option(theme.displayName, theme.id));
+  for (const name of ['JetBrains', 'Argon', 'base16', 'Shiki']) {
+    const group = document.createElement('optgroup');
+    group.label = name;
+    for (const theme of themes) {
+      if (theme.type === type && (theme.group ?? 'Shiki') === name) group.append(new Option(theme.displayName, theme.id));
+    }
+    if (group.children.length) select.append(group);
+  }
   function populate() {
     select.querySelector('[value=custom]')?.remove();
     if (palette.custom) select.add(new Option('已导入 · ' + (palette.custom.name || mode + '主题'), 'custom'));
