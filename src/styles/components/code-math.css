@@ -9,10 +9,12 @@
 
 .astro-code {
   background-color: var(--shiki-light-bg, transparent);
+  background-image: var(--argon-code-light-image, none);
 }
 
 html:is([data-code-theme="dark"], .darkmode:not([data-code-theme="light"])) .astro-code {
   background-color: var(--shiki-dark-bg, transparent);
+  background-image: var(--argon-code-dark-image, none);
 }
 
 html:is([data-code-theme="dark"], .darkmode:not([data-code-theme="light"])) :is(.astro-code, .astro-code span) {
@@ -26,41 +28,53 @@ html:is([data-code-theme="dark"], .darkmode:not([data-code-theme="light"])) :is(
 html[data-code-transparent] .argon-codeblock:not(.is-fullscreen),
 html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
   background-color: transparent;
+  background-image: none;
 }
 
 /* === Argon 代码块外框与 macOS 风格顶栏 === */
 .argon-codeblock {
+  --code-header-height: 55px;
+  --code-gutter: 30px;
   display: grid;
-  grid-template-rows: max-content minmax(0, 1fr);
+  grid-template-rows: var(--code-header-height) minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   transition: grid-template-rows var(--argon-fold);
-  margin-block: 1.25rem;
-  border-radius: var(--argon-card-radius);
-  border: 1px solid var(--argon-border);
+  margin-block: 15px 1rem;
+  border-radius: 8px;
   background-color: var(--argon-surface-muted);
   overflow: hidden;
-  box-shadow: var(--argon-shadow);
+  box-shadow: 0 5px 20px rgb(0 0 0 / 20%);
 }
 
+/* 顶栏叠在 pre 的上内边距中，共用高亮主题的底色和纹理。 */
 .argon-code-header {
+  grid-area: 1 / 1;
+  z-index: 1;
   container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.5rem 0.85rem;
-  border-bottom: 1px solid var(--argon-border);
-  background-color: var(--argon-surface);
-  color: var(--argon-text-muted);
+  padding: 3px 14px 0 26px;
+  color: #39414a;
   user-select: none;
+}
+
+html:is([data-code-theme="dark"], .darkmode:not([data-code-theme="light"])) .argon-code-header {
+  color: #d5dae0;
+}
+
+html[data-code-transparent] .argon-codeblock:not(.is-fullscreen) .argon-code-header,
+.argon-codeblock:has(> pre:not([style])) .argon-code-header {
+  color: var(--argon-text-secondary);
 }
 
 .argon-code-header-left,
 .argon-code-actions {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 2px;
 }
 
 .argon-code-header-left {
@@ -75,11 +89,11 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
 .argon-code-dots {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-right: 0.25rem;
+  gap: 8px;
+  margin-right: 8px;
 }
 
-@container (max-width: 19rem) {
+@container (max-width: 15rem) {
   .argon-code-dots {
     display: none;
   }
@@ -87,21 +101,21 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
 
 .argon-code-dots i {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 9999px;
 }
 
 .argon-code-dots i:nth-child(1) {
-  background-color: #fc625d;
+  background-color: #ff5f56;
 }
 
 .argon-code-dots i:nth-child(2) {
-  background-color: #fdbc40;
+  background-color: #ffbd2e;
 }
 
 .argon-code-dots i:nth-child(3) {
-  background-color: #35cd4b;
+  background-color: #27c93f;
 }
 
 .argon-code-lang,
@@ -112,7 +126,7 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--argon-text-secondary);
+  margin-left: 4px;
 }
 
 .argon-code-header-left:has(.argon-code-feedback:not(:empty)) .argon-code-lang {
@@ -132,38 +146,74 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--argon-text-muted);
+  color: inherit;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
-}
-
-.argon-code-btn:hover {
-  background-color: rgba(var(--themecolor-rgbstr), 0.1);
-  color: var(--argon-accent-text);
+  transition: background-color 0.15s ease;
 }
 
 .argon-code-btn.is-active {
-  background-color: rgba(var(--themecolor-rgbstr), 0.14);
-  color: var(--argon-accent-text);
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.argon-code-btn:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.argon-code-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+/* 鼠标移入时显示操作，触屏、键盘操作、折叠和全屏时始终可见。 */
+@media (hover: hover) and (pointer: fine) {
+  .argon-code-header :is(.argon-code-actions, .argon-code-lang, [data-code-action="fold"]) {
+    transition: opacity 0.2s ease;
+  }
+
+  .argon-codeblock:not(:hover, :focus-within, .is-folded, .is-fullscreen)
+    :is(.argon-code-actions, .argon-code-lang, [data-code-action="fold"]) {
+    opacity: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .argon-code-btn {
+    width: 32px;
+    height: 36px;
+  }
+}
+
+@container (max-width: 12rem) {
+  .argon-code-btn {
+    width: 26px;
+  }
 }
 
 /* === 代码块正文、行号与交互状态 === */
 .argon-codeblock pre,
 .argon-prose .argon-codeblock pre {
-  font-size: 0.85rem;
-  line-height: 1.65;
+  grid-area: 1 / 1 / 3;
+  font-size: 1rem;
+  line-height: 1.5;
+  tab-size: 4;
   overflow: auto;
+  scrollbar-width: thin;
   margin-block: 0;
-  align-self: start;
   border: 0;
   border-radius: 0;
-  padding: 0.9rem 1rem;
-  transition: padding-block var(--argon-fold), visibility 0.3s;
+  padding: var(--code-header-height) 20px 22px;
   counter-reset: code-line;
 }
 
 .argon-codeblock .astro-code code {
   display: block;
+  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  transition: visibility 0.3s;
+}
+
+/* 长代码块为三位及以上的行号预留等宽数字的位置。 */
+.argon-codeblock code:has(> .line:nth-child(100)) {
+  --code-gutter: 5ch;
 }
 
 .argon-codeblock .astro-code .line {
@@ -173,7 +223,7 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
   min-height: 1lh;
   min-width: 100%;
   /* 为整行留出行号栏，续行也与代码起点对齐。 */
-  padding-left: 2.9rem;
+  padding-left: var(--code-gutter);
   transition: padding-left 0.2s;
 }
 
@@ -182,11 +232,17 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
   counter-increment: code-line;
   position: absolute;
   inset: 0 auto 0 0;
-  width: 2rem;
-  text-align: right;
-  color: color-mix(in srgb, currentColor 74%, transparent);
+  width: var(--code-gutter);
+  padding-right: 12px;
+  text-align: center;
+  white-space: nowrap;
   user-select: none;
   transition: width 0.2s, opacity 0.2s;
+}
+
+/* 行号默认与代码共用前景和背景，仅在关闭透明行号时绘制底色。 */
+.argon-codeblock.line-number-background .astro-code .line::before {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .argon-codeblock.hide-line-numbers .astro-code .line {
@@ -195,32 +251,41 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
 
 .argon-codeblock.hide-line-numbers .astro-code .line::before {
   width: 0;
+  padding-right: 0;
   opacity: 0;
 }
 
 .argon-codeblock.wrap-lines {
-  --code-white-space: pre-wrap;
+  --code-white-space: break-spaces;
+  --code-line-break: anywhere;
 }
 
 /* 首屏和无脚本阅读时也按窄屏排版，避免脚本加载后改动正文高度。 */
 @media (width < 768px) {
   .argon-codeblock[data-wrap-mobile] {
-    --code-white-space: pre-wrap;
+    --code-white-space: break-spaces;
+    --code-line-break: anywhere;
   }
 }
 
 .argon-codeblock :is(pre, code) {
   white-space: var(--code-white-space, pre);
+  line-break: var(--code-line-break, auto);
   overflow-wrap: anywhere;
 }
 
 .argon-codeblock.is-folded:not(.is-fullscreen) {
-  grid-template-rows: max-content minmax(0, 0fr);
+  grid-template-rows: var(--code-header-height) minmax(0, 0fr);
 }
 
 .argon-codeblock.is-folded:not(.is-fullscreen) pre {
-  padding-block: 0;
-  overflow: hidden;
+  padding-bottom: 0;
+  overflow: clip;
+  min-height: 0;
+  interactivity: inert;
+}
+
+.argon-codeblock.is-folded:not(.is-fullscreen) code {
   visibility: hidden;
 }
 
@@ -250,14 +315,17 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
   height: 100%;
   margin: 0;
   border-radius: 0;
-  display: flex;
-  flex-direction: column;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
 }
 
 .argon-codeblock.is-fullscreen pre {
-  flex: 1;
-  align-self: stretch;
+  padding: var(--code-header-height) 0 0;
+  overflow: hidden;
+}
+
+.argon-codeblock.is-fullscreen pre code {
+  height: 100%;
+  padding: 0 20px 22px;
   overflow: auto;
 }
 
@@ -284,9 +352,3 @@ html[data-code-transparent] .astro-code:not(.is-fullscreen .astro-code) {
 .argon-prose .katex {
   font-size: 1.05em;
 }
-
-.argon-codeblock:not(.transparent-numbers) .astro-code .line::before {
-  background-color: var(--argon-border);
-  padding-right: .4rem;
-}
-.argon-codeblock.hide-line-numbers .astro-code .line::before { padding-right: 0; }

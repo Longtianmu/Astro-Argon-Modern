@@ -32,6 +32,9 @@ test('旧预设迁移成独立亮暗两侧，保留原来的换行和行号设�
   assert.deepEqual(posts.parse({}).codePalettes, defaults.posts.codePalettes);
   assert.equal(posts.parse({}).codeThemeMode, 'auto');
   assert.equal(posts.parse({}).codeTransparent, false);
+  assert.equal(defaults.posts.codeTransparentNumbers, true);
+  assert.equal(posts.parse({}).codeTransparentNumbers, true);
+  assert.equal(posts.parse({ codeTransparentNumbers: false }).codeTransparentNumbers, false);
 });
 
 test('内置和 Darcula 主题都能预览，细分语法规则尊重全部自定义色与斜体', async () => {
@@ -100,4 +103,33 @@ test('Markdown 围栏、WordPress 与手写 HTML 共用自选主题、导入规�
       }
     }
   }
+});
+
+test('原版配色目录和 JetBrains 明暗色保留原名，不覆盖同名 Shiki 配色', async () => {
+  const original = codeThemeOptions.filter(({ group }) => group !== 'Shiki');
+  assert.equal(original.length, 285);
+  assert.equal(original.filter(({ displayName }) => displayName.startsWith('base16/')).length, 176);
+  assert.equal(new Set(codeThemeOptions.map(({ id }) => id)).size, codeThemeOptions.length);
+  assert.deepEqual(original.filter(({ group }) => group === 'JetBrains').map(({ displayName }) => displayName),
+    ['darcula', 'idea', 'intellij-light', 'base16/darcula']);
+  for (const { type, id, displayName } of original) {
+    assert.equal(id.replace(/^argon:/, ''), displayName);
+    assert.ok(codePalettes.shape[type].safeParse({ theme: id }).success, id);
+  }
+  for (const [type, theme, keyword, comment, bg] of [
+    ['light', 'intellij-light', '#0033b3', '#8c8c8c', '#ffffff'],
+    ['light', 'idea', '#000080', '#808080', '#ffffff'],
+    ['dark', 'darcula', '#cb7832', '#7f7f7f', '#2b2b2b'],
+    ['dark', 'base16/darcula', '#cc7832', '#606366', '#2b2b2b'],
+  ]) {
+    const { swatches } = await codePreview(type, { theme, colors: {} });
+    assert.equal(swatches.keyword.toLowerCase(), keyword);
+    assert.equal(swatches.comment.toLowerCase(), comment);
+    assert.equal(swatches.background.toLowerCase(), bg);
+  }
+  assert.ok(codeThemeOptions.some(({ id, group }) => id === 'github-dark' && group === 'Shiki'));
+  assert.ok(original.some(({ id, displayName }) => id === 'argon:github-dark' && displayName === 'github-dark'));
+  const texture = await codePreview('dark', { theme: 'pojoaque.jpg', colors: {} });
+  assert.equal(texture.image, 'url("/api/images/code-textures/pojoaque.jpg")');
+  assert.equal((await codePreview('dark', { theme: 'gradient-dark', colors: { background: '#233445' } })).image, undefined);
 });
