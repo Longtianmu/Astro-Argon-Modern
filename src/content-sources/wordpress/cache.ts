@@ -9,7 +9,7 @@ export const reuseBodies = enabled && publicWindow > 0;
 export const indexTtl = reuseBodies ? Math.min(cacheTtl, publicWindow) : cacheTtl;
 
 function cacheKey(name: CacheKey) {
-  const key = new URL('/__argon/wordpress/v6/' + name, siteConfig.site.url);
+  const key = new URL('/__argon/wordpress/v8/' + name, siteConfig.site.url);
   key.searchParams.set('source', origin.origin);
   key.searchParams.set('zone', siteConfig.site.timeZone);
   key.searchParams.set('ttl', String(indexTtl));

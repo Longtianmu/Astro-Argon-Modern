@@ -126,6 +126,48 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
   });
 }
 
+for (const window of [0, 30]) {
+  scenario(`列表、详情和搜索沿用 WordPress 摘要（正文缓存 ${window} 秒）`, async (wp, { posts }) => {
+    const long = '来自源站的摘要。'.repeat(30);
+    posts[0].excerpt.rendered = `<p>${long}<code>Astro</code> &amp; WP [&hellip;]</p>`;
+    posts[1].excerpt.rendered = '<p>手写摘要[hidden]不公开[/hidden]</p>';
+    posts[1].content.rendered = '<p>正文 [hidden]要隐藏的结局[/hidden]</p>';
+    posts[2].excerpt.rendered = '<p>&nbsp;</p>';
+    const expected = [long + 'Astro & WP […]', '手写摘要', '正文 3'];
+    const index = await wp.loadIndex();
+    const cards = await wp.loadPreviews(index.posts);
+    assert.deepEqual(cards.map((card) => card.excerpt), expected);
+    for (const [i, post] of index.posts.entries()) {
+      const detail = await wp.renderPost(post, index);
+      assert.equal(detail.excerpt, expected[i]);
+      assert.deepEqual(detail.metrics, cards[i].metrics);
+    }
+    for (let i = 0; i < 2; i++) {
+      const search = await wp.loadSearchPosts();
+      assert.deepEqual(search.map((post) => post.excerpt), expected);
+      assert.equal(search[1].plainText, '正文');
+    }
+  }, window);
+}
+
+scenario('源站摘要丢失剧透标记时，从可见正文提取摘要', async (wp, { posts }) => {
+  posts[0].content.rendered = '<p>开头<span class="argon-hidden-text">隐藏<strong>答案</strong></span></p>';
+  posts[0].excerpt.rendered = '<p>开头隐藏答案</p>';
+  posts[1].content.rendered = '<p>前言[hidden]结局是个谜[/hidden]</p>';
+  posts[1].excerpt.rendered = '<p>前言结局 [&hellip;]</p>';
+  delete posts[2].excerpt;
+  const index = await wp.loadIndex();
+  const cards = await wp.loadPreviews(index.posts);
+  const expected = ['开头', '前言', '正文 3'];
+  assert.deepEqual(cards.map((post) => post.excerpt), expected);
+  for (const [i, post] of index.posts.entries()) {
+    assert.equal((await wp.renderPost(post, index)).excerpt, expected[i]);
+  }
+  const search = await wp.loadSearchPosts();
+  assert.deepEqual(search.map((post) => post.excerpt), expected);
+  assert.deepEqual(search.map((post) => post.plainText), expected);
+});
+
 scenario('列表批量读取当前页正文，后续详情和列表共享已取得的文章', async (wp, { requests }) => {
   const index = await wp.loadIndex();
   requests.length = 0;

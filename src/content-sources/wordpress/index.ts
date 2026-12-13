@@ -2,6 +2,7 @@
 import siteConfig from '@/config';
 import { decodeSegment, pageHref } from '@/utils/url';
 
+import { wordpressArticleId } from '../article-id';
 import { ContentUnavailable } from '../errors';
 import { resolvePosts } from '../taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SourcePost } from '../types';
@@ -11,7 +12,7 @@ import { requestPublished } from './client';
 import { featuredImage, type FeaturedImage } from './media';
 import { loadMenuDocument, resolveMenus } from './navigation';
 import { mediaProxy } from './proxy';
-import { parsePreview, plainText, searchFields, type ArticleInfo } from './text';
+import { parsePreview, plainText, renderedExcerpt, searchFields, type ArticleInfo } from './text';
 
 type SearchTexts = Record<string, ReturnType<typeof searchFields>>;
 
@@ -30,7 +31,7 @@ interface WordPressPost {
   date_gmt: string;
   modified_gmt: string;
   title: { rendered: string };
-  excerpt: { rendered: string };
+  excerpt?: { rendered?: string };
   content: { protected: boolean; rendered?: string };
   sticky: boolean;
   _embedded?: {
@@ -58,16 +59,15 @@ function toPost(post: WordPressPost) {
       sourceUrl: term.link,
     }));
   const cover = post._embedded?.['wp:featuredmedia']?.[0];
-  const excerpt = post.excerpt.rendered ? parsePreview(post.excerpt.rendered, dates).text : '';
 
   return {
     id: String(post.id),
+    articleId: wordpressArticleId(post.id),
     slug: decodeSegment(post.slug),
     sourceUrl: post.link,
     title: plainText(post.title.rendered),
     ...dates,
-    // 默认截断标记表示 WordPress 已自动生成摘要，等读取正文后按站点规则截取。
-    excerpt: excerpt.endsWith('[…]') ? '' : excerpt,
+    excerpt: renderedExcerpt(post.excerpt?.rendered, dates),
     ...(cover?.source_url && featuredImage(cover, new URL(post.link), mediaProxy)),
     categories: taxonomy('category'),
     tags: taxonomy('post_tag'),
