@@ -261,7 +261,8 @@
               <label class="toggle">标题与副标题阴影<input type="checkbox" role="switch" name="banner.textShadow"></label>
               <p class="wide hint" data-when="banner.transparent">透出页面背景，保留下方设置。文章使用封面替换横幅时优先展示封面。</p>
               <div class="stack wide" id="banner-art">
-                <label>横幅背景图<input name="banner.coverImage" data-optional placeholder="留空使用渐变"></label>
+                <label>横幅背景图<input name="banner.coverImage" data-optional placeholder="留空使用渐变" aria-describedby="banner-image-hint"></label>
+                <p id="banner-image-hint" class="hint">填写 <code>--bing--</code> 使用必应每日一图。点击「预览外链」查看当天图片。</p>
                 <fieldset id="gradient-options">
                   <legend>Banner 渐变背景样式</legend>
                   <div class="gradient-options">

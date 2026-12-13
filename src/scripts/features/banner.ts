@@ -3,6 +3,17 @@ let timer: number | undefined;
 const startTimes = new Map<string, number>();
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+/** 仅占位符生成的横幅加载每日一图。取图失败或已经离开页面时保留原有渐变。 */
+export async function initBingBanner() {
+  const image = document.querySelector<HTMLImageElement>('#banner > img.banner-cover[data-bing]');
+  if (!image) return;
+  const { bingImageUrl } = await import('../../utils/bing.js');
+  const url = await bingImageUrl();
+  if (!url || !image.isConnected) return;
+  image.onload = () => { image.hidden = false; };
+  image.src = url;
+}
+
 export function destroyBannerTyping(next?: Document) {
   window.clearTimeout(timer);
   reduced.removeEventListener('change', initBannerTyping);

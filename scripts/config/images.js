@@ -1,6 +1,11 @@
 /** 图片选择只修改当前表单草稿。外部地址由用户明确点击后才发起预览请求。 */
 const approved = new Set();
 const fields = new Map();
+let bingPreview = '';
+
+function isBingBanner(key, value) {
+  return key === 'banner.coverImage' && value === '--bing--';
+}
 
 function remoteUrl(value) {
   if (!/^(?:https?:)?\/\//i.test(value)) return '';
@@ -12,9 +17,10 @@ function remoteUrl(value) {
   }
 }
 
-export function imagePreviewUrl(value = '') {
+export function imagePreviewUrl(value = '', key = '') {
   const path = value.trim();
   if (!path) return '';
+  if (isBingBanner(key, path)) return bingPreview;
   if (/^data:image\//i.test(path)) return path;
   if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(path)) {
     const url = remoteUrl(path);
@@ -111,10 +117,28 @@ export function setupImages() {
     const thumb = new Image();
     thumb.alt = name + '预览';
     thumb.referrerPolicy = 'no-referrer';
-    const preview = action('预览外链', () => {
-      const url = remoteUrl(input.value.trim());
-      if (!url) return;
-      approved.add(url);
+    const preview = action('预览外链', async () => {
+      const value = input.value.trim();
+      if (isBingBanner(key, value)) {
+        preview.disabled = true;
+        error.textContent = '正在获取必应每日一图…';
+        try {
+          const { bingImageUrl } = await import('../../src/utils/bing.js');
+          const url = await bingImageUrl();
+          if (input.value.trim() !== value) return;
+          if (!url) throw new Error();
+          bingPreview = url;
+        } catch {
+          if (input.value.trim() === value) error.textContent = '无法获取必应每日一图，请稍后重试。';
+          return;
+        } finally {
+          preview.disabled = false;
+        }
+      } else {
+        const url = remoteUrl(value);
+        if (!url) return;
+        approved.add(url);
+      }
       updateImages();
       window.dispatchEvent(new Event('argon:image-preview'));
     });
@@ -127,6 +151,11 @@ export function setupImages() {
     error.setAttribute('role', 'status');
     thumb.onerror = () => {
       thumb.hidden = true;
+      if (isBingBanner(key, input.value.trim())) {
+        bingPreview = '';
+        thumb.removeAttribute('src');
+        preview.hidden = false;
+      }
       error.textContent = '无法预览，请检查图片地址。';
     };
     actions.append(thumb, choose, preview, clear, error);
@@ -138,8 +167,8 @@ export function setupImages() {
 export function updateImages() {
   for (const [input, { thumb, preview, clear, error }] of fields) {
     const value = input.value.trim();
-    const src = imagePreviewUrl(value);
-    preview.hidden = !!src || !remoteUrl(value);
+    const src = imagePreviewUrl(value, input.name);
+    preview.hidden = !!src || !(isBingBanner(input.name, value) || remoteUrl(value));
     clear.hidden = !value || input.required;
     if (thumb.getAttribute('src') === src) continue;
     error.textContent = '';

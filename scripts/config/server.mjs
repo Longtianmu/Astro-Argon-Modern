@@ -24,6 +24,7 @@ const assets = new Map([
   ['/code-palettes.css', ['code-palettes.css', 'text/css']],
   ['/images.css', ['images.css', 'text/css']],
   ['/images.js', ['images.js', 'text/javascript']],
+  ['/src/utils/bing.js', ['../../src/utils/bing.js', 'text/javascript']],
   ['/lists.css', ['lists.css', 'text/css']],
   ['/reading.js', ['reading.js', 'text/javascript']],
   ['/lists.js', ['lists.js', 'text/javascript']],
@@ -99,7 +100,7 @@ export function createConfigServer({
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' https://bingwallpaper.microsoft.com/api/BWC/getHPImages; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     function json(status, data) {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(data));

@@ -161,6 +161,22 @@ test('头像与背景图按图片地址校验，保留引号、括号和内嵌�
   assert.equal(banner.shape.coverImage.parse(''), '');
 });
 
+test('只有横幅背景图保留每日一图占位符，保存后仍可再次读取', async (t) => {
+  const { config, save, url, read } = await setup(t);
+  config.banner.coverImage = '  --bing--  ';
+  config.theme.dayBgImage = '--bing--';
+  config.theme.nightBgImage = '--bing--';
+  const response = await save(config);
+  assert.equal(response.status, 200);
+  const saved = (await (await fetch(url)).json()).config;
+  assert.equal(saved.banner.coverImage, '--bing--');
+  assert.equal(JSON.parse(read()).banner.coverImage, '--bing--');
+  // 页面背景仍按普通站内相对路径处理，不调用必应。
+  assert.equal(saved.theme.dayBgImage, '/--bing--');
+  assert.equal(saved.theme.nightBgImage, '/--bing--');
+  assert.equal(siteConfigSchema.shape.banner.shape.coverImage.parse('/--bing--'), '/--bing--');
+});
+
 test('已有个人配置损坏时提示错误，不用默认值覆盖', async (t) => {
   const { file, url, read, save, config } = await setup(t, { fresh: true });
   writeFileSync(file, '{');

@@ -221,12 +221,12 @@ function applyAppearance() {
   $('#opacity-value').textContent = Math.round(theme.backgroundOpacity * 100) + '%';
   $('.mock-bg').style.opacity = theme.backgroundOpacity;
   setImage('.mock-bg', dark && theme.nightBgImage || theme.dayBgImage);
-  setImage('.mock-cover', draft.banner.transparent ? '' : draft.banner.coverImage);
+  setImage('.mock-cover', draft.banner.transparent || draft.banner.size === 'hide' ? '' : draft.banner.coverImage, 'banner.coverImage');
 }
 
-function setImage(selector, value) {
+function setImage(selector, value, key) {
   const img = $(selector);
-  const src = imagePreviewUrl(value);
+  const src = imagePreviewUrl(value, key);
   if (src && img.getAttribute('src') === src) return;
   img.hidden = !src;
   if (!src) return img.removeAttribute('src');
