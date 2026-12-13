@@ -54,7 +54,8 @@ npm run dev -- --background
 运行 `npm run config` 会启动只监听 `127.0.0.1` 的本机配置页，包含六个分类：**站点信息**、**主题外观**、**布局与横幅**、**文章与阅读**、**导航菜单**、**侧栏与页脚**。
 
 - 首次打开读取仓库默认配置 `src/config/site.defaults.json`，保存后生成被 Git 忽略的 `src/config/site.settings.json`（使用 ETag 并发校验防止旧窗口覆盖新保存的配置，并由 `src/config/schema.ts` 验证字段）。
-- 配置页顶栏「预览」可查看布局、配色、背景图与横幅组合。外链图片需先点击「预览外链」。实际页面与文章效果请运行 `npm run dev` 或 `npm run preview` 查看。
+- 横幅背景图、日夜背景图、顶栏标志、头像与赞赏收款码均支持点击「选择站内图片」从 `public/` 目录选取（自动排除 `public-loaders/`、隐藏文件与符号链接）；外链图片需先点击「预览外链」才会加载预览。
+- 配置页顶栏「预览」可查看布局、横幅、渐变、背景图、顶栏毛玻璃与配色组合；实际文章、菜单与高级 HTML/脚本效果请运行 `npm run dev` 或 `npm run preview` 查看。修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle` 或 `posts.codeTheme` 等构建期选项后，需重启开发服务。
 - 开发模式下默认在左下角显示外观测试面板（可在「站点信息 → 内容源与开发」通过 `dev.enableTestSwitcher` 关闭），用于临时测试布局、配色与亮暗模式。
 
 ---

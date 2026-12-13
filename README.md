@@ -4,10 +4,11 @@
 
 ## 特性
 
-- **多种布局与主题**：支持单栏、双栏、反向双栏与三栏布局，文章列表支持单列、双列及瀑布流。内置日间、夜间、AMOLED 纯黑、跟随系统与定时切换模式，支持自定义主题色、圆角、阴影、字体、毛玻璃与访客滤镜。
-- **双内容源**：默认读取本地 Markdown 生成静态站点并集成 Pagefind 全文搜索（含 `/search-index.json` 降级索引）；也可接入 WordPress REST API 动态渲染，支持签名媒体代理与 Workers VPC 私网回源。
+- **多种布局与外观**：支持单栏、双栏、双栏反转与三栏布局，文章列表支持单列、双列及三种瀑布流（双列、三列、自适应）。内置日间、夜间、AMOLED 纯黑、跟随系统与定时切换模式，支持自定义主题色、圆角、阴影、字体、毛玻璃、日夜背景图与访客滤镜。
+- **双内容源**：默认读取本地 Markdown（`content/posts/`、`content/pages/`）生成静态站点并集成 Pagefind 全文搜索（含 `/search-index.json` 降级索引与类型筛选）；也可接入 WordPress REST API 动态渲染，支持签名媒体代理与 Workers VPC 私网回源。
+- **本机可视化配置**：内置只监听 `127.0.0.1` 的本机配置页（`npm run config`），涵盖站点信息、主题外观、布局与横幅、文章与阅读、导航菜单、侧栏与页脚六大分类，支持 `public/` 站内图片选择器与实时布局配色预览。
+- **写作与阅读体验**：支持 KaTeX 数学公式、Shiki 亮暗双主题代码高亮（5 套配色，可独立开关公式/高亮/代码块工具栏）、Argon 常用短代码、中西文自动间距、分级目录跟随、脚注预览、图集/单图灯箱、11 款 SVG 图片懒加载占位动画、字数/阅读时长统计以及逐篇展示覆盖。
 - **多语言与订阅**：内置 `zh-CN`、`zh-TW`、`en-US`、`ru-RU` 界面文案，两种模式均提供 RSS 2.0、Atom 1.0、XML 站点地图与 `robots.txt`。
-- **写作与阅读体验**：内置 KaTeX 数学公式、Shiki 亮暗双主题代码高亮、Argon 常用短代码、中西文自动间距、分级目录跟随、脚注预览、图集/单图灯箱与字数/阅读时长统计。
 
 ---
 
@@ -20,11 +21,13 @@ npm ci
 npm run config
 ```
 
-在打开的浏览器页面中填写博客标题、站点地址与作者并保存，回到终端按 `Ctrl+C` 停止配置服务，然后启动开发服务器（也可跳过配置直接预览默认效果）：
+在打开的浏览器页面中填写博客标题、站点地址与作者并保存（生成的 `src/config/site.settings.json` 已被 Git 忽略；未保存时回退读取 `src/config/site.defaults.json`），回到终端按 `Ctrl+C` 停止配置服务，然后启动开发服务器（也可跳过配置直接预览默认效果）：
 
 ```bash
 npm run dev -- --background
 ```
+
+将本地图片放入 `public/` 后，可在配置页通过「选择站内图片」直接选取；在 `content/posts/` 下新增 `.md` 文章即可开始写作（构建前可用 `npm run format:posts` 自动补写永久 `articleId`）。
 
 ### 常用命令
 
@@ -50,7 +53,7 @@ npm run dev -- --background
 完整使用文档直接维护在 `content/posts/` 下，既可在本地运行 `npm run dev` 浏览，也可通过仓库内置的 [GitHub Pages 工作流](.github/workflows/pages.yml) 自动构建为在线文档站点（在 GitHub 仓库 **Settings → Pages → Source** 选择 **GitHub Actions** 即可启用）：
 
 - [快速开始与站点配置指南](content/posts/docs-getting-started-and-config.md) — 本机配置页、配置文件优先级、环境变量与 RSS/站点地图
-- [外观主题、布局与阅读体验配置](content/posts/docs-appearance-and-reading.md) — 横幅、动画、导航、搜索、灯箱、代码块、阅读统计与逐篇覆盖
+- [外观主题、布局与阅读体验配置](content/posts/docs-appearance-and-reading.md) — 横幅渐变与背景、动画、导航、搜索、灯箱、懒加载占位、代码块配色与逐篇覆盖
 - [内容管理指南：本地 Markdown 与 WordPress 对接](content/posts/docs-content-and-wordpress.md) — Frontmatter 规范、永久 `articleId`、短代码、友链与 WordPress REST 回源
 - [构建与部署指南：Cloudflare、Vercel 与 GitHub Pages](content/posts/docs-build-and-deploy.md) — GitHub Pages、Cloudflare Pages、Vercel 与 Cloudflare Workers（含 VPC Service）
 - [Argon 短代码完整排版指南](content/posts/argon-shortcodes-guide.md) — 短代码与交互组件示例
@@ -64,7 +67,7 @@ npm run dev -- --background
 ├── .github/workflows/     # GitHub Actions 工作流（GitHub Pages 文档站点部署）
 ├── content/               # 默认本地 Markdown 文档与示例文章（posts/）
 ├── integrations/          # Astro 构建集成（永久 ID 补写、Pagefind 索引、构建产物校验）
-├── public/                # 原样复制的静态资源与 Cloudflare _headers
+├── public/                # 原样复制的静态资源、加载占位动画（public-loaders/）与 _headers
 ├── scripts/               # 本机配置服务（config/）、Cloudflare 部署（cloudflare.mjs, pages.mjs）与文章格式化
 ├── src/                   # 主题源码（components/、config/、content-sources/、pages/、scripts/、styles/ 等）
 └── tests/                 # Node 原生单元测试与集成校验
