@@ -36,9 +36,16 @@ export function resolvePosts(entries: SourcePost[]): PostItem[] {
   );
   const resolveCategories = termResolver(categories.flat(), 'categories');
   const resolveTags = termResolver(entries.flatMap((post) => post.tags), 'tags');
+  const articles = new Map<string, string>();
   const seen = new Map<string, string>();
 
   return entries.map((post, index) => {
+    if (post.articleId) {
+      if (articles.has(post.articleId)) {
+        throw new Error(`文章 "${articles.get(post.articleId)}" 与 "${post.id}" 的 articleId 重复：${post.articleId}`);
+      }
+      articles.set(post.articleId, post.id);
+    }
     const refs = resolveCategories(categories[index]);
     const dateSegment = formatDate(post.publishedAt);
     const path = [refs[0].slug, dateSegment, post.slug].map(encodeURIComponent).join('/');

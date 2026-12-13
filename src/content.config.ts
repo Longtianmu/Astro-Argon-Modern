@@ -6,6 +6,7 @@ import { glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 import { siteConfig } from './config';
+import { articleIdPattern } from './content-sources/article-id';
 import { parsePostDate } from './utils/date';
 import { siteHref } from './utils/url';
 
@@ -60,6 +61,7 @@ const posts = defineCollection({
   loader: markdownFiles(siteConfig.markdown.postsDir),
   schema: ({ image }) => z.object({
     ...pageFields,
+    articleId: z.string().regex(articleIdPattern).optional(),
     publishedAt: postDate,
     updatedAt: postDate.optional(),
     /** ./ 和 ../ 开头的本地图像交给 Astro 处理，保留 public 路径及外部 URL。 */

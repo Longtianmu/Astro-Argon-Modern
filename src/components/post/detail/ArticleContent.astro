@@ -18,6 +18,7 @@ const footerNote = siteConfig.posts.footerNote.trim();
   id="argon-article-body"
   class="post post-full argon-card"
   data-pagefind-body
+  data-article-id={post.articleId}
   data-published-at={post.publishedAt.toISOString()}
   data-updated-at={(post.updatedAt ?? post.publishedAt).toISOString()}
 >

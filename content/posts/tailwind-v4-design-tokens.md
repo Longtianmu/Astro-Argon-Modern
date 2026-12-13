@@ -1,4 +1,5 @@
 ---
+articleId: md/697690f7-5df6-4ba8-a2b6-2d145bda9c9b
 title: "用 Tailwind CSS v4 与 CSS 变量构建动态主题系统"
 publishedAt: 2026-04-06
 excerpt: "探讨如何结合 Tailwind CSS v4 的 Vite 插件与原生 CSS 自定义属性，实现稳定无闪烁的浅色、深色与 AMOLED 纯黑表面色板，以及安全的页面护眼滤镜方案。"

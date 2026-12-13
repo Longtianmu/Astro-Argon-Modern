@@ -4,6 +4,7 @@
 
 // @ts-check
 import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
 
 import cloudflare from '@astrojs/cloudflare';
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
@@ -15,6 +16,7 @@ import remarkMath from 'remark-math';
 import { loadEnv } from 'vite';
 
 import { buildOutputIntegration } from './integrations/build-output.ts';
+import { formatPosts } from './integrations/format-posts.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig, siteConfigSchema } from './src/config/index.ts';
 import { devVarsFile, settingsFile } from './src/config/site-files.ts';
@@ -52,7 +54,14 @@ export default defineConfig({
     name: 'site-settings',
     hooks: {
       // 首次保存也要重新选择配置文件、内容源和适配器。
-      'astro:config:setup': ({ addWatchFile }) => addWatchFile(settingsFile),
+      'astro:config:setup': ({ addWatchFile, command, config, logger }) => {
+        addWatchFile(settingsFile);
+        if (wordpress || command !== 'build') return;
+        const directory = fileURLToPath(new URL(siteConfig.markdown.postsDir, config.root));
+        const ci = Boolean(process.env.CI && process.env.CI !== 'false') || Boolean(process.env.CF_PAGES || process.env.VERCEL);
+        const count = formatPosts(directory, ci);
+        if (count) logger.info('已为 ' + count + ' 篇文章写入 articleId，请随文章一起提交。');
+      },
     },
   }, wordpress ? {
     name: 'wordpress',

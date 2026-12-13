@@ -1,4 +1,5 @@
 ---
+articleId: md/af4b79ea-49dc-472c-be9d-1728357bded2
 title: "前端渲染管线笔记：参考文献脚注、数学推导与本地媒体嵌入"
 publishedAt: 2026-04-11
 updatedAt: 2026-04-12

@@ -15,9 +15,11 @@ export interface TaxonomyRef extends Term {
 }
 
 export interface SourcePost {
-  /** 内容源内的唯一标识，独立于公开路由 */
+  /** 用于读取正文的源内标识（Markdown 文件移动路径后会变化）。 */
   id: string;
-  /** 未进行 URL 编码的文章短名 */
+  /** 永久文章 ID，本地开发预览尚未生成时可为空。 */
+  articleId?: string;
+  /** 未进行 URL 编码的文章 slug */
   slug: string;
   title: string;
   publishedAt: Date;

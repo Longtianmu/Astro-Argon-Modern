@@ -1,4 +1,5 @@
 ---
+articleId: md/43c6ccf5-29c8-4cc3-ae46-c790fd4082cc
 title: "Argon 短代码完整排版指南：提示框、折叠面板与交互组件"
 publishedAt: 2026-04-12
 updatedAt: 2026-04-12

@@ -1,6 +1,6 @@
 const targets = {
   href: ['链接', '链接地址', '/archives'],
-  post: ['文章', '文章 ID 或短名', 'welcome'],
+  post: ['文章', '永久 ID、源内 ID 或 slug', 'wp/42'],
   category: ['分类', '分类名称或短名', '前端工程'],
   tag: ['标签', '标签名称或短名', 'Astro'],
   children: ['分组', '分组链接（可选）', '留空只展开子菜单'],

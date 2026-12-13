@@ -1,4 +1,5 @@
 ---
+articleId: md/c81a72c4-c8b6-46aa-b258-c6abaf82593c
 title: "欢迎来到全新的 Astro Argon 主题：轻盈、多栏与现代静态架构"
 publishedAt: 2026-04-10
 updatedAt: 2026-04-12

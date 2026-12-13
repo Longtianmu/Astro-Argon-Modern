@@ -1,4 +1,5 @@
 ---
+articleId: md/8331e676-40cf-4f5b-9df7-13f13822b687
 title: "零运行时图标方案：用 Iconify 在构建期替换传统字体图标"
 publishedAt: 2026-03-16
 excerpt: "告别数百 KB 的 Font Awesome 字体文件，借助 @iconify/utils 与按需内联 SVG 在 Astro 构建阶段输出清晰锐利的矢量图标，并分享静态站点生产部署与缓存策略。"

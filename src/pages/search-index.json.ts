@@ -7,6 +7,7 @@ import { buildExcerptFromPlain } from '@/utils/text';
 export const GET: APIRoute = async () => {
   const posts = await getSearchPosts();
   const payload = posts.map((post) => ({
+    articleId: post.articleId,
     title: post.title,
     href: post.href,
     excerpt: post.excerpt || buildExcerptFromPlain(post.plainText ?? ''),

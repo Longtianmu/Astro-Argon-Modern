@@ -1,4 +1,5 @@
 ---
+articleId: md/e42bea73-0f01-4133-b7aa-722c09c79ab9
 title: "项目里程碑与常用开源链接：时间轴、GitHub 卡片与友链展示"
 publishedAt: 2026-04-11
 updatedAt: 2026-04-12

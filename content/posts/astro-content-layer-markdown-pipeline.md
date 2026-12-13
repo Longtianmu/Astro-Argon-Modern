@@ -1,4 +1,5 @@
 ---
+articleId: md/cfcecce9-7db1-4f24-ae9a-2f5859dea1fc
 title: "Astro Content Layer 实战：类型安全的 Markdown 内容管线"
 publishedAt: 2026-04-01
 excerpt: "深入剖析 Astro Content Layer 的 glob loader 与 Zod Schema，构建兼顾中英文阅读时长统计、置顶排序、相邻文章导航与分类标签聚合的数据层。"

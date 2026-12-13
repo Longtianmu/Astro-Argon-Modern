@@ -4,17 +4,17 @@ import { slugify } from '@/utils/slug';
 
 import type { PostItem, ResolvedNavMenuItem, SidebarData, TaxonomyItem } from './types';
 
-/** 优先按文章 ID 匹配；slug 重名时要求明确指定 ID。 */
+/** 优先按永久文章 ID 匹配，同时兼容旧菜单里的源内 ID 和 slug。 */
 function resolvePostTarget(target: string, posts: PostItem[], dynamic: boolean) {
   const normalized = target.trim();
-  const exactById = posts.find((post) => post.id === normalized);
+  const exactById = posts.find((post) => post.articleId === normalized) ?? posts.find((post) => post.id === normalized);
   if (exactById) return exactById;
 
   const matchesBySlug = posts.filter((post) => post.slug === normalized);
   if (matchesBySlug.length === 1) return matchesBySlug[0];
   if (dynamic) return;
   if (matchesBySlug.length > 1) {
-    const matchedIds = matchesBySlug.map((post) => post.id).join(', ');
+    const matchedIds = matchesBySlug.map((post) => post.articleId ?? post.id).join(', ');
     throw new Error(`菜单引用文章 "${target}" 匹配到多篇文章，请指定其中一个 ID：${matchedIds}。`);
   }
 
