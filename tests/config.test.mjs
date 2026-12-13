@@ -328,7 +328,7 @@ test('拒绝嵌套字段错误和关闭 AMOLED 时的纯黑默认模式', async 
     [{ posts: { readingSpeed: { unknown: 10 } } }, 'posts.readingSpeed'],
     [{ posts: { tocDepth: 7 } }, 'posts.tocDepth'],
     [{ posts: { excerptLines: -1 } }, 'posts.excerptLines'],
-    [{ posts: { excerptLength: 0 } }, 'posts.excerptLength'],
+    [{ posts: { excerptLength: -1 } }, 'posts.excerptLength'],
     [{ posts: { shareChannels: [] } }, 'posts.shareChannels'],
     [{ posts: { shareChannels: ['copy', 'copy'] } }, 'posts.shareChannels'],
     [{ posts: { metaOrder: Array(6).fill('author') } }, 'posts.metaOrder'],
@@ -376,5 +376,35 @@ test('仅允许本机同源保存，不提供任意项目文件', async (t) => {
   assert.equal(response.statusCode, 403);
   for (const path of ['/.env', '/package.json', '/src/config/site.settings.json']) {
     assert.equal((await fetch(origin + path)).status, 404);
+  }
+});
+
+test('扩展外观、搜索与文章配置可以保存并重读，脚本和 HTML 仅允许站点配置提供', async (t) => {
+  const { config, save, url } = await setup(t);
+  Object.assign(config.site, { keywords: '示例,博客', headHtml: '<meta name="test">', bodyEndHtml: '<div>尾部</div>' });
+  Object.assign(config.theme, { backgroundOpacity: 0, defaultAmoled: true, scrollAfterNavigation: true });
+  Object.assign(config.navbar, { brandDisplay: 'both', brandLink: '', blur: false });
+  Object.assign(config.search, { showFilters: false, pageFirst: true, defaultType: 'page' });
+  Object.assign(config.banner, { title: '', transparent: true, textShadow: true, gradient: 'warning', typingInterval: 10000 });
+  Object.assign(config.posts, {
+    zoomEasing: 'cubic-bezier(.1, -1, 1, 2)', zoomDuration: 10000, relatedCount: 100, excerptLength: 0,
+    lazyEffect: 'slideDown', lazyPlaceholder: 'loader11', footerHtml: '<b>%title%</b>',
+  });
+  config.leftbar.authorName = '侧栏作者';
+  config.rightbar.announcement.html = true;
+  assert.equal((await save(config)).status, 200);
+  assert.deepEqual((await (await fetch(url)).json()).config, config);
+  const rule = siteConfigSchema.shape.articleOverrides;
+  assert.ok(rule.safeParse({ 'md/demo': { footerNote: '文字' } }).success);
+  assert.ok(!rule.safeParse({ 'md/demo': { footerHtml: '<script></script>' } }).success);
+});
+
+test('限制自定义缓动的横坐标并拒绝非 CSS 曲线', () => {
+  const posts = siteConfigSchema.shape.posts;
+  for (const value of ['linear', 'ease-in', 'argon', 'cubic-bezier(0, -1, .5, 2)']) {
+    assert.equal(posts.parse({ zoomEasing: value }).zoomEasing, value);
+  }
+  for (const value of ['ease; color: red', 'cubic-bezier(1.2,0,1,0)', 'cubic-bezier(0,0,1)', 'cubic-bezier(0,,1,1)']) {
+    assert.equal(posts.safeParse({ zoomEasing: value }).success, false);
   }
 });

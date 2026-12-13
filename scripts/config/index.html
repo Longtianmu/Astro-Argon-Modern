@@ -7,6 +7,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/editor.css">
   <link rel="stylesheet" href="/lists.css">
+  <link rel="stylesheet" href="/images.css">
   <script type="module" src="/editor.js"></script>
 </head>
 <body>
@@ -71,6 +72,7 @@
               <label>站点副标题<input name="site.subtitle"></label>
               <label>Astro 站点地址<input type="url" name="site.url" placeholder="https://example.com" required></label>
               <label>站点描述<textarea name="site.description" rows="3"></textarea></label>
+              <label>搜索关键词<input name="site.keywords" placeholder="用英文逗号分隔，留空不输出"></label>
             </div>
             <div class="stack">
               <h2>作者资料</h2>
@@ -121,6 +123,8 @@
               </fieldset>
               <label>定时夜间开始<input type="time" name="theme.nightStart" required></label>
               <label>定时夜间结束<input type="time" name="theme.nightEnd" required></label>
+              <label class="toggle" id="amoled-option">允许 AMOLED 纯黑模式<input type="checkbox" role="switch" name="theme.enableAmoledDark"></label>
+              <label class="toggle" id="amoled-default">夜间默认使用纯黑<input type="checkbox" role="switch" name="theme.defaultAmoled"></label>
               <p class="wide hint">按访客设备时间切换，支持跨午夜。访客可以在外观面板中选择定时或跟随系统。</p>
               <div>
                 <label for="hex">主题色</label>
@@ -161,6 +165,7 @@
             <div class="fields">
               <label class="toggle">站内无刷新导航<input type="checkbox" role="switch" name="theme.clientNavigation"></label>
               <label class="toggle">页面入场与切页动画<input type="checkbox" role="switch" name="theme.pageAnimation"></label>
+              <label class="toggle" data-when="theme.clientNavigation">切页后平滑回顶<input type="checkbox" role="switch" name="theme.scrollAfterNavigation"></label>
               <p class="wide hint">关闭无刷新导航后，站内链接会重新载入整页。进入文章的卡片动画需要同时开启这两项。</p>
               <label>平滑滚动<select name="theme.smoothScroll"><option value="native">浏览器原生</option><option value="instant">关闭</option><option value="ease">平滑滚轮</option><option value="pulse">脉冲滚轮</option></select></label>
             </div>
@@ -175,20 +180,23 @@
             <div class="fields" data-when="theme.showSettingsButton">
               <label class="toggle">窄屏长按设置齿轮收起浮动按钮<input type="checkbox" role="switch" name="theme.collapseButtons"></label>
               <label class="toggle">允许访客自选颜色<input type="checkbox" role="switch" name="theme.allowUserColorPicker"></label>
-              <label class="toggle" id="amoled-option">允许 AMOLED 纯黑模式<input type="checkbox" role="switch" name="theme.enableAmoledDark"></label>
               <div class="wide" data-when="theme.allowUserColorPicker">
                 <h3>预设颜色</h3>
                 <div id="palette"></div>
               </div>
             </div>
           </div>
-          <details class="panel">
-            <summary>页面背景</summary>
+          <div class="panel">
+            <h2>页面背景</h2>
             <div class="fields">
               <label>日间背景图<input name="theme.dayBgImage" data-optional placeholder="图片网址或站内路径"></label>
               <label>夜间背景图<input name="theme.nightBgImage" data-optional placeholder="图片网址或站内路径"></label>
+              <label class="wide">背景不透明度
+                <span class="opacity-field"><input name="theme.backgroundOpacity" type="range" min="0" max="1" step="0.01" data-number><output id="opacity-value"></output></span>
+              </label>
+              <p class="wide hint">夜间未指定图片时沿用日间背景。开启横幅透明后，背景也会透过顶部横幅显示。</p>
             </div>
-          </details>
+          </div>
         </section>
 
         <section id="layout" hidden>
@@ -207,13 +215,31 @@
               <p class="wide hint" data-when="banner.size" data-is="hide">隐藏横幅后保留顶栏，原本替换横幅的封面会显示在正文卡片顶部。</p>
             </div>
             <div class="fields" data-when="banner.size" data-is="full mini fullscreen">
-              <label>横幅标题<input name="banner.title" required></label>
+              <label>横幅标题<input name="banner.title" placeholder="留空沿用站点名称"></label>
               <label>横幅副标题<input id="banner-subtitle"></label>
-              <label class="wide">背景图<input name="banner.coverImage" data-optional placeholder="图片网址或站内路径"></label>
-              <label class="toggle">日间显示背景圆形图案<input type="checkbox" role="switch" name="banner.showShapes"></label>
+              <label class="toggle">透明横幅<input type="checkbox" role="switch" name="banner.transparent"></label>
+              <label class="toggle">标题与副标题阴影<input type="checkbox" role="switch" name="banner.textShadow"></label>
+              <p class="wide hint" data-when="banner.transparent">透出页面背景，保留下方设置。文章使用封面替换横幅时优先展示封面。</p>
+              <div class="stack wide" id="banner-art">
+                <label>横幅背景图<input name="banner.coverImage" data-optional placeholder="留空使用渐变"></label>
+                <fieldset id="gradient-options">
+                  <legend>日间渐变</legend>
+                  <div class="gradient-options">
+                    <label><input type="radio" name="banner.gradient" value="primary"><span>紫藤</span></label>
+                    <label><input type="radio" name="banner.gradient" value="default"><span>靛蓝</span></label>
+                    <label><input type="radio" name="banner.gradient" value="dark"><span>暮色</span></label>
+                    <label><input type="radio" name="banner.gradient" value="success"><span>青绿</span></label>
+                    <label><input type="radio" name="banner.gradient" value="info"><span>海蓝</span></label>
+                    <label><input type="radio" name="banner.gradient" value="warning"><span>橙黄</span></label>
+                    <label><input type="radio" name="banner.gradient" value="danger"><span>玫红</span></label>
+                  </div>
+                </fieldset>
+                <p id="gradient-hint" class="hint">已使用背景图，清空图片后可选择日间渐变。</p>
+                <label class="toggle">日间显示背景圆形图案<input type="checkbox" role="switch" name="banner.showShapes"></label>
+              </div>
               <label class="toggle">底部波浪<input type="checkbox" role="switch" name="layout.showBannerWave"></label>
               <label class="toggle wide">打字机动画<input type="checkbox" role="switch" name="banner.enableTyping"></label>
-              <label data-when="banner.enableTyping">每字间隔（毫秒）<input type="number" name="banner.typingInterval" min="10" max="1000" required></label>
+              <label data-when="banner.enableTyping">每字间隔（毫秒）<input type="number" name="banner.typingInterval" min="1" max="10000" required></label>
               <label data-when="banner.enableTyping">其他轮播副标题<textarea id="extra-subtitles" rows="3" placeholder="每行一句"></textarea></label>
             </div>
           </div>
@@ -232,7 +258,7 @@
               <p class="wide hint" id="column-hint"></p>
               <label class="toggle">显示标签<input type="checkbox" role="switch" name="posts.showListTags"></label>
               <label class="toggle">显示摘要<input type="checkbox" role="switch" name="posts.showExcerpt"></label>
-              <label data-when="posts.showExcerpt">自动摘要长度（字符）<input type="number" name="posts.excerptLength" min="1" max="5000" required></label>
+              <label data-when="posts.showExcerpt">自动摘要长度（0 关闭自动截取）<input type="number" name="posts.excerptLength" min="0" max="5000" required></label>
               <label data-when="posts.showExcerpt">自动摘要中的短代码<select name="posts.excerptShortcodes">
                 <option value="text">保留可见文字</option><option value="omit">略过短代码内容</option>
               </select></label>
@@ -305,6 +331,7 @@
               <label>正文标题样式<select name="posts.headingStyle"><option value="plain">常规</option><option value="underline">下划线</option><option value="bar">侧边线</option></select></label>
               <label>[ref] 脚注列表标题<input name="posts.referenceTitle" placeholder="参考"></label>
               <label class="toggle wide">自动添加中西文间距<input type="checkbox" role="switch" name="posts.pangu"></label>
+              <label class="toggle">渲染数学公式<input type="checkbox" role="switch" name="posts.math"></label>
               <p class="wide hint" data-when="posts.pangu">正文中的「使用Astro写作」会显示为「使用 Astro 写作」。代码、公式和源文件保持原样。</p>
             </div>
           </div>
@@ -320,29 +347,46 @@
               <label data-when="posts.imageMode" data-is="gallery">点击图集中的图片时放大至<select name="posts.imageZoom"><option value="natural">原始尺寸</option><option value="double">两倍</option></select></label>
               <p class="wide hint" data-when="posts.imageMode" data-is="gallery">同一篇正文中可见的图片组成图集。只有一张图时，滚轮始终缩放。带链接的图片仍会打开链接。</p>
               <label data-when="posts.imageMode" data-is="zoom">占可用窗口的最大比例（0.01–1）<input type="number" name="posts.zoomScale" min="0.01" max="1" step="any" required></label>
-              <label data-when="posts.imageMode" data-is="zoom">放大动画时长（毫秒）<input type="number" name="posts.zoomDuration" min="0" max="3000" required></label>
-              <label data-when="posts.imageMode" data-is="zoom">放大动画缓动<select name="posts.zoomEasing"><option value="argon">Argon 曲线</option><option value="ease">标准</option><option value="linear">线性</option><option value="ease-out">减速</option></select></label>
+              <label data-when="posts.imageMode" data-is="zoom">放大动画时长（毫秒）<input type="number" name="posts.zoomDuration" min="0" max="10000" required></label>
+              <label data-when="posts.imageMode" data-is="zoom">放大动画缓动<input name="posts.zoomEasing" list="curves" required placeholder="cubic-bezier(.4,0,0,1)">
+                <datalist id="curves"><option value="argon">原版</option><option value="ease"></option><option value="linear"></option><option value="ease-in"></option><option value="ease-out"></option><option value="ease-in-out"></option><option value="cubic-bezier(.4,0,0,1)"></option></datalist>
+                <span class="hint">可输入自定义 cubic-bezier 曲线，横坐标需在 0 到 1 之间。</span></label>
               <p class="wide hint" data-when="posts.imageMode" data-is="zoom">只放大点选的图片。再次点击图片或滚动滚轮即可关闭。比例为 0.9 时，图片最大占可用窗口的 90%。</p>
             </div>
             <label class="toggle">正文图片懒加载<input type="checkbox" role="switch" name="posts.lazyImages"></label>
             <div class="fields" data-when="posts.lazyImages">
               <label>提前加载距离（px）<input type="number" name="posts.lazyThreshold" min="0" max="5000" required></label>
-              <label>图片加载效果<select name="posts.lazyEffect"><option value="fade">淡入</option><option value="none">无</option></select></label>
-              <label>加载占位<select name="posts.lazyPlaceholder"><option value="none">透明</option><option value="color">色块</option><option value="pulse">呼吸效果</option></select></label>
+              <label>图片加载效果<select name="posts.lazyEffect"><option value="fade">淡入</option><option value="slideDown">向下展开</option><option value="none">无</option></select></label>
+              <label>加载占位<select name="posts.lazyPlaceholder"><option value="none">透明</option><option value="color">色块</option><option value="pulse">呼吸效果</option>
+                <option value="loader1">1 · 拖尾旋转</option>
+                <option value="loader2">2 · 扩散圆环</option>
+                <option value="loader3">3 · 跳动柱条</option>
+                <option value="loader4">4 · 旋转圆环</option>
+                <option value="loader5">5 · 同心波纹</option>
+                <option value="loader6">6 · 三点跳动</option>
+                <option value="loader7">7 · 音频波形</option>
+                <option value="loader8">8 · 九宫格</option>
+                <option value="loader9">9 · 旋转圆点</option>
+                <option value="loader10">10 · 环形脉冲</option>
+                <option value="loader11">11 · 三角弹球</option>
+              </select></label>
+              <div id="loader-demo" aria-label="加载占位预览"><img width="36" height="36" alt=""></div>
               <p class="wide hint">图片接近可视区域时开始加载。距离越大，加载越早。浏览器也可能提前加载。</p>
             </div>
           </div>
           <div class="panel">
             <h2>代码块</h2>
             <div class="fields">
-              <label class="wide">代码配色<select name="posts.codeTheme"><option value="github">GitHub</option><option value="vitesse">Vitesse</option></select></label>
-              <label class="wide">代码自动换行<select name="posts.codeWrap">
+              <label class="toggle">语法高亮<input type="checkbox" role="switch" name="posts.codeHighlight"></label>
+              <label class="toggle">Argon 工具栏与代码块样式<input type="checkbox" role="switch" name="posts.codeStyle"></label>
+              <label class="wide" data-when="posts.codeHighlight">代码配色<select name="posts.codeTheme"><option value="github">GitHub</option><option value="vitesse">Vitesse</option><option value="catppuccin">Catppuccin</option><option value="rose-pine">Rosé Pine</option><option value="one">One</option></select></label>
+              <label class="wide" data-when="posts.codeStyle">代码自动换行<select name="posts.codeWrap">
                 <option value="mobile">仅窄屏（窗口宽度不足 768 px）</option>
                 <option value="true">所有屏幕</option>
                 <option value="false">默认不换行</option>
               </select></label>
-              <label class="toggle">默认显示行号<input type="checkbox" role="switch" name="posts.codeLineNumbers"></label>
-              <label class="toggle">透明行号背景<input type="checkbox" role="switch" name="posts.codeTransparentNumbers"></label>
+              <label class="toggle" data-when="posts.codeStyle">默认显示行号<input type="checkbox" role="switch" name="posts.codeLineNumbers"></label>
+              <label class="toggle" data-when="posts.codeStyle">透明行号背景<input type="checkbox" role="switch" name="posts.codeTransparentNumbers"></label>
             </div>
           </div>
           <div class="panel">
@@ -359,7 +403,7 @@
             <div class="fields">
               <label class="toggle">上一篇与下一篇<input type="checkbox" role="switch" name="posts.showAdjacent"></label>
               <label class="toggle">分享文章<input type="checkbox" role="switch" name="posts.showShare"></label>
-              <label>相关文章篇数（0 关闭）<input type="number" name="posts.relatedCount" min="0" max="10" required></label>
+              <label>相关文章篇数（0 关闭）<input type="number" name="posts.relatedCount" min="0" max="100" required></label>
               <label data-when="posts.relatedCount">相关文章匹配<select name="posts.relatedBy">
                 <option value="both">标签与分类</option><option value="tags">仅标签</option><option value="categories">仅分类</option>
               </select></label>
@@ -387,6 +431,11 @@
               <label class="wide">文末附言<textarea name="posts.footerNote" rows="3"></textarea>
                 <span class="hint">支持 %title% 标题、%author% 作者、%url% 纯文本网址、%link% 可在新标签页打开的网址、%title_link% 带链接的标题。留空关闭。</span>
               </label>
+              <details class="wide">
+                <summary>文末附加 HTML</summary>
+                <label>显示在附言下方<textarea spellcheck="false" name="posts.footerHtml" rows="4" placeholder="&lt;p&gt;原文链接 %title_link%&lt;/p&gt;"></textarea></label>
+                <p class="hint">仅填写可信 HTML。支持上方占位符，请将它们放在正文文本位置。逐篇附言始终按纯文本处理。</p>
+              </details>
             </div>
           </div>
           <div class="panel">
@@ -427,11 +476,18 @@
           <div class="panel">
             <h2>顶栏与搜索</h2>
             <label class="toggle">搜索包含公开独立页面<input type="checkbox" role="switch" name="search.includePages"></label>
+            <div class="fields" data-when="search.includePages">
+              <label class="toggle">显示搜索类型筛选<input type="checkbox" role="switch" name="search.showFilters"></label>
+              <label class="toggle" data-when="search.showFilters">独立页面排在文章前<input type="checkbox" role="switch" name="search.pageFirst"></label>
+              <label data-when="search.showFilters">初始勾选<select name="search.defaultType"><option value="all">文章和独立页面</option><option value="post">仅文章</option><option value="page">仅独立页面</option></select></label>
+              <p class="hint">隐藏筛选后，仍会检索全部已收录类型。</p>
+            </div>
             <div class="fields">
               <label>导航文字<input name="navbar.brandText" data-optional placeholder="默认使用站点名称"></label>
               <label>顶栏标志图片<input name="navbar.logo" placeholder="图片网址或站内路径"></label>
-              <p class="wide hint" data-when="navbar.logo">设置图片后，顶栏用图片替代导航文字。导航文字会作为图片的替代文本。</p>
-              <label>点击标志或导航文字时前往<input name="navbar.brandLink" required placeholder="/"></label>
+              <label>标志与文字<select name="navbar.brandDisplay"><option value="auto">有图用图，无图用文字</option><option value="both">图文并排</option><option value="text">仅文字</option><option value="logo">仅图片</option><option value="none">全部隐藏</option></select></label>
+              <label class="toggle">滚动时顶栏毛玻璃<input type="checkbox" role="switch" name="navbar.blur"></label>
+              <label>点击标志或导航文字时前往<input name="navbar.brandLink" placeholder="留空不跳转"></label>
               <label>点击有子菜单的文字<select name="navbar.groupAction"><option value="expand">展开子菜单</option><option value="link">打开父级链接</option></select></label>
               <label>顶栏滚动方式<select name="navbar.mode">
                 <option value="fixed">始终固定</option><option value="auto">下滚隐藏，上滚恢复</option>
@@ -472,6 +528,7 @@
             <h2>个人侧栏</h2>
             <div class="fields">
               <label>左栏标题（留空沿用站点名称）<input name="leftbar.title"></label>
+              <label>侧栏作者名称<input name="leftbar.authorName" placeholder="留空沿用站点作者"></label>
               <label>左栏副标题或格言<input name="leftbar.subtitle"></label>
             </div>
             <label class="toggle">站点统计<input type="checkbox" role="switch" name="leftbar.showStats"></label>
@@ -490,6 +547,8 @@
                 <label>公告图标<input name="rightbar.announcement.icon" data-optional placeholder="ni ni-bell-55"></label>
               </div>
               <label>公告内容<textarea name="rightbar.announcement.content" required rows="3"></textarea></label>
+              <label class="toggle">将公告作为可信 HTML 渲染<input type="checkbox" role="switch" name="rightbar.announcement.html"></label>
+              <p class="hint" data-when="rightbar.announcement.html">仅填写自己信任的代码。配置页不会执行 HTML 中的脚本。</p>
             </div>
           </div>
           <div class="panel" id="right-sidebar">
@@ -511,6 +570,12 @@
               <textarea aria-label="页脚 HTML" title="将直接插入页脚，请仅填写可信代码" name="footer.customHtml" rows="3" spellcheck="false"></textarea>
             </details>
           </div>
+          <details class="panel">
+            <summary>高级 · 全站 HTML 与脚本</summary>
+            <p class="hint">这些内容将原样发布到所有页面。只填写可信代码，请勿放入私密信息。配置预览不会执行脚本。</p>
+            <label>页头 · &lt;/head&gt; 前<textarea rows="5" name="site.headHtml" spellcheck="false"></textarea></label>
+            <label>页尾 · &lt;/body&gt; 前<textarea rows="5" name="site.bodyEndHtml" spellcheck="false"></textarea></label>
+          </details>
         </section>
       </form>
     </main>
@@ -527,8 +592,10 @@
       </button>
     </div>
     <div id="mock">
+      <img alt="" class="mock-bg" hidden>
       <div class="hero">
-        <div class="mock-nav"><b></b><span></span></div>
+        <img class="mock-cover" alt="" hidden>
+        <div class="mock-nav"><img class="mock-logo" alt="" hidden><b></b><span></span></div>
         <strong></strong>
         <small></small>
         <svg viewBox="0 0 320 32" preserveAspectRatio="none"><path d="M0 18Q60 -4 160 12T320 8V32H0Z"/></svg>
@@ -538,6 +605,7 @@
           <div class="mock-announcement"><b></b><small></small></div>
           <div class="mock-brand"><b></b><small></small></div>
           <div class="mock-author">
+            <img class="mock-avatar" alt="" hidden>
             <i></i><b></b><small></small>
             <div class="lines"></div>
           </div>
@@ -551,7 +619,7 @@
         <div class="mock-right"><b></b><small></small><div class="lines"></div></div>
       </div>
       <p class="mock-footer"></p>
-      <p class="mock-note">桌面布局示意，图片和文章使用占位图形。</p>
+      <p class="mock-note">桌面布局示意，文章使用占位图形，HTML 与脚本不执行。</p>
     </div>
   </dialog>
 </body>

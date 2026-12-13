@@ -374,7 +374,17 @@ html:has(dialog[open]) { overflow: hidden; }
   background: var(--preview-head);
   text-align: center;
 }
-.hero.has-image { background: linear-gradient(145deg, #293653, #6e8495 56%, #485d74); }
+#mock { position: relative; isolation: isolate; }
+#preview:not(.darkmode) .hero:not([data-size="hide"]) { background: var(--gradient); }
+#preview #mock .hero.clear:not([data-size="hide"]) { background: transparent; }
+.hero.shadow-title :is(strong, small) { text-shadow: 0 2px 5px #0008; }
+.mock-bg, .mock-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mock-bg { z-index: -1; }
+.mock-cover { filter: brightness(.75); }
+.mock-logo { max-height: 28px; max-width: 20%; }
+.mock-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; margin: 0 auto; }
+.hero :is(.mock-nav, strong, small) { position: relative; }
+.mock-nav.blur { backdrop-filter: blur(8px); }
 #preview:not(.darkmode) .hero.shapes::before {
   content: "";
   position: absolute;
@@ -495,3 +505,37 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* 与站点使用相同的渐变和加载图，控件在窄屏下自动换行。 */
+.gradient-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 10px;
+  margin: 10px 3px 4px;
+}
+.gradient-options label { position: relative; cursor: pointer; }
+.gradient-options input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.gradient-options span {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  color: white;
+  text-shadow: 0 1px 3px #10152caa;
+  border-radius: 6px;
+}
+.gradient-options input:checked + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gradient-options input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.opacity-field { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.opacity-field input { flex: 1; accent-color: var(--primary); }
+.opacity-field output { min-width: 4ch; font-variant-numeric: tabular-nums; text-align: right; }
+#loader-demo { align-self: end; display: grid; place-items: center; min-height: 46px; border-radius: 6px; background: var(--tint); }
+#loader-demo img { object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  #loader-demo[data-style="pulse"] { animation: loader-pulse 1.2s infinite alternate; }
+  @keyframes loader-pulse { to { background: var(--border); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loader-demo img { display: none; }
+  #loader-demo[data-style^="loader"]::after { content: "已按系统偏好停用动画"; color: var(--muted); }
+}
+textarea[spellcheck="false"] { font-family: ui-monospace, monospace; }

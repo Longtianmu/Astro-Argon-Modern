@@ -1,4 +1,5 @@
 /** 本机配置页主脚本：表单绑定、ETag 并发校验、预览与保存。 */
+import { setupImages, updateImages, imagePreviewUrl } from './images.js';
 import { renderReading } from './reading.js';
 import { addButton, renderList, setupIconPicker } from './lists.js';
 
@@ -11,6 +12,7 @@ const discard = $('#discard');
 const preview = $('#preview');
 const subtitle = $('#banner-subtitle');
 const extraSubtitles = $('#extra-subtitles');
+let gradients;
 let saved;
 let draft;
 let version;
@@ -162,7 +164,7 @@ function applyAppearance() {
     ? matchMedia('(prefers-color-scheme: dark)').matches
     : theme.defaultColorMode !== 'light');
   preview.classList.toggle('darkmode', dark);
-  preview.classList.toggle('amoled-dark', dark && theme.defaultColorMode === 'amoled' && theme.enableAmoledDark);
+  preview.classList.toggle('amoled-dark', dark && (theme.defaultColorMode === 'amoled' || theme.defaultAmoled) && theme.enableAmoledDark);
   preview.classList.toggle('immersion-color', theme.immersionColor);
   preview.classList.toggle('frosted', theme.frostedGlass);
   preview.classList.toggle('serif', theme.defaultFont === 'serif');
@@ -178,6 +180,21 @@ function applyAppearance() {
     preview.style.setProperty('--argon-card-radius', theme.cardRadius + 'px');
   }
   $('#site-title').textContent = site.title;
+  $('#opacity-value').textContent = Math.round(theme.backgroundOpacity * 100) + '%';
+  $('.mock-bg').style.opacity = theme.backgroundOpacity;
+  setImage('.mock-bg', dark && theme.nightBgImage || theme.dayBgImage);
+  setImage('.mock-cover', draft.banner.transparent ? '' : draft.banner.coverImage);
+}
+
+function setImage(selector, value) {
+  const img = $(selector);
+  const src = imagePreviewUrl(value);
+  img.hidden = !src;
+  if (!src) return img.removeAttribute('src');
+  if (img.getAttribute('src') === src) return;
+  img.referrerPolicy = 'no-referrer';
+  img.onerror = () => { img.hidden = true; };
+  img.src = src;
 }
 
 function showPreview() {
@@ -196,20 +213,29 @@ function showPreview() {
     lines.classList.toggle('one-line', posts.excerptLines === 1);
   }
   $('.mock-nav').classList.toggle('masked', navbar.mask);
-  $('.mock-nav b').textContent = navbar.logo ? 'LOGO' : navbar.brandText ?? site.title;
-  $('.mock-nav b').classList.toggle('logo', Boolean(navbar.logo));
+  const logo = !['none', 'text'].includes(navbar.brandDisplay) && navbar.logo;
+  const text = ['both', 'text'].includes(navbar.brandDisplay) || (navbar.brandDisplay === 'auto' && !logo);
+  setImage('.mock-logo', logo || '');
+  $('.mock-nav b').textContent = text ? navbar.brandText || site.title : '';
+  $('.mock-nav b').hidden = !text;
+  $('.mock-nav').classList.toggle('blur', navbar.blur);
   $('.mock-nav span').textContent = fallbackMenus ? '' : navbar.menus.map((item) => item.label).join('　');
   $('.hero').dataset.size = banner.size;
-  $('.hero').classList.toggle('shapes', banner.showShapes && !banner.coverImage);
-  $('.hero').classList.toggle('has-image', Boolean(banner.coverImage));
+  $('.hero').classList.toggle('shapes', banner.showShapes && !banner.coverImage && !banner.transparent);
+  $('.hero').classList.toggle('clear', banner.transparent);
+  $('.hero').classList.toggle('shadow-title', banner.textShadow);
+  $('.hero').style.setProperty('--gradient', gradients[banner.gradient]);
   $('#mock').style.setProperty('--hero-height', banner.height ? 100 * banner.height / width + 'cqw' : '36cqw');
-  $('.hero strong').textContent = banner.title;
+  $('.hero strong').textContent = banner.title.trim() || site.title;
   $('.hero small').textContent = banner.subtitles[0] || '';
   $('.hero svg').toggleAttribute('hidden', !layout.showBannerWave);
   $('.mock-brand b').textContent = leftbar.title || site.title;
   $('.mock-brand small').textContent = leftbar.subtitle;
-  $('.mock-author i').textContent = Array.from(site.author.name)[0] || '';
-  $('.mock-author b').textContent = site.author.name;
+  const name = leftbar.authorName.trim() || site.author.name;
+  $('.mock-author i').textContent = Array.from(name)[0] || '';
+  $('.mock-author b').textContent = name;
+  setImage('.mock-avatar', site.author.avatar);
+  $('.mock-author i').hidden = !$('.mock-avatar').hidden;
   $('.mock-author small').textContent = site.author.bio;
   $('.mock-author .lines').hidden = !draft.leftbar.showStats;
   $('.mock-footer').hidden = !draft.footer.text;
@@ -271,6 +297,20 @@ function updateVisibility(editing) {
   const sources = form.elements.namedItem('contentSource').options;
   $('#source-name').textContent = [...sources].find((option) => option.value === source)?.textContent ?? '本机 CONTENT_SOURCE 无效';
   $('#cache-ttl').hidden = overrides.cacheTtl;
+  $('#amoled-default').hidden = !theme.enableAmoledDark || theme.defaultColorMode === 'amoled';
+  $('#banner-art').hidden = banner.transparent;
+  $('#gradient-options').hidden = Boolean(banner.coverImage);
+  $('#gradient-hint').hidden = !banner.coverImage;
+  const demo = $('#loader-demo');
+  const loader = /^loader(\d+)$/.exec(posts.lazyPlaceholder);
+  demo.dataset.style = posts.lazyPlaceholder;
+  demo.hidden = posts.lazyPlaceholder === 'none';
+  const icon = demo.querySelector('img');
+  icon.hidden = !loader;
+  if (loader && icon.dataset.id !== loader[1]) {
+    icon.dataset.id = loader[1];
+    icon.src = '/public-loaders/' + loader[1] + '.svg';
+  }
   $('#amoled-option').hidden = draft.theme.defaultColorMode === 'amoled';
 
   const fallback = source === 'wordpress' && draft.wordpress.navigation === 'source';
@@ -290,6 +330,7 @@ function update(editing = null) {
   saveLabel.textContent = saving ? '保存中' : '保存配置';
 
   updateVisibility(editing);
+  updateImages();
   applyAppearance();
 }
 
@@ -412,6 +453,13 @@ async function init() {
   const data = await request();
   if (!data) return;
   if (!saved.posts?.excludeCategories || !saved.pages) return showError('请重启本机配置服务以载入新版文章设置。');
+  gradients = data.gradients;
+  if (!gradients) return showError('请重启本机配置服务以载入新版横幅设置。');
+  for (const radio of form.querySelectorAll('[name="banner.gradient"]')) {
+    radio.nextElementSibling.style.background = gradients[radio.value];
+  }
+  setupImages();
+  window.addEventListener('argon:image-preview', applyAppearance);
   idPattern = new RegExp(data.articleIdPattern);
   choices($('#color-modes'), 'theme.defaultColorMode', data.colorModes);
   choices($('#layouts'), 'layout.mode', data.layoutOptions);

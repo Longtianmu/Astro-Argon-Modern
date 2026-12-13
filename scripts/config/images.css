@@ -1,0 +1,58 @@
+.image-field:has(> label[hidden]) { display: none; }
+.image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+.image-actions img {
+  width: 54px;
+  height: 40px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+}
+.image-actions button, #image-picker button {
+  color: var(--accent);
+  font-size: 13px;
+  padding-inline: 6px;
+  width: auto;
+  height: 36px;
+}
+#image-picker {
+  width: min(760px, 94vw);
+  max-height: 86dvh;
+  padding: clamp(16px, 3vw, 28px);
+  color: var(--ink);
+  border: none;
+  border-radius: var(--card-radius);
+  box-shadow: var(--raised);
+}
+#image-picker::backdrop { background-color: rgb(20 27 57 / 52%); }
+#image-picker > div:first-child { display: flex; align-items: center; justify-content: space-between; }
+#image-picker input { margin: 16px 0 8px; }
+#image-picker [role="status"] { font-size: 13px; color: var(--muted); }
+.image-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+  gap: 12px;
+}
+#image-picker .image-grid button {
+  display: grid;
+  grid-template-rows: 100px auto;
+  align-content: start;
+  height: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-content: stretch;
+}
+#image-picker .image-grid button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--primary);
+}
+.image-grid img { width: 100%; height: 100%; object-fit: contain; }

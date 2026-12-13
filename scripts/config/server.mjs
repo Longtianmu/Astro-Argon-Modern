@@ -1,12 +1,15 @@
 /** 独立的本机配置工具，既不注册 Astro 路由，也不公开项目目录。 */
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createReadStream, lstatSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs, parseEnv } from 'node:util';
 import { loadEnv } from 'vite';
 import { articleIdPattern } from '../../src/content-sources/article-id.ts';
 import { siteConfigSchema } from '../../src/config/schema.ts';
+import { gradients } from '../../src/config/gradients.ts';
 import { devVarsFile, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
 import { colorModes, layoutOptions, maxCardRadius, postListOptions } from '../../src/config/preferences.ts';
 
@@ -15,10 +18,45 @@ const assets = new Map([
   ['/favicon.svg', ['../../public/favicon.svg', 'image/svg+xml']],
   ['/editor.css', ['editor.css', 'text/css']],
   ['/editor.js', ['editor.js', 'text/javascript']],
+  ['/images.css', ['images.css', 'text/css']],
+  ['/images.js', ['images.js', 'text/javascript']],
   ['/lists.css', ['lists.css', 'text/css']],
   ['/reading.js', ['reading.js', 'text/javascript']],
   ['/lists.js', ['lists.js', 'text/javascript']],
 ]);
+for (let i = 1; i <= 11; i++) {
+  const url = '/public-loaders/' + i + '.svg';
+  assets.set(url, ['../../public' + url, 'image/svg+xml']);
+}
+
+const imageTypes = new Map(Object.entries({
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif',
+  '.svg': 'image/svg+xml', '.avif': 'image/avif', '.webp': 'image/webp', '.ico': 'image/x-icon',
+}));
+const imageType = (path) => imageTypes.get(extname(path).toLowerCase());
+
+function listImages(dir, prefix = '') {
+  const images = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || (!prefix && entry.name === 'public-loaders')) continue;
+    const path = prefix + '/' + encodeURIComponent(entry.name);
+    if (entry.isDirectory()) images.push(...listImages(join(dir, entry.name), path));
+    else if (entry.isFile() && imageType(entry.name)) images.push(path);
+  }
+  return images;
+}
+
+// 预览只读 public 中的普通图片，逐层拒绝符号链接及隐藏路径。
+function imageFile(dir, path) {
+  let stat;
+  for (const part of path.split('/')) {
+    if (!part || part.startsWith('.') || /[\\:\0]/.test(part)) return;
+    dir = join(dir, part);
+    stat = lstatSync(dir, { throwIfNoEntry: false });
+    if (!stat || stat.isSymbolicLink()) return;
+  }
+  if (stat?.isFile()) return dir;
+}
 
 function revision(text) {
   return '"' + createHash('sha256').update(text).digest('hex') + '"';
@@ -50,11 +88,14 @@ function replaceFile(file, text) {
   }
 }
 
-export function createConfigServer({ file = settingsFile, readEnv = () => ({}) } = {}) {
+export function createConfigServer({
+  file = settingsFile, readEnv = () => ({}), publicDir = fileURLToPath(new URL('../../public/', import.meta.url)),
+} = {}) {
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     function json(status, data) {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(data));
@@ -71,13 +112,26 @@ export function createConfigServer({ file = settingsFile, readEnv = () => ({}) }
         res.setHeader('Content-Type', asset[1] + '; charset=utf-8');
         return res.end(readFileSync(new URL(asset[0], import.meta.url)));
       }
+      if (req.method === 'GET' && req.url === '/api/images') {
+        return json(200, listImages(publicDir).sort());
+      }
+      if (req.method === 'GET' && req.url.startsWith('/api/images/')) {
+        let path;
+        try { path = decodeURIComponent(req.url.slice('/api/images/'.length)); } catch { path = ''; }
+        const type = imageType(path);
+        const file = type && imageFile(publicDir, path);
+        if (!file) return json(404, { error: '找不到图片。' });
+        res.setHeader('Content-Type', type);
+        res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'");
+        return createReadStream(file).on('error', () => res.destroy()).pipe(res);
+      }
       if (req.url !== '/api/config') return json(404, { error: '找不到页面。' });
       const { CONTENT_SOURCE, WP_CACHE_TTL } = readEnv();
       const source = siteConfigSchema.shape.contentSource.optional().safeParse(CONTENT_SOURCE);
       const overrides = { source: source.success ? source.data : 'invalid', cacheTtl: Boolean(WP_CACHE_TTL) };
       function sendConfig(text, config) {
         res.setHeader('ETag', revision(text));
-        json(200, { config, overrides, colorModes, layoutOptions, postListOptions, maxCardRadius, articleIdPattern: articleIdPattern.source });
+        json(200, { config, overrides, gradients, colorModes, layoutOptions, postListOptions, maxCardRadius, articleIdPattern: articleIdPattern.source });
       }
       if (req.method === 'GET') {
         const { text } = readSiteFile(file);
