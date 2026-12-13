@@ -3,6 +3,8 @@ import type { Element, ElementContent, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { SKIP, visit } from 'unist-util-visit';
 
+import { t } from '../../../utils/i18n.ts';
+import { argonCounts } from '../argon-counts.ts';
 import { firstArticleImage, h, isBlock, isSpoiler, skipInText, textNode, visibleText } from '../hast.ts';
 import { parseBooleanAttr, parseShortcodeAttributes } from './attributes.ts';
 import { blockLines, parseFriendLinkGroups, parseTimelineEntries } from './blocks.ts';
@@ -35,7 +37,7 @@ interface ShortcodeDates {
 interface VFileLike {
   data?: {
     astro?: {
-      frontmatter?: ShortcodeDates & { argonFirstImage?: string };
+      frontmatter?: ShortcodeDates & { argonFirstImage?: string; argonSourceCounts?: ReturnType<typeof argonCounts> };
     };
   };
 }
@@ -150,7 +152,7 @@ function buildPairedShortcode(
   if (tag === 'timeline') return renderTimelineHast(parseTimelineEntries(blockLines(innerNodes)));
   if (tag === 'tabs') return h('div', { className: ['argon-tabs'] }, innerNodes);
   if (tag === 'tab') {
-    return renderTabHast([textNode(attrs.title || '选项')], innerNodes, parseBooleanAttr(attrs.active));
+    return renderTabHast([textNode(attrs.title || t('选项'))], innerNodes, parseBooleanAttr(attrs.active));
   }
   if (tag === 'sfriendlinks' || tag === 'friendlinks') {
     return renderFriendLinksHast(parseFriendLinkGroups(blockLines(innerNodes)), attrs.style);
@@ -381,10 +383,12 @@ export function rehypeArgonShortcodes() {
         classes.push('argon-references-list');
       }
     });
-    expandArgonShortcodes(root, file?.data?.astro?.frontmatter ?? {});
+    const fields = file?.data?.astro?.frontmatter;
+    // 原版详情页在短代码展开前统计，先保留数字即可，无需保存原始文章。
+    if (fields) fields.argonSourceCounts = argonCounts(root);
+    expandArgonShortcodes(root, fields ?? {});
     prepareFootnotes(root);
     // 在 Astro 替换本地图片标记前记录原始 src，供内容集合复用同一份资源。
-    const fields = file?.data?.astro?.frontmatter;
     if (fields) fields.argonFirstImage = firstArticleImage(root);
   };
 }

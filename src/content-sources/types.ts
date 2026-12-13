@@ -63,8 +63,10 @@ export interface PageItem {
 
 /** 独立页与文章共用搜索结果展示，独立页不参与文章排序、归档和统计。 */
 export interface SearchEntry {
+  card?: import('./post-meta').SearchCard;
   type: 'post' | 'page';
   articleId?: string;
+  cover?: string;
   title: string;
   href: string;
   excerpt: string;
@@ -74,7 +76,7 @@ export interface SearchEntry {
   tags: string[];
 }
 
-export type SearchPage = Pick<SearchEntry, 'title' | 'href' | 'excerpt' | 'plainText'>;
+export type SearchPage = Pick<SearchEntry, 'title' | 'href' | 'excerpt' | 'plainText' | 'cover' | 'card'>;
 
 export interface TaxonomyItem extends TaxonomyRef {
   /** 关联的文章数量（与 `posts.length` 保持一致） */

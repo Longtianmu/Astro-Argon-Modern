@@ -127,8 +127,10 @@ export function wordpressSummary(tree: Root, sourceExcerpt?: string, includeCode
 }
 
 export function searchFields(html: string, post: ArticleInfo) {
-  const { plainText, excerpt } = wordpressSummary(articleTree(html, post), post.excerpt, true);
-  return { plainText, excerpt };
+  const tree = articleTree(html, post);
+  const { plainText, excerpt, metrics } = wordpressSummary(tree, post.excerpt, true);
+  const firstImage = firstArticleImage(tree);
+  return { plainText, excerpt, metrics, ...(firstImage && { firstImage }) };
 }
 
 export function parsePreview(html: string, post: ArticleInfo, autoCover = false) {

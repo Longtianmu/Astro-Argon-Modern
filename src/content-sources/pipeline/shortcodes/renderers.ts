@@ -2,6 +2,8 @@
 import type { Element, ElementContent, Properties } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 
+import { t } from '../../../utils/i18n.ts';
+import siteConfig from '../../../config/index.ts';
 import { resolveIconSvg } from '../../../icons/index.ts';
 import { formatPhpDate } from '../../../utils/date.ts';
 import { h, isBlock, textNode } from '../hast.ts';
@@ -48,7 +50,7 @@ function resolveCollapseMeta(attrs: Record<string, string>): {
       : attrs.collapsed !== undefined
         ? !parseBooleanAttr(attrs.collapsed, true)
         : false;
-  const title = attrs.title || '点击展开';
+  const title = attrs.title || t('点击展开');
   const iconNode = createIconNode(attrs.icon);
 
   const headerChildren: ElementContent[] = [];
@@ -105,7 +107,7 @@ function resolveAlertMeta(
   const defaultIcon = isWarning ? 'exclamation-triangle' : 'info-circle';
   const iconNode =
     createIconNode(attrs.icon) ?? createIconNode(defaultIcon);
-  const title = attrs.title ?? (isWarning ? '警告' : '');
+  const title = attrs.title ?? (isWarning ? t('警告') : '');
 
   return { color, iconNode, title };
 }
@@ -191,9 +193,9 @@ export function renderProgressbarHast(
   content: ElementContent[],
 ): Element {
   const color = normalizeShortcodeColor(attrs.color, 'indigo');
-  const rawValue = Number.parseFloat(attrs.progress ?? attrs.value ?? '0');
+  const rawValue = Number.parseFloat(attrs.progress ?? attrs.value ?? '100');
   const val = Number.isFinite(rawValue)
-    ? Math.max(0, Math.min(100, Math.round(rawValue)))
+    ? Math.max(0, Math.min(100, rawValue))
     : 0;
   const shape = (attrs.shape || '').trim().toLowerCase();
   const className = ['argon-progressbar', `argon-sc-${color}`];
@@ -202,7 +204,7 @@ export function renderProgressbarHast(
   }
 
   const hasLabel = content.some((part) => part.type !== 'text' || part.value.trim());
-  const label = !attrs.text && hasLabel ? content : [textNode(attrs.text || '进度')];
+  const label = !attrs.text && hasLabel ? content : [textNode(attrs.text || t('进度'))];
   const customColor = /^#[\da-f]{6}$/i.test(attrs.color ?? '') ? attrs.color : undefined;
 
   return h(
@@ -246,13 +248,17 @@ export function renderTimelineItem(children: ElementContent[]): Element {
   ]);
 }
 
+function timelineLines(value: string, delimiter: string): ElementContent[] {
+  return value.split(delimiter).flatMap((part, index) => index ? [h('br'), textNode(part)] : [textNode(part)]);
+}
+
 export function renderTimelineHast(entries: TimelineEntry[]): Element {
   const items = entries.map((entry) =>
     renderTimelineItem([
-      h('div', { className: ['argon-timeline-time'] }, [textNode(entry.time)]),
+      h('div', { className: ['argon-timeline-time'] }, timelineLines(entry.time, '/')),
       h('div', { className: ['argon-timeline-card'] }, [
         h('div', { className: ['argon-timeline-title'] }, [textNode(entry.title)]),
-        h('div', { className: ['argon-timeline-content'] }, [textNode(entry.content)]),
+        h('div', { className: ['argon-timeline-content'] }, timelineLines(entry.content, '\n')),
       ]),
     ]),
   );
@@ -267,7 +273,7 @@ export function renderHiddenHast(
   const mode = (attrs.type || '').trim().toLowerCase() === 'background'
     ? 'background'
     : 'blur';
-  const tip = attrs.tip || '点击显示或隐藏内容';
+  const tip = attrs.tip || t('点击显示或隐藏内容');
   const className = ['argon-hidden', `argon-hidden-${mode}`];
   if (innerChildren.some(isBlock)) className.push('argon-hidden-block');
 
@@ -447,9 +453,9 @@ export function renderReferencesSectionHast(
   references: ReferenceEntry[],
 ): Element {
   const items = references.map((ref) => {
-    const backLinks: ElementContent[] = [];
+    const backLinks: ElementContent[] = ref.occurrences > 1 ? [textNode('^')] : [];
     for (let occ = 1; occ <= ref.occurrences; occ += 1) {
-      backLinks.push(textNode(' '));
+      const label = occ <= 26 ? String.fromCharCode(96 + occ) : String(occ);
       backLinks.push(
         h(
           'a',
@@ -458,10 +464,10 @@ export function renderReferencesSectionHast(
             href: `#argon-ref-src-${ref.index}-${occ}`,
             ariaLabel:
               ref.occurrences > 1
-                ? `返回正文第 ${occ} 处引用`
-                : '返回正文引用',
+                ? t('返回正文第 {number} 处引用', { number: occ })
+                : t('返回正文引用'),
           },
-          [textNode(ref.occurrences > 1 ? `↩ ${occ}` : '↩')],
+          [textNode(ref.occurrences > 1 ? label : '^')],
         ),
       );
     }
@@ -470,8 +476,8 @@ export function renderReferencesSectionHast(
       'li',
       { className: ['argon-reference-item'], id: `argon-ref-${ref.index}` },
       [
+        h('span', { className: ['argon-reference-links'], dataPagefindIgnore: '' }, backLinks),
         h(ref.note.some(isBlock) ? 'div' : 'span', { className: ['argon-reference-text'] }, ref.note),
-        ...backLinks,
       ],
     );
   });
@@ -480,10 +486,10 @@ export function renderReferencesSectionHast(
     'section',
     {
       className: ['argon-references'],
-      ariaLabel: '参考文献',
+      ariaLabel: siteConfig.posts.referenceTitle || t('参考文献'),
     },
     [
-      h('h2', { className: ['argon-references-title'] }, [textNode('参考文献')]),
+      h('div', { className: ['argon-references-title'], role: 'heading', ariaLevel: 3, dataPagefindIgnore: '' }, [textNode(siteConfig.posts.referenceTitle || t('参考'))]),
       h('ol', { className: ['argon-references-list'] }, items),
     ],
   );

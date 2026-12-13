@@ -9,16 +9,23 @@ import { visit } from 'unist-util-visit';
 
 import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
-import { buildExcerptFromPlain, displayTitle } from '@/utils/text';
+import { buildExcerptFromPlain, displayTitle, type ReadingCounts } from '@/utils/text';
 import { decodeSegment, pageHref } from '@/utils/url';
 
+import { hasCover, pageOptions } from './display';
+import { searchCard } from './post-meta';
 import { articleSummary } from './pipeline/summary';
 import { resolvePosts } from './taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from './types';
 
 function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false) {
   const html = entry.rendered?.html ?? '';
-  const { excerptText, plainText, metrics } = articleSummary(fromHtml(html, { fragment: true }), includeCode);
+  const { excerptText, plainText, metrics, hasSpoiler } = articleSummary(fromHtml(html, { fragment: true }), includeCode);
+  // 含遮罩的文章只使用排除隐藏内容后的统计，避免通过字数暴露剧透。
+  if (metrics.argon && !hasSpoiler) {
+    const fields = entry.rendered?.metadata?.frontmatter as { argonSourceCounts?: ReadingCounts } | undefined;
+    metrics.argon.source = fields?.argonSourceCounts;
+  }
   return { excerpt: entry.data.excerpt ?? buildExcerptFromPlain(excerptText, siteConfig.posts.excerptLength), plainText, metrics };
 }
 
@@ -48,9 +55,9 @@ async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
   };
 }
 
-export async function loadIndex(): Promise<ContentIndex> {
+export async function loadIndex({ includeDrafts = import.meta.env.DEV_SERVER } = {}): Promise<ContentIndex> {
   const { postsDir, pagesDir } = siteConfig.markdown;
-  const visible = ({ data }: CollectionEntry<'posts' | 'pages'>) => import.meta.env.DEV_SERVER || !data.draft;
+  const visible = ({ data }: CollectionEntry<'posts' | 'pages'>) => includeDrafts || !data.draft;
   const [entries, pages] = await Promise.all([
     existsSync(postsDir) ? getCollection('posts', visible) : [],
     existsSync(pagesDir) ? getCollection('pages', visible) : [],
@@ -62,7 +69,7 @@ export async function loadIndex(): Promise<ContentIndex> {
     const href = pageHref(path, path, path.includes('/'));
     if (paths.has(href)) throw new Error(`独立页面 "${paths.get(href)}" 与 "${id}" 生成了相同路径：${href}`);
     paths.set(href, id);
-    return { id, href };
+    return { id, href, updatedAt: data.updatedAt ?? data.publishedAt };
   });
   return { posts, pages: routes };
 }
@@ -109,16 +116,15 @@ export async function renderPost(post: PostItem, data: ContentRoutes) {
   return { Content, headings, post, metrics, excerpt };
 }
 
-function pageInfo(entry: CollectionEntry<'pages'>, includeCode = false) {
-  const { excerpt, plainText } = summary(entry, includeCode);
-  return { title: displayTitle(entry.data.title), excerpt, plainText };
-}
-
 export async function loadSearchPages(pages: PageItem[]): Promise<SearchPage[]> {
   return Promise.all(pages.map(async ({ id, href }) => {
     const entry = await getEntry('pages', id);
     if (!entry) throw new Error('找不到 Markdown 页面：' + id);
-    return { href, ...pageInfo(entry, true) };
+    const image = hasCover(pageOptions(entry.data.display).cover, true) && await coverInfo(entry.data);
+    const { title, author, publishedAt, updatedAt, display } = entry.data;
+    const { metrics, excerpt, plainText } = summary(entry, true);
+    const card = searchCard({ href, title, metrics, author, publishedAt, updatedAt, display }, true);
+    return { href, title: displayTitle(title), excerpt, plainText, card, cover: image ? image.cover : undefined };
   }));
 }
 

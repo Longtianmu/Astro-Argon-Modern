@@ -2,10 +2,13 @@
 import siteConfig from '@/config';
 import { normalizePath } from '@/utils/url';
 
+import { archiveCollections, homePosts, type ArchiveCollection } from './archives';
+import { hasCover, postOptions } from './display';
+import { searchCard } from './post-meta';
 import { ContentUnavailable } from './errors';
 import { resolveMenus } from './menus';
 import { groupByTerm, relatedPosts } from './taxonomy';
-import type { HomepageData, PageItem, PostItem, SearchEntry, SearchPage, TaxonomyItem } from './types';
+import type { ContentRoutes, HomepageData, PageItem, PostItem, SearchEntry, SearchPage, TaxonomyItem } from './types';
 
 export type * from './types';
 
@@ -25,12 +28,16 @@ function termSummary({ name, href, count }: TaxonomyItem) {
   return { name, href, count };
 }
 
+function newestFirst(posts: PostItem[]) {
+  return [...posts].sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id),
+  );
+}
+
 async function buildHomepageData(): Promise<HomepageData> {
   const source = await loadSource();
   const index = await source.loadIndex();
-  const chronological = [...index.posts].sort(
-    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id),
-  );
+  const chronological = newestFirst(index.posts);
   const posts = [...chronological].sort((a, b) => Number(b.pinned) - Number(a.pinned));
   // 置顶只影响博客首页，归档、分类和上下篇统一遵循发布时间。
   const categories = groupByTerm(chronological, 'categories');
@@ -81,8 +88,21 @@ async function listPosts(entries: PostItem[], page: number) {
 
 export function getPostPage(page = 1, initial: { data?: HomepageData } = {}) {
   return readWithIndex(initial, async (data) => {
-    const list = await listPosts(data.posts, page);
+    const list = await listPosts(homePosts(data.posts), page);
     return list && { ...list, sidebar: data.sidebar, hasFrontPage: data.pages?.some((item) => item.frontPage) };
+  });
+}
+
+export function getArchivePage(pathname: string, initial: { data?: HomepageData; group?: ArchiveCollection }) {
+  const path = normalizePath(pathname);
+  const suffix = path.match(/\/page\/([1-9]\d*)$/);
+  const currentPage = Number(suffix?.[1] ?? 1);
+  if (suffix && currentPage < 2) return;
+  return readWithIndex(initial, async (data, match) => {
+    const group = match?.group ?? archiveCollections(data.chronological).get(path.slice(0, suffix?.index));
+    if (!group || currentPage > Math.ceil(group.posts.length / siteConfig.pagination.pageSize)) return;
+    const list = await listPosts(group.posts, currentPage);
+    return list && { ...list, currentPage, group, sidebar: data.sidebar };
   });
 }
 
@@ -99,6 +119,35 @@ export function getTaxonomyPage(
     const list = await listPosts(term.posts, page);
     return list && { ...list, term, sidebar: data.sidebar };
   });
+}
+
+/** 构建时复用首页索引。开发服务器允许预览草稿，但订阅和站点地图始终只列公开内容。 */
+async function publicationIndex(includePages: boolean): Promise<ContentRoutes> {
+  if (!import.meta.env.WORDPRESS && !import.meta.env.DEV_SERVER) return getHomepageData();
+  const source = await loadSource();
+  return 'loadPublicationIndex' in source
+    ? source.loadPublicationIndex(includePages)
+    : source.loadIndex({ includeDrafts: false });
+}
+
+export async function getFeedPosts(): Promise<PostItem[]> {
+  const source = await loadSource();
+  // WordPress 只批量读取入选文章的正文，使用与卡片相同的摘要和剧透处理。
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const index = await publicationIndex(false);
+    const latest = newestFirst(index.posts).slice(0, 20);
+    if (!('loadPreviews' in source)) return latest;
+    const posts = await source.loadPreviews(latest);
+    if (posts.length === latest.length) return posts;
+  }
+  throw new ContentUnavailable('生成订阅期间文章持续变化。');
+}
+
+export async function getSitemapData() {
+  const { posts, pages } = await publicationIndex(true);
+  if (!pages) throw new ContentUnavailable('暂时无法读取完整的站点地图。');
+  const terms = [...groupByTerm(posts, 'categories'), ...groupByTerm(posts, 'tags')];
+  return { posts, pages, terms };
 }
 
 export async function getSearchIndex(): Promise<SearchEntry[]> {
@@ -121,6 +170,8 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
   const entries: SearchEntry[] = posts.map((post) => ({
     type: 'post',
     articleId: post.articleId,
+    card: searchCard(post),
+    cover: hasCover(postOptions(post).cover, false) ? post.cover : undefined,
     title: post.title,
     href: post.href,
     // 两种内容源均已选好摘要。检索正文还包含代码，不能用它再次生成摘要。

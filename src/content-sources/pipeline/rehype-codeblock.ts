@@ -4,9 +4,17 @@
 
 import type { Element, Root } from 'hast';
 
+import { toText } from 'hast-util-to-text';
+import { SKIP, visit } from 'unist-util-visit';
+import { t } from '../../utils/i18n.ts';
+import siteConfig from '../../config/index.ts';
+import type { highlight } from './highlight.ts';
 import { h, textNode } from './hast.ts';
 
-export const codeThemes = { light: 'github-light', dark: 'github-dark' } as const;
+const { codeTheme, codeWrap, codeLineNumbers, codeTransparentNumbers } = siteConfig.posts;
+export const codeThemes = codeTheme === 'vitesse'
+  ? { light: 'vitesse-light', dark: 'vitesse-dark' } as const
+  : { light: 'github-light', dark: 'github-dark' } as const;
 
 /**
  * 从 `<pre>` 节点或其子 `<code>` 节点提取代码语言标识，默认回退为 `TEXT`。
@@ -52,6 +60,7 @@ function createActionButton(
 
   return h('button', {
     type: 'button', className, dataCodeAction: action, title, ariaLabel: title,
+    ...((action === 'linenos' || action === 'wrap') && { ariaPressed: String(extraClass === 'is-active') }),
   }, [createSvgNode(svgPaths)]);
 }
 
@@ -60,38 +69,42 @@ export function wrapCodeblock(preNode: Element): Element {
 
   const title = h('div', { className: ['argon-code-header-left'] }, [
     h('span', { className: ['argon-code-dots'], ariaHidden: 'true' }, [h('i'), h('i'), h('i')]),
-    createActionButton('fold', '折叠或展开代码', [h('polyline', { points: '6 9 12 15 18 9' })]),
+    createActionButton('fold', t('折叠或展开代码'), [h('polyline', { points: '6 9 12 15 18 9' })]),
     h('span', { className: ['argon-code-lang'] }, [textNode(langUpper)]),
   ]);
   const actions = h('div', { className: ['argon-code-actions'] }, [
     createActionButton(
       'linenos',
-      '显示或隐藏行号',
+      t('显示或隐藏行号'),
       [
         h('line', { x1: '9', y1: '6', x2: '20', y2: '6' }),
         h('line', { x1: '9', y1: '12', x2: '20', y2: '12' }),
         h('line', { x1: '9', y1: '18', x2: '20', y2: '18' }),
         h('path', { d: 'M4 6h1v2M4 12h1.5L4 14h2M4 18h1.5a1 1 0 0 1 0 2H4' }),
       ],
-      'is-active',
+      codeLineNumbers ? 'is-active' : undefined,
     ),
-    createActionButton('wrap', '切换自动换行', [
+    createActionButton('wrap', t('切换自动换行'), [
       h('path', { d: 'M3 6h18M3 12h15a3 3 0 1 1 0 6h-4' }),
       h('polyline', { points: '16 16 14 18 16 20' }),
       h('line', { x1: '3', y1: '18', x2: '10', y2: '18' }),
-    ]),
-    createActionButton('fullscreen', '全屏查看代码', [
+    ], codeWrap ? 'is-active' : undefined),
+    createActionButton('fullscreen', t('全屏查看代码'), [
       h('polyline', { points: '15 3 21 3 21 9' }),
       h('polyline', { points: '9 21 3 21 3 15' }),
       h('line', { x1: '21', y1: '3', x2: '14', y2: '10' }),
       h('line', { x1: '3', y1: '21', x2: '10', y2: '14' }),
     ]),
-    createActionButton('copy', '复制代码', [
+    createActionButton('copy', t('复制代码'), [
       h('rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }),
       h('path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }),
     ]),
   ]);
-  return h('figure', { className: ['argon-codeblock'], dataCodeLang: langUpper }, [
+  const className = ['argon-codeblock'];
+  if (codeWrap) className.push('wrap-lines');
+  if (!codeLineNumbers) className.push('hide-line-numbers');
+  if (codeTransparentNumbers) className.push('transparent-numbers');
+  return h('figure', { className, dataCodeLang: langUpper }, [
     h('figcaption', { className: ['argon-code-header'], dataPagefindIgnore: '' }, [title, actions]),
     preNode,
   ]);
@@ -112,5 +125,50 @@ export function argonCodeblockTransformer() {
         }
       }
     },
+  };
+}
+
+/** 识别旧版 pre.code、带语言的 HTML 和 Gutenberg 代码，普通预格式化内容保持原样。 */
+export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) {
+  const language = extractCodeLanguage(pre).toLowerCase();
+  const classes = pre.properties.className ?? [];
+  if (classes.includes('no-hljs') || classes.includes('astro-code') ||
+    pre.children.some((child) => child.type === 'element' && child.tagName === 'code' &&
+      child.properties.className?.includes('no-hljs'))) return pre;
+  const marked = classes.includes('code') || classes.includes('wp-block-code') ||
+    pre.children.some((node) => node.type === 'element' && node.tagName === 'code');
+  if (language === 'text' && !marked) return pre;
+  const code = toText(pre);
+  const block = highlightCode?.(code, language) ?? h('pre', { tabIndex: 0 }, [
+    h('code', {}, code.split('\n').flatMap((line, index) => {
+      const span = h('span', { className: ['line'] }, [textNode(line)]);
+      return index === 0 ? [span] : [textNode('\n'), span];
+    })),
+  ]);
+  block.properties.class = 'astro-code';
+  block.properties.dataLanguage = language;
+  block.properties.id = pre.properties.id;
+  return wrapCodeblock(block);
+}
+
+/** 围栏已由 Astro 的 Shiki 插件处理，后解析出来的原始 HTML 在这里补齐。 */
+export function rehypeArticleMedia(highlighter: typeof highlight) {
+  return (tree: Root) => {
+    const blocks: Element[] = [];
+    visit(tree, 'element', (node) => {
+      if (node.properties.className?.includes('argon-codeblock')) return SKIP;
+      if (node.tagName === 'pre') {
+        blocks.push(node);
+        return SKIP;
+      }
+      if (node.tagName === 'img') {
+        node.properties.loading = siteConfig.posts.lazyImages && node.properties.loading !== 'eager' ? 'lazy' : 'eager';
+        node.properties.decoding ??= 'async';
+      }
+    });
+    for (const pre of blocks) {
+      const block = renderCodeBlock(pre, highlighter);
+      if (block !== pre) Object.assign(pre, block);
+    }
   };
 }

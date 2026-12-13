@@ -2,6 +2,7 @@
 import type { Element, Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 
+import { t } from '../../utils/i18n.ts';
 import { scanShortcodes } from '@/utils/shortcodes';
 
 import { visibleText } from '../pipeline/hast';
@@ -65,7 +66,7 @@ function labelFriendLinks(content: Element) {
     const icon = link.children.find((child) => child.type === 'element' && child.tagName === 'i');
     if (icon?.type !== 'element') continue;
     const label = icon.properties.className?.find((token) => token.startsWith('fa-'));
-    if (label) link.properties.ariaLabel ??= label === 'fa-angle-right' ? '前往' + name : name + ' · ' + label.slice(3);
+    if (label) link.properties.ariaLabel ??= label === 'fa-angle-right' ? t('前往{name}', { name }) : name + ' · ' + label.slice(3);
   }
 }
 

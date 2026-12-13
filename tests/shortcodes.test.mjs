@@ -28,6 +28,19 @@ const sources = {
 };
 
 for (const [name, render] of Object.entries(sources)) {
+  test(name + ' 进度值缺省为 100，保留小数且限定范围，时间线分行与星期格式一致', async () => {
+    for (const [attr, expected] of [['', '100'], [' progress="12.3"', '12.3'], [' value="-3"', '0'], [' progress="140"', '100']]) {
+      const html = await render('[progressbar' + attr + ']进度[/progressbar]');
+      assert.ok(html.includes('aria-valuenow="' + expected + '"'));
+      assert.ok(html.includes('width: ' + expected + '%'));
+      assert.ok(html.includes('>' + expected + '%</span>'));
+    }
+    const html = await render('[timeline]2025/11|第一站|渡轮|栈桥[/timeline]\n\n[post_time format="Y D"][/post_time]');
+    assert.match(html, /2025<br>11/);
+    assert.match(html, /渡轮<br>栈桥/);
+    assert.match(html, /2026 Thu/);
+  });
+
   test(name + ' 保留属性内的右方括号、同名嵌套和结尾正文', async () => {
     const html = await render('[collapse title="说明 [1]"]前[collapse]内[/collapse]后[/collapse]尾');
     assert.match(html, /说明 \[1\]/);
@@ -55,6 +68,9 @@ for (const [name, render] of Object.entries(sources)) {
     assert.equal(html.match(/href="#argon-ref-1"/g)?.length, 2);
     assert.match(html, /href="#argon-ref-src-1-2"/);
     assert.match(html, /href="#argon-ref-src-2-1"/);
+    assert.match(html, /class="argon-references-title"[^>]*role="heading"/);
+    assert.doesNotMatch(html, /<h[1-6][^>]+argon-references-title/);
+    assert.ok(html.indexOf('href="#argon-ref-src-1-2"') < html.indexOf('class="argon-reference-text"'));
   });
 
   test(name + ' 略过短代码只影响自动摘要，搜索文字和阅读统计不变', async () => {
@@ -118,11 +134,20 @@ test('检索可收录行内代码和整段代码，摘要和阅读统计保持�
   assert.deepEqual(result.metrics, summary.articleSummary(tree).metrics);
 });
 
+test('Argon 正文按展开前的短代码计数，列表只计上标并保留行内格式的分词边界', async () => {
+  const { code, metadata } = await markdown.render('前[ref]一<strong>二</strong>[/ref]后', { frontmatter: {} });
+  const { metrics } = summary.articleSummary(fromHtml(code, { fragment: true }));
+  assert.deepEqual(metadata.frontmatter.argonSourceCounts, { han: 4, words: 6, lines: 0 });
+  assert.deepEqual(metrics.argon.list, { han: 2, words: 3, lines: 0 });
+  assert.equal(metrics.wordCount, 4);
+});
+
 test('汉字、单词和代码行分别按设定速度估算阅读时长，不影响总字数', () => {
   const text = '文'.repeat(120) + ' example'.repeat(20);
   const code = 'line();\n'.repeat(4);
   const tree = fromHtml(`<p>${text}</p><pre><code>${code}</code></pre>`, { fragment: true });
-  const metrics = summary.articleSummary(tree).metrics;
+  const { argon, ...metrics } = summary.articleSummary(tree).metrics;
+  assert.deepEqual(argon.list, { han: 120, words: 21, lines: 4 });
   assert.deepEqual(metrics, readingMetrics(text, 4, siteConfig.posts.readingSpeed));
   assert.equal(metrics.wordCount, 144);
   assert.deepEqual(readingMetrics(text, 4, { han: 240, words: 80, lines: 32 }), {

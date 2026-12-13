@@ -4,6 +4,7 @@ import type { Root, RootContent } from 'hast';
 import siteConfig from '@/config';
 import { readingMetrics } from '@/utils/text';
 
+import { argonCounts } from './argon-counts';
 import { formulaSource, isSpoiler, skipInText, visibleText } from './hast';
 
 const ignoredClasses = new Set([
@@ -56,6 +57,7 @@ export function articleSummary(tree: Root, includeCode = false, shortcodes = sit
   const excerptText = shortcodes === 'omit' ? collect(true) : text;
   const plainText = searchCode.length ? [text, ...searchCode].join(' ').replace(/\s+/g, ' ').trim() : text;
   const metrics = readingMetrics(text, lines, siteConfig.posts.readingSpeed);
+  if (siteConfig.posts.argonCounting) metrics.argon = { list: argonCounts(tree) };
   if (hideReadingTime) metrics.hideReadingTime = true;
   return { text, excerptText, metrics, plainText, hasSpoiler };
 }

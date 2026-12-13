@@ -82,12 +82,16 @@ function mockWordPress(t) {
     delays.get(label)?.();
     if (failures.has(resource)) return new Response(null, { status: 503 });
     const fields = query.get('_fields').split(',');
+    const embeds = query.get('_embed')?.split(',') ?? [];
     if (resource === 'posts' && fields.includes('excerpt')) assert.equal(query.get('excerpt_length'), '0');
     const selected = (resource === 'posts' ? posts : pages).filter((item) =>
       item.status === 'publish' && (!ids || ids.includes(item.id)),
     );
     return Response.json(selected.map((item) => {
       const result = Object.fromEntries(fields.map((key) => [key, item[key]]));
+      if (result._embedded) {
+        result._embedded = Object.fromEntries(Object.entries(result._embedded).filter(([key]) => embeds.includes(key)));
+      }
       if (fields.includes('content.protected')) result.content = { protected: item.content.protected };
       return result;
     }), { headers: { 'X-WP-Total': String(selected.length), 'X-WP-TotalPages': '1' } });
@@ -105,11 +109,12 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
     const env = { ...testBindings, WP_PUBLIC_WINDOW: String(publicWindow), WP_CACHE_TTL: String(ttl) };
 
     // 详情渲染会动态导入 HTML 解析器，在 runnerImport 关闭模块环境前完成整个场景。
-    globalThis.runWordPressCacheTest = (wp, config) => run(wp, { ...source, advance, config });
+    globalThis.runWordPressCacheTest = (wp, config, routes) => run(wp, { ...source, advance, config, routes });
     t.after(() => { delete globalThis.runWordPressCacheTest; });
     await runnerImport('virtual:wordpress-cache-test', {
       configFile: false,
       envDir: false,
+      define: { 'import.meta.env.WORDPRESS': 'true' },
       resolve: { alias: testAliases },
       plugins: [{
         name: 'wordpress-cache-test',
@@ -119,13 +124,166 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
         load(id) {
           if (id === '\0cloudflare:workers') return 'export const env = ' + JSON.stringify(env);
           if (id === '\0virtual:wordpress-cache-test') {
-            return 'import * as wp from "@/content-sources/wordpress/index.ts"; import config from "@/config"; await globalThis.runWordPressCacheTest(wp, config);';
+            return `
+              import * as wp from "@/content-sources/wordpress/index.ts";
+              import config from "@/config";
+              import { getPostPage, getArchivePage, getPostDetail } from "@/content-sources";
+              import { postOptions } from "@/content-sources/display";
+              import { postMeta } from "@/content-sources/post-meta";
+              import { GET as search } from "@/pages/search-index.json.ts";
+              await globalThis.runWordPressCacheTest(wp, config, {
+                getPostPage, getArchivePage, getPostDetail, search,
+                meta: (post, detail) => postMeta(post, postOptions(post), detail),
+              });`;
           }
         },
       }],
     });
   });
 }
+
+function embeddedPost() {
+  const category = { id: 4, name: '旅行', slug: 'travel', taxonomy: 'category', parent: 0, description: '' };
+  const tag = { id: 9, name: '海岸', slug: 'coast', taxonomy: 'post_tag', description: '' };
+  return {
+    'wp:term': [[category], [tag]],
+    'wp:featuredmedia': [{ source_url: origin + '/coast.jpg' }],
+    author: [{ name: '甲 &amp; 乙' }],
+  };
+}
+
+async function searchIndex(routes) {
+  const response = await routes.search();
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  return response.json();
+}
+
+for (const window of [0, 30]) {
+  scenario(`搜索 JSON 继承列表信息、逐篇覆盖和简洁模式（正文缓存 ${window} 秒）`, async (_, { config, routes, posts, pages }) => {
+    posts[0]._embedded = embeddedPost();
+    posts[1].content.rendered = '<p>渡轮[hide_reading_time][/hide_reading_time]</p>';
+    posts[2].content.rendered = '<p>源站已移除标记</p>';
+    pages[0]._embedded = embeddedPost();
+    Object.assign(config.pages, { showCover: true, showAuthor: true });
+    Object.assign(config.posts, {
+      cardStyle: 'side', simpleMeta: true, simpleMetaScope: 'detail', showAuthor: true, dateFormat: 'DMY',
+      metaOrder: ['author', 'categories', 'published', 'updated', 'words', 'reading'],
+    });
+    config.articleOverrides['wp/2'] = { simpleMetaScope: 'both', hideReadingScope: 'time' };
+    config.articleOverrides['wp/3'] = { simpleMetaScope: 'both', showWordCount: false, showReadingTime: false };
+    const results = await searchIndex(routes);
+    const { posts: cards } = await routes.getPostPage();
+    for (const post of cards) {
+      const result = results.find((item) => item.articleId === post.articleId);
+      assert.deepEqual(result.card.visible, JSON.parse(JSON.stringify(routes.meta(post).visible)));
+      assert.equal(result.cover, post.cover);
+    }
+    const [first, second, third, page] = results;
+    const fields = (card) => card.visible.map(({ id }) => id);
+    assert.equal(first.card.cardStyle, 'side');
+    assert.match(first.cover, /\/coast\.jpg$/);
+    assert.deepEqual(first.card.tags, [{ name: '海岸', href: '/tags/coast' }]);
+    assert.deepEqual(fields(first.card), ['author', 'categories', 'published', 'words', 'reading']);
+    assert.equal(first.card.visible[0].text, '甲 & 乙');
+    assert.equal(first.card.visible[2].text, '01-1-2026 20:00');
+    assert.deepEqual(fields(second.card), ['words']);
+    assert.deepEqual(fields(third.card), []);
+    assert.equal(page.type, 'page');
+    assert.deepEqual(fields(page.card), ['author']);
+    assert.equal(page.cover, first.cover);
+    const { body } = await routes.getPostDetail(first.href, {});
+    const detail = routes.meta({ ...body.post, metrics: body.metrics }, true);
+    assert.deepEqual(fields(detail), ['words', 'reading']);
+    assert.deepEqual(detail.visible.map((item) => item.text), first.card.visible.slice(-2).map((item) => item.text));
+
+    // 即使搜索文字和正文已缓存，显示设置仍由当前配置决定。
+    config.articleOverrides['wp/1'] = {
+      cover: 'detail', showPublished: false, showUpdated: false, showCategories: false,
+      showAuthor: false, showWordCount: false, showReadingTime: false,
+    };
+    config.articleOverrides['wp/2'].hideReadingScope = 'row';
+    config.articleOverrides['wp/3'] = { simpleMetaScope: 'both' };
+    config.posts.showListTags = false;
+    config.search.includePages = false;
+    const warm = await searchIndex(routes);
+    assert.equal(warm.length, 3);
+    assert.deepEqual(warm.map(({ card }) => fields(card)), [[], [], ['words', 'reading']]);
+    assert.equal(warm[0].cover, undefined);
+    assert.equal(warm[0].card.tags, undefined);
+    assert.deepEqual(warm[0].tags, ['海岸']);
+  }, window);
+}
+
+scenario('源站作者、分类名称或标签变动后，搜索结果中的作者归档与列表同步', async (_, { config, routes, posts }) => {
+  posts[0]._embedded = embeddedPost();
+  config.posts.showAuthor = true;
+  config.posts.excludeTags = ['coast'];
+  const home = await routes.getPostPage();
+  assert.deepEqual(home.posts.map(({ id }) => id), ['2', '3']);
+  assert.equal(home.sidebar.stats.postCount, 3);
+  const [first] = await searchIndex(routes);
+  const author = (entry) => entry.card.visible.find(({ id }) => id === 'author').links[0].href;
+  assert.equal((await routes.getArchivePage(author(first), {})).posts[0].articleId, 'wp/1');
+  const { author: authors, 'wp:term': [[category], [tag]] } = posts[0]._embedded;
+  authors[0].name = '新作者';
+  const [renamed] = await searchIndex(routes);
+  const archive = await routes.getArchivePage(author(renamed), {});
+  assert.equal(archive?.posts[0].author, '新作者');
+  assert.equal(await routes.getArchivePage(author(first), {}), undefined);
+  category.name = '旅途';
+  tag.name = '沙滩';
+  const [updated] = await searchIndex(routes);
+  const refreshed = await routes.getArchivePage(author(updated), {});
+  assert.deepEqual(refreshed.posts[0].tags.map(({ name }) => name), updated.tags);
+  assert.deepEqual(refreshed.posts[0].categories.map(({ name }) => name), updated.categories);
+  assert.equal((await routes.getArchivePage('/archives/by/date/2026', {})).posts.length, 3);
+  config.posts.archiveMonths = false;
+  assert.equal(await routes.getArchivePage('/archives/by/date/2026-01', {}), undefined);
+}, 0);
+
+scenario('REST 详情按需高亮旧代码，重复脚注保留双向链接，搜索不带出剧透', async (_, { config, routes, posts }) => {
+  config.posts.referenceTitle = '资料来源';
+  const note = '&lt;a href=&quot;/entry-2&quot;&gt;路线图&lt;/a&gt;';
+  const marker = (i) => `<sup class="reference" id="ref_5_${i}" data-content="${note}">` +
+    '<a class="reference-link" href="#ref_5">[5]</a></sup>';
+  posts[0].content.rendered = '<pre class="code language-js">const a = 42;</pre>' +
+    '<pre class="no-hljs"><code class="language-js">原文</code></pre>' +
+    '<p>沿途' + marker(1) + '停靠' + marker(2) + '</p><span class="argon-hidden-text">谜底</span>';
+  const [first, second] = await searchIndex(routes);
+  const { body: { html } } = await routes.getPostDetail(first.href, {});
+  assert.match(html, /--shiki-/);
+  assert.equal(html.match(/data-code-action=/g)?.length, 5);
+  assert.equal(html.match(/class="argon-ref-back"/g)?.length, 2);
+  assert.equal(html.match(/class="argon-ref-link"/g)?.length, 2);
+  assert.ok(html.includes('href="' + second.href + '">路线图'));
+  assert.match(html, /argon-references-title[^>]*>资料来源</);
+  assert.match(html, /<argon-hidden[^>]*data-revealed="false"[^>]*>.*谜底.*<\/argon-hidden>/);
+  assert.doesNotMatch(first.plainText, /谜底|资料来源/);
+  assert.equal(first.plainText.match(/路线图/g)?.length, 1);
+});
+
+scenario('首图在搜索、列表和详情中跳过背景、头像、已有脚注和明确排除的图片', async (wp, { config, posts, pages }) => {
+  config.posts.autoCover = true;
+  config.pages.showCover = true;
+  const body = '<div class="wp-block-cover" style="background-image:url(/background.jpg)"></div>' +
+    '<img class="friend-link-avatar" src="/avatar.jpg"><img data-no-preview src="/excluded.png">' +
+    '<div class="reference-list-container"><ol class="reference-list"><li><img src="/note.jpg"></li></ol></div>' +
+    '<img data-src="/coast.jpg" width="640" height="480"><img src="/map.jpg" loading="eager">';
+  posts[0].content.rendered = pages[0].content.rendered = body;
+  pages[0]._embedded = { 'wp:featuredmedia': [{ source_url: 'data:,' }] };
+  const index = await wp.loadIndex();
+  const detail = await wp.renderPost(index.posts[0], index);
+  assert.match(detail.post.cover, /\/coast\.jpg$/);
+  assert.match(detail.html, /<img [^>]*coast\.jpg[^>]*loading="lazy"/);
+  assert.match(detail.html, /<img [^>]*map\.jpg[^>]*loading="eager"/);
+  assert.match(detail.html, /width="640" height="480"/);
+  assert.equal((await wp.loadPreviews(index.posts))[0].cover, detail.post.cover);
+  assert.equal((await wp.loadSearchPosts())[0].cover, detail.post.cover);
+  assert.equal((await wp.loadSearchPages())[0].cover, detail.post.cover);
+  assert.equal((await wp.renderPage('11', index)).cover, detail.post.cover);
+  config.posts.lazyImages = false;
+  assert.doesNotMatch((await wp.renderPost(index.posts[0], index)).html, /loading="lazy"/);
+});
 
 scenario('首图按文章启用，推荐共用批量请求，独立页保留特色图和阅读数据', async (wp, { config, requests, posts, pages }) => {
   config.articleOverrides['wp/1'] = { autoCover: true };
@@ -150,6 +308,11 @@ scenario('首图按文章启用，推荐共用批量请求，独立页保留特�
   assert.match(page.cover, /\/page\.jpg$/);
   assert.equal(page.publishedAt.toISOString(), '2026-01-01T12:00:00.000Z');
   assert.ok(page.metrics.wordCount > 0);
+  const search = await wp.loadSearchPosts();
+  assert.equal(search[0].cover, detail.post.cover);
+  assert.equal(search[1].cover, detail.related[0].cover);
+  config.articleOverrides['wp/1'] = { autoCover: false };
+  assert.equal((await wp.loadSearchPosts())[0].cover, undefined);
 });
 
 for (const window of [0, 30]) {
@@ -377,7 +540,10 @@ scenario('独立页与文章共用作者、标题和摘要，搜索只展示公�
   assert.equal(detail.excerpt, '手写 API 简介');
   assert.deepEqual((await wp.loadSearchPages()).map((page) => page.href), ['/', '/pages/12']);
   pages[1].content.protected = true;
-  assert.deepEqual(await wp.loadSearchPages(), [
+  const results = await wp.loadSearchPages();
+  assert.deepEqual(results[0].card.visible, []);
+  assert.equal(results[0].card.cardStyle, 'overlay');
+  assert.deepEqual(results.map(({ card, ...entry }) => entry), [
     { title: detail.title, excerpt: detail.excerpt, href: '/', plainText: '首页文字' },
   ]);
   pages[0].status = 'draft';

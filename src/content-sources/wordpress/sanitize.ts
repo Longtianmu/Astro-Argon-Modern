@@ -39,7 +39,7 @@ const schema: Schema = {
     ...defaultSchema.attributes,
     '*': [
       ...defaultSchema.attributes!['*'],
-      'dataPagefindIgnore',
+      'dataPagefindIgnore', 'dataNoPreview',
       ['className', ...wordpressClasses, ...argonClasses, 'katex', 'katex-display'],
     ],
     'argon-github': [
@@ -51,8 +51,8 @@ const schema: Schema = {
     details: [['style', blockColor]],
     summary: [...defaultSchema.attributes!.summary, ['style', blockColor]],
     i: [['className', 'collapse-icon', /^fa-[\w-]+$/]],
-    pre: ['dataLanguage', 'dataLang', ['className', /^lang(?:uage)?-/, 'wp-block-code', 'wp-block-preformatted']],
-    code: ['dataLanguage', 'dataLang', ['className', /^lang(?:uage)?-/]],
+    pre: ['dataLanguage', 'dataLang', ['className', /^lang(?:uage)?-/, 'wp-block-code', 'wp-block-preformatted', 'code', 'no-hljs']],
+    code: ['dataLanguage', 'dataLang', ['className', /^lang(?:uage)?-/, 'no-hljs']],
     img: ['src', 'srcSet', 'sizes', 'loading', 'decoding', 'dataFullUrl'],
     source: ['src', 'srcSet', 'sizes', 'type', 'media'],
     video: ['src', 'controls', 'poster', 'preload', 'playsInline', 'muted', 'loop', 'autoPlay'],

@@ -1,6 +1,8 @@
 /** 清理 WordPress 媒体的懒加载属性与图文包装，还原为标准的原生媒体元素。 */
 import type { Element } from 'hast';
 
+import siteConfig from '@/config';
+import { t } from '../../utils/i18n.ts';
 import { parseHttpUrl } from '@/utils/url';
 
 import { h, textNode } from '../pipeline/hast';
@@ -36,6 +38,9 @@ export function featuredImage(image: FeaturedImage, base: URL, proxy: MediaProxy
 }
 
 const backgroundImage = /(?:^|;)\s*background-image\s*:\s*url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)'"]+))\s*\)/i;
+const nonArticleMedia = new Set([
+  'friend-link-avatar', 'wp-block-cover__image-background', 'wp-smiley', 'reference-list-container', 'reference-list',
+]);
 
 /** 仅从已知播放器提取视频标识，生成普通观看链接，不透传播放器参数或脚本。 */
 function videoLink(src: unknown) {
@@ -60,9 +65,11 @@ function videoLink(src: unknown) {
 /** 清理远程 HTML 前只提取结构信息，原始 CSS 和插件属性仍由清理器移除。 */
 export function restoreMedia(node: Element) {
   const props = node.properties;
+  // 列表和搜索在解析媒体地址前挑选首图，与详情共用相同的排除范围。
+  if (props.className?.some((name) => nonArticleMedia.has(name))) props.dataNoPreview = '';
   if (node.tagName === 'iframe') {
     const href = videoLink(props.dataSrc || props.dataLazySrc || props.src);
-    if (href) Object.assign(node, h('a', { href, target: '_blank', dataPagefindIgnore: '' }, [textNode('观看视频')]));
+    if (href) Object.assign(node, h('a', { href, target: '_blank', dataPagefindIgnore: '' }, [textNode(t('观看视频'))]));
     return;
   }
   if (node.tagName === 'div' || node.tagName === 'figure' || node.tagName === 'section') {
@@ -101,15 +108,9 @@ export function resolveMedia(node: Element, links: WordPressLinks) {
     props.playsInline = true;
   }
   if (node.tagName === 'img') {
-    if (props.className?.includes('friend-link-avatar')) {
-      props.alt ??= '';
-      props.dataNoPreview = '';
-    }
-    if (props.className?.some((name) => name === 'wp-block-cover__image-background' || name === 'wp-smiley')) {
-      props.dataNoPreview = '';
-    }
+    if (props.className?.includes('friend-link-avatar')) props.alt ??= '';
     if (typeof props.dataFullUrl === 'string') props.dataFullUrl = links.media(props.dataFullUrl);
-    props.loading = 'lazy';
+    props.loading = !siteConfig.posts.lazyImages || props.loading === 'eager' ? 'eager' : 'lazy';
     props.decoding = 'async';
   }
   if (typeof props.srcSet === 'string') {

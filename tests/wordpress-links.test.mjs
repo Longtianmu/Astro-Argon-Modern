@@ -66,6 +66,7 @@ test('附件查询由源站或媒体代理处理，不误指向当前文章或�
 test('普通搜索、美化搜索、年/月/日归档保留额外参数，正确区分空格和加号', async () => {
   for (const [source, expected] of [
     ['/?s=Astro', '/search?q=Astro'],
+    ['/?s=沿着海岸线&post_type=post', '/search?post_type=post&q=' + encodeURIComponent('沿着海岸线')],
     ['/search/C%2B%2B+guide/page/2/', '/search?q=C%2B%2B+guide'],
     ['/search/WordPress/?ref=old', '/search?ref=old&q=WordPress'],
     ['/?m=20260105', '/archives?date=2026-01-05'],

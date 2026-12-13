@@ -1,9 +1,10 @@
+/** 合并全站默认值、按永久 ID 覆盖的本地规则与单篇文章的 display 字段。 */
 import siteConfig from '@/config';
 import type { DisplayOptions } from '@/config/schema';
 import type { PostItem } from './types';
 
 export type HeadingItem = Pick<PostItem, 'title' | 'href' | 'cover' | 'coverSrcset' | 'display' | 'metrics' | 'author' | 'articleId'> &
-  Partial<Pick<PostItem, 'publishedAt' | 'updatedAt' | 'categories' | 'pinned'>>;
+  Partial<Pick<PostItem, 'publishedAt' | 'updatedAt' | 'categories' | 'tags' | 'pinned'>>;
 
 type Presentation = { articleId?: string; display?: DisplayOptions };
 

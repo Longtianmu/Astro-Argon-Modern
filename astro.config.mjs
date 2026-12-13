@@ -21,8 +21,10 @@ import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig, siteConfigSchema } from './src/config/index.ts';
 import { devVarsFile, settingsFile } from './src/config/site-files.ts';
 import { siteInputPath } from './src/config/site-input.ts';
+import { footnoteBackLabel, t, themeI18n } from './src/utils/i18n.ts';
+import { highlight } from './src/content-sources/pipeline/highlight.ts';
 import { wrapTables } from './src/content-sources/pipeline/hast.ts';
-import { argonCodeblockTransformer, codeThemes } from './src/content-sources/pipeline/rehype-codeblock.ts';
+import { argonCodeblockTransformer, codeThemes, rehypeArticleMedia } from './src/content-sources/pipeline/rehype-codeblock.ts';
 import { rehypeHeadingOutline, rehypeRestoreArticle } from './src/content-sources/pipeline/rehype-headings.ts';
 import {
   rehypeArgonShortcodes,
@@ -90,10 +92,11 @@ export default defineConfig({
   markdown: {
     processor: unified({
       smartypants: false,
+      remarkRehype: { footnoteLabel: t('脚注'), footnoteBackLabel },
       remarkPlugins: [remarkArgonShortcodes, remarkMath],
       rehypePlugins: [
         rehypeKatex, rehypeRaw, rehypeArgonShortcodes, () => wrapTables,
-        rehypeHeadingOutline, rehypeHeadingIds, rehypeRestoreArticle,
+        rehypeHeadingOutline, rehypeHeadingIds, rehypeRestoreArticle, () => rehypeArticleMedia(highlight),
       ],
     }),
     shikiConfig: {
@@ -127,6 +130,7 @@ export default defineConfig({
     define: {
       'import.meta.env.WORDPRESS': wordpress,
       'import.meta.env.SITE_TIME_ZONE': JSON.stringify(siteConfig.site.timeZone),
+      'import.meta.env.THEME_I18N': JSON.stringify(themeI18n),
     },
   },
 });

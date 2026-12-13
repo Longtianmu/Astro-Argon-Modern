@@ -17,9 +17,39 @@ function render(html) {
   const detail = wordpress.parseArticle(html, wordpressOrigin + '/post/', dates, { posts: [] });
   assert.equal(card.excerpt, detail.excerpt);
   assert.equal(search.excerpt, detail.excerpt);
+  assert.deepEqual(search.metrics, card.metrics);
   assert.deepEqual(card.metrics, detail.metrics);
   return { ...detail, plainText: search.plainText };
 }
+
+test('旧版 pre.code 和标准 HTML 代码启用工具栏，普通排版与显式关闭高亮的块保留原文', () => {
+  const { html, plainText } = render(
+    '<pre id="old" class="code">old &lt; 5<br>next</pre>' +
+    '<pre><code class="language-js">newCode()</code></pre>' +
+    '<pre class="wp-block-preformatted">  列一    列二</pre>' +
+    '<pre class="code no-hljs">原文</pre>' +
+    '<pre><code class="language-js no-hljs">asText()</code></pre>',
+  );
+  assert.equal(html.match(/data-code-action=/g)?.length, 10);
+  assert.match(html, /data-code-lang="TEXT".*id="wp-old"/s);
+  assert.match(html, /data-code-lang="JS"/);
+  assert.match(html, /<pre class="wp-block-preformatted">  列一    列二<\/pre>/);
+  assert.match(html, /<pre class="code no-hljs">原文<\/pre>/);
+  assert.match(html, /<pre><code class="language-js no-hljs">asText\(\)<\/code><\/pre>/);
+  assert.equal(plainText, 'old < 5 next newCode() 列一 列二 原文 asText()');
+});
+
+test('原主题已渲染和未展开的进度条使用相同的百分比、宽度与读屏数值', () => {
+  const legacy = (value) => '<div class="progress-wrapper">' +
+    '<div class="progress-info"><div class="progress-label">完成</div>' +
+    '<div class="progress-percentage"><span>' + value + '%</span></div></div>' +
+    '<div class="progress"><div class="progress-bar bg-success" style="width:75%"></div></div></div>';
+  const { html } = render(legacy('100') + legacy('12.3') +
+    '<p>[progressbar]完成[/progressbar]</p><p>[progressbar progress="12.3"]进度[/progressbar]</p>');
+  for (const pattern of [/aria-valuenow="([\d.]+)"/g, /style="width: ([\d.]+)%"/g, /class="argon-progressbar-value">([\d.]+)%/g]) {
+    assert.deepEqual(Array.from(html.matchAll(pattern), (match) => match[1]), ['100', '12.3', '100', '12.3']);
+  }
+});
 
 test('Gutenberg 封面优先保留已有背景媒体，旧版 section 只补背景图且不带入远程样式', () => {
   const { html } = render(
@@ -66,7 +96,9 @@ test('截断的剧透和附加的阅读全文链接不进入列表、详情或�
     const info = { ...dates, excerpt: text.renderedExcerpt(source, dates) };
     assert.equal(text.parsePreview(body, info).excerpt, expected);
     assert.equal(wordpress.parseArticle(body, wordpressOrigin + '/post/', info, { posts: [] }).excerpt, expected);
-    assert.deepEqual(text.searchFields(body, info), { excerpt: expected, plainText: '开头' });
+    const { metrics, ...fields } = text.searchFields(body, info);
+    assert.deepEqual(fields, { excerpt: expected, plainText: '开头' });
+    assert.deepEqual(metrics, text.parsePreview(body, info).metrics);
   }
 });
 

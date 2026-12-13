@@ -67,26 +67,35 @@ export function resolvePosts(entries: SourcePost[]): PostItem[] {
 /** 同标签优先，其次比较共同分类数。分数相同沿用索引中的发布时间倒序。 */
 export function relatedPosts(
   current: PostItem, chronological: PostItem[], count: number,
-  { relatedBy, relatedSort }: Pick<typeof siteConfig.posts, 'relatedBy' | 'relatedSort'> = siteConfig.posts,
+  { relatedBy, relatedSort, relatedOrder = 'auto' }: Pick<typeof siteConfig.posts, 'relatedBy' | 'relatedSort'> &
+    Partial<Pick<typeof siteConfig.posts, 'relatedOrder'>> = siteConfig.posts,
 ) {
   if (!count) return [];
   const tags = new Set(current.tags.map((term) => term.slug));
   const categories = new Set(current.categories.map((term) => term.slug));
+  const ascending = ['oldest', 'title', 'author', 'id'].includes(relatedSort);
+  const sign = relatedOrder === 'auto' || (relatedOrder === 'asc') === ascending ? 1 : -1;
   return chronological
     .filter((post) => post.id !== current.id)
     .map((post) => ({
       post,
+      random: relatedSort === 'random' ? Math.random() : 0,
       tags: relatedBy === 'categories' ? 0 : post.tags.filter((term) => tags.has(term.slug)).length,
       categories: relatedBy === 'tags' ? 0 : post.categories.filter((term) => categories.has(term.slug)).length,
     }))
     .filter((match) => match.tags || match.categories)
     .sort((a, b) => {
       switch (relatedSort) {
-        case 'newest': return b.post.publishedAt.getTime() - a.post.publishedAt.getTime();
-        case 'oldest': return a.post.publishedAt.getTime() - b.post.publishedAt.getTime();
-        case 'updated': return (b.post.updatedAt ?? b.post.publishedAt).getTime() - (a.post.updatedAt ?? a.post.publishedAt).getTime();
-        case 'title': return a.post.title.localeCompare(b.post.title, siteConfig.site.lang);
-        case 'relevance': return b.tags - a.tags || b.categories - a.categories;
+        case 'newest': return sign * (b.post.publishedAt.getTime() - a.post.publishedAt.getTime());
+        case 'oldest': return sign * (a.post.publishedAt.getTime() - b.post.publishedAt.getTime());
+        case 'updated': return sign * ((b.post.updatedAt ?? b.post.publishedAt).getTime() - (a.post.updatedAt ?? a.post.publishedAt).getTime());
+        case 'title': return sign * a.post.title.localeCompare(b.post.title, siteConfig.site.lang);
+        case 'author': return sign * (a.post.author || siteConfig.site.author.name)
+          .localeCompare(b.post.author || siteConfig.site.author.name, siteConfig.site.lang);
+        case 'id': return sign * (a.post.articleId ?? a.post.id)
+          .localeCompare(b.post.articleId ?? b.post.id, siteConfig.site.lang, { numeric: true });
+        case 'random': return a.random - b.random;
+        case 'relevance': return sign * (b.tags - a.tags || b.categories - a.categories);
       }
     })
     .slice(0, count)

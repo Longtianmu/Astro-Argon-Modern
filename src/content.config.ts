@@ -40,6 +40,13 @@ function markdownFiles(base: string) {
       // 时间短代码与首图候选均在集合加载时确定，配置切换时需重新解析缓存条目。
       const settings = context.generateDigest({
         timeZone: siteConfig.site.timeZone,
+        lang: siteConfig.site.lang,
+        codeTheme: siteConfig.posts.codeTheme,
+        codeWrap: siteConfig.posts.codeWrap,
+        codeLineNumbers: siteConfig.posts.codeLineNumbers,
+        codeTransparentNumbers: siteConfig.posts.codeTransparentNumbers,
+        lazyImages: siteConfig.posts.lazyImages,
+        referenceTitle: siteConfig.posts.referenceTitle,
         autoCover: siteConfig.posts.autoCover,
         overrides: Object.entries(siteConfig.articleOverrides).flatMap(([id, rule]) =>
           rule.autoCover === undefined ? [] : [[id, rule.autoCover]]),
@@ -89,7 +96,7 @@ const pages = defineCollection({
   loader: markdownFiles(siteConfig.markdown.pagesDir),
   schema: (context) => z.object({
     ...pageFields(context),
-    display: displaySchema.omit({ outdatedDays: true, footerNote: true, showDonation: true }).optional(),
+    display: displaySchema.omit({ outdatedDays: true, outdatedMode: true, footerNote: true, showDonation: true }).optional(),
   }),
 });
 

@@ -1,6 +1,7 @@
 /** 兼容原有紧凑网格，以及与 WordPress Argon 成品卡片共用样式的四种布局。 */
 import type { Element, ElementContent } from 'hast';
 
+import { t } from '../../../utils/i18n.ts';
 import { h, textNode } from '../hast.ts';
 import { shortcodeUrl } from './attributes.ts';
 import { createIconNode } from './renderers.ts';
@@ -34,7 +35,7 @@ function renderCard(link: FriendLink): Element {
   }
   const arrow = createIconNode('fa-angle-right');
   if (href && arrow) {
-    actions.push(h('a', { ...external, href, ariaLabel: '前往' + link.name }, [h('i', {}, [arrow])]));
+    actions.push(h('a', { ...external, href, ariaLabel: t('前往{name}', { name: link.name }) }, [h('i', {}, [arrow])]));
   }
   const children: ElementContent[] = [];
   if (src) children.push(h('img', {

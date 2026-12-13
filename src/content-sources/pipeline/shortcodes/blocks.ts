@@ -1,5 +1,6 @@
 import type { ElementContent } from 'hast';
 
+import { t } from '../../../utils/i18n.ts';
 import { parseShortcodeAttributes } from './attributes.ts';
 import type { FriendLink, FriendLinkGroup } from './friends.ts';
 import type { TimelineEntry } from './renderers.ts';
@@ -48,7 +49,7 @@ export function parseTimelineEntries(rawBody: string): TimelineEntry[] {
       entries.push({
         time: parts[0],
         title: parts[1],
-        content: parts.slice(2).join(' | '),
+        content: parts.slice(2).join('\n'),
       });
     } else if (parts.length === 2) {
       entries.push({
@@ -101,7 +102,7 @@ export function parseFriendLinkGroups(rawBody: string): FriendLinkGroup[] {
 
     if (kind === 'link' && parts[1]) {
       if (!currentGroup) {
-        currentGroup = ensureGroup('友情链接');
+        currentGroup = ensureGroup(t('友情链接'));
       }
       const actions: FriendLink['actions'] = [];
       for (let i = 5; i + 1 < parts.length; i += 2) {

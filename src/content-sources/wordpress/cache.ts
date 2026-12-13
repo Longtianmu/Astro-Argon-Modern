@@ -9,12 +9,17 @@ export const reuseBodies = enabled && publicWindow > 0;
 export const indexTtl = reuseBodies ? Math.min(cacheTtl, publicWindow) : cacheTtl;
 
 function cacheKey(name: CacheKey) {
-  const key = new URL('/__argon/wordpress/v11/' + name, siteConfig.site.url);
+  const key = new URL('/__argon/wordpress/v12/' + name, siteConfig.site.url);
   key.searchParams.set('source', origin.origin);
   key.searchParams.set('zone', siteConfig.site.timeZone);
+  // 空标题和短代码的缺省文案已写入目录或检索文本，切换语言后需重新提取。
+  if (!name.startsWith('body/')) key.searchParams.set('lang', siteConfig.site.lang);
+  const { han, words, lines } = siteConfig.posts.readingSpeed;
+  key.searchParams.set('reading', [han, words, lines, siteConfig.posts.argonCounting].join('-'));
   key.searchParams.set('ttl', String(indexTtl));
   key.searchParams.set('mode', reuseBodies ? 'window' : 'strict');
   if (name === 'search' || name.startsWith('texts/')) {
+    key.searchParams.set('metrics', '1');
     key.searchParams.set('excerpt', siteConfig.posts.excerptLength + '-' + siteConfig.posts.excerptShortcodes);
   }
   if (name.startsWith('body/') && name.includes('/page/')) {

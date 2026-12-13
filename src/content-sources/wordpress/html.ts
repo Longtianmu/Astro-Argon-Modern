@@ -1,43 +1,22 @@
 /** 解析 WordPress 输出的 HTML，同时兼容已渲染的 Argon 区块和未展开的文本短代码。 */
 import type { MarkdownHeading } from 'astro';
-import type { Element } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
-import { toText } from 'hast-util-to-text';
 import type { renderToString } from 'katex';
 import { SKIP, visit } from 'unist-util-visit';
 
 import { slugify } from '@/utils/slug';
 
-import { firstArticleImage, h, textNode, wrapTables } from '../pipeline/hast';
-import { extractCodeLanguage, wrapCodeblock } from '../pipeline/rehype-codeblock';
+import { firstArticleImage, wrapTables } from '../pipeline/hast';
+import { renderCodeBlock } from '../pipeline/rehype-codeblock';
 import { headingTag, visitPublicHeadings } from '../pipeline/rehype-headings';
 import type { ContentRoutes } from '../types';
 import { restoreArgonBlock } from './argon';
-import type { highlight } from './code';
+import type { highlight } from '../pipeline/highlight';
 import { wordpressLinks, type MediaProxy } from './links';
 import { resolveMedia } from './media';
 import { idPrefix } from './sanitize';
 import { articleTree, wordpressSummary, type ArticleInfo } from './text';
-
-/** 未注明语言的 Gutenberg 代码块只需分行和工具栏。 */
-function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) {
-  const language = extractCodeLanguage(pre).toLowerCase();
-  if (language === 'text' && !pre.children.some((node) => node.type === 'element' && node.tagName === 'code')) {
-    return pre;
-  }
-  const code = toText(pre);
-  const block = highlightCode?.(code, language) ?? h('pre', { tabIndex: 0 }, [
-    h('code', {}, code.split('\n').flatMap((line, index) => {
-      const span = h('span', { className: ['line'] }, [textNode(line)]);
-      return index === 0 ? [span] : [textNode('\n'), span];
-    })),
-  ]);
-  block.properties.class = 'astro-code';
-  block.properties.dataLanguage = language;
-  block.properties.id = pre.properties.id;
-  return wrapCodeblock(block);
-}
 
 export function parseArticle(
   html: string,
