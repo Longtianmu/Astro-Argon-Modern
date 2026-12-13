@@ -7,6 +7,7 @@ import { addButton, renderList, setupIconPicker } from './lists.js';
 const $ = (selector) => document.querySelector(selector);
 const form = $('#settings');
 const tabs = document.querySelectorAll('nav button');
+const header = $('header');
 const save = $('#save');
 const saveLabel = $('#save span');
 const discard = $('#discard');
@@ -28,7 +29,7 @@ let idPattern;
 
 // 顶栏在渐变背景上透明，滚过卡片时保持操作区可读。
 function updateHeader() {
-  document.querySelector('header').classList.toggle('pinned', window.scrollY > 12);
+  header.classList.toggle('pinned', window.scrollY > 12);
 }
 window.addEventListener('scroll', updateHeader, { passive: true });
 updateHeader();
@@ -203,9 +204,9 @@ function applyAppearance() {
 function setImage(selector, value) {
   const img = $(selector);
   const src = imagePreviewUrl(value);
+  if (src && img.getAttribute('src') === src) return;
   img.hidden = !src;
   if (!src) return img.removeAttribute('src');
-  if (img.getAttribute('src') === src) return;
   img.referrerPolicy = 'no-referrer';
   img.onerror = () => { img.hidden = true; };
   img.src = src;

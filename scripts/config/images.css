@@ -16,10 +16,11 @@
 .image-actions button, #image-picker button {
   color: var(--accent);
   font-size: 13px;
-  padding-inline: 6px;
+  padding-inline: 10px;
   width: auto;
   height: 36px;
 }
+.site-cards .image-actions img { width: 40px; border-radius: 50%; object-fit: cover; }
 #image-picker {
   width: min(760px, 94vw);
   max-height: 86dvh;
