@@ -1,38 +1,69 @@
 ---
 /** 文章详情。两种内容源共用封面、正文排版和标签。 */
 import siteConfig from '@/config';
+import { postOptions } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
+import Icon from '@/components/ui/Icon.astro';
 
 import PostHeader from '../PostHeader.astro';
 import PostTags from '../PostTags.astro';
+import PostDonation from './PostDonation.astro';
 
 interface Props {
   post: PostItem;
 }
 
 const { post } = Astro.props;
-const footerNote = siteConfig.posts.footerNote.trim();
+const options = postOptions(post);
+const footerNote = options.footerNote.trim();
+const permalink = new URL(post.href, siteConfig.site.url).href;
+const useUpdate = options.outdatedBasis === 'updated' && Boolean(post.updatedAt);
+const noticeText = options.outdatedMessage.replaceAll('%basis%', useUpdate ? '上次更新' : '发布');
+const floating = options.outdatedStyle === 'toast';
 ---
 
 <article
   id="argon-article-body"
   class="post post-full argon-card"
   data-pagefind-body
+  data-pagefind-filter="type:post"
   data-article-id={post.articleId}
   data-published-at={post.publishedAt.toISOString()}
   data-updated-at={(post.updatedAt ?? post.publishedAt).toISOString()}
 >
   <PostHeader post={post} detail />
-  <div class="sr-only">
+  {options.outdatedDays > 0 && (
+    <aside id="post-outdated" data-days={options.outdatedDays}
+      data-basis={options.outdatedBasis} data-message={noticeText} data-pagefind-ignore hidden
+      data-floating={floating || undefined} role="status"
+      class="argon-accent-soft mb-5 rounded border-l-4 border-[var(--themecolor)] p-4 text-sm leading-6">
+      <Icon name="fa fa-clock-o" class="mr-1 h-4 w-4" />
+      <span></span>
+      {floating && (
+        <button type="button" aria-label="关闭过时提醒" class="absolute top-1.5 right-1.5 grid size-8 cursor-pointer place-items-center">
+          <Icon name="fa fa-times" />
+        </button>
+      )}
+    </aside>
+  )}
+  <div class="sr-only" aria-hidden="true">
     {post.categories.map((term) => term.name).join(' ')}
     {post.excerpt && <p>{post.excerpt}</p>}
   </div>
   <div class="post-content argon-prose">
     <slot />
   </div>
+  {options.showDonation && <PostDonation />}
   {footerNote && (
-    <p class="mt-6 border-t border-[var(--argon-border)] pt-4 text-sm leading-6 whitespace-pre-line" data-pagefind-ignore>
-      {footerNote}
+    <p class="additional-content-after-post whitespace-pre-line" data-pagefind-ignore>
+      {footerNote.split(/(%(?:title|author|url|link)%)/).map((part) => {
+        if (part === '%title%') return post.title;
+        if (part === '%author%') return post.author || siteConfig.site.author.name;
+        if (part === '%url%' || part === '%link%') {
+          return <a href={permalink} class="argon-accent-text underline">{part === '%link%' ? post.title : permalink}</a>;
+        }
+        return part;
+      })}
     </p>
   )}
   <PostTags tags={post.tags} />

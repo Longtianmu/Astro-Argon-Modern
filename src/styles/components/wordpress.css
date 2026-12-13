@@ -77,6 +77,23 @@
   grid-column: 1 / -1;
 }
 
+/* 源站列宽来自内联样式。清洗后按正文容器宽度决定是否并排。 */
+.argon-prose .wp-block-media-text {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  align-items: center;
+  margin-block: 1.25rem;
+}
+
+.argon-prose .wp-block-media-text.has-media-on-the-right > .wp-block-media-text__media {
+  order: 1;
+}
+
+.argon-prose .wp-block-media-text__content {
+  min-width: 0;
+}
+
 .argon-prose .wp-block-file {
   font-size: 13px;
 }
@@ -100,7 +117,7 @@
 }
 
 /* PHP 短码使用语义配色，Gutenberg 的自选背景色由已清洗的内联属性提供。 */
-.argon-prose .alert-primary { background-color: #5e72e4; }
+.argon-prose .alert-primary { background-color: #4658be; }
 .argon-prose .alert-success { background-color: #187a51; }
 .argon-prose .alert-danger { background-color: #c52b4a; }
 .argon-prose .alert-warning { background-color: #b14318; }

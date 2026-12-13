@@ -1,6 +1,6 @@
 ---
 /**
- * 文章归档页路由：展示全站分类、标签索引及按年份分组的文章时间线。
+ * 文章归档页路由：展示全站分类、标签索引及按年月分组的文章时间线。
  */
 import siteConfig from '@/config';
 import { getHomepageData } from '@/content-sources';
@@ -10,13 +10,29 @@ import ArchiveTimeline from '@/components/archive/ArchiveTimeline.astro';
 
 const homepageData = await getHomepageData();
 const { stats } = homepageData.sidebar;
+const period = import.meta.env.WORDPRESS ? Astro.url.searchParams.get('date') : null;
+const chronological = period ? homepageData.chronological.filter((post) => post.dateSegment.startsWith(period))
+  : homepageData.chronological;
+if (period && (!/^\d{4}(?:-\d{2}){0,2}$/.test(period) || !chronological.length)) {
+  return new Response(null, { status: 404 });
+}
+const years = Array.from(Map.groupBy(chronological, (post) => post.dateSegment.slice(0, 4)), ([year, items]) => ({
+  year,
+  count: items.length,
+  months: Array.from(Map.groupBy(items, (post) => post.dateSegment.slice(0, 7)), ([month, posts]) => ({ month, posts })),
+}));
+const headings = years.flatMap(({ year, months }) => [
+  { depth: 1, slug: 'archive-' + year, text: year + ' 年' },
+  ...months.map(({ month }) => ({ depth: 2, slug: 'archive-' + month, text: month.slice(5) + ' 月' })),
+]);
 ---
 
 <PageLayout
-  title={`文章归档 - ${siteConfig.site.title}`}
+  title={`${period ? period + ' ' : ''}文章归档 - ${siteConfig.site.title}`}
   description={`共收录 ${stats.postCount} 篇文章、${stats.categoryCount} 个分类与 ${stats.tagCount} 个标签。`}
   data={homepageData.sidebar}
+  tocHeadings={headings}
   isArticle={false}
 >
-  <ArchiveTimeline data={homepageData} />
+  <ArchiveTimeline years={years} data={homepageData} period={period} />
 </PageLayout>

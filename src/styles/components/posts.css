@@ -19,64 +19,32 @@
   line-height: 1.5;
   font-weight: 400;
   letter-spacing: 0.5px;
-  transition: letter-spacing 0.35s ease;
 }
 
-.post-title:hover {
-  letter-spacing: 1px;
-}
-
-/* 页面切换期间淡出其他卡片，标题随视图过渡移动到正文位置。 */
-@media (prefers-reduced-motion: no-preference) {
-  .post-card {
-    transition: translate 0.5s, opacity 0.5s, box-shadow 0.2s;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .post-title a {
+    transition: letter-spacing 0.35s ease;
   }
 
-  .post-card[aria-busy="true"] {
-    z-index: 1;
-    pointer-events: none;
+  .post-title a:hover {
+    letter-spacing: 1px;
   }
 
-  .argon-post-list:has(> .post-card[aria-busy="true"]) .post-card:not([aria-busy="true"]) {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .post-card[aria-busy="true"] .post-header,
-  .post-full .post-header {
-    view-transition-name: argon-post-header;
-  }
-
-  ::view-transition-group(argon-post-header) {
-    animation-duration: 0.5s;
-    animation-timing-function: ease;
-  }
-
-  .post-loading {
-    display: flex;
-    justify-content: center;
-    padding-block: 20px 10px;
-  }
-
-  .post-loading span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--themecolor);
-    opacity: 0;
-    transform: translateX(-300px);
-    animation: argon-loading-dot 4s infinite ease;
-  }
-
-  @keyframes argon-loading-dot {
-    40% {
-      opacity: 0.8;
-      transform: translateX(0);
+  /* 瀑布流只缩放文字，避免换行重排卡片。链接的伪元素仍覆盖整张封面。 */
+  @media (min-width: 768px) {
+    html[data-post-columns="masonry"] .post-card .post-title a {
+      letter-spacing: inherit;
+      transition: none;
     }
 
-    to {
-      opacity: 0;
-      transform: translateX(300px);
+    html[data-post-columns="masonry"] .post-card .post-title a > span {
+      display: inline-block;
+      max-width: 100%;
+      transition: transform 0.3s ease;
+    }
+
+    html[data-post-columns="masonry"] .post-card .post-title a:hover > span {
+      transform: scale(1.02);
     }
   }
 }
@@ -87,6 +55,8 @@
   font-size: 14.5px;
   line-height: 24px;
 }
+
+.post-meta.meta-simple { font-size: 13px; line-height: 1.6; }
 
 .post-meta-detail:not(.post-meta-detail-categories) {
   opacity: 0.8;
@@ -172,9 +142,9 @@
   transition: color 0.2s, background-color 0.2s;
 }
 
-.post-tags a:hover {
+.post-tags a:is(:hover, :focus-visible) {
   color: #fff;
-  background: var(--themecolor);
+  background: var(--argon-accent-solid);
 }
 
 @media (max-width: 900px) {

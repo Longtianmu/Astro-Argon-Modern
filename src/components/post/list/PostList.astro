@@ -10,7 +10,40 @@ interface Props {
 const { posts } = Astro.props;
 ---
 
-<div class="argon-post-list">
+<argon-post-list class="argon-post-list">
   {posts.map((post) => <PostCard post={post} />)}
-  {posts.length === 0 && <p class="argon-card p-8 text-center">尚无文章</p>}
-</div>
+  {posts.length === 0 && <p class="argon-card p-8 text-center">暂无文章</p>}
+</argon-post-list>
+
+<script>
+  class PostList extends HTMLElement {
+    private resize?: ResizeObserver;
+
+    connectedCallback() {
+      // 开发面板可随时切换排版。正式站只为瀑布流观察卡片尺寸。
+      if (!import.meta.env.DEV_SERVER && document.documentElement.dataset.postColumns !== 'masonry') return;
+      const cards = Array.from(this.querySelectorAll<HTMLElement>('[data-post-card]'));
+      const heights = new Map<Element, number>();
+      this.resize = new ResizeObserver((entries) => {
+        // 按实际边框盒高度布局，保留小数像素。
+        for (const { target, borderBoxSize } of entries) heights.set(target, borderBoxSize[0].blockSize);
+        const gap = parseFloat(getComputedStyle(this).columnGap);
+        const columns = [0, 0];
+        // 按文章顺序填充较短的一列，保留原有 DOM 和键盘阅读顺序。
+        for (const card of cards) {
+          const column = columns[0] <= columns[1] ? 0 : 1;
+          card.style.setProperty('--post-position', `1 / ${column + 1}`);
+          card.style.setProperty('--post-offset', columns[column] + 'px');
+          columns[column] += heights.get(card)! + gap;
+        }
+      });
+      for (const card of cards) this.resize.observe(card, { box: 'border-box' });
+    }
+
+    disconnectedCallback() {
+      this.resize?.disconnect();
+    }
+  }
+
+  customElements.define('argon-post-list', PostList);
+</script>

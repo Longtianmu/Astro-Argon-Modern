@@ -24,10 +24,11 @@ const { allowUserColorPicker, enableAmoledDark, presetColors, cardRadius } = sit
   </button>
   <div id="blog_setting_body">
     <div class="setting-row setting-night">
-      <select id="argon-night-mode" aria-label="夜间模式偏好" title="选择夜间模式或跟随系统">
+      <select id="argon-night-mode" aria-label="夜间模式偏好" title="选择夜间模式切换方式">
         <option value="dark">夜间模式</option>
         {enableAmoledDark && <option value="amoled">暗黑模式</option>}
         <option value="system">跟随系统</option>
+        <option value="schedule">定时（{siteConfig.theme.nightStart}–{siteConfig.theme.nightEnd}）</option>
       </select>
       <input type="checkbox" role="switch" id="blog_setting_darkmode_switch" aria-label="夜间模式" />
     </div>

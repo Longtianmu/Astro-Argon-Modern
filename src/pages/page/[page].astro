@@ -1,5 +1,5 @@
 ---
-/** 首页第 2 页及后续分页。 */
+/** 博客列表分页。源站指定了静态首页时，第 1 页也有独立入口。 */
 import siteConfig from '@/config';
 import { getHomepageData, getPostPage, type HomepageData } from '@/content-sources';
 
@@ -21,16 +21,17 @@ interface Props {
 }
 
 const currentPage = Number(Astro.params.page);
-if (!Number.isInteger(currentPage) || currentPage < 2 || String(currentPage) !== Astro.params.page) {
+if (!Number.isInteger(currentPage) || currentPage < (import.meta.env.WORDPRESS ? 1 : 2) || String(currentPage) !== Astro.params.page) {
   return new Response(null, { status: 404 });
 }
-const { posts, totalPages, sidebar } = await getPostPage(currentPage, Astro.props);
-if (currentPage > totalPages) return new Response(null, { status: 404 });
+const { posts, totalPages, sidebar, hasFrontPage } = await getPostPage(currentPage, Astro.props);
+if (currentPage === 1 && !hasFrontPage) return Astro.redirect('/' + Astro.url.search, 302);
+if (currentPage > Math.max(1, totalPages)) return new Response(null, { status: 404 });
 ---
 
 <PageLayout title={`第 ${currentPage} 页 - ${siteConfig.site.title}`} data={sidebar}>
   <section aria-label={`第 ${currentPage} 页文章列表`}>
     <PostList posts={posts} />
-    <Pagination currentPage={currentPage} totalPages={totalPages} />
+    <Pagination firstPageUrl={hasFrontPage ? "/page/1" : undefined} currentPage={currentPage} totalPages={totalPages} />
   </section>
 </PageLayout>

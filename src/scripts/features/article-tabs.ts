@@ -9,7 +9,7 @@ export function revealArticleTab(panel: HTMLElement) {
   else panel.dataset.anchorTab = '';
 }
 
-export function initArticleTabs() {
+export function initArticleTabs(onTabChange: () => void) {
   const groups = queryAll('.argon-prose .argon-tabs');
   groups.forEach((group, groupIndex) => {
     const panels = queryAll(':scope > .argon-tab', group);
@@ -42,6 +42,8 @@ export function initArticleTabs() {
         buttons[i].tabIndex = i === index ? 0 : -1;
         buttons[i].setAttribute('aria-selected', String(i === index));
       });
+      // 等高面板切换不会触发正文的 ResizeObserver，也需要更新目录高亮。
+      onTabChange();
     }
     buttons.forEach((button, index) => {
       const activate = () => select(index);

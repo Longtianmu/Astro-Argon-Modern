@@ -1,0 +1,90 @@
+---
+/** 分享栏独立于文章卡片，位于正文与上下篇导航之间。 */
+import siteConfig from '@/config';
+import Icon from '@/components/ui/Icon.astro';
+
+interface Props {
+  title: string;
+  excerpt: string;
+}
+
+const { title, excerpt } = Astro.props;
+const url = new URL(Astro.url.pathname, siteConfig.site.url).href;
+const link = encodeURIComponent(url);
+const subject = encodeURIComponent(title);
+const description = encodeURIComponent(Array.from(excerpt).slice(0, 150).join(''));
+const enabled = siteConfig.posts.shareChannels;
+const channels = {
+  douban: {
+    label: '分享到豆瓣', icon: '', color: '#209261',
+    href: `https://www.douban.com/share/service?href=${link}&name=${subject}&text=${description}`,
+  },
+  qq: {
+    label: '分享到 QQ', icon: 'qq', color: '#2196f3',
+    href: `https://connect.qq.com/widget/shareqq/index.html?url=${link}&title=${subject}&desc=${description}`,
+  },
+  qzone: {
+    label: '分享到 QQ 空间', icon: 'star', color: '#ffc107',
+    href: `https://sns.qzone.qq.com/cgi-bin/qzshare/cgi_qzshare_onekey?url=${link}&title=${subject}&summary=${description}`,
+  },
+  weibo: {
+    label: '分享到微博', icon: 'weibo', color: '#fb6340',
+    href: `https://service.weibo.com/share/share.php?url=${link}&title=${subject}`,
+  },
+  facebook: {
+    label: '分享到 Facebook', icon: 'facebook', color: '#283593',
+    href: `https://www.facebook.com/sharer/sharer.php?u=${link}`,
+  },
+  twitter: {
+    label: '分享到 Twitter', icon: 'twitter', color: '#03a9f4',
+    href: `https://twitter.com/intent/tweet?text=${subject}&url=${link}`,
+  },
+  telegram: {
+    label: '分享到 Telegram', icon: 'telegram', color: '#42a5f5',
+    href: `https://t.me/share/url?url=${link}&text=${subject}`,
+  },
+};
+---
+
+<div id="share_container" data-pagefind-ignore>
+  <button type="button" class="post-action" id="share_show" aria-label="分享" aria-controls="share" aria-expanded="false">
+    <Icon name="fa fa-share" />
+  </button>
+  <div id="share" role="group" aria-label="分享" inert>
+    {enabled.map((id) => {
+      if (id === 'wechat') return (
+        <button
+          type="button" class="post-action" id="share_wechat" aria-label="分享到微信"
+          popovertarget="wechat-qrcode" popovertargetaction="show"
+        >
+          <Icon name="fa fa-weixin" />
+        </button>
+      );
+      if (id === 'copy') return (
+        <button type="button" class="post-action" id="post-share-copy" aria-label="复制链接">
+          <Icon name="fa fa-link" />
+        </button>
+      );
+      const { label, icon, color, href } = channels[id];
+      return (
+        <a class="post-action" aria-label={label} style={{ 'background-color': color }}
+          href={href} target="_blank" rel="noopener noreferrer">
+          {icon ? <Icon name={`fa fa-${icon}`} /> : '豆'}
+        </a>
+      );
+    })}
+  </div>
+  {enabled.includes('wechat') && <div id="wechat-qrcode" class="post-qr" popover="auto" data-url={url}>
+    <p class="mb-2.5 text-lg">分享到微信</p>
+    <img class="mx-auto" width="100" height="100" alt="文章二维码" />
+    <p class="mt-5 mb-1">微信扫描二维码</p>
+  </div>}
+  {enabled.includes('copy') && <dialog id="post-share" class="share-feedback" closedby="any" aria-labelledby="post-share-status">
+    <form method="dialog" class="flex items-center gap-3">
+      <span id="post-share-status" role="status"></span>
+      <button aria-label="关闭" class="ml-auto cursor-pointer"><Icon name="fa fa-times" /></button>
+    </form>
+    <input id="post-share-url" type="text" aria-label="文章链接" readonly hidden />
+    <button type="button" id="post-share-native" class="mt-2 cursor-pointer underline" hidden>系统分享</button>
+  </dialog>}
+</div>

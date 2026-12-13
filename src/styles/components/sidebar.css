@@ -71,41 +71,6 @@ html.darkmode .site-state-item-name {
 }
 
 /* 分类与标签列表 */
-html:has(.taxonomy-dialog[open]) {
-  overflow: hidden;
-}
-
-.taxonomy-dialog {
-  width: min(500px, 100% - 16px);
-  max-width: none;
-  max-height: calc(100dvh - 16px);
-  margin: auto;
-  border-radius: 0.3rem;
-  background: var(--argon-widget);
-  color: var(--argon-text);
-  box-shadow: 0 15px 35px rgb(50 50 93 / 20%), 0 5px 15px rgb(0 0 0 / 17%);
-  overscroll-behavior: contain;
-}
-
-.taxonomy-dialog::backdrop {
-  background: rgb(0 0 0 / 16%);
-}
-
-.taxonomy-dialog-close {
-  margin: -20px;
-  width: 60px;
-  height: 60px;
-  cursor: pointer;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--argon-text);
-  opacity: 0.4;
-}
-
-.taxonomy-dialog-close:hover {
-  opacity: 1;
-}
-
 .taxonomy-badge {
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -122,14 +87,4 @@ html:has(.taxonomy-dialog[open]) {
 
 .taxonomy-badge:hover {
   background: var(--argon-border-strong);
-}
-
-.taxonomy-dialog:not([open]) {
-  transform: translateY(-50px);
-}
-
-@starting-style {
-  .taxonomy-dialog[open] {
-    transform: translateY(-50px);
-  }
 }

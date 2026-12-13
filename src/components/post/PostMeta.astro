@@ -1,23 +1,21 @@
 ---
 import siteConfig from '@/config';
-import type { PostItem } from '@/content-sources';
+import type { HeadingItem, postOptions } from '@/content-sources/display';
 import { formatDate, formatPhpDate } from '@/utils';
-
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
-  post: PostItem;
+  post: HeadingItem;
+  options: ReturnType<typeof postOptions>;
   detail?: boolean;
 }
 
-const { post, detail = false } = Astro.props;
-const { showCategories, showUpdated, showWordCount } = siteConfig.posts;
-const showReadingTime = siteConfig.posts.showReadingTime && !post.metrics?.hideReadingTime;
-
-const publishedStr = formatPhpDate(post.publishedAt, 'Y-n-d G:i');
-const dateTitle = `发布于 ${formatPhpDate(post.publishedAt)}` +
-  (showUpdated && post.updatedAt ? ` | 编辑于 ${formatPhpDate(post.updatedAt)}` : '');
-const updatedStr = detail && showUpdated && post.updatedAt ? formatDate(post.updatedAt) : undefined;
+const { post, options, detail = false } = Astro.props;
+const { publishedAt, updatedAt, categories, metrics } = post;
+const { simpleMeta } = options;
+const dateTitle = publishedAt && '发布于 ' + formatPhpDate(publishedAt) +
+  (options.showUpdated && updatedAt ? ' | 编辑于 ' + formatPhpDate(updatedAt) : '');
+const updated = detail && options.showUpdated && updatedAt && (!publishedAt || formatDate(updatedAt) !== formatDate(publishedAt));
 
 function formatReadingTime(minutes: number) {
   if (minutes < 0.3) return '几秒读完';
@@ -25,76 +23,55 @@ function formatReadingTime(minutes: number) {
   if (minutes >= 60) return `${Math.round(minutes / 6) / 10} 小时`;
   return `${Math.ceil(minutes)} 分钟`;
 }
+
+const fields = {
+  published: options.showPublished && publishedAt && {
+    icon: 'clock-o', text: simpleMeta ? formatDate(publishedAt) : formatPhpDate(publishedAt, 'Y-n-d G:i'),
+  },
+  updated: updated && updatedAt && { icon: 'history', text: '更新于 ' + formatDate(updatedAt) },
+  author: options.showAuthor && { icon: 'user', text: post.author || siteConfig.site.author.name },
+  categories: options.showCategories && categories?.length && { icon: 'bookmark-o', text: '' },
+  words: options.showWordCount && metrics && { icon: 'file-word-o', text: metrics.wordCount + ' 字' },
+  reading: options.showReadingTime && metrics && !metrics.hideReadingTime && {
+    icon: 'hourglass-end',
+    text: (detail && !simpleMeta && metrics.readingMinutes >= 1 ? '阅读约 ' : '') + formatReadingTime(metrics.readingMinutes),
+  },
+};
+const visible = options.metaOrder.flatMap((id) => {
+  const field = fields[id];
+  return field ? [{ ...field, id }] : [];
+});
+// 默认排序下，字数与预计时长单独一行。自定义排序时让信息按可用宽度换行。
+const split = !simpleMeta && options.metaOrder.slice(-2).join() === 'words,reading'
+  ? visible.findIndex(({ id }) => id === 'words' || id === 'reading') : -1;
 ---
 
-<div
-  class="post-meta flex flex-wrap items-center justify-center gap-x-2"
-  data-pagefind-ignore
->
-  {
-    post.pinned && (
+{(post.pinned || visible.length > 0) && (
+  <div class:list={['post-meta flex flex-wrap items-center justify-center gap-x-2', { 'meta-simple': simpleMeta }]} data-pagefind-ignore>
+    {post.pinned && (
+      <span class="post-meta-detail post-meta-detail-sticky inline-flex items-center gap-1 font-semibold text-[#fb6340]">
+        <Icon name="fa fa-thumb-tack" class="h-3.5 w-3.5" /> 置顶
+      </span>
+    )}
+    {visible.map(({ id, text, icon }, index) => (
       <>
-        <span class="post-meta-detail post-meta-detail-sticky inline-flex items-center gap-1 font-semibold text-[#fb6340]">
-          <Icon name="fa fa-thumb-tack" class="h-3.5 w-3.5" />
-          <span>置顶</span>
-        </span>
-        <span class="post-meta-divider opacity-50" aria-hidden="true">|</span>
-      </>
-    )
-  }
-
-  <span class="post-meta-detail post-meta-detail-time inline-flex items-center gap-1">
-    <Icon name="fa fa-clock-o" class="h-3.5 w-3.5" />
-    <time datetime={post.publishedAt.toISOString()} title={dateTitle}>{publishedStr}</time>
-  </span>
-
-  {
-    updatedStr && updatedStr !== post.dateSegment && (
-      <>
-        <span class="post-meta-divider opacity-50" aria-hidden="true">|</span>
-        <span class="post-meta-detail inline-flex items-center gap-1">
-          <Icon name="fa fa-history" class="h-3.5 w-3.5" />
-          <span>更新于 {updatedStr}</span>
+        {(index > 0 || post.pinned) && (index === split
+          ? <span class="basis-full" aria-hidden="true"></span>
+          : <span class="post-meta-divider opacity-50" aria-hidden="true">{simpleMeta ? '·' : '|'}</span>)}
+        <span class={`post-meta-detail post-meta-detail-${id === 'published' ? 'time' : id} inline-flex flex-wrap items-center gap-1`}>
+          {!simpleMeta && <Icon name={'fa fa-' + icon} class="h-3.5 w-3.5" />}
+          {id === 'published' ? (
+            <time datetime={publishedAt!.toISOString()} title={dateTitle}>{text}</time>
+          ) : id === 'categories' ? (
+            categories!.map((cat, i) => (
+              <>
+                {i > 0 && <span>,</span>}
+                <a href={cat.href} target="_blank" rel="noopener" class="transition-colors">{cat.name}</a>
+              </>
+            ))
+          ) : text}
         </span>
       </>
-    )
-  }
-
-  {
-    showCategories && post.categories.length > 0 && (
-      <>
-        <span class="post-meta-divider opacity-50" aria-hidden="true">|</span>
-        <span class="post-meta-detail post-meta-detail-categories inline-flex flex-wrap items-center gap-1">
-          <Icon name="fa fa-bookmark-o" class="h-3.5 w-3.5" />
-          {post.categories.map((cat, idx) => (
-            <>
-              <a href={cat.href} target="_blank" rel="noopener" class="transition-colors">{cat.name}</a>
-              {idx < post.categories.length - 1 && <span>,</span>}
-            </>
-          ))}
-        </span>
-      </>
-    )
-  }
-
-  {post.metrics && (showWordCount || showReadingTime) && (
-    <>
-      <span class="basis-full" aria-hidden="true"></span>
-      {showWordCount && (
-        <span class="post-meta-detail inline-flex items-center gap-1">
-          <Icon name="fa fa-file-word-o" class="h-3.5 w-3.5" />
-          {post.metrics.wordCount} 字
-        </span>
-      )}
-      {showWordCount && showReadingTime && (
-        <span class="post-meta-divider opacity-50" aria-hidden="true">|</span>
-      )}
-      {showReadingTime && (
-        <span class="post-meta-detail inline-flex items-center gap-1">
-          <Icon name="fa fa-hourglass-end" class="h-3.5 w-3.5" />
-          {detail && post.metrics.readingMinutes >= 1 && '阅读约 '}{formatReadingTime(post.metrics.readingMinutes)}
-        </span>
-      )}
-    </>
-  )}
-</div>
+    ))}
+  </div>
+)}

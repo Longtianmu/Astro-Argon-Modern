@@ -1,0 +1,65 @@
+---
+interface Props {
+  id: string;
+  title: string;
+}
+
+const { id, title } = Astro.props;
+---
+
+<dialog id={id} class="argon-dialog argon-modal argon-thin-scrollbar" aria-labelledby={`${id}_title`}>
+  <header class="flex items-center justify-between border-b border-[var(--argon-border-strong)] p-5">
+    <h2 id={`${id}_title`} class="text-xl leading-[1.1]">{title}</h2>
+    <form method="dialog" class="flex">
+      <button type="submit" aria-label="关闭">×</button>
+    </form>
+  </header>
+  <slot />
+</dialog>
+
+<style>
+  :global(html:has(.argon-modal[open])) {
+    overflow: hidden;
+  }
+
+  dialog {
+    width: min(500px, 100% - 16px);
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    margin: auto;
+    border-radius: 0.3rem;
+    background: var(--argon-widget);
+    color: var(--argon-text);
+    box-shadow: 0 15px 35px rgb(50 50 93 / 20%), 0 5px 15px rgb(0 0 0 / 17%);
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 16%);
+  }
+
+  button {
+    margin: -20px;
+    width: 60px;
+    height: 60px;
+    cursor: pointer;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--argon-text);
+    opacity: 0.4;
+  }
+
+  button:hover {
+    opacity: 1;
+  }
+
+  dialog:not([open]) {
+    transform: translateY(-50px);
+  }
+
+  @starting-style {
+    dialog[open] {
+      transform: translateY(-50px);
+    }
+  }
+</style>

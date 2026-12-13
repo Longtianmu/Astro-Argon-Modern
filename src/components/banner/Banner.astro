@@ -17,6 +17,7 @@ export interface Props {
   height?: number;
   /** 横幅背景图片地址 */
   coverImage?: string;
+  coverSrcset?: string;
 }
 
 const {
@@ -44,10 +45,9 @@ const Title = Astro.url.pathname === '/' ? 'h1' : 'div';
   {
     coverImage && (
       <>
-        <div
-          class="banner-cover absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={`background-image: url('${coverImage}');`}
-          aria-hidden="true"
+        <img
+          class="banner-cover pointer-events-none absolute inset-0 h-full w-full object-cover"
+          src={coverImage} srcset={Astro.props.coverSrcset} sizes={Astro.props.coverSrcset && '100vw'} alt=""
         />
         <div class="absolute inset-0 bg-black/25" aria-hidden="true" />
       </>

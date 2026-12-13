@@ -2,6 +2,9 @@
 
 import { markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
 
+type CopyFeedback = { originalTitle: string; timer?: number };
+const copyFeedback = new WeakMap<HTMLButtonElement, CopyFeedback>();
+
 /** 全屏时即使原先折叠，代码仍然可见。 */
 function syncFoldState(block: HTMLElement): void {
   const expanded = !block.classList.contains('is-folded') || block.classList.contains('is-fullscreen');
@@ -48,18 +51,34 @@ async function copyCodeContent(block: HTMLElement, button: HTMLButtonElement): P
   const text = codeEl?.textContent ?? '';
   if (!text) return;
 
+  const previous = copyFeedback.get(button);
+  if (previous?.timer !== undefined) window.clearTimeout(previous.timer);
+  const request: CopyFeedback = { originalTitle: previous?.originalTitle ?? (button.title || '复制代码') };
+  copyFeedback.set(button, request);
+  const status = block.querySelector('.argon-code-feedback');
+  if (status) status.textContent = '';
+  button.classList.remove('is-active');
+  button.title = request.originalTitle;
+
+  let copied = false;
   try {
     await navigator.clipboard.writeText(text);
-    const originalTitle = button.getAttribute('title') || '复制代码';
-    button.classList.add('is-active');
-    button.setAttribute('title', '已复制');
-    window.setTimeout(() => {
-      button.classList.remove('is-active');
-      button.setAttribute('title', originalTitle);
-    }, 1500);
+    copied = true;
   } catch {
-    // 剪贴板权限受限时静默忽略
+    // 无剪贴板权限时也在当前代码块中提示。
   }
+  // 多次点击的剪贴板请求可能乱序完成。
+  if (copyFeedback.get(button) !== request) return;
+  const message = copied ? '已复制' : '复制失败';
+  if (copied) button.classList.add('is-active');
+  if (status) status.textContent = message;
+  button.title = message;
+  request.timer = window.setTimeout(() => {
+    button.classList.remove('is-active');
+    if (status) status.textContent = '';
+    button.title = request.originalTitle;
+    copyFeedback.delete(button);
+  }, 1500);
 }
 
 function handleCodeAction(
@@ -105,6 +124,15 @@ export function initCodeblocks(): void {
   let nextId = 1;
   for (const block of blocks) {
     if (!markElementBound(block)) continue;
+
+    // 在交互前建立读屏提示区，旧版缓存的 Markdown 代码块也能直接使用。
+    const header = block.querySelector('.argon-code-header-left');
+    if (header) {
+      const status = document.createElement('span');
+      status.className = 'argon-code-feedback';
+      status.setAttribute('role', 'status');
+      header.append(status);
+    }
 
     const pre = block.querySelector('pre');
     const fold = block.querySelector('[data-code-action="fold"]');

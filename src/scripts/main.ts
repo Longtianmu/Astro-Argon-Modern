@@ -1,21 +1,21 @@
 /** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
 import { preferenceIds, type EffectivePreferences } from '@/config/preferences';
 import { byId } from './core/dom';
+import { initArchive } from './features/archive';
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
-import { initImageViewer } from './features/image-viewer';
 import {
   closeDesktopMenu,
-  finishTopProgress,
   handleDrawerClick,
   initNavbar,
   initNavbarBreakpointWatcher,
   measureNavbarScroll,
   setDrawerOpen,
   setMobileMenuOpen,
-  startTopProgress,
   updateNavbarScroll,
 } from './features/navbar';
+import { initNavigationProgress } from './features/navigation-progress';
+import { initPost } from './features/post';
 import {
   handleBackToTopClick,
   measureReadingProgress,
@@ -68,7 +68,7 @@ function scheduleScrollUI(): void {
     const navbar = measureNavbarScroll(scrollTop);
     const progress = measureReadingProgress();
     const heading = measureActiveTocHeading();
-    updateNavbarScroll(navbar);
+    updateNavbarScroll(navbar, scrollTop);
     updateScrollProgress(scrollTop, progress);
     updateActiveTocHeading(heading);
   });
@@ -77,25 +77,32 @@ function scheduleScrollUI(): void {
 function syncAllPreferenceUI(state = window.__argonPreferences): void {
   if (!state) return;
   syncSettingsPopupUI(state);
-  if (import.meta.env.DEV) syncTestPanelUI(state);
+  if (import.meta.env.DEV_SERVER) syncTestPanelUI(state);
 }
 
 /** 在每次页面加载或视图过渡完成后初始化当前页面的交互组件 */
 function initPageFeatures(restoredScrollY?: number): void {
-  finishTopProgress();
   setDrawerOpen(false);
   setSettingsPopupOpen(false);
   syncAllPreferenceUI();
   void initBannerTyping();
-  initArticleToc(restoredScrollY !== undefined);
+  initPost();
+  // 先收起非活动选项卡，再按最终排版定位锚点。
+  initShortcodes(scheduleScrollUI);
   initCodeblocks();
-  initShortcodes();
-  initImageViewer();
+  initArchive();
+  initArticleToc(restoredScrollY !== undefined);
+  if (document.querySelector('.argon-ref-link, a[data-footnote-ref]')) {
+    void import('./features/footnotes').then(({ initFootnotes }) => initFootnotes());
+  }
+  if (byId('argon-image-viewer') && document.querySelector('#argon-article-body .post-content img')) {
+    void import('./features/image-viewer').then(({ initImageViewer }) => initImageViewer());
+  }
   initSearchAndFilter(restoredScrollY);
   initNavbar();
   initSidebarTabs();
   initSettingsPopup();
-  if (import.meta.env.DEV) initTestPanel();
+  if (import.meta.env.DEV_SERVER) initTestPanel();
   scheduleScrollUI();
 }
 
@@ -114,7 +121,7 @@ function closePopupsOnOutsideClick(target: HTMLElement): void {
     setSettingsPopupOpen(false);
   }
 
-  if (import.meta.env.PROD) return;
+  if (!import.meta.env.DEV_SERVER) return;
   const testPanel = byId(preferenceIds.testPanel);
   if (
     testPanel?.getAttribute('data-open') === 'true' &&
@@ -131,6 +138,7 @@ function bootstrapClient(): void {
   const articleResize = new ResizeObserver(scheduleScrollUI);
   let restoredScrollY: number | undefined;
   initNavbarBreakpointWatcher();
+  initNavigationProgress();
   window.addEventListener('scroll', scheduleScrollUI, { passive: true });
   window.addEventListener('resize', scheduleScrollUI);
   window.addEventListener('argon:state-change', (event) => {
@@ -138,8 +146,9 @@ function bootstrapClient(): void {
     scheduleScrollUI();
   });
 
-  document.addEventListener('astro:before-preparation', startTopProgress);
   document.addEventListener('astro:before-swap', (event) => {
+    // 标记新页面，让卡片入场动效区分首次打开、站内切换和历史恢复。
+    event.newDocument.body.dataset.argonNavigation = event.navigationType;
     // 交换后 Astro 会立即滚动，此时异步搜索列表还没有撑开页面。
     restoredScrollY = event.navigationType === 'traverse' ? window.history.state?.scrollY ?? 0 : undefined;
     expandArticleAnchor(event.newDocument, event.to.hash);
@@ -153,7 +162,7 @@ function bootstrapClient(): void {
     setMobileMenuOpen(false);
     setDrawerOpen(false);
     setSettingsPopupOpen(false);
-    if (import.meta.env.DEV) setTestPanelOpen(false);
+    if (import.meta.env.DEV_SERVER) setTestPanelOpen(false);
   });
   document.addEventListener('astro:page-load', () => {
     initPageFeatures(restoredScrollY);
@@ -167,8 +176,15 @@ function bootstrapClient(): void {
 
     closePopupsOnOutsideClick(target);
 
+    // 原生 commandfor 不可用时补上弹窗触发行为。
+    const trigger = target.closest<HTMLButtonElement>('button[command="show-modal"]');
+    if (trigger && !trigger.commandForElement) {
+      byId<HTMLDialogElement>(trigger.getAttribute('commandfor')!)?.showModal();
+    }
+    if (target instanceof HTMLDialogElement && target.matches('.argon-modal')) target.close();
+
     if (handleSettingsClick(target)) return;
-    if (import.meta.env.DEV && handleTestPanelClick(target)) return;
+    if (import.meta.env.DEV_SERVER && handleTestPanelClick(target)) return;
     if (handleDrawerClick(target)) return;
     handleBackToTopClick(target);
   });
@@ -178,7 +194,7 @@ function bootstrapClient(): void {
     closeDesktopMenu();
     setDrawerOpen(false);
     setSettingsPopupOpen(false);
-    if (import.meta.env.DEV) setTestPanelOpen(false);
+    if (import.meta.env.DEV_SERVER) setTestPanelOpen(false);
   });
 }
 

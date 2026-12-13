@@ -89,7 +89,7 @@
 
 /* === 引用块 === */
 .argon-prose blockquote {
-  margin: 1em 3em 1em 0;
+  margin: 1em clamp(0px, 10vw - 2.5em, 3em) 1em 0;
   padding-left: 1em;
   border-left: 4px solid var(--argon-border-strong);
 }
@@ -262,14 +262,15 @@ details[open] > summary .collapse-icon {
   }
 }
 
-.argon-prose .alert {
+/* 让 WordPress 的语义色优先，不依赖两个样式入口的打包顺序。 */
+.argon-prose :where(.alert) {
   display: flex;
   align-items: center;
   gap: 20px;
   margin-bottom: 1rem;
   padding: 1rem 1.5rem;
   border-radius: var(--argon-card-radius);
-  background-color: var(--themecolor);
+  background-color: var(--argon-accent-solid);
   color: #fff;
   font-size: 14px;
 }

@@ -88,15 +88,22 @@ html[data-argon-filter="grayscale"] #argon-filter-overlay {
   transition: box-shadow 0.2s ease;
 }
 
-/* 只让页面内容中的外层卡片入场，弹层和嵌套卡片由各自的开关控制。 */
+/* Argon 外层卡片从顶部中央展开。嵌套卡片和浮层由外层或自身控制。 */
 @media (prefers-reduced-motion: no-preference) {
   #argon-page-content .argon-card:not(.argon-card .argon-card) {
     transform-origin: center top;
     animation: argon-card-show 0.25s ease-out;
   }
 
-  /* 锚点定位依赖标题的实际位置，带片段的文章只淡入。 */
-  #argon-article-body:has(:target) {
+  /* 原主题站内跳转只更新左栏内部，外壳不再入场。 */
+  body[data-argon-navigation] #argon-page-content #leftbar .argon-card {
+    animation: none;
+  }
+
+  /* 长文中缩放会改变锚点和阅读位置，定位时只淡入。 */
+  body[data-argon-navigation="traverse"] #argon-main-content,
+  #argon-page-content .argon-card:has(:target),
+  html[data-argon-anchor] #argon-article-body {
     --argon-card-start-scale: 1;
   }
 

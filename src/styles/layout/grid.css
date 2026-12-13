@@ -213,7 +213,7 @@ html[data-layout="single"] .argon-rightbar {
   }
 }
 
-/* === 文章列表单列 / 双列网格 === */
+/* === 文章列表 === */
 .argon-post-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -221,7 +221,14 @@ html[data-layout="single"] .argon-rightbar {
 }
 
 @media (min-width: 768px) {
-  html[data-post-columns="2"] .argon-post-list {
+  html:is([data-post-columns="2"], [data-post-columns="masonry"]) .argon-post-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 卡片共享网格行，由两列的实际高度撑开列表。脚本加载前使用普通双列。 */
+  html[data-post-columns="masonry"] .post-card {
+    align-self: start;
+    grid-area: var(--post-position, auto);
+    margin-block-start: var(--post-offset, 0);
   }
 }

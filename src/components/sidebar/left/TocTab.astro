@@ -1,11 +1,24 @@
 ---
 import type { MarkdownHeading } from 'astro';
 
+import siteConfig from '@/config';
+
 interface Props {
   headings: MarkdownHeading[];
+  archive?: boolean;
 }
 
-const { headings } = Astro.props;
+const { headings, archive } = Astro.props;
+const label = archive ? '归档目录' : '文章目录';
+// 按实际出现的父标题编号，跳级时不产生 1.0.1 一类空层级。
+const levels = [{ depth: 0, prefix: '', children: 0 }];
+const numbers = !archive && siteConfig.posts.tocNumbered && headings.map(({ depth }) => {
+  while (levels.length > 1 && levels.at(-1)!.depth >= depth) levels.pop();
+  const parent = levels.at(-1)!;
+  const number = parent.prefix + ++parent.children;
+  levels.push({ depth, prefix: number + '.', children: 0 });
+  return number;
+});
 const firstLevel = Math.min(...headings.map((heading) => heading.depth));
 ---
 
@@ -13,7 +26,7 @@ const firstLevel = Math.min(...headings.map((heading) => heading.depth));
   id="leftbar_part2_inner_nav"
   class="-mx-2.5 -mt-[5px] mb-5 grid grid-cols-2 justify-items-center text-[13px] leading-normal"
   role="tablist"
-  aria-label="文章目录与站点概览切换"
+  aria-label={label + '与站点概览切换'}
 >
   <button
     type="button"
@@ -23,7 +36,7 @@ const firstLevel = Math.min(...headings.map((heading) => heading.depth));
     aria-controls="leftbar_pane_catalog"
     data-leftbar-tab="catalog"
   >
-    文章目录
+    {label}
   </button>
   <button
     type="button"
@@ -47,14 +60,14 @@ const firstLevel = Math.min(...headings.map((heading) => heading.depth));
 >
   <ul id="leftbar_catalog" class="-ml-[5px] w-full text-[15px] leading-normal">
     {
-      headings.map((h) => (
+      headings.map((h, index) => (
         <li style={`padding-left: ${(h.depth - firstLevel) * 20}px;`}>
           <a
             href={`#${h.slug}`}
             data-toc-link={h.slug}
-            class="block rounded-[3px] border-l-[3px] border-transparent px-2 py-1 break-all transition-colors hover:bg-[var(--argon-border-strong)]"
+            class="block rounded-[3px] border-l-[3px] border-transparent px-2 py-1 wrap-anywhere transition-colors hover:bg-[var(--argon-border-strong)]"
           >
-            {h.text}
+            {numbers && <span class="mr-1.5 tabular-nums opacity-70">{numbers[index]}</span>}{h.text}
           </a>
         </li>
       ))

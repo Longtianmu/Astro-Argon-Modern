@@ -18,16 +18,17 @@ interface Props {
 }
 
 const { sidebar, posts, totalPages, term, kind, currentPage = 1 } = Astro.props;
-const title = `${kind === 'category' ? '分类' : '标签'}： ${term.name}`;
+const title = `${kind === 'category' ? '分类' : '标签'}：${term.name}`;
 ---
 
 <PageLayout
   title={`${title}${currentPage > 1 ? ` - 第 ${currentPage} 页` : ''} - ${siteConfig.site.title}`}
-  description={`${title}，共收录 ${term.count} 篇文章。`}
+  description={term.description || `${title}，共收录 ${term.count} 篇文章。`}
   data={sidebar}
 >
   <header slot="page-header" class="page-information-card argon-card p-6">
     <h1 class="text-[28px] leading-normal">{title}</h1>
+    {term.description && <p class="mt-3 leading-[1.7] wrap-anywhere">{term.description}</p>}
     <p class="mt-4 flex items-center gap-2 leading-[1.7] text-[var(--argon-text-secondary)] opacity-80">
       <Icon name="fa fa-file-o" class="h-4 w-3.5" />
       {term.count} 篇文章

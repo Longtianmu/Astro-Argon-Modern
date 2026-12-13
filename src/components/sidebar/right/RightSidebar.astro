@@ -20,7 +20,7 @@ const { rightbar } = siteConfig;
 const { categories, tags, recentPosts } = data;
 ---
 
-<aside id="rightbar" class="argon-rightbar space-y-5" aria-label="右侧信息栏">
+<aside id="rightbar" class="argon-rightbar space-y-5" aria-label="右侧边栏">
   {rightbar.showAnnouncement && <AnnouncementCard {...rightbar.announcement} />}
 
   {rightbar.showCategories && categories.length > 0 && <CategoryCard categories={categories} />}

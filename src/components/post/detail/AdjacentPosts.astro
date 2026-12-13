@@ -1,62 +1,36 @@
 ---
-/**
- * 相邻文章导航卡片：在文章底部展示上一篇与下一篇文章的跳转链接。
- */
 import type { AdjacentPosts as AdjacentPostsData } from '@/content-sources';
-
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
-  /** 上一篇与下一篇文章引用数据 */
   adjacent: AdjacentPostsData;
 }
 
-const { adjacent } = Astro.props;
+const { prev, next } = Astro.props.adjacent;
 ---
 
 {
-  (adjacent.prev || adjacent.next) && (
+  (prev || next) && (
     <nav
-      class="post-navigation argon-card mt-6 grid grid-cols-1 divide-y divide-[var(--argon-border)] overflow-hidden sm:grid-cols-2 sm:divide-x sm:divide-y-0"
+      class="post-navigation argon-card mt-[25px] grid grid-cols-2 gap-5 px-[25px] pt-[25px] pb-[30px] text-lg wrap-anywhere"
       aria-label="相邻文章导航"
     >
-      <div class="p-5">
-        {adjacent.prev ? (
-          <a href={adjacent.prev.href} class="group block">
-            <span class="inline-flex items-center gap-1 text-xs text-[var(--argon-text-muted)]">
-              <Icon name="fa fa-angle-left" class="h-3.5 w-3.5" />
-              <span>上一篇</span>
-            </span>
-            <p class="mt-1.5 line-clamp-2 text-sm font-semibold text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
-              {adjacent.prev.title}
-            </p>
-          </a>
-        ) : (
-          <div class="text-xs text-[var(--argon-text-muted)]">
-            <span>上一篇</span>
-            <p class="mt-1.5 text-sm opacity-60">已是第一篇文章</p>
-          </div>
-        )}
-      </div>
-
-      <div class="p-5 sm:text-right">
-        {adjacent.next ? (
-          <a href={adjacent.next.href} class="group block">
-            <span class="inline-flex items-center gap-1 text-xs text-[var(--argon-text-muted)] sm:justify-end">
-              <span>下一篇</span>
-              <Icon name="fa fa-angle-right" class="h-3.5 w-3.5" />
-            </span>
-            <p class="mt-1.5 line-clamp-2 text-sm font-semibold text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
-              {adjacent.next.title}
-            </p>
-          </a>
-        ) : (
-          <div class="text-xs text-[var(--argon-text-muted)]">
-            <span>下一篇</span>
-            <p class="mt-1.5 text-sm opacity-60">已是最新文章</p>
-          </div>
-        )}
-      </div>
+      {prev && (
+        <a rel="prev" href={prev.href} class="transition-colors hover:text-[var(--themecolor)]">
+          <span class="mb-[15px] flex items-center gap-2.5 text-[22px] opacity-85">
+            <Icon name="fa fa-arrow-circle-o-left" class="size-5" /> 上一篇
+          </span>
+          {prev.title}
+        </a>
+      )}
+      {next && (
+        <a rel="next" href={next.href} class="col-start-2 text-right transition-colors hover:text-[var(--themecolor)]">
+          <span class="mb-[15px] flex items-center justify-end gap-2.5 text-[22px] opacity-85">
+            下一篇 <Icon name="fa fa-arrow-circle-o-right" class="size-5" />
+          </span>
+          {next.title}
+        </a>
+      )}
     </nav>
   )
 }

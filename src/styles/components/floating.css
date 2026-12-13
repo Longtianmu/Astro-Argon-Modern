@@ -1,14 +1,46 @@
 /* === 右下角悬浮操作按钮组 === */
 #float_action_buttons {
-  right: clamp(8px, (100% - var(--argon-page-width)) / 2 + 8px, 28px);
+  --button-offset: clamp(8px, (100% - var(--argon-page-width)) / 2 + 8px, 28px);
+  right: var(--button-offset);
   transition: opacity 0.3s;
+}
+
+[data-floating-side="left"] #float_action_buttons {
+  left: var(--button-offset);
+  right: auto;
+}
+
+[data-floating-side="left"] .fabtn::before {
+  left: 50px;
+  right: auto;
+}
+
+[data-floating-side="left"] #argon-test-switcher {
+  left: auto;
+  right: 20px;
+}
+
+[data-floating-side="left"] #argon-test-switcher-panel {
+  left: auto;
+  right: 0;
+}
+
+@media (min-width: 451px) {
+  [data-floating-side="left"] #fabtn_blog_settings_popup {
+    left: 85px;
+    right: auto;
+  }
+}
+
+#fabtn_night[aria-pressed="true"] {
+  color: var(--themecolor);
 }
 
 .fabtn {
   position: relative;
   width: 42px;
   height: 42px;
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
   background-color: var(--argon-widget);
   transition:
     height 0.3s, margin-top 0.3s, opacity 0.3s, visibility 0.3s,
@@ -17,11 +49,11 @@
 
 #float_action_buttons .fabtn:is(:hover, :focus-visible) {
   color: #fff;
-  background-color: var(--themecolor);
+  background-color: var(--argon-accent-solid);
 }
 
 #float_action_buttons .fabtn:active {
-  background-color: var(--themecolor-dark);
+  background-color: color-mix(in srgb, var(--argon-accent-solid) 85%, black);
 }
 
 .fabtn::before {
@@ -257,7 +289,7 @@ html.darkmode .fabtn {
 
 #fabtn_toggle_blog_settings_popup[aria-expanded="true"] {
   color: white;
-  background: hsl(from var(--themecolor) h s calc(l - 10));
+  background: var(--argon-accent-solid);
 }
 
 #float_action_buttons:has([data-open="true"]) {
@@ -300,7 +332,7 @@ html.darkmode .fabtn {
 /* 将浮动按钮放进正文右侧留白，避免覆盖行尾。 */
 @media (max-width: 900px) {
   #float_action_buttons {
-    right: 2px;
+    --button-offset: 2px;
   }
 
   .fabtn {

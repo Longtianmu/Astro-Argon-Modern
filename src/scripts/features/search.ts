@@ -1,6 +1,7 @@
 /** 静态站点优先使用 Pagefind，开发和 WordPress 模式使用 JSON 索引。 */
 import { navigate } from 'astro:transitions/client';
 
+import type { SearchEntry } from '@/content-sources';
 import { normalizePath, parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound } from '../core/dom';
 import { setDrawerOpen, setMobileMenuOpen } from './navbar';
@@ -8,23 +9,13 @@ import { setDrawerOpen, setMobileMenuOpen } from './navbar';
 const SEARCH_PAGE_SIZE = 30;
 const navbarInputIds = ['navbar_search_input', 'navbar_mobile_search_input'];
 
-interface SearchIndexEntry {
-  articleId?: string;
-  title: string;
-  href: string;
-  excerpt: string;
-  date: string;
-  categories: string[];
-  tags: string[];
-  plainText: string;
-}
-
 interface SearchResultItem {
   title: string;
   url: string;
   excerpt: string;
   /** JSON 索引使用纯文本和高亮正则，Pagefind 自带高亮标记。 */
   highlight?: RegExp;
+  titleHighlight?: RegExp;
   metaText?: string;
 }
 
@@ -38,20 +29,22 @@ interface PagefindHit {
 
 interface PagefindModule {
   init?: () => Promise<void>;
-  search: (query: string) => Promise<{
+  search: (query: string, options?: { filters: { type: string } }) => Promise<{
     results: PagefindHit[];
   }>;
 }
 
 interface SearchPaginationState {
+  pageUrl: string;
   totalCount: number;
   shownCount: number;
   pagefindHits?: PagefindHit[];
+  query: string;
   fallbackItems?: SearchResultItem[];
 }
 
 let cachedPagefind: PagefindModule | null | undefined;
-let cachedIndex: Promise<SearchIndexEntry[]> | null = null;
+let cachedIndex: Promise<SearchEntry[]> | null = null;
 let searchDebounceTimer: number | undefined;
 let activeRequestId = 0;
 let currentQuery: string | undefined;
@@ -59,6 +52,11 @@ let paginationState: SearchPaginationState | null = null;
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** 同页锚点跳转不改变搜索结果，后退到其他查询时则不能再写入历史项。 */
+function searchPageUrl(): string {
+  return window.location.pathname + window.location.search;
 }
 
 export function destroySearch(): void {
@@ -69,11 +67,11 @@ export function destroySearch(): void {
   paginationState = null;
 }
 
-/** 同步同一页的所有搜索框，避免覆盖正在输入的框以保留光标位置。 */
-function syncSearchInputs(value: string): void {
+/** 防抖等待期间可能已切换到另一个搜索框，只有显式提交或清空时才覆盖正在编辑的值。 */
+function syncSearchInputs(value: string, editing: Element | null = null): void {
   for (const id of [...navbarInputIds, 'leftbar_search_input', 'search_page_input']) {
     const input = byId<HTMLInputElement>(id);
-    if (input && input.value !== value) input.value = value;
+    if (input && input !== editing && input.value !== value) input.value = value;
   }
 }
 
@@ -89,7 +87,7 @@ function submitSearch(input: HTMLInputElement): void {
   setDrawerOpen(false);
   const pageInput = byId<HTMLInputElement>('search_page_input');
   if (pageInput) {
-    void executeSearchPageQuery(q, true);
+    void executeSearchPageQuery(q, 'submit');
     pageInput.focus({ preventScroll: true });
     pageInput.scrollIntoView({ block: 'center' });
     return;
@@ -102,7 +100,7 @@ function submitSearch(input: HTMLInputElement): void {
 }
 
 async function loadPagefind(): Promise<PagefindModule | null> {
-  if (import.meta.env.WORDPRESS || import.meta.env.DEV) return null;
+  if (!byId('argon-search-page')?.hasAttribute('data-use-pagefind')) return null;
   if (cachedPagefind !== undefined) {
     return cachedPagefind;
   }
@@ -121,13 +119,13 @@ async function loadPagefind(): Promise<PagefindModule | null> {
   }
 }
 
-async function fetchIndex(): Promise<SearchIndexEntry[]> {
+async function fetchIndex(): Promise<SearchEntry[]> {
   const response = await fetch('/search-index.json');
   if (!response.ok) throw new Error(`搜索索引加载失败（HTTP ${response.status}）`);
   return response.json();
 }
 
-function loadFallbackIndex(): Promise<SearchIndexEntry[]> {
+function loadFallbackIndex(): Promise<SearchEntry[]> {
   if (cachedIndex) return cachedIndex;
   const pending = fetchIndex().catch((error) => {
     if (cachedIndex === pending) cachedIndex = null;
@@ -138,8 +136,10 @@ function loadFallbackIndex(): Promise<SearchIndexEntry[]> {
 }
 
 /** 从首个命中位置截取片段，仅在渲染结果时创建文本节点。 */
-function snippet(entry: SearchIndexEntry, pattern: RegExp): string {
-  const source = entry.plainText || entry.excerpt || '';
+function snippet(entry: SearchEntry, pattern: RegExp): string {
+  // 命中手写摘要或标签时，让结果显示真正包含关键词的字段。
+  const source = [entry.plainText, entry.excerpt, ...entry.tags, ...entry.categories]
+    .find((field) => field.search(pattern) >= 0) || entry.excerpt || entry.plainText;
   const start = Math.max(0, source.search(pattern) - 48);
   const end = Math.min(source.length, start + 180);
   return `${start ? '...' : ''}${source.slice(start, end)}${end < source.length ? '...' : ''}`;
@@ -173,7 +173,7 @@ function appendSnippet(parent: HTMLElement, { excerpt, highlight }: SearchResult
   }
 }
 
-async function searchWithFallback(query: string): Promise<SearchResultItem[]> {
+async function searchWithFallback(query: string, type: string): Promise<SearchResultItem[]> {
   const index = await loadFallbackIndex();
   const tokens = new Set(query.toLowerCase().split(/\s+/));
   // 短英文词按完整单词匹配，避免把代码里的 build 匹配到 UI；中文和长词保留子串匹配。
@@ -184,11 +184,12 @@ async function searchWithFallback(query: string): Promise<SearchResultItem[]> {
   const highlight = new RegExp(patterns.join('|'), 'gi');
   const matched: SearchResultItem[] = [];
   for (const entry of index) {
+    if (type && entry.type !== type) continue;
     // 避免为每个关键词重复拼接整篇正文。
     const fields = [entry.title, entry.excerpt, ...entry.categories, ...entry.tags, entry.plainText];
     if (!terms.every((pattern) => fields.some((field) => pattern.test(field)))) continue;
 
-    const metaParts: string[] = [];
+    const metaParts: string[] = entry.type === 'page' ? ['独立页'] : [];
     if (entry.date) metaParts.push(entry.date);
     if (entry.categories.length > 0) metaParts.push(entry.categories.join(' / '));
 
@@ -213,7 +214,9 @@ function buildResultCard(item: SearchResultItem): HTMLElement {
   link.className = 'hover:text-[var(--argon-accent-text)] transition-colors';
   const url = parseHttpUrl(item.url, window.location.href);
   if (url) link.href = url.href;
-  link.textContent = item.title || item.url;
+  const highlight = item.titleHighlight ?? item.highlight;
+  if (highlight) appendSnippet(link, { ...item, excerpt: item.title || item.url, highlight });
+  else link.textContent = item.title || item.url;
   heading.append(link);
   article.append(heading);
   if (item.metaText) {
@@ -245,13 +248,16 @@ function syncLoadMoreButton(resultsEl: HTMLElement): void {
   button.type = 'button';
   button.className =
     'argon-card argon-accent-text px-5 py-2 text-sm font-semibold hover:bg-[var(--argon-surface-muted)] transition-colors cursor-pointer';
-  button.textContent = `加载更多（剩余 ${remaining} 篇）`;
-  button.addEventListener('click', () => {
+  button.textContent = `加载更多（剩余 ${remaining} 条）`;
+  button.addEventListener('click', async () => {
     button.disabled = true;
-    void appendNextSearchPage().catch(() => {
-      button.disabled = false;
+    try {
+      await appendNextSearchPage();
+    } catch {
       button.textContent = '加载失败，点击重试';
-    });
+    } finally {
+      button.disabled = false;
+    }
   });
 
   wrap.appendChild(button);
@@ -263,9 +269,11 @@ function saveSearchCount(count: number, url?: URL): void {
   window.history.replaceState({ ...window.history.state, argonSearchCount: count }, '', url);
 }
 
-async function resolvePagefindItems(hits: PagefindHit[]): Promise<SearchResultItem[]> {
+async function resolvePagefindItems(hits: PagefindHit[], query: string): Promise<SearchResultItem[]> {
   const resolved = await Promise.all(hits.map((hit) => hit.data()));
+  const titleHighlight = new RegExp(escapeRegExp(query), 'gi');
   return resolved.map(({ meta, url, excerpt }) => ({
+    titleHighlight,
     title: meta?.title || url,
     url,
     excerpt: excerpt || '',
@@ -281,13 +289,12 @@ async function appendNextSearchPage(): Promise<void> {
   let nextItems: SearchResultItem[] = [];
 
   if (state.pagefindHits) {
-    const pageUrl = window.location.href;
-    nextItems = await resolvePagefindItems(state.pagefindHits.slice(state.shownCount, nextEnd));
-    if (state !== paginationState || window.location.href !== pageUrl) return;
+    nextItems = await resolvePagefindItems(state.pagefindHits.slice(state.shownCount, nextEnd), state.query);
   } else if (state.fallbackItems) {
     nextItems = state.fallbackItems.slice(state.shownCount, nextEnd);
   }
 
+  if (state !== paginationState || state.pageUrl !== searchPageUrl()) return;
   byId('argon-search-load-more-wrap')?.remove();
   if (nextItems.length > 0) {
     resultsEl.append(...nextItems.map(buildResultCard));
@@ -312,14 +319,14 @@ function renderSearchResults(
   if (!trimmed) {
     resultsEl.replaceChildren();
     if (summaryEl) {
-      summaryEl.textContent = '请输入关键词检索全站文章标题、分类、标签与正文内容';
+      summaryEl.textContent = '请输入关键词检索标题、分类、标签与正文内容';
     }
     emptyEl?.classList.add('hidden');
     return;
   }
 
   if (summaryEl) {
-    summaryEl.textContent = `关键词“${trimmed}”共找到 ${totalCount} 篇相关文章`;
+    summaryEl.textContent = `关键词“${trimmed}”共找到 ${totalCount} 条结果`;
   }
 
   if (totalCount === 0 || items.length === 0) {
@@ -357,26 +364,30 @@ function renderSearchError(): void {
 
 async function executeSearchPageQuery(
   query: string,
-  updateUrl = false,
+  trigger: 'init' | 'input' | 'submit',
   restoredScrollY?: number,
 ): Promise<void> {
   window.clearTimeout(searchDebounceTimer);
   const trimmed = query.trim();
-  syncSearchInputs(query);
+  syncSearchInputs(query, trigger === 'input' ? document.activeElement : null);
   // 输入防抖和表单提交可能紧接着发生，保留进行中的请求和已展开的分页。
-  if (trimmed === currentQuery) return;
-  currentQuery = trimmed;
+  const type = byId<HTMLSelectElement>('search-type')?.value || '';
+  const key = type + ':' + trimmed;
+  if (key === currentQuery) return;
+  currentQuery = key;
   const requestId = ++activeRequestId;
   paginationState = null;
   byId('argon-search-load-more-wrap')?.remove();
 
-  if (updateUrl && normalizePath(window.location.pathname) === '/search') {
+  if (trigger !== 'init' && normalizePath(window.location.pathname) === '/search') {
     const url = new URL(window.location.href);
     if (trimmed) {
       url.searchParams.set('q', trimmed);
     } else {
       url.searchParams.delete('q');
     }
+    if (type) url.searchParams.set('post_type', type);
+    else url.searchParams.delete('post_type');
     saveSearchCount(SEARCH_PAGE_SIZE, url);
   }
 
@@ -385,6 +396,7 @@ async function executeSearchPageQuery(
     return;
   }
 
+  const pageUrl = searchPageUrl();
   const summary = byId('argon-search-summary');
   if (summary) summary.textContent = '正在搜索…';
   byId('argon-search-empty')?.classList.add('hidden');
@@ -392,21 +404,25 @@ async function executeSearchPageQuery(
   const initialCount = restoredScrollY !== undefined && Number.isSafeInteger(savedCount)
     ? Math.max(SEARCH_PAGE_SIZE, savedCount)
     : SEARCH_PAGE_SIZE;
-  // Pagefind 会拆分词组并忽略部分符号；对多词、数字和技术标识符改用逐词匹配。
-  const pagefind = /^[\p{L}\p{M}]+$/u.test(trimmed) ? await loadPagefind() : null;
+  // Pagefind 适合连续的中日韩文本。英文子串、带符号的标识符和多词查询统一按 JSON 索引匹配。
+  const pagefind = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+$/u.test(trimmed)
+    ? await loadPagefind()
+    : null;
   if (requestId !== activeRequestId) return;
 
   if (pagefind) {
     try {
-      const { results: hits } = await pagefind.search(`"${trimmed}"`);
+      const { results: hits } = await pagefind.search(`"${trimmed}"`, type ? { filters: { type } } : undefined);
       if (requestId !== activeRequestId) return;
       // Pagefind 分片加载失败时也可能返回空数组，此时用 JSON 索引再次核对。
       if (hits.length) {
-        const mapped = await resolvePagefindItems(hits.slice(0, initialCount));
+        const mapped = await resolvePagefindItems(hits.slice(0, initialCount), trimmed);
         if (requestId !== activeRequestId) return;
         paginationState = {
+          pageUrl,
           totalCount: hits.length,
           shownCount: mapped.length,
+          query: trimmed,
           pagefindHits: hits,
         };
         renderSearchResults(trimmed, mapped, hits.length, restoredScrollY);
@@ -419,13 +435,15 @@ async function executeSearchPageQuery(
   }
 
   try {
-    const fallbackItems = await searchWithFallback(trimmed);
+    const fallbackItems = await searchWithFallback(trimmed, type);
     if (requestId !== activeRequestId) return;
 
     const initialItems = fallbackItems.slice(0, initialCount);
     paginationState = {
+      pageUrl,
       totalCount: fallbackItems.length,
       shownCount: initialItems.length,
+      query: trimmed,
       fallbackItems,
     };
     renderSearchResults(trimmed, initialItems, fallbackItems.length, restoredScrollY);
@@ -441,7 +459,15 @@ export function initSearchAndFilter(restoredScrollY?: number): void {
   const searchPageEl = byId('argon-search-page');
 
   if (searchPageEl) {
-    void executeSearchPageQuery(initialQuery, false, restoredScrollY);
+    const filter = byId<HTMLSelectElement>('search-type');
+    if (markElementBound(filter)) {
+      const type = params.get('post_type');
+      filter.value = type === 'post' || type === 'page' ? type : '';
+      filter.addEventListener('change', () => {
+        void executeSearchPageQuery(byId<HTMLInputElement>('search_page_input')?.value ?? '', 'submit');
+      });
+    }
+    void executeSearchPageQuery(initialQuery, 'init', restoredScrollY);
   } else {
     syncSearchInputs(initialQuery);
   }
@@ -465,7 +491,7 @@ export function initSearchAndFilter(restoredScrollY?: number): void {
     });
     byId('leftbar_search_trigger')?.addEventListener('click', () => submitSearch(leftInput));
     byId('leftbar_search_clear')?.addEventListener('click', () => {
-      if (searchPageEl) void executeSearchPageQuery('', true);
+      if (searchPageEl) void executeSearchPageQuery('', 'submit');
       else syncSearchInputs('');
     });
   }
@@ -474,12 +500,13 @@ export function initSearchAndFilter(restoredScrollY?: number): void {
   if (markElementBound(pageInput)) {
     pageInput.form?.addEventListener('submit', (event) => {
       event.preventDefault();
-      void executeSearchPageQuery(pageInput.value, true);
+      void executeSearchPageQuery(pageInput.value, 'submit');
     });
     pageInput.addEventListener('input', () => {
       window.clearTimeout(searchDebounceTimer);
+      const pageUrl = searchPageUrl();
       searchDebounceTimer = window.setTimeout(() => {
-        void executeSearchPageQuery(pageInput.value, true);
+        if (pageUrl === searchPageUrl()) void executeSearchPageQuery(pageInput.value, 'input');
       }, 180);
     });
   }

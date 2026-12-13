@@ -1,18 +1,18 @@
 ---
 /** Argon 默认封面布局：有图时标题和元信息叠在图上，无图时直接居中显示。 */
-import siteConfig from '@/config';
-import type { PostItem } from '@/content-sources';
+import { postOptions, pageOptions, hasCover, type HeadingItem } from '@/content-sources/display';
 import PostMeta from './PostMeta.astro';
 
 interface Props {
-  post: PostItem;
+  post: HeadingItem;
+  page?: boolean;
   detail?: boolean;
 }
 
 const { post, detail = false } = Astro.props;
-const { cover } = siteConfig.posts;
-const showCover = cover === 'both' || cover === (detail ? 'detail' : 'list');
-const image = showCover ? post.cover : undefined;
+const options = Astro.props.page ? pageOptions(post.display) : postOptions(post);
+const overlay = detail ? options.coverPosition === 'card' : options.cardStyle === 'overlay';
+const image = overlay && hasCover(options.cover, detail) ? post.cover : undefined;
 const sizes = '(max-width: 900px) 100vw, 900px';
 ---
 
@@ -32,8 +32,8 @@ const sizes = '(max-width: 900px) 100vw, 900px';
     {detail ? (
       <h1 class="post-title" data-pagefind-meta="title"><a href={post.href}>{post.title}</a></h1>
     ) : (
-      <h2 class="post-title"><a href={post.href}>{post.title}</a></h2>
+      <h2 class="post-title"><a href={post.href}><span>{post.title}</span></a></h2>
     )}
-    <PostMeta post={post} detail={detail} />
+    <PostMeta post={post} detail={detail} options={options} />
   </div>
 </header>

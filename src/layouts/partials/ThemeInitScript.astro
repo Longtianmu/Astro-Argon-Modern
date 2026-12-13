@@ -5,12 +5,13 @@
  */
 import siteConfig from '@/config';
 import {
-  colorModes, filterModes, fontOptions, layoutOptions, maxCardRadius, shadowOptions,
+  colorModes, filterModes, fontOptions, layoutOptions, maxCardRadius, postListOptions, shadowOptions,
   SESSION_KEYS, STORAGE_KEYS,
 } from '@/config/preferences';
 
 const runtimeConfig = {
   layouts: layoutOptions.map(({ value }) => value),
+  postLists: postListOptions.map(({ value }) => String(value)),
   modes: colorModes.map(({ value }) => value).filter((mode) => mode !== 'amoled'),
   fonts: fontOptions.map(({ value }) => value),
   shadows: shadowOptions.map(({ value }) => value),
@@ -23,11 +24,14 @@ const runtimeConfig = {
   cardRadius: siteConfig.theme.cardRadius,
   primaryColor: siteConfig.theme.primaryColor,
   defaultColorMode: siteConfig.theme.defaultColorMode,
+  nightStart: siteConfig.theme.nightStart,
+  nightEnd: siteConfig.theme.nightEnd,
+  showSideButton: siteConfig.theme.showSideButton,
   defaultFont: siteConfig.theme.defaultFont,
   cardShadow: siteConfig.theme.cardShadow,
   enableAmoledDark: siteConfig.theme.enableAmoledDark,
   allowUserColorPicker: siteConfig.theme.allowUserColorPicker,
-  enableTestSwitcher: import.meta.env.DEV && siteConfig.dev.enableTestSwitcher,
+  enableTestSwitcher: import.meta.env.DEV_SERVER && siteConfig.dev.enableTestSwitcher,
 };
 
 const storageKeys = STORAGE_KEYS;
@@ -113,6 +117,10 @@ const sessionKeys = SESSION_KEYS;
       }
 
       var prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+      var now = new Date().toTimeString().slice(0, 5);
+      var inNight = cfg.nightStart <= cfg.nightEnd
+        ? now >= cfg.nightStart && now < cfg.nightEnd
+        : now >= cfg.nightStart || now < cfg.nightEnd;
       var primary = cfg.primaryColor;
       if (cfg.allowUserColorPicker) {
         var storedColor = safeGet(storageKeys.primaryColor);
@@ -123,13 +131,14 @@ const sessionKeys = SESSION_KEYS;
 
       return Object.freeze({
         layoutMode: layout,
-        postColumns: dev.postColumns === '1' || dev.postColumns === '2' ? dev.postColumns : cfg.postColumns,
+        postColumns: cfg.postLists.includes(dev.postColumns) ? dev.postColumns : cfg.postColumns,
         hideWave: typeof dev.hideWave === 'boolean' ? dev.hideWave : !cfg.showBannerWave,
         frostedGlass: typeof dev.frostedGlass === 'boolean' ? dev.frostedGlass : Boolean(cfg.frostedGlass),
         cardRadius: radius,
         colorMode,
         amoledPref,
-        isDark: colorMode === 'dark' || (colorMode === 'system' && prefersDark),
+        isDark: colorMode === 'dark' || (colorMode === 'system' && prefersDark) || (colorMode === 'schedule' && inNight),
+        floatingSide: cfg.showSideButton && safeGet(storageKeys.floatingSide) === 'left' ? 'left' : 'right',
         font: preference(cfg.fonts, dev.font, storageKeys.font, cfg.defaultFont),
         cardShadow: preference(cfg.shadows, dev.cardShadow, storageKeys.cardShadow, cfg.cardShadow),
         filter: preference(cfg.filters, dev.filter, storageKeys.filter),
@@ -146,6 +155,7 @@ const sessionKeys = SESSION_KEYS;
       root.dataset.postColumns = state.postColumns;
       root.dataset.hideWave = String(state.hideWave);
       root.dataset.colorMode = state.colorMode;
+      root.dataset.floatingSide = state.floatingSide;
       root.dataset.amoledPref = String(state.amoledPref);
       root.dataset.argonFilter = state.filter;
       root.classList.toggle('frosted', state.frostedGlass);
@@ -162,11 +172,32 @@ const sessionKeys = SESSION_KEYS;
       }
     }
 
+    // WordPress 旧地址的片段可能缺少 wp- 前缀。首帧还没有 :target，先按 URL 禁用正文缩放。
+    function preparePage(doc, hash) {
+      doc.documentElement.toggleAttribute('data-argon-anchor', Boolean(hash));
+      applyArgonPreferences(doc);
+    }
+
     window.__applyArgonPreferences = applyArgonPreferences;
-    applyArgonPreferences(document);
+    preparePage(document, window.location.hash);
 
     if (!window.__argonHeadListenersBound) {
       window.__argonHeadListenersBound = true;
+      // 跨整分或从休眠恢复时核对本地时钟，仅跨越明暗边界时重绘。
+      var nightTimer;
+      function watchClock() {
+        clearTimeout(nightTimer);
+        if (window.__argonPreferences.colorMode !== 'schedule' || document.hidden) return;
+        if (resolvePreferences().isDark !== window.__argonPreferences.isDark) {
+          window.__applyArgonPreferences();
+          return;
+        }
+        nightTimer = setTimeout(watchClock, 60000 - Date.now() % 60000);
+      }
+      window.addEventListener('argon:state-change', watchClock);
+      window.addEventListener('pageshow', watchClock);
+      document.addEventListener('visibilitychange', watchClock);
+      watchClock();
       var preferenceKeys = Object.values(storageKeys);
       window.addEventListener('storage', function (event) {
         if (event.key === null || preferenceKeys.includes(event.key)) {
@@ -174,7 +205,7 @@ const sessionKeys = SESSION_KEYS;
         }
       });
       document.addEventListener('astro:before-swap', function (e) {
-        applyArgonPreferences(e.newDocument);
+        preparePage(e.newDocument, e.to.hash);
       });
       if (window.matchMedia) {
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {

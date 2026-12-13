@@ -1,6 +1,6 @@
 ---
 /** 文章列表中的预览卡片。 */
-import siteConfig from '@/config';
+import { hasCover, postOptions } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
 
 import PostHeader from '../PostHeader.astro';
@@ -11,10 +11,17 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const { showExcerpt, excerptLines, showListTags } = siteConfig.posts;
+const options = postOptions(post);
+const { showExcerpt, excerptLines, showListTags, cardStyle } = options;
+const separateImage = cardStyle !== 'overlay' && hasCover(options.cover, false) && post.cover;
 ---
 
 <article class="post post-card argon-card flex scroll-mt-20 flex-col" data-post-card>
+  {separateImage && (
+    <a class="list-cover" data-placement={cardStyle} href={post.href} tabindex="-1" aria-hidden="true">
+      <img src={post.cover} srcset={post.coverSrcset} sizes={post.coverSrcset && 'auto, 900px'} alt="" loading="lazy" decoding="async" />
+    </a>
+  )}
   <PostHeader post={post} />
   {showExcerpt && post.excerpt && (
     <p class="post-content flex-1">
@@ -25,6 +32,29 @@ const { showExcerpt, excerptLines, showListTags } = siteConfig.posts;
 </article>
 
 <style>
+  .post-card:has(.list-cover) {
+    position: relative;
+    container-type: inline-size;
+  }
+  .list-cover {
+    display: block;
+    height: clamp(155px, 43cqi, 350px);
+    margin: calc(-1 * var(--post-padding)) calc(-1 * var(--post-padding)) 24px;
+    overflow: hidden;
+  }
+  .list-cover img { width: 100%; height: 100%; object-fit: cover; }
+  @container (min-width: 440px) {
+    .list-cover[data-placement="side"] {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 35%;
+      height: 100%;
+      margin: 0;
+    }
+    .list-cover[data-placement="side"] ~ :global(*) { margin-left: calc(35% + 20px); }
+    .list-cover[data-placement="side"] ~ :global(.post-header) { text-align: left; }
+    .list-cover[data-placement="side"] ~ :global(.post-header .post-meta) { justify-content: start; }
+  }
   .excerpt {
     display: -webkit-box;
     -webkit-box-orient: vertical;

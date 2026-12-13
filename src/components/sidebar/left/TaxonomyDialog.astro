@@ -2,6 +2,7 @@
 /** 概览弹窗中的分类和标签按名称排序，右栏和归档页仍按文章数排序。 */
 import siteConfig from '@/config';
 import type { TaxonomySummary } from '@/content-sources';
+import Modal from '@/components/ui/Modal.astro';
 
 interface Props {
   id: string;
@@ -13,13 +14,7 @@ const { id, title, terms } = Astro.props;
 const sortedTerms = [...terms].sort((a, b) => a.name.localeCompare(b.name, siteConfig.site.lang));
 ---
 
-<dialog id={id} class="argon-dialog taxonomy-dialog argon-thin-scrollbar" aria-labelledby={`${id}_title`}>
-  <header class="flex items-center justify-between border-b border-[var(--argon-border-strong)] p-5">
-    <h2 id={`${id}_title`} class="text-xl leading-[1.1]">{title}</h2>
-    <form method="dialog" class="flex">
-      <button type="submit" class="taxonomy-dialog-close" aria-label="关闭">×</button>
-    </form>
-  </header>
+<Modal id={id} title={title}>
   <div class="flex flex-wrap p-6">
     {sortedTerms.map((term) => (
       <a class="taxonomy-badge" href={term.href}>
@@ -27,4 +22,4 @@ const sortedTerms = [...terms].sort((a, b) => a.name.localeCompare(b.name, siteC
       </a>
     ))}
   </div>
-</dialog>
+</Modal>

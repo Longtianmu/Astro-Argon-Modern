@@ -18,7 +18,7 @@ const { menus, brandText } = Astro.props;
 const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 ---
 
-<header id="navbar-main" class="navbar-main fixed inset-x-0 top-0 z-40">
+<header id="navbar-main" data-mode={siteConfig.navbar.mode} class="navbar-main fixed inset-x-0 top-0 z-40">
   <nav
     class="navbar-inner mx-auto flex items-center justify-between gap-4 px-[15px]"
     aria-label="主导航"
@@ -27,7 +27,7 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
       type="button"
       id="fabtn_open_sidebar"
       class="inline-flex h-10 w-10 cursor-pointer items-center justify-center"
-      aria-label="打开侧栏菜单"
+      aria-label="打开侧边栏"
       aria-controls="leftbar"
       aria-expanded="false"
     >

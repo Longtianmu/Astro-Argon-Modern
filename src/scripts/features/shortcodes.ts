@@ -192,8 +192,8 @@ function hydratePostTimes(): void {
   });
 }
 
-export function initShortcodes(): void {
-  initArticleTabs();
+export function initShortcodes(onTabChange: () => void): void {
+  initArticleTabs(onTabChange);
   registerShortcodeElements();
   hydratePostTimes();
 }

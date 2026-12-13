@@ -26,17 +26,38 @@ function syncPickerColor(color = window.__argonPreferences?.primaryColor): void 
 function setPrimaryColor(color?: string): void {
   if (color) writeLocalStorage(STORAGE_KEYS.primaryColor, color);
   else removeLocalStorage(STORAGE_KEYS.primaryColor);
-  if (import.meta.env.DEV) removeLocalStorage(STORAGE_KEYS.testPrimaryColor);
+  if (import.meta.env.DEV_SERVER) removeLocalStorage(STORAGE_KEYS.testPrimaryColor);
   applyPreferences();
+}
+
+/** 模块加载失败时仍可选色和重置，不依赖浏览器重新请求同一模块。 */
+function initNativeColorPicker(el: HTMLElement, color: string): void {
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.id = 'theme-color-native';
+  input.value = color;
+  input.setAttribute('aria-label', '自定义主题色');
+  input.addEventListener('change', () => {
+    if (input.isConnected) setPrimaryColor(input.value);
+  });
+
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.textContent = '恢复默认主题色';
+  reset.addEventListener('click', () => setPrimaryColor());
+  el.removeAttribute('id');
+  el.className = 'setting-options';
+  el.append(input, reset);
 }
 
 /** 取色器挂在 body 下，以免被设置面板的滚动区域裁切。 */
 async function initColorPicker(el: HTMLElement): Promise<void> {
-  const { default: Pickr } = await import('@simonwep/pickr');
+  const module = await import('@simonwep/pickr').catch(() => null);
   const primary = window.__argonPreferences?.primaryColor;
-  if (!el.isConnected || !primary) return;
+  if (!primary || el !== byId('theme-color-picker')) return;
+  if (!module) return initNativeColorPicker(el, primary);
 
-  const picker = Pickr.create({
+  const picker = module.default.create({
     el,
     theme: 'monolith',
     appClass: 'theme-color-picker-box',
@@ -118,11 +139,14 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
   const nightMode = byId<HTMLSelectElement>('argon-night-mode');
   const darkSwitch = byId<HTMLInputElement>('blog_setting_darkmode_switch');
   if (nightMode && darkSwitch) {
-    nightMode.value = state.colorMode === 'system'
-      ? 'system'
+    nightMode.value = state.colorMode === 'system' || state.colorMode === 'schedule'
+      ? state.colorMode
       : state.amoledPref ? 'amoled' : 'dark';
     darkSwitch.checked = state.isDark;
   }
+
+  byId('fabtn_side')?.setAttribute('aria-label', state.floatingSide === 'right' ? '移至左侧' : '移至右侧');
+  byId('fabtn_night')?.setAttribute('aria-pressed', String(state.isDark));
 
   const radius = byId<HTMLInputElement>('blog_setting_card_radius');
   if (radius) {
@@ -141,7 +165,9 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
     button.setAttribute('aria-pressed', String(button.dataset.settingFilter === state.filter));
   });
 
-  syncPickerColor(state.primaryColor);
+  const native = byId<HTMLInputElement>('theme-color-native');
+  if (native) native.value = state.primaryColor;
+  else syncPickerColor(state.primaryColor);
 }
 
 export function initSettingsPopup(): void {
@@ -151,8 +177,11 @@ export function initSettingsPopup(): void {
   if (markElementBound(nightMode)) {
     nightMode.addEventListener('change', () => {
       clearTestOverrideKeys('colorMode');
-      writeLocalStorage(STORAGE_KEYS.amoledDark, String(nightMode.value === 'amoled'));
-      writeLocalStorage(STORAGE_KEYS.colorMode, nightMode.value === 'system' ? 'system' : 'dark');
+      const mode = nightMode.value;
+      if (mode === 'amoled' || mode === 'dark') {
+        writeLocalStorage(STORAGE_KEYS.amoledDark, String(mode === 'amoled'));
+      }
+      writeLocalStorage(STORAGE_KEYS.colorMode, mode === 'amoled' ? 'dark' : mode);
       applyPreferences();
     });
   }
@@ -176,6 +205,18 @@ export function handleSettingsClick(target: HTMLElement): boolean {
   const popup = byId(preferenceIds.settings);
   if (target.closest(`#${preferenceIds.settingsToggle}, #blog-settings-close`) && popup) {
     setSettingsPopupOpen(popup.dataset.open !== 'true');
+    return true;
+  }
+
+  if (target.closest('#fabtn_side')) {
+    writeLocalStorage(STORAGE_KEYS.floatingSide, window.__argonPreferences?.floatingSide === 'left' ? 'right' : 'left');
+    applyPreferences();
+    return true;
+  }
+  if (target.closest('#fabtn_night')) {
+    clearTestOverrideKeys('colorMode');
+    writeLocalStorage(STORAGE_KEYS.colorMode, window.__argonPreferences?.isDark ? 'light' : 'dark');
+    applyPreferences();
     return true;
   }
 

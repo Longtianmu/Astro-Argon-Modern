@@ -1,0 +1,36 @@
+---
+import { postOptions, hasCover } from '@/content-sources/display';
+import type { PostItem } from '@/content-sources';
+import Icon from '@/components/ui/Icon.astro';
+
+interface Props {
+  posts: PostItem[];
+}
+
+const { posts } = Astro.props;
+---
+
+<nav class="argon-card mt-[25px] pt-5" aria-labelledby="related-posts-title">
+  <h2 id="related-posts-title" class="mx-6 flex items-center gap-2 text-xl">
+    <Icon name="fa fa-book" class="size-5" /> 推荐文章
+  </h2>
+  <div class="argon-thin-scrollbar flex gap-2.5 overflow-x-auto px-6 py-3">
+    {posts.map((post) => {
+      const { href, title, cover, coverSrcset } = post;
+      const showCover = hasCover(postOptions(post).cover, false);
+      return (
+        <a
+          href={href}
+          class="group relative h-[105px] w-[180px] shrink-0 overflow-hidden rounded-[5px] [background:var(--argon-gradient)] text-white transition duration-300 hover:brightness-90 hover:shadow-md"
+        >
+          {showCover && cover && (
+            <img src={cover} srcset={coverSrcset} sizes={coverSrcset && '180px'} alt="" loading="lazy"
+              class="absolute inset-0 size-full object-cover brightness-80 transition duration-300 group-hover:brightness-70" />
+          )}
+          <span class="relative mt-2.5 mr-8 ml-[15px] line-clamp-3 text-base leading-[27px] wrap-anywhere">{title}</span>
+          <Icon name="fa fa-chevron-right" class="absolute right-[15px] bottom-[15px] size-[15px]" />
+        </a>
+      );
+    })}
+  </div>
+</nav>

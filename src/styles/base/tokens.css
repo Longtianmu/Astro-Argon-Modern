@@ -60,7 +60,8 @@ html.darkmode {
   --argon-border-strong: #777;
   --argon-text: #eee;
   --argon-text-secondary: #eee;
-  --argon-text-muted: #b7b7b7;
+  /* 计入暗色模式下页面上方的 20% 黑色遮罩。 */
+  --argon-text-muted: #ccc;
   --argon-title-color: oklch(from var(--themecolor) max(l, 0.78) c h);
   --argon-accent-text: oklch(from var(--themecolor) max(l, 0.87) min(c, 0.1) h);
   --argon-shadow: 0 2px 5px rgb(0 0 0 / 15%);
@@ -93,7 +94,7 @@ html.amoled-dark {
   --argon-border-strong: #252525;
   --argon-text: #f3f5fa;
   --argon-text-secondary: #b4bdce;
-  --argon-text-muted: #7c8598;
+  --argon-text-muted: #96a3b6;
 
   --argon-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
   --argon-shadow-hover: 0 14px 30px -6px rgba(0, 0, 0, 0.85), 0 0 0 1px color-mix(in srgb, var(--themecolor) 35%, transparent);

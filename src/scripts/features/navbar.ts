@@ -1,79 +1,8 @@
-/** 导航栏、页面切换进度与侧栏抽屉。 */
+/** 导航栏与侧栏抽屉。 */
+import { revealCurrentTocLink } from './toc';
 import { byId, markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
 
 export const desktopQuery = '(min-width: 901px)';
-
-let progressTimer: number | undefined;
-let progressSafetyTimer: number | undefined;
-let isNavigating = false;
-
-/** 在路由切换等待期间突出当前点击的文章卡片，连续点击时自动取消上一次高亮。 */
-function showPostLoading({ sourceElement, signal }: DocumentEventMap['astro:before-preparation']): void {
-  const card = sourceElement?.closest('.post-title a')?.closest<HTMLElement>('[data-post-card]');
-  const list = card?.closest('.argon-post-list');
-  if (!card || !list || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  // 模拟卡片向列表首位收拢，同时让 Astro 记录点击前的滚动位置。
-  const from = card.getBoundingClientRect();
-  const to = list.getBoundingClientRect();
-  const x = to.left + (to.width - from.width) / 2 - from.left;
-  const y = to.top + window.scrollY - from.top;
-
-  const loading = document.createElement('div');
-  loading.className = 'post-loading';
-  loading.setAttribute('aria-hidden', 'true');
-  for (let i = 8; i > 0; i--) {
-    const dot = document.createElement('span');
-    dot.style.animationDelay = `${i * 100}ms`;
-    loading.append(dot);
-  }
-
-  card.setAttribute('aria-busy', 'true');
-  card.style.translate = `${x}px ${y}px`;
-  card.append(loading);
-  signal.addEventListener('abort', () => {
-    card.removeAttribute('aria-busy');
-    card.style.removeProperty('translate');
-    loading.remove();
-  }, { once: true });
-}
-
-export function startTopProgress(event: DocumentEventMap['astro:before-preparation']): void {
-  showPostLoading(event);
-  isNavigating = true;
-  const bar = byId('argon-top-progress');
-  if (!bar) return;
-
-  window.clearTimeout(progressTimer);
-  window.clearTimeout(progressSafetyTimer);
-  bar.style.opacity = '1';
-  bar.style.width = '35%';
-  progressTimer = window.setTimeout(() => {
-    bar.style.width = '78%';
-  }, 150);
-
-  // 防止路由跳转异常中断时进度条长期悬停
-  progressSafetyTimer = window.setTimeout(finishTopProgress, 8000);
-}
-
-export function finishTopProgress(): void {
-  if (!isNavigating) return;
-  isNavigating = false;
-
-  const bar = byId('argon-top-progress');
-  if (!bar) return;
-
-  window.clearTimeout(progressTimer);
-  window.clearTimeout(progressSafetyTimer);
-  bar.style.opacity = '1';
-  bar.style.width = '100%';
-  progressTimer = window.setTimeout(() => {
-    bar.style.opacity = '0';
-    progressTimer = window.setTimeout(() => {
-      bar.style.width = '0%';
-    }, 220);
-  }, 160);
-}
 
 function isDrawerModeActive(): boolean {
   return !window.matchMedia(desktopQuery).matches || window.__argonPreferences?.layoutMode === 'single';
@@ -96,6 +25,7 @@ export function setDrawerOpen(open: boolean): void {
   toggle?.setAttribute('aria-expanded', String(effectiveOpen));
   const focusTarget = effectiveOpen ? byId('leftbar-drawer-close') : toggle;
   focusTarget?.focus({ preventScroll: true });
+  if (effectiveOpen) revealCurrentTocLink();
 }
 
 function keepDrawerFocus(event: KeyboardEvent): void {
@@ -131,9 +61,15 @@ export function measureNavbarScroll(scrollTop: number): number | undefined {
   return Math.min(1, Math.max(0, (scrollTop - start) / Math.max(1, end - start)));
 }
 
-export function updateNavbarScroll(progress: number | undefined): void {
+let lastScrollTop = 0;
+
+export function updateNavbarScroll(progress: number | undefined, scrollTop: number): void {
   const header = byId('navbar-main');
   if (!header || progress === undefined) return;
+  if (header.dataset.mode === 'auto' && (Math.abs(scrollTop - lastScrollTop) >= 6 || scrollTop <= 0)) {
+    header.classList.toggle('navbar-hidden', scrollTop > 90 && scrollTop > lastScrollTop);
+    lastScrollTop = Math.max(0, scrollTop);
+  }
   const opacity = String(progress * 0.65);
   if (header.style.getPropertyValue('--navbar-opacity') === opacity) return;
   header.style.setProperty('--navbar-opacity', opacity);
@@ -152,6 +88,7 @@ export function initNavbarBreakpointWatcher(): void {
 }
 
 export function initNavbar(): void {
+  lastScrollTop = window.scrollY;
   for (const menu of queryAll<HTMLDetailsElement>('.argon-nav-dropdown')) {
     if (!markElementBound(menu)) continue;
     // 触屏和键盘使用原生 summary，鼠标悬停在父链接上也能打开子菜单。
@@ -195,18 +132,10 @@ export function closeDesktopMenu(target?: HTMLElement): void {
 
 /** 关闭分类或标签弹窗时保留抽屉；点击具体词条跳转时一并收起。 */
 export function handleDrawerClick(target: HTMLElement): boolean {
-  // 支持原生 commandfor 的浏览器在禁用脚本时也能打开弹窗。
-  const trigger = target.closest<HTMLButtonElement>('.site-state button[commandfor]');
-  if (trigger && !trigger.commandForElement) {
-    byId<HTMLDialogElement>(trigger.getAttribute('commandfor')!)?.showModal();
-    return true;
-  }
-
-  const dialog = target.closest<HTMLDialogElement>('.taxonomy-dialog');
-  if (dialog) {
-    const link = target.closest('a');
-    if (link || target === dialog) dialog.close();
-    if (link) setDrawerOpen(false);
+  const term = target.closest('.taxonomy-badge');
+  if (term) {
+    term.closest('dialog')?.close();
+    setDrawerOpen(false);
     return true;
   }
 

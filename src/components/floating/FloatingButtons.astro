@@ -14,7 +14,7 @@ export interface Props {
 }
 
 const { isArticle = false } = Astro.props;
-const { showSettingsButton } = siteConfig.theme;
+const { showSettingsButton, showNightButton, showSideButton } = siteConfig.theme;
 ---
 
 <div
@@ -38,6 +38,17 @@ const { showSettingsButton } = siteConfig.theme;
         </button>
       )
     }
+
+    {showSideButton && (
+      <button type="button" id="fabtn_side" class="fabtn argon-card inline-flex cursor-pointer items-center justify-center" aria-label="移至左侧">
+        <Icon name="fa fa-exchange" />
+      </button>
+    )}
+    {showNightButton && (
+      <button type="button" id="fabtn_night" class="fabtn argon-card inline-flex cursor-pointer items-center justify-center" aria-label="夜间模式" aria-pressed="false">
+        <Icon name="fa fa-moon-o" />
+      </button>
+    )}
 
     {
       isArticle && siteConfig.posts.readingProgress && (

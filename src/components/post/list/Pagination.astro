@@ -12,9 +12,11 @@ export interface Props {
   totalPages?: number;
   /** 分页基础路径 */
   baseUrl?: string;
+  firstPageUrl?: string;
 }
 
-const { currentPage = 1, totalPages = 1, baseUrl = '/' } = Astro.props;
+const { currentPage = 1, totalPages = 1, baseUrl = '/', firstPageUrl = baseUrl } = Astro.props;
+const pageHref = (page: number) => page === 1 ? firstPageUrl : archiveHref(baseUrl, page);
 
 type PaginationToken = number | 'ellipsis';
 
@@ -51,7 +53,7 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
         {currentPage > 1 && (
           <li class="page-item">
             <a
-              href={archiveHref(baseUrl, currentPage - 1)}
+              href={pageHref(currentPage - 1)}
               class="argon-card inline-flex h-9 w-9 items-center justify-center rounded-full text-sm text-[var(--argon-text-secondary)] transition hover:text-[var(--themecolor)]"
               aria-label="上一页"
             >
@@ -73,7 +75,7 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
           return (
             <li class="page-item">
               <a
-                href={archiveHref(baseUrl, token)}
+                href={pageHref(token)}
                 aria-current={isActive ? 'page' : undefined}
                 class:list={[
                   'inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-full px-3 text-sm font-medium transition',
@@ -91,7 +93,7 @@ const pageTokens = buildPageWindow(currentPage, Math.max(1, totalPages));
         {currentPage < totalPages && (
           <li class="page-item">
             <a
-              href={archiveHref(baseUrl, currentPage + 1)}
+              href={pageHref(currentPage + 1)}
               class="argon-card inline-flex h-9 w-9 items-center justify-center rounded-full text-sm text-[var(--argon-text-secondary)] transition hover:text-[var(--themecolor)]"
               aria-label="下一页"
             >

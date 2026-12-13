@@ -27,6 +27,7 @@ html.darkmode .astro-code span {
 }
 
 .argon-code-header {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -45,11 +46,26 @@ html.darkmode .astro-code span {
   gap: 0.4rem;
 }
 
+.argon-code-header-left {
+  min-width: 0;
+}
+
+.argon-code-actions,
+.argon-code-btn {
+  flex-shrink: 0;
+}
+
 .argon-code-dots {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   margin-right: 0.25rem;
+}
+
+@container (max-width: 19rem) {
+  .argon-code-dots {
+    display: none;
+  }
 }
 
 .argon-code-dots i {
@@ -71,11 +87,23 @@ html.darkmode .astro-code span {
   background-color: #35cd4b;
 }
 
-.argon-code-lang {
+.argon-code-lang,
+.argon-code-feedback {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--argon-text-secondary);
+}
+
+.argon-code-header-left:has(.argon-code-feedback:not(:empty)) .argon-code-lang {
+  display: none;
+}
+
+.argon-code-feedback:empty {
+  position: absolute;
 }
 
 .argon-code-btn {
@@ -94,12 +122,12 @@ html.darkmode .astro-code span {
 
 .argon-code-btn:hover {
   background-color: rgba(var(--themecolor-rgbstr), 0.1);
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
 }
 
 .argon-code-btn.is-active {
   background-color: rgba(var(--themecolor-rgbstr), 0.14);
-  color: var(--themecolor);
+  color: var(--argon-accent-text);
 }
 
 /* === 代码块正文、行号与交互状态 === */

@@ -49,6 +49,15 @@ html.amoled-dark .argon-sc-black {
   --sc-border: rgba(173, 181, 189, 0.25);
 }
 
+/* 保留短代码的边框、进度条和背景色，只单独调整小字和图标的明度。 */
+:is(.argon-alert, .argon-label, .argon-progressbar, .argon-collapse) {
+  --sc-text: oklch(from var(--sc-color, var(--themecolor)) min(l, 0.46) min(c, 0.14) h);
+}
+
+html.darkmode :is(.argon-alert, .argon-label, .argon-progressbar, .argon-collapse) {
+  --sc-text: oklch(from var(--sc-color, var(--themecolor)) max(l, 0.88) min(c, 0.11) h);
+}
+
 /* === 折叠面板 [collapse] / [fold] === */
 argon-collapse.argon-collapse {
   display: block;
@@ -71,7 +80,7 @@ argon-collapse.argon-collapse {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: var(--sc-color, var(--themecolor));
+  color: var(--sc-text);
 }
 
 .argon-collapse-title {
@@ -150,7 +159,7 @@ argon-collapse[data-anchor-open] > .argon-collapse-body > .argon-collapse-body-i
   justify-content: center;
   flex-shrink: 0;
   margin-top: 0.15rem;
-  color: var(--sc-color, var(--themecolor));
+  color: var(--sc-text);
 }
 
 .argon-alert-icon > svg {
@@ -167,7 +176,7 @@ argon-collapse[data-anchor-open] > .argon-collapse-body > .argon-collapse-body-i
   margin-bottom: 0.25rem;
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--sc-color, var(--themecolor));
+  color: var(--sc-text);
 }
 
 .argon-alert-content > :first-child {
@@ -228,7 +237,7 @@ argon-collapse[data-anchor-open] > .argon-collapse-body > .argon-collapse-body-i
   padding: 0.12rem 0.5rem;
   border-radius: 4px;
   background-color: var(--sc-bg, rgba(var(--themecolor-rgbstr), 0.12));
-  color: var(--sc-color, var(--themecolor));
+  color: var(--sc-text);
   font-size: 0.8em;
   font-weight: 600;
   line-height: 1.45;
@@ -256,7 +265,7 @@ argon-collapse[data-anchor-open] > .argon-collapse-body > .argon-collapse-body-i
 }
 
 .argon-progressbar-value {
-  color: var(--sc-color, var(--themecolor));
+  color: var(--sc-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -567,4 +576,26 @@ argon-hidden[data-revealed="true"] {
   margin-block: 1.75rem;
   border: 0;
   border-top: 1px dashed var(--argon-border);
+}
+
+#argon-note-preview {
+  position: fixed;
+  z-index: 75;
+  width: min(22rem, 100vw - 24px);
+  max-height: min(18rem, 42dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px;
+  border: 1px solid var(--argon-border);
+  box-shadow: 0 6px 32px #0002;
+  color: var(--argon-text);
+  font-size: .9rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+#argon-note-preview a { display: inline-block; margin-top: 6px; }
+
+.post-content :is([data-footnote-ref], [data-footnotes] li, .argon-ref-sup, .argon-reference-item) {
+  scroll-margin-top: 100px;
 }

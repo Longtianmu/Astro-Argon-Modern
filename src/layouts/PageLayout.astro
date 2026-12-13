@@ -17,23 +17,28 @@ import TestPanel from '@/components/dev-panel/TestPanel.astro';
 export interface Props {
   title?: string;
   description?: string;
+  author?: string;
   data: SidebarData;
   banner?: BannerProps;
   tocHeadings?: MarkdownHeading[];
+  showToc?: boolean;
   /** 当前是否为文章详情页（控制阅读进度徽章显示） */
   isArticle?: boolean;
 }
 
-const { title, description, data, banner, tocHeadings, isArticle = false } = Astro.props;
-const { showToc, tocDepth, imageViewer } = siteConfig.posts;
-const headings = showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth) : undefined;
+const { title, description, author, data, banner, tocHeadings, isArticle = false } = Astro.props;
+const { tocDepth, imageViewer } = siteConfig.posts;
+const showToc = Astro.props.showToc ?? siteConfig.posts.showToc;
+// 归档目录由年月构成，不受正文标题层级和编号偏好影响。
+const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth) : undefined;
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} author={author}>
+  <slot name="head" slot="head" />
   <a
     href="#argon-main-content"
     class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-[var(--argon-surface)] focus:px-4 focus:py-2"
-  >跳到正文</a>
+  >跳转到正文</a>
   <Navbar menus={data.menus.navbar} brandText={data.menus.brandText} />
   <Banner {...banner} />
 
@@ -41,19 +46,18 @@ const headings = showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth)
   <div id="argon-page-content" class="relative z-10 pb-[25px]">
     <slot name="page-header" />
     <div class="argon-main-grid">
-      <LeftSidebar data={data} tocHeadings={headings} />
+      <LeftSidebar data={data} tocHeadings={headings} archive={!isArticle && Boolean(headings)} />
 
       <main
         id="argon-main-content"
         tabindex="-1"
         class="argon-main-col scroll-mt-20 focus:outline-none"
-        transition:animate="fade"
       >
         <slot />
         <Footer />
       </main>
 
-      {(import.meta.env.DEV || siteConfig.layout.mode === 'triple') && <RightSidebar data={data} />}
+      {(import.meta.env.DEV_SERVER || siteConfig.layout.mode === 'triple') && <RightSidebar data={data} />}
     </div>
   </div>
 

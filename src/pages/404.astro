@@ -3,11 +3,12 @@ import siteConfig from '@/config';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title={`找不到页面 - ${siteConfig.site.title}`}>
+<BaseLayout title={`页面未找到 - ${siteConfig.site.title}`}>
   <main class="grid min-h-screen place-items-center p-6">
     <section class="argon-card p-10 text-center">
-      <h1 class="mb-4 text-2xl font-semibold">404 · 找不到页面</h1>
-      <nav class="flex justify-center gap-6 underline">
+      <h1 class="mb-4 text-2xl font-semibold">404 · 页面未找到</h1>
+      <nav class="flex flex-wrap justify-center gap-6 underline" aria-label="错误页导航">
+        <a href="/" onclick="if (history.length > 1) { history.back(); return false; }">返回上一页</a>
         <a href="/">返回首页</a>
         <a href="/archives">浏览归档</a>
       </nav>

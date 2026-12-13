@@ -1,9 +1,7 @@
 ---
 /** 静态构建和动态请求按相同的独立页面路径匹配。 */
-import siteConfig from '@/config';
 import { getHomepageData, getPageDetail, type HomepageData, type PageItem } from '@/content-sources';
-import PageLayout from '@/layouts/PageLayout.astro';
-import 'katex/dist/katex.min.css';
+import StandalonePage from '@/layouts/StandalonePage.astro';
 
 export async function getStaticPaths() {
   const data = await getHomepageData();
@@ -18,24 +16,11 @@ interface Props {
   target?: PageItem;
 }
 
-const detail = await getPageDetail(Astro.url.pathname, Astro.props);
+const detail = await getPageDetail(Astro.url.pathname, Astro.props, (data) => {
+  Astro.locals.unmatchedRoutes = data;
+});
 if (!detail) return new Response(null, { status: 404 });
-const { page, sidebar } = detail;
+if (detail.frontPage) return Astro.redirect('/' + Astro.url.search, 302);
 ---
 
-<PageLayout
-  title={`${page.title} - ${siteConfig.site.title}`}
-  description={page.excerpt || siteConfig.site.description}
-  data={sidebar}
-  tocHeadings={page.headings}
-  isArticle
->
-  <article id="argon-article-body" class="post post-full argon-card">
-    <header class="post-header">
-      <h1 class="post-title"><a href={Astro.url.pathname}>{page.title}</a></h1>
-    </header>
-    <div class="post-content argon-prose">
-      {'html' in page ? <Fragment set:html={page.html} /> : <page.Content />}
-    </div>
-  </article>
-</PageLayout>
+<StandalonePage detail={detail} />

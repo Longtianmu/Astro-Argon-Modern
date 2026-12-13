@@ -25,24 +25,32 @@ export function updateActiveTocHeading(slug: string | undefined): void {
 
 /** 只移动目录的滚动区域，避免 scrollIntoView 把正文带回侧栏顶部。 */
 function revealTocLink(link: HTMLElement): void {
-  const panel = byId('leftbar_pane_catalog');
-  if (!panel || panel.scrollHeight <= panel.clientHeight) return;
+  const panel = document.documentElement.classList.contains('argon-drawer-open')
+    ? byId('leftbar') : byId('leftbar_pane_catalog');
+  if (!link.getClientRects().length || !panel?.clientHeight || panel.scrollHeight <= panel.clientHeight) return;
   const bounds = panel.getBoundingClientRect();
   const item = link.getBoundingClientRect();
-  if (item.top < bounds.top) panel.scrollTop += item.top - bounds.top;
-  else if (item.bottom > bounds.bottom) panel.scrollTop += item.bottom - bounds.bottom;
+  if (item.top < bounds.top || item.bottom > bounds.bottom) {
+    panel.scrollTop += item.top - bounds.top - (bounds.height - item.height) / 2;
+  }
+}
+
+export function revealCurrentTocLink(): void {
+  const link = byId('leftbar_pane_catalog')?.querySelector<HTMLElement>('[data-toc-link][aria-current]');
+  if (link) revealTocLink(link);
 }
 
 /** 仅保留指向正文标题的链接，按相同顺序保存链接与标题。 */
 function collectTocTargets(): { links: HTMLAnchorElement[]; headings: HTMLElement[] } {
-  const articleBody = byId('argon-article-body');
+  const articleBody = byId('argon-article-body') ?? byId('archive-timeline');
   const links = queryAll<HTMLAnchorElement>('[data-toc-link]');
   if (!articleBody || links.length === 0) {
     return { links: [], headings: [] };
   }
 
   // 目录只在正文标题中查找，避免跳到同名的横幅、侧栏或脚注。
-  const targets = queryAll<HTMLHeadingElement>(headingSelector + '[id]', articleBody);
+  const selector = articleBody.id === 'archive-timeline' ? 'h2[id], h3[id]' : headingSelector + '[id]';
+  const targets = queryAll<HTMLHeadingElement>(selector, articleBody);
   const bySlug = new Map(targets.map((heading) => [heading.id, heading]));
   const validLinks: HTMLAnchorElement[] = [];
   const headings: HTMLElement[] = [];
@@ -69,7 +77,7 @@ export function measureActiveTocHeading(): string | undefined {
   const threshold = nearBottom ? window.innerHeight * 0.85 : TOC_ACTIVE_OFFSET;
   let activeHeading: HTMLElement | undefined;
   for (const heading of cachedHeadings) {
-    if (heading.closest('.argon-tab[hidden]')) continue;
+    if (heading.closest('[hidden]')) continue;
     if (heading.closest('details:not([open]), argon-collapse[data-open="false"]')) continue;
     if (activeHeading && heading.getBoundingClientRect().top > threshold) break;
     activeHeading = heading;
@@ -81,7 +89,9 @@ export function measureActiveTocHeading(): string | undefined {
 export function expandArticleAnchor(doc: Document, hash: string): HTMLElement | null {
   const slug = decodeSegment(hash.slice(1));
   if (!slug) return null;
-  const target = doc.querySelector<HTMLElement>(`#argon-article-body .post-content #${CSS.escape(slug)}`);
+  const find = (id: string) => doc.querySelector<HTMLElement>(`#argon-article-body .post-content #${CSS.escape(id)}`);
+  // 旧 WordPress 链接直接进入时，HTTP 请求不含片段，浏览器仍使用清洗前的锚点。
+  const target = find(slug) ?? (import.meta.env.WORDPRESS && !doc.getElementById(slug) ? find('wp-' + slug) : null);
   if (target) expandAncestorCollapse(target);
   return target;
 }
@@ -89,7 +99,9 @@ export function expandArticleAnchor(doc: Document, hash: string): HTMLElement | 
 /** 锚点定位独立于目录显示；即使隐藏目录或限制层级，跳转时仍能展开对应的折叠内容。 */
 function revealHashHeading(): void {
   const target = expandArticleAnchor(document, window.location.hash);
-  if (target?.matches(headingSelector)) target.scrollIntoView();
+  if (target && (target.matches(headingSelector) || target.id !== decodeSegment(window.location.hash.slice(1)))) {
+    target.scrollIntoView();
+  }
 }
 
 export function initArticleToc(restoringHistory: boolean): void {
@@ -99,11 +111,11 @@ export function initArticleToc(restoringHistory: boolean): void {
   activeSlug = undefined;
 
   // 在浏览器跳转焦点前先展开目标区域，确保目录、脚注和回链的锚点定位正常。
-  const references = queryAll<HTMLAnchorElement>('.argon-ref-link, .argon-ref-back');
+  const references = queryAll<HTMLAnchorElement>('.argon-ref-link, .argon-ref-back, a[data-footnote-ref], a[data-footnote-backref]');
   for (const link of [...links, ...references]) {
     if (!markElementBound(link)) continue;
     link.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const target = expandArticleAnchor(document, link.hash);
       if (target) target.tabIndex = -1;
     });
@@ -118,6 +130,12 @@ export function initSidebarTabs(): void {
   const leftbarTabs = byId('leftbar_part2_inner_nav');
   if (!markElementBound(leftbarTabs)) return;
 
+  const catalog = byId('leftbar_pane_catalog');
+  if (catalog) {
+    const observer = new ResizeObserver(revealCurrentTocLink);
+    observer.observe(catalog);
+    document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
+  }
   const tabs = queryAll<HTMLButtonElement>('[data-leftbar-tab]', leftbarTabs);
   const panels = queryAll<HTMLElement>('#leftbar_part2 [data-leftbar-panel]');
 
@@ -146,8 +164,7 @@ export function initSidebarTabs(): void {
       panels.forEach((panel) => {
         panel.classList.toggle('hidden', panel.getAttribute('data-leftbar-panel') !== target);
       });
-      const active = leftbarTabs.parentElement?.querySelector<HTMLElement>('[data-toc-link][aria-current]');
-      if (target === 'catalog' && active) revealTocLink(active);
+      if (target === 'catalog') revealCurrentTocLink();
     });
   });
 }

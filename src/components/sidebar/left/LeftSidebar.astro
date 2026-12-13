@@ -11,6 +11,7 @@ import TocTab from './TocTab.astro';
 export interface Props {
   data: Pick<SidebarData, 'stats' | 'categories' | 'tags' | 'menus'>;
   tocHeadings?: MarkdownHeading[];
+  archive?: boolean;
 }
 
 const { data, tocHeadings = [] } = Astro.props;
@@ -27,7 +28,7 @@ const hasToc = tocHeadings.length > 0;
   <MenuCard menus={data.menus.leftbar} />
 
   <div id="leftbar_part2" class="argon-card argon-thin-scrollbar overflow-y-auto p-5 pb-[30px]">
-    {hasToc && <TocTab headings={tocHeadings} />}
+    {hasToc && <TocTab headings={tocHeadings} archive={Astro.props.archive} />}
     <OverviewTab stats={data.stats} asTabPanel={hasToc} />
   </div>
 </aside>

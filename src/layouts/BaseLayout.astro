@@ -15,11 +15,13 @@ export interface Props {
   title?: string;
   /** 页面描述元数据 */
   description?: string;
+  author?: string;
 }
 
 const {
   title = [siteConfig.site.title, siteConfig.site.subtitle].filter(Boolean).join(' - '),
   description = siteConfig.site.description,
+  author = siteConfig.site.author.name,
 } = Astro.props;
 
 const authoritativeStyle = [
@@ -40,6 +42,7 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
 
 <!doctype html>
 <html
+  transition:animate="none"
   lang={siteConfig.site.lang}
   data-layout={siteConfig.layout.mode}
   data-post-columns={String(siteConfig.layout.postListColumns)}
@@ -63,16 +66,23 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="author" content={siteConfig.site.author.name} />
+    <meta name="author" content={author} />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl.toString()} />}
+    <meta property="og:site_name" content={siteConfig.site.title} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl.href} />}
+    <slot name="head" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <ClientRouter />
+    <ClientRouter fallback="swap" />
     <ThemeInitScript />
   </head>
   <body class="min-h-screen">
-    {/* 顶部路由切换进度条与全屏视觉滤镜层 */}
-    <div id="argon-top-progress" transition:persist="argon-top-progress" aria-hidden="true"></div>
+    <div id="argon-top-progress" transition:persist="argon-top-progress" aria-hidden="true">
+      <span class="progress-bar"></span>
+      <span class="progress-spinner"></span>
+    </div>
     <div id="argon-filter-overlay" transition:persist="argon-filter-overlay" aria-hidden="true"></div>
 
     {/* 日间与夜间全屏背景图层 */}
@@ -80,15 +90,15 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
       hasBgLayer && (
         <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           {dayBgImage && (
-            <div
-              class="argon-day-bg absolute inset-0 bg-cover bg-center bg-no-repeat opacity-25 transition-opacity duration-500"
-              style={`background-image: url('${dayBgImage}');`}
+            <img
+              class="argon-day-bg absolute inset-0 h-full w-full object-cover opacity-25 transition-opacity duration-500"
+              src={dayBgImage} alt=""
             />
           )}
           {nightBgImage && (
-            <div
-              class="argon-night-bg absolute inset-0 bg-cover bg-center bg-no-repeat opacity-0 transition-opacity duration-500"
-              style={`background-image: url('${nightBgImage}');`}
+            <img
+              class="argon-night-bg absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500"
+              src={nightBgImage} alt=""
             />
           )}
         </div>

@@ -5,14 +5,18 @@ import type { HomepageData } from '@/content-sources';
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
+  period?: string | null;
   data: Pick<HomepageData, 'chronological' | 'sidebar'>;
+  years: { year: string; count: number; months: { month: string; posts: HomepageData['chronological'] }[] }[];
 }
 
-const { chronological, sidebar } = Astro.props.data;
+const { period, years, data: { chronological, sidebar } } = Astro.props;
 const { categories, tags, stats } = sidebar;
-
-// chronological 已按发布时间倒序排列，Map 按首次出现的年份保持顺序。
-const yearBuckets = Map.groupBy(chronological, (post) => post.dateSegment.slice(0, 4));
+const periods = new Set<string>();
+for (const { dateSegment } of chronological) {
+  periods.add(dateSegment.slice(0, 4));
+  periods.add(dateSegment.slice(0, 7));
+}
 ---
 
 <article class="argon-card overflow-hidden p-6 sm:p-10">
@@ -69,52 +73,64 @@ const yearBuckets = Map.groupBy(chronological, (post) => post.dateSegment.slice(
     </div>
   </div>
 
-  {/* 按年份分组的文章时间线 */}
-  <div id="archive-timeline" class="mt-8 space-y-8 scroll-mt-20">
-    {
-      Array.from(yearBuckets, ([year, items]) => (
-        <section>
-          <div class="flex items-center gap-2.5">
-            <span class="argon-accent-bg h-2.5 w-2.5 rounded-full" />
-            <h2 class="text-lg font-bold text-[var(--argon-text)]">{year}</h2>
-            <span class="rounded bg-[var(--argon-surface-muted)] px-2 py-0.5 text-xs text-[var(--argon-text-muted)]">
-              {items.length} 篇
-            </span>
-          </div>
-
-          <ul class="mt-3 ml-1.25 space-y-1 border-l-2 border-[var(--argon-border)] pl-5">
-            {items.map((post) => {
-              const publishedDate = post.dateSegment;
-              return (
-                <li class="relative">
-                  <a
-                    href={post.href}
-                    class="group flex flex-wrap items-baseline justify-between gap-2 rounded px-3 py-2.5 transition-colors hover:bg-[var(--argon-surface-muted)]"
-                  >
-                    <div class="flex min-w-0 items-baseline gap-3">
-                      <time
-                        datetime={publishedDate}
-                        class="shrink-0 font-mono text-xs text-[var(--argon-text-muted)]"
-                      >
-                        {publishedDate.slice(5)}
-                      </time>
-                      <span class="font-medium text-[var(--argon-text)] transition-colors group-hover:text-[var(--themecolor)]">
-                        {post.title}
-                      </span>
-                    </div>
-
-                    {post.categories[0] && (
-                      <span class="shrink-0 text-xs text-[var(--argon-text-muted)]">
-                        {post.categories[0].name}
-                      </span>
-                    )}
+  <div id="archive-timeline" class="mt-8 scroll-mt-24 space-y-7" data-period={period}>
+    <form action="/archives#archive-timeline" method="get" class="flex flex-wrap items-center gap-3 text-sm">
+      <label for="archive-date" class="font-semibold">按日期浏览</label>
+      <select id="archive-date" name="date" class="rounded border border-[var(--argon-border)] bg-[var(--argon-surface)] px-2 py-1.5">
+        <option value="">全部时间</option>
+        {Array.from(periods, (date) => (
+          <option value={date} selected={period === date}>
+            {date.length === 4 ? date + ' 年' : date.replace('-', ' 年 ') + ' 月'}
+          </option>
+        ))}
+        {period?.length === 10 && <option selected value={period}>{period}</option>}
+      </select>
+      <button type="submit" class="argon-accent-bg cursor-pointer rounded px-3 py-1.5 text-white">筛选</button>
+      <a id="archive-reset" class="argon-accent-text underline" href="/archives#archive-timeline" hidden={!period}>查看全部</a>
+      <span id="archive-status" role="status" class="text-[var(--argon-text-muted)]">
+        {period && `${period} · ${years[0]?.count ?? 0} 篇文章`}
+      </span>
+    </form>
+    {years.length > 1 && (
+      <nav aria-label="快速跳转到年份" class="flex flex-wrap gap-3 text-sm">
+        {years.map(({ year }) => <a href={'#archive-' + year} class="argon-accent-text">{year}</a>)}
+      </nav>
+    )}
+    {years.map(({ year, count, months }) => (
+      <section data-year={year}>
+        <h2 id={'archive-' + year} class="flex scroll-mt-24 items-center gap-2.5 text-lg font-bold text-[var(--argon-text)]">
+          <span class="argon-accent-bg h-2.5 w-2.5 rounded-full" />
+          {year}
+          <small class="rounded bg-[var(--argon-surface-muted)] px-2 py-0.5 text-xs font-normal text-[var(--argon-text-muted)]">
+            {count} 篇
+          </small>
+        </h2>
+        {months.length > 1 && (
+          <nav aria-label={year + ' 年月份'} class="mt-2 ml-5 flex flex-wrap gap-3 text-xs">
+            {months.map(({ month }) => <a href={'#archive-' + month} class="argon-accent-text">{month.slice(5)} 月</a>)}
+          </nav>
+        )}
+        {months.map(({ month, posts }) => (
+          <section data-month={month} class="mt-5 ml-1.25 border-l-2 border-[var(--argon-border)] pl-4">
+            <h3 id={'archive-' + month} class="mb-1 scroll-mt-24 px-3 text-sm font-semibold text-[var(--argon-text-secondary)]">
+              <a href={'/archives?date=' + month + '#archive-timeline'} title="仅查看本月">{month.slice(5)} 月</a>
+            </h3>
+            <ul>
+              {posts.map((post) => (
+                <li class="flex items-baseline gap-3 rounded px-3 transition-colors hover:bg-[var(--argon-surface-muted)]">
+                  <a href={'/archives?date=' + post.dateSegment + '#archive-timeline'} title="仅查看当天" class="shrink-0 font-mono text-xs text-[var(--argon-text-muted)] hover:text-[var(--themecolor)]">
+                    <time datetime={post.dateSegment}>{post.dateSegment.slice(5)}</time>
+                  </a>
+                  <a href={post.href} class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-2 py-2.5 font-medium wrap-anywhere text-[var(--argon-text)] hover:text-[var(--themecolor)]">
+                    {post.title}
+                    {post.categories[0] && <span class="text-xs text-[var(--argon-text-muted)]">{post.categories[0].name}</span>}
                   </a>
                 </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))
-    }
+              ))}
+            </ul>
+          </section>
+        ))}
+      </section>
+    ))}
   </div>
 </article>
