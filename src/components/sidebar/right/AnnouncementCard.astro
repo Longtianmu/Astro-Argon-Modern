@@ -2,6 +2,7 @@
 /**
  * 右侧边栏公告卡片：展示站点公告标题与正文内容。
  */
+import { publicHtml } from '@/content-sources/pipeline/public-links';
 import { translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
@@ -26,6 +27,6 @@ const { title, content, icon = 'ni ni-bell-55' } = Astro.props;
     <span>{translateDefault(title, '站点公告')}</span>
   </h3>
   <div class="mt-3 text-xs leading-6 text-[var(--argon-text-secondary)]">
-    {Astro.props.html ? <Fragment set:html={content} /> : <p class="whitespace-pre-line">{content}</p>}
+    {Astro.props.html ? <Fragment set:html={publicHtml(content)} /> : <p class="whitespace-pre-line">{content}</p>}
   </div>
 </section>

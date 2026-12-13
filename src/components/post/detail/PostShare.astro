@@ -1,5 +1,7 @@
 ---
 /** 分享栏独立于文章卡片，位于正文与上下篇导航之间。 */
+import { pageUrl } from '@/utils/site-url';
+import { withoutBase } from '@/utils/url';
 import siteConfig from '@/config';
 import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
@@ -10,7 +12,7 @@ interface Props {
 }
 
 const { title, excerpt } = Astro.props;
-const url = new URL(Astro.url.pathname, siteConfig.site.url).href;
+const url = pageUrl(withoutBase(Astro.url.pathname));
 const link = encodeURIComponent(url);
 const subject = encodeURIComponent(title);
 const description = encodeURIComponent(Array.from(excerpt).slice(0, 150).join(''));

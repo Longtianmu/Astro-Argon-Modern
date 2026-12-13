@@ -18,16 +18,34 @@ tags:
 
 ## Markdown 静态站 → GitHub Pages
 
-仓库已内置 `.github/workflows/pages.yml` 工作流，可直接将 `content/` 下的文档与文章构建为静态站点并发布到 GitHub Pages：
+仓库内的 `.github/workflows/pages.yml` 会用本主题渲染项目文档。个人主页和每个仓库的项目站可以同时使用。
 
 1. 在 GitHub 仓库进入 **Settings → Pages**，将 **Source** 设置为 **GitHub Actions**。
-2. 推送到 `main` 分支（或手动触发 `Deploy Docs to GitHub Pages` 工作流），Actions 会自动执行：
+2. 推送到 `main` 分支，或在 **Actions → Deploy Docs to GitHub Pages → Run workflow** 手动触发。工作流会执行以下步骤。
+   - 读取 GitHub Pages 的公开地址，在全新检出中运行 `scripts/prepare-docs.mjs`，从 `content/posts/` 复制五篇指南和一篇关联示例，生成文档专用的站名与导航。
    - `npm run format:posts -- --check`（校验文章 `articleId`）
    - `CONTENT_SOURCE=markdown npm run check`
    - `CONTENT_SOURCE=markdown npm run build`（生成 `dist/` 与 Pagefind 索引）
    - 上传 `dist/` 并部署到 GitHub Pages。
 
-> 注意：当前主题的菜单、搜索表单、Pagefind、JSON 索引与文章链接均按根路径拼接，推荐为 GitHub Pages 绑定自定义域名或使用 `<username>.github.io` 根路径仓库。若需更换公开域名，请在构建配置中同步更新 `site.url`。
+3. 打开部署任务显示的网址。项目站默认路径为 `https://<用户名>.github.io/<仓库名>/`。若绑定或更换自定义域名，请重新运行工作流以更新绝对链接。
+
+新增文档时，在 `scripts/prepare-docs.mjs` 的 `guides` 中登记菜单标题和文件名（不含 `.md`）。若要用此工作流发布自己的 Markdown 博客，可移除准备文档的步骤，改为给构建步骤传入 `SITE_URL: ${{ steps.pages.outputs.base_url }}`，并保留 `CONTENT_SOURCE: markdown`。
+
+### 其他子目录部署与本地验证
+
+「站点地址」填写完整的公开网址，例如 `https://example.com/blog/`。构建环境变量 `SITE_URL` 优先于配置文件的 `site.url`。主题自动解析域名和部署目录，站内菜单与正文可继续写 `/archives`、`/avatar.svg`。相对 Markdown 链接、外链、锚点和查询参数保留原有语义。自定义脚本或内联 CSS 中手写的地址需自行适配。
+
+在终端中用同一地址构建和预览普通博客，打开预览服务的 `/blog/` 路径。以下命令只影响子进程，不修改本机站点配置。
+
+```bash
+(
+  export CONTENT_SOURCE=markdown SITE_URL=https://example.com/blog/
+  npm run build && npm run preview
+)
+```
+
+静态托管时，将 `dist/` 的内容挂载到对应目录。WordPress 模式下，Worker 应收到包含部署目录的请求，`WP_ORIGIN` 仍只填写源站协议、域名和可选端口。
 
 ---
 

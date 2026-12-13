@@ -2,6 +2,7 @@
 /**
  * 顶部主视觉横幅：展示站点标题、可选打字动画、封面图及底部波浪分隔。
  */
+import { withBase, withoutBase } from '@/utils/url';
 import { gradients } from '@/config/gradients';
 import siteConfig from '@/config';
 
@@ -28,15 +29,16 @@ const {
   subtitles = siteConfig.banner.subtitles,
   enableTyping = siteConfig.banner.enableTyping,
   height = siteConfig.banner.height,
-  coverImage = siteConfig.banner.coverImage,
+  coverImage = withBase(siteConfig.banner.coverImage),
 } = Astro.props;
 
 const { showShapes, size, typingInterval, gradient, transparent, textShadow } = siteConfig.banner;
-const preset = size === 'fullscreen' && Astro.url.pathname !== '/' ? 'full' : size;
+const home = withoutBase(Astro.url.pathname) === '/';
+const preset = size === 'fullscreen' && !home ? 'full' : size;
 const clear = transparent && !Astro.props.coverImage;
 const typing = enableTyping && preset !== 'hide';
 const firstSubtitle = subtitles[0];
-const Title = Astro.url.pathname === '/' ? 'h1' : 'div';
+const Title = home ? 'h1' : 'div';
 ---
 
 <section

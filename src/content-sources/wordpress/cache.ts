@@ -2,6 +2,7 @@
 import siteConfig from '@/config';
 import { cacheTtl, origin, publicWindow } from '@/config/worker';
 import { mediaProxy } from './proxy';
+import { absoluteUrl } from '@/utils/site-url';
 
 type CacheKey = 'metadata' | 'search' | `texts/${string}` | `body/${string}`;
 const enabled = cacheTtl > 0 && typeof caches !== 'undefined';
@@ -9,7 +10,7 @@ export const reuseBodies = enabled && publicWindow > 0;
 export const indexTtl = reuseBodies ? Math.min(cacheTtl, publicWindow) : cacheTtl;
 
 function cacheKey(name: CacheKey) {
-  const key = new URL('/__argon/wordpress/v12/' + name, siteConfig.site.url);
+  const key = absoluteUrl('/__argon/wordpress/v12/' + name);
   key.searchParams.set('source', origin.origin);
   key.searchParams.set('zone', siteConfig.site.timeZone);
   // 空标题和短代码的缺省文案已写入目录或检索文本，切换语言后需重新提取。

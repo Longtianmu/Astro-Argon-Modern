@@ -1,5 +1,6 @@
 ---
 /** 按文章 URL 中的站点日期分组，确保归档年份与链接路径一致。 */
+import { routeHref } from '@/utils/url';
 import type { HomepageData } from '@/content-sources';
 
 import siteConfig from '@/config';
@@ -49,7 +50,7 @@ for (const { dateSegment } of chronological) {
         {
           categories.map((cat) => (
             <a
-              href={cat.href}
+              href={routeHref(cat.href)}
               class="inline-flex items-center gap-1.5 rounded bg-[var(--argon-surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--argon-text-secondary)] transition-colors hover:bg-[var(--argon-accent-tint)] hover:text-[var(--themecolor)]"
             >
               <span>{cat.name}</span>
@@ -69,7 +70,7 @@ for (const { dateSegment } of chronological) {
         {
           tags.map((tag) => (
             <a
-              href={tag.href}
+              href={routeHref(tag.href)}
               class="inline-flex items-center gap-1 rounded border border-[var(--argon-border)] px-2 py-0.5 text-xs text-[var(--argon-text-secondary)] transition-colors hover:border-[var(--themecolor)] hover:text-[var(--themecolor)]"
             >
               <span>#{tag.name}</span>
@@ -82,7 +83,7 @@ for (const { dateSegment } of chronological) {
   </div>
 
   <div id="archive-timeline" class="mt-8 scroll-mt-24 space-y-7" data-period={period}>
-    <form action="/archives#archive-timeline" method="get" hidden={!extended && !period} class="flex flex-wrap items-center gap-3 text-sm">
+    <form action={routeHref('/archives#archive-timeline')} method="get" hidden={!extended && !period} class="flex flex-wrap items-center gap-3 text-sm">
       <label for="archive-date" class="font-semibold">{t('按日期浏览')}</label>
       <select id="archive-date" name="date" class="rounded border border-[var(--argon-border)] bg-[var(--argon-surface)] px-2 py-1.5">
         <option value="">{t('全部时间')}</option>
@@ -94,7 +95,7 @@ for (const { dateSegment } of chronological) {
         {period && !periods.has(period) && <option selected value={period}>{period}</option>}
       </select>
       <button type="submit" class="argon-accent-bg cursor-pointer rounded px-3 py-1.5 text-white">{t('筛选')}</button>
-      <a id="archive-reset" class="argon-accent-text underline" href="/archives#archive-timeline" hidden={!period}>{t('查看全部')}</a>
+      <a id="archive-reset" class="argon-accent-text underline" href={routeHref('/archives#archive-timeline')} hidden={!period}>{t('查看全部')}</a>
       <span id="archive-status" role="status" class="text-[var(--argon-text-muted)]">
         {period && `${period} · ${quantity(years[0]?.count ?? 0, '篇文章')}`}
       </span>
@@ -108,7 +109,7 @@ for (const { dateSegment } of chronological) {
       {years.map(({ year, count, months }) => (
         <section data-year={year}>
           <h2 id={'archive-' + year} class="archive-node scroll-mt-24">
-            <a href={primary(year)} title={t('仅查看本年')}>{year}</a>
+            <a href={routeHref(primary(year))} title={t('仅查看本年')}>{year}</a>
             <small class="sr-only">{quantity(count, '篇')}</small>
           </h2>
           {extended && archiveMonths && months.length > 1 && (
@@ -119,15 +120,15 @@ for (const { dateSegment } of chronological) {
           {months.map(({ month, posts }) => (
             <section data-month={month}>
               {archiveMonths && <h3 id={'archive-' + month} class="archive-node scroll-mt-24">
-                <a href={primary(month)} title={t('仅查看本月')}>{archiveDate(month, true)}</a>
+                <a href={routeHref(primary(month))} title={t('仅查看本月')}>{archiveDate(month, true)}</a>
               </h3>}
               <ul>
                 {posts.map((post) => (
                   <li class="archive-node">
-                    <a href={timeline(post.dateSegment)} title={t('仅查看当天')}>
+                    <a href={routeHref(timeline(post.dateSegment))} title={t('仅查看当天')}>
                       <time datetime={post.dateSegment}>{post.dateSegment.slice(5)}</time>
                     </a>
-                    <a href={post.href} class="archive-title" title={post.categories[0]?.name}>{post.title}</a>
+                    <a href={routeHref(post.href)} class="archive-title" title={post.categories[0]?.name}>{post.title}</a>
                   </li>
                 ))}
               </ul>

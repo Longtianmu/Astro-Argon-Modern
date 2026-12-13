@@ -1,5 +1,6 @@
 ---
 /** 左栏站点概览，文章有目录时可与目录切换。 */
+import { withBase } from '@/utils/url';
 import siteConfig from '@/config';
 import type { SiteStats } from '@/content-sources';
 
@@ -28,7 +29,7 @@ const PostCount = leftbar.archiveUrl ? 'a' : 'span';
     id="leftbar_overview_author_image"
     class="mx-auto h-[100px] w-[100px] overflow-hidden rounded-full shadow-sm"
   >
-    <img src={author.avatar} alt={displayName} class="h-full w-full object-cover" />
+    <img src={withBase(author.avatar)} alt={displayName} class="h-full w-full object-cover" />
   </div>
   <p id="leftbar_overview_author_name" class="mt-[15px] text-lg leading-normal text-[var(--argon-text)]">
     {displayName}
@@ -51,7 +52,7 @@ const PostCount = leftbar.archiveUrl ? 'a' : 'span';
   {/* 站点文章、分类、标签计数 */}
   {leftbar.showStats && (
     <nav class="site-state" aria-label={t('站点统计')}>
-      <PostCount href={leftbar.archiveUrl} class="site-state-item site-state-posts">
+      <PostCount href={withBase(leftbar.archiveUrl)} class="site-state-item site-state-posts">
         <span class="site-state-item-count">{stats.postCount}</span>
         <span class="site-state-item-name">{t('文章')}</span>
       </PostCount>
@@ -78,7 +79,7 @@ const PostCount = leftbar.archiveUrl ? 'a' : 'span';
       <div class="leftbar-social-links mt-[15px] grid grid-cols-2 gap-y-2.5 text-left">
         {leftbar.socialLinks.map((social) => (
           <a
-            href={social.href}
+            href={withBase(social.href)}
             target={social.href.startsWith('http') ? '_blank' : undefined}
             rel={social.href.startsWith('http') ? 'noopener noreferrer' : undefined}
             title={social.label}

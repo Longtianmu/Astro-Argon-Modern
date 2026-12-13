@@ -1,7 +1,7 @@
 /** 菜单、正文与旧地址跳转共用公开路由映射。媒体转换只用于正文和菜单。 */
 import siteConfig from '../../config/index.ts';
 import { dateHref } from '../archives.ts';
-import { archiveHref, normalizePath, parseHttpUrl, tryParseUrl } from '../../utils/url.ts';
+import { archiveHref, normalizePath, parseHttpUrl, routeHref, tryParseUrl, withBase } from '../../utils/url.ts';
 
 import { ContentUnavailable } from '../errors.ts';
 import type { ContentRoutes, PageItem, PostItem } from '../types';
@@ -176,12 +176,12 @@ export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, 
       return proxy ? proxy.href(url) : url.href;
     }
     const mapped = route(url, local);
-    if (mapped) return mapped + fragment;
+    if (mapped) return routeHref(mapped) + fragment;
     if (!local) return url.href;
     if (download || path.startsWith('/wp-content/uploads/') || filePath.test(path)) {
       return proxy ? proxy.href(url) : url.href;
     }
-    return url.pathname + url.search + url.hash;
+    return withBase(url.pathname + url.search + url.hash);
   }
 
   function redirect(url: URL) {

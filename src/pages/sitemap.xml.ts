@@ -4,7 +4,8 @@ import type { APIRoute } from 'astro';
 import siteConfig from '@/config';
 import { getSitemapData } from '@/content-sources';
 import { archiveCollections, homePosts } from '@/content-sources/archives';
-import { pageUrl, xml, xmlResponse } from '@/endpoints/xml';
+import { pageUrl } from '@/utils/site-url';
+import { xml, xmlResponse } from '@/endpoints/xml';
 import { archiveHref } from '@/utils/url';
 
 export const GET: APIRoute = async () => {

@@ -2,7 +2,8 @@
 import siteConfig from '@/config';
 import { getFeedPosts, type PostItem } from '@/content-sources';
 
-import { pageUrl, xml, xmlResponse } from './xml';
+import { pageUrl } from '@/utils/site-url';
+import { xml, xmlResponse } from './xml';
 
 const { site } = siteConfig;
 const home = pageUrl('/');
@@ -50,7 +51,7 @@ function atomEntry(item: Item) {
 export async function feedResponse(format: 'rss' | 'atom') {
   const items = (await getFeedPosts()).map(feedItem);
   const updated = items.length ? new Date(Math.max(...items.map((item) => item.updated.getTime()))) : new Date();
-  const self = xml(new URL('/' + format + '.xml', home).href);
+  const self = xml(new URL(format + '.xml', home).href);
   if (format === 'rss') {
     return xmlResponse('application/rss+xml', `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>

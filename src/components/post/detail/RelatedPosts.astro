@@ -1,4 +1,5 @@
 ---
+import { routeHref } from '@/utils/url';
 import { postOptions, hasCover } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
 import { t } from '@/utils/i18n';
@@ -21,7 +22,7 @@ const { posts } = Astro.props;
       const showCover = hasCover(postOptions(post).cover, false);
       return (
         <a
-          href={href}
+          href={routeHref(href)}
           class="group relative h-[105px] w-[180px] shrink-0 overflow-hidden rounded-[5px] [background:var(--argon-gradient)] text-white transition duration-300 hover:brightness-90 hover:shadow-md"
         >
           {showCover && cover && (

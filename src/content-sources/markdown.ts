@@ -5,16 +5,16 @@ import { dirname, resolve } from 'node:path';
 import { getImage } from 'astro:assets';
 import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
 import { fromHtml } from 'hast-util-from-html';
-import { visit } from 'unist-util-visit';
 
 import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
 import { buildExcerptFromPlain, displayTitle, type ReadingCounts } from '@/utils/text';
-import { decodeSegment, pageHref } from '@/utils/url';
+import { decodeSegment, pageHref, routeHref, withBase, withBaseSrcset } from '@/utils/url';
 
 import { hasCover, pageOptions } from './display';
 import { searchCard } from './post-meta';
 import { articleSummary } from './pipeline/summary';
+import { publicHtml } from './pipeline/public-links';
 import { resolvePosts } from './taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from './types';
 
@@ -34,7 +34,7 @@ async function coverInfo({ cover, coverSrcset }: CollectionEntry<'posts' | 'page
     const image = await getImage({ src: cover, widths: [480, 900, 1800] });
     return { cover: image.src, coverSrcset: image.srcSet.attribute };
   }
-  return { cover, coverSrcset };
+  return { cover: withBase(cover), coverSrcset: withBaseSrcset(coverSrcset) };
 }
 
 async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
@@ -77,10 +77,7 @@ export async function loadIndex({ includeDrafts = import.meta.env.DEV_SERVER } =
 // 公开路由在分类、日期和 slug 确定后才能解析。随当前索引复用文件映射，开发时也能反映改名。
 const fileRoutes = new WeakMap<ContentRoutes, Map<string, string>>();
 
-function renderEntry(entry: CollectionEntry<'posts' | 'pages'>, data: ContentRoutes) {
-  const { rendered, filePath } = entry;
-  if (!filePath || !rendered?.html.includes('.md')) return render(entry);
-
+function markdownLinks(filePath: string, data: ContentRoutes) {
   let routes = fileRoutes.get(data);
   if (!routes) {
     const { postsDir, pagesDir } = siteConfig.markdown;
@@ -90,22 +87,22 @@ function renderEntry(entry: CollectionEntry<'posts' | 'pages'>, data: ContentRou
     fileRoutes.set(data, routes);
   }
 
-  // 只替换链接属性，整篇重新序列化会改写 Astro 预留的图片标记。
-  let html = rendered.html;
-  const tree = fromHtml(html, { fragment: true, verbose: true });
   const base = dirname(filePath);
-  visit(tree, 'element', (node) => {
-    const { href } = node.properties;
-    if (node.tagName !== 'a' || !href || /^(?:\/|[a-z][\w+.-]*:)/i.test(href)) return;
+  return (href: string) => {
+    if (/^(?:\/|[a-z][\w+.-]*:)/i.test(href)) return;
     const match = /^([^?#]+\.md)([?#].*)?$/.exec(href);
-    const position = node.data?.position.properties?.href;
-    if (!match || !position) return;
+    if (!match) return;
     const target = routes.get(resolve(base, decodeSegment(match[1])).normalize());
-    if (!target) return;
-    const url = (target + (match[2] ?? '')).replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-    html = html.slice(0, position.start.offset) + `href="${url}"` + html.slice(position.end.offset);
-  }, true);
-  return render({ ...entry, rendered: { ...rendered, html } });
+    if (target) return routeHref(target) + (match[2] ?? '');
+  };
+}
+
+function renderEntry(entry: CollectionEntry<'posts' | 'pages'>, data: ContentRoutes) {
+  const { rendered, filePath } = entry;
+  if (!rendered) return render(entry);
+  const resolveLink = filePath && rendered.html.includes('.md') ? markdownLinks(filePath, data) : undefined;
+  const html = publicHtml(rendered.html, resolveLink);
+  return render(html === rendered.html ? entry : { ...entry, rendered: { ...rendered, html } });
 }
 
 // 行内与独立公式都会生成同一个 KaTeX 容器。只在详情页检查现成的 HTML。

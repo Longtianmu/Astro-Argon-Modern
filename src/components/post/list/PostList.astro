@@ -1,5 +1,6 @@
 ---
 /** 常规列表、归档与异步搜索共用同一个容器。 */
+import { withoutBase } from '@/utils/url';
 import siteConfig from '@/config';
 import type { PostItem } from '@/content-sources';
 import { t } from '@/utils/i18n';
@@ -11,7 +12,7 @@ interface Props {
 }
 
 const { posts = [], search = false } = Astro.props;
-const fullscreen = siteConfig.banner.size === 'fullscreen' && Astro.url.pathname === '/';
+const fullscreen = siteConfig.banner.size === 'fullscreen' && withoutBase(Astro.url.pathname) === '/';
 const animate = siteConfig.posts.entryAnimation && siteConfig.theme.pageAnimation && siteConfig.theme.clientNavigation;
 ---
 

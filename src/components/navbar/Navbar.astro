@@ -1,5 +1,6 @@
 ---
 /** 顶栏与移动导航共用菜单和搜索配置。 */
+import { withBase } from '@/utils/url';
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
@@ -43,8 +44,8 @@ const { enableSearch, searchPlaceholder } = siteConfig.navbar;
 
     <div class="flex min-w-0 items-center gap-4">
       {(showLogo || showText) && (
-        <Brand href={brandLink || undefined} class="navbar-brand flex min-w-0 items-center gap-2 py-1 text-sm font-semibold tracking-normal text-white transition-opacity hover:opacity-90">
-          {showLogo && <img class="max-h-9 max-w-40 object-contain" src={logo} alt={showText ? '' : brandText || siteConfig.site.title} />}
+        <Brand href={withBase(brandLink) || undefined} class="navbar-brand flex min-w-0 items-center gap-2 py-1 text-sm font-semibold tracking-normal text-white transition-opacity hover:opacity-90">
+          {showLogo && <img class="max-h-9 max-w-40 object-contain" src={withBase(logo)} alt={showText ? '' : brandText || siteConfig.site.title} />}
           {showText && <span class="truncate">{brandText}</span>}
         </Brand>
       )}

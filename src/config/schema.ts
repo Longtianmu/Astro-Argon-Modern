@@ -123,7 +123,10 @@ export const siteConfigSchema = z.strictObject({
     url: z.url({ protocol: /^https?$/ }).refine((value) => {
       const url = URL.parse(value);
       return url && !url.username && !url.password;
-    }, '站点地址不能包含账号或密码。'),
+    }, '站点地址不能包含账号或密码。').refine((value) => {
+      const url = URL.parse(value);
+      return url && !url.search && !url.hash && !url.pathname.includes('//');
+    }, '站点地址可包含部署目录，请去掉查询参数、锚点和重复的路径斜杠。'),
     lang: z.string().min(1).refine(validLocale, '请填写有效的语言代码，例如 zh-CN。'),
     timeZone: z.string().min(1).refine(validTimeZone, '请填写有效的时区，例如 Asia/Taipei。'),
     author: z.strictObject({

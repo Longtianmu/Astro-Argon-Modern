@@ -4,7 +4,7 @@ import { navigate } from 'astro:transitions/client';
 import type { SearchEntry } from '@/content-sources';
 import { quantity, t } from '../../utils/i18n.ts';
 import { paginationItems } from '@/utils/pagination';
-import { parseHttpUrl } from '@/utils/url';
+import { parseHttpUrl, routeHref } from '@/utils/url';
 import { byId, markElementBound } from '../core/dom';
 import { setDrawerOpen, setMobileMenuOpen } from './navbar';
 
@@ -33,6 +33,7 @@ interface PagefindHit {
 }
 
 interface PagefindModule {
+  options: (settings: { baseUrl: string }) => Promise<void>;
   init?: () => Promise<void>;
   search: (query: string, options?: { filters: { type: string } }) => Promise<{
     results: PagefindHit[];
@@ -96,7 +97,7 @@ function bindSearchInputs(query: string): void {
       if (id === 'navbar_mobile_search_input') setMobileMenuOpen(false);
       if (!word) return;
       setDrawerOpen(false);
-      const url = byId('argon-search-page') ? new URL(location.href) : new URL('/search', location.href);
+      const url = byId('argon-search-page') ? new URL(location.href) : new URL(routeHref('/search'), location.href);
       url.searchParams.set('q', word);
       searchNavigate(url);
     });
@@ -110,8 +111,9 @@ async function loadPagefind(): Promise<PagefindModule | null> {
   }
 
   try {
-    const pfUrl = '/pagefind/pagefind.js';
+    const pfUrl = routeHref('/pagefind/pagefind.js');
     const mod = (await import(/* @vite-ignore */ pfUrl)) as PagefindModule;
+    await mod.options({ baseUrl: routeHref('/') });
     if (typeof mod.init === 'function') {
       await mod.init();
     }
@@ -124,7 +126,7 @@ async function loadPagefind(): Promise<PagefindModule | null> {
 }
 
 async function fetchIndex(): Promise<SearchEntry[]> {
-  const response = await fetch('/search-index.json');
+  const response = await fetch(routeHref('/search-index.json'));
   if (!response.ok) throw new Error(t('搜索索引加载失败（HTTP {status}）', { status: response.status }));
   return response.json();
 }

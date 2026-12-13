@@ -1,4 +1,5 @@
 ---
+import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import { t, themeLocale } from '@/utils/i18n';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -13,11 +14,11 @@ import Icon from '@/components/ui/Icon.astro';
       <h1 class="text-[53px] leading-normal font-semibold">404</h1>
       <p class="my-6 text-xl leading-[1.7] font-light">{themeLocale.startsWith('zh') && <><span lang="en">Page not found.</span><br /></>}{t('这个页面不见了')}</p>
       <nav class="flex flex-wrap items-center gap-[13px] pt-6" aria-label={t('错误页导航')}>
-        <a class="back" href="/" data-astro-reload onclick="if (history.length > 1) { history.back(); return false; }">
+        <a class="back" href={routeHref('/')} data-astro-reload onclick="if (history.length > 1) { history.back(); return false; }">
           <Icon name="fa fa-chevron-left" class="size-3.5" /> {t('返回上一页')}
         </a>
-        <a class="home" href="/"><Icon name="fa fa-home" class="size-3.5" />{t('回到首页')}</a>
-        <a class="px-2 py-3 text-sm underline underline-offset-4" href="/archives">{t('浏览归档')}</a>
+        <a class="home" href={routeHref('/')}><Icon name="fa fa-home" class="size-3.5" />{t('回到首页')}</a>
+        <a class="px-2 py-3 text-sm underline underline-offset-4" href={routeHref('/archives')}>{t('浏览归档')}</a>
       </nav>
     </section>
   </main>

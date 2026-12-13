@@ -2,7 +2,7 @@
 /** 搜索页在 template 内预渲染各类页码，取到实际页数后再生成链接。 */
 import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
-import { archiveHref } from '@/utils/url';
+import { archiveHref, routeHref } from '@/utils/url';
 import { paginationItems, paginationKinds, type PaginationItem } from '@/utils/pagination';
 
 export interface Props {
@@ -17,7 +17,7 @@ const { currentPage = 1, totalPages = 1, baseUrl = '/', firstPageUrl = baseUrl, 
 const items: PaginationItem[] = template
   ? paginationKinds.map((kind) => ({ kind }))
   : paginationItems(currentPage, totalPages);
-const pageHref = (page?: number) => !page ? undefined : page === 1 ? firstPageUrl : archiveHref(baseUrl, page);
+const pageHref = (page?: number) => !page ? undefined : routeHref(page === 1 ? firstPageUrl : archiveHref(baseUrl, page));
 ---
 
 {items.length > 0 && (

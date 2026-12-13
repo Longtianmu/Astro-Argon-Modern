@@ -1,5 +1,6 @@
 ---
 /** 博客列表分页。源站指定了静态首页时，第 1 页也有独立入口。 */
+import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import { getHomepageData, getPostPage, type HomepageData } from '@/content-sources';
 
@@ -27,7 +28,7 @@ if (!Number.isInteger(currentPage) || currentPage < (import.meta.env.WORDPRESS ?
   return new Response(null, { status: 404 });
 }
 const { posts, totalPages, sidebar, hasFrontPage } = await getPostPage(currentPage, Astro.props);
-if (currentPage === 1 && !hasFrontPage) return Astro.redirect('/' + Astro.url.search, 302);
+if (currentPage === 1 && !hasFrontPage) return Astro.redirect(routeHref('/') + Astro.url.search, 302);
 if (currentPage > Math.max(1, totalPages)) return new Response(null, { status: 404 });
 ---
 

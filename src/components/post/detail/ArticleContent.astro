@@ -1,5 +1,7 @@
 ---
 /** 文章详情。两种内容源共用封面、正文排版和标签。 */
+import { publicHtml } from '@/content-sources/pipeline/public-links';
+import { pageUrl } from '@/utils/site-url';
 import siteConfig from '@/config';
 import { postOptions } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
@@ -17,7 +19,7 @@ interface Props {
 const { post } = Astro.props;
 const options = postOptions(post);
 const footerNote = options.footerNote.trim();
-const permalink = new URL(post.href, siteConfig.site.url).href;
+const permalink = pageUrl(post.href);
 // 只有站长模板允许 HTML。文章字段始终先转义，再替换占位符。
 const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -80,6 +82,6 @@ const showNotice = options.outdatedMode === 'always' || (options.outdatedMode !=
       })}
     </p>
   )}
-  {footerHtml && <div class="additional-content-after-post" data-pagefind-ignore set:html={footerHtml} />}
+  {footerHtml && <div class="additional-content-after-post" data-pagefind-ignore set:html={publicHtml(footerHtml)} />}
   <PostTags tags={post.tags} detail />
 </article>

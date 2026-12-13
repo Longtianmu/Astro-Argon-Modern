@@ -1,5 +1,6 @@
 ---
 /** 概览弹窗中的分类和标签按名称排序，右栏和归档页仍按文章数排序。 */
+import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import type { TaxonomySummary } from '@/content-sources';
 import Modal from '@/components/ui/Modal.astro';
@@ -17,7 +18,7 @@ const sortedTerms = [...terms].sort((a, b) => a.name.localeCompare(b.name, siteC
 <Modal id={id} title={title}>
   <div class="flex flex-wrap p-6">
     {sortedTerms.map((term) => (
-      <a class="taxonomy-badge" href={term.href}>
+      <a class="taxonomy-badge" href={routeHref(term.href)}>
         {term.name} <span class="text-xs leading-none opacity-70">{term.count}</span>
       </a>
     ))}

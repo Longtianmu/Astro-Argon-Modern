@@ -70,15 +70,17 @@ export function checkWorkerOutput(client: string, server: string) {
 
 export function buildOutputIntegration(): AstroIntegration {
   let config: AstroConfig;
+  let clientRoot: URL;
   return {
     name: 'argon-build-output',
     hooks: {
+      // Cloudflare 适配器会在 config:done 为客户端文件追加 base，ASSETS 仍绑定原目录。
+      'astro:config:setup': ({ config }) => { clientRoot = config.build.client; },
       'astro:config:done': (context) => { config = context.config; },
       'astro:build:start': () => checkPublicFiles(config.publicDir),
       'astro:build:done': ({ dir }) => {
-        const output = fileURLToPath(dir);
-        if (config.output === 'server') checkWorkerOutput(output, fileURLToPath(config.build.server));
-        else checkStaticOutput(output);
+        if (config.output === 'server') checkWorkerOutput(fileURLToPath(clientRoot), fileURLToPath(config.build.server));
+        else checkStaticOutput(fileURLToPath(dir));
       },
     },
   };

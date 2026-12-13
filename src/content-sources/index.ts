@@ -1,6 +1,6 @@
 /** 路由从这里取索引、当前页卡片和正文。构建时只保留选中的适配器。 */
 import siteConfig from '@/config';
-import { normalizePath } from '@/utils/url';
+import { normalizePath, withoutBase, routeHref } from '@/utils/url';
 
 import { archiveCollections, homePosts, type ArchiveCollection } from './archives';
 import { hasCover, postOptions } from './display';
@@ -94,7 +94,7 @@ export function getPostPage(page = 1, initial: { data?: HomepageData } = {}) {
 }
 
 export function getArchivePage(pathname: string, initial: { data?: HomepageData; group?: ArchiveCollection }) {
-  const path = normalizePath(pathname);
+  const path = normalizePath(withoutBase(pathname));
   const suffix = path.match(/\/page\/([1-9]\d*)$/);
   const currentPage = Number(suffix?.[1] ?? 1);
   if (suffix && currentPage < 2) return;
@@ -112,7 +112,7 @@ export function getTaxonomyPage(
   page: number,
   initial: { data?: HomepageData; term?: TaxonomyItem },
 ) {
-  const path = normalizePath(pathname).replace(/\/page\/\d+$/, '');
+  const path = normalizePath(withoutBase(pathname)).replace(/\/page\/\d+$/, '');
   return readWithIndex(initial, async (data, match) => {
     const term = match?.term ?? data[taxonomy].find((item) => normalizePath(item.href) === path);
     if (!term || page > Math.ceil(term.count / siteConfig.pagination.pageSize)) return;
@@ -173,7 +173,7 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
     card: searchCard(post),
     cover: hasCover(postOptions(post).cover, false) ? post.cover : undefined,
     title: post.title,
-    href: post.href,
+    href: routeHref(post.href),
     // 两种内容源均已选好摘要。检索正文还包含代码，不能用它再次生成摘要。
     excerpt: post.excerpt,
     date: post.dateSegment,
@@ -181,7 +181,7 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
     tags: post.tags.map((term) => term.name),
     plainText: post.plainText ?? '',
   }));
-  for (const page of pages) entries.push({ ...page, type: 'page', date: '', categories: [], tags: [] });
+  for (const page of pages) entries.push({ ...page, href: routeHref(page.href), type: 'page', date: '', categories: [], tags: [] });
   return entries;
 }
 
@@ -189,7 +189,7 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
 type OnMissing = (data: HomepageData) => void;
 
 export function getPostDetail(pathname: string, initial: { data?: HomepageData; index?: number }, onMissing?: OnMissing) {
-  const path = normalizePath(pathname);
+  const path = normalizePath(withoutBase(pathname));
   return readWithIndex(initial, async (data, match) => {
     const index = match?.index ?? data.chronological.findIndex((post) => normalizePath(post.href) === path);
     const entry = data.chronological[index];
@@ -207,7 +207,7 @@ export function getPostDetail(pathname: string, initial: { data?: HomepageData; 
 }
 
 export async function getPageDetail(pathname: string, initial: { data?: HomepageData; target?: PageItem }, onMissing?: OnMissing) {
-  const path = normalizePath(pathname);
+  const path = normalizePath(withoutBase(pathname));
   if (path.includes('/', 1) && !path.startsWith('/pages/')) return;
   return readWithIndex(initial, async (data, match) => {
     if (!data.pages) throw new ContentUnavailable('暂时无法读取独立页面目录。');

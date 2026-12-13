@@ -7,7 +7,7 @@ import defaults from '../src/config/site.defaults.json' with { type: 'json' };
 import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
 
 // 在 Vite 关闭模块环境之前调用真实的四个路由，动态加载的内容源也走同一份测试配置。
-async function publish(wordpress) {
+async function publish(wordpress, base = '/') {
   const mocks = {
     'cloudflare:workers': 'export const env = ' + JSON.stringify({ WP_ORIGIN: wordpressOrigin, WP_CACHE_TTL: '0' }),
     'astro:assets': 'export function getImage() {}',
@@ -32,7 +32,7 @@ async function publish(wordpress) {
       export const results = [await rss(), await atom(), await sitemap(), await robots()];`,
   };
   const { module } = await runnerImport('virtual:publications', {
-    configFile: false, envDir: false, resolve: { alias: testAliases },
+    base, configFile: false, envDir: false, resolve: { alias: testAliases },
     define: { 'import.meta.env.WORDPRESS': String(wordpress), 'import.meta.env.DEV_SERVER': 'true' },
     plugins: [{
       name: 'publication-fixtures',
@@ -53,9 +53,22 @@ async function publish(wordpress) {
   }
   const docs = await Promise.all([rss.text(), atom.text(), sitemap.text()]);
   for (const doc of docs) sax.parser(true, { xmlns: true }).write(doc).close();
-  assert.equal(await robots.text(), 'Sitemap: ' + defaults.site.url + '/sitemap.xml\n');
+  assert.equal(await robots.text(), 'Sitemap: ' + defaults.site.url + base + 'sitemap.xml\n');
   return docs;
 }
+
+test('子路径部署时订阅自引用、文章链接和站点地图使用同一公开目录', async () => {
+  const base = '/project/';
+  const [rss, atom, sitemap] = await publish(false, base);
+  const root = defaults.site.url + base;
+  assert.ok(rss.includes(`href="${root}rss.xml"`));
+  assert.ok(atom.includes(`href="${root}atom.xml"`));
+  assert.ok(sitemap.includes(`<loc>${root}archives/</loc>`));
+  for (const doc of [rss, atom, sitemap]) {
+    assert.ok(doc.includes(root + '%E7%AC%94%E8%AE%B0/2026-01-01/hello/'));
+    assert.ok(!doc.includes(root + 'project/'));
+  }
+});
 
 test('Markdown 订阅和站点地图不发布预览草稿，正确转义 XML、中文路径和摘要中的 HTML', async () => {
   const [rss, atom, sitemap] = await publish(false);

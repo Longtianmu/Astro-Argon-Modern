@@ -38,11 +38,14 @@ const { values: { mode }, positionals: [cliCommand] } = parseArgs({
 });
 const defaultMode = cliCommand === 'dev' ? 'development' : 'production';
 const envMode = typeof mode === 'string' ? mode : defaultMode;
-const { CONTENT_SOURCE, CLOUDFLARE_ENV } = loadEnv(envMode, process.cwd(), ['CONTENT_SOURCE', 'CLOUDFLARE_ENV']);
+const { CONTENT_SOURCE, CLOUDFLARE_ENV, SITE_URL } = loadEnv(envMode, process.cwd(), ['CONTENT_SOURCE', 'CLOUDFLARE_ENV', 'SITE_URL']);
+// 唯一的公开地址同时决定域名与部署目录，GitHub Pages 可直接传入完整 base_url。
+const publicUrl = new URL(siteConfigSchema.shape.site.shape.url.parse(SITE_URL ?? siteConfig.site.url));
 const contentSource = siteConfigSchema.shape.contentSource.parse(CONTENT_SOURCE ?? siteConfig.contentSource);
 const wordpress = contentSource === 'wordpress';
 export default defineConfig({
-  site: siteConfig.site.url,
+  site: publicUrl.origin,
+  base: publicUrl.pathname.replace(/\/+$/, '') || '/',
   session: false,
   // 动态页在点击时取最新正文，避免仅悬停就触发 Worker 回源。
   prefetch: wordpress ? false : undefined,

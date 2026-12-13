@@ -99,7 +99,7 @@ function mockWordPress(t) {
   return { posts, pages, requests, failures, delays };
 }
 
-function scenario(name, run, publicWindow = 30, ttl = 60) {
+function scenario(name, run, publicWindow = 30, ttl = 60, base = '/') {
   test(name, async (t) => {
     let now = Date.UTC(2026, 0, 1, 12);
     t.mock.method(Date, 'now', () => now);
@@ -112,6 +112,7 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
     globalThis.runWordPressCacheTest = (wp, config, routes) => run(wp, { ...source, advance, config, routes });
     t.after(() => { delete globalThis.runWordPressCacheTest; });
     await runnerImport('virtual:wordpress-cache-test', {
+      base,
       configFile: false,
       envDir: false,
       define: { 'import.meta.env.WORDPRESS': 'true' },
@@ -127,12 +128,12 @@ function scenario(name, run, publicWindow = 30, ttl = 60) {
             return `
               import * as wp from "@/content-sources/wordpress/index.ts";
               import config from "@/config";
-              import { getPostPage, getArchivePage, getPostDetail } from "@/content-sources";
+              import { getPostPage, getArchivePage, getPostDetail, getPageDetail, getTaxonomyPage } from "@/content-sources";
               import { postOptions } from "@/content-sources/display";
               import { postMeta } from "@/content-sources/post-meta";
               import { GET as search } from "@/pages/search-index.json.ts";
               await globalThis.runWordPressCacheTest(wp, config, {
-                getPostPage, getArchivePage, getPostDetail, search,
+                getPostPage, getArchivePage, getPostDetail, getPageDetail, getTaxonomyPage, search,
                 meta: (post, detail) => postMeta(post, postOptions(post), detail),
               });`;
           }
@@ -157,6 +158,24 @@ async function searchIndex(routes) {
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   return response.json();
 }
+
+scenario('子路径下搜索结果可以直接进入动态文章、独立页、分类和归档，内部目录保留逻辑路径', async (_, { routes, posts }) => {
+  posts[0]._embedded = embeddedPost();
+  posts[0].content.rendered = '<a href="/entry-11">关于</a>';
+  const entries = await searchIndex(routes);
+  const first = entries.find((item) => item.type === 'post' && item.cover);
+  const page = entries.find((item) => item.href === '/travel/entry-11');
+  assert.ok(first.href.startsWith('/travel/travel/'));
+  assert.ok(first.cover.startsWith('/travel/wp-media/'));
+  const { body } = await routes.getPostDetail(first.href, {});
+  assert.equal(body.post.href, first.href.slice('/travel'.length));
+  assert.ok(body.html.includes('href="' + page.href + '"'));
+  assert.equal((await routes.getPageDetail(page.href, {})).page.title, page.title);
+  const link = first.card.visible.find(({ id }) => id === 'categories').links[0];
+  assert.equal(link.href, '/travel/categories/travel');
+  assert.equal((await routes.getTaxonomyPage('categories', link.href, 1, {})).term.name, link.name);
+  assert.equal((await routes.getArchivePage('/travel/archives/by/date/2026/', {})).posts.length, 3);
+}, 0, 60, '/travel/');
 
 for (const window of [0, 30]) {
   scenario(`搜索 JSON 继承列表信息、逐篇覆盖和简洁模式（正文缓存 ${window} 秒）`, async (_, { config, routes, posts, pages }) => {

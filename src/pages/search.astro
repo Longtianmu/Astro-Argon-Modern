@@ -1,5 +1,6 @@
 ---
 /** 关键词、类型筛选和命中数沿用 Argon 的通栏页头。检索入口仍在顶栏和侧栏。 */
+import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import { getHomepageData } from '@/content-sources';
 
@@ -49,7 +50,7 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
     </p>
     <noscript>
       <p class="mt-2 text-sm">
-        {beforeArchive}<a href="/archives" class="argon-accent-text underline">{t('文章归档')}</a>{afterArchive}
+        {beforeArchive}<a href={routeHref('/archives')} class="argon-accent-text underline">{t('文章归档')}</a>{afterArchive}
       </p>
     </noscript>
   </header>
@@ -69,7 +70,7 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
         <h2 class="post-title">{t('没有搜索结果')}</h2>
         <span id="argon-search-hint">{t('换个关键词试试 ?')}</span>
         <br />
-        <a href="/" data-astro-reload onclick="if (history.length > 1) { history.back(); return false; }"
+        <a href={routeHref('/')} data-astro-reload onclick="if (history.length > 1) { history.back(); return false; }"
           class="mt-[45px] inline-flex items-center gap-3 rounded border border-[var(--themecolor)] px-5 py-2.5 text-sm font-semibold text-[var(--themecolor)] transition hover:-translate-y-px hover:bg-[var(--themecolor)] hover:text-white">
           <Icon name="fa fa-chevron-left" class="size-3.5" />
           {t('返回上一页')}

@@ -3,14 +3,14 @@ import { Buffer } from 'node:buffer';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { mediaSecret, origin } from '@/config/worker';
-import { parseHttpUrl } from '@/utils/url';
+import { parseHttpUrl, routeHref } from '@/utils/url';
 
 import { fetchOrigin } from './client';
 import { isPublicPath } from './links';
 
 const key = mediaSecret && createHmac('sha256', mediaSecret).update('argon:media:v1:' + origin.origin).digest();
 const day = 86_400_000;
-const prefix = '/wp-media/';
+const prefix = routeHref('/wp-media/');
 
 function tokenFor(signingKey: Buffer, path: string, expires: number) {
   const mac = createHmac('sha256', signingKey).update(expires + ':' + path).digest('base64url');

@@ -1,5 +1,6 @@
 ---
 /** 静态构建和动态请求按相同的独立页面路径匹配。 */
+import { routeHref } from '@/utils/url';
 import { getHomepageData, getPageDetail, type HomepageData, type PageItem } from '@/content-sources';
 import StandalonePage from '@/layouts/StandalonePage.astro';
 
@@ -20,7 +21,7 @@ const detail = await getPageDetail(Astro.url.pathname, Astro.props, (data) => {
   Astro.locals.unmatchedRoutes = data;
 });
 if (!detail) return new Response(null, { status: 404 });
-if (detail.frontPage) return Astro.redirect('/' + Astro.url.search, 302);
+if (detail.frontPage) return Astro.redirect(routeHref('/') + Astro.url.search, 302);
 ---
 
 <StandalonePage detail={detail} />

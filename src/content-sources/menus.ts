@@ -1,6 +1,7 @@
 /** 将本地配置中的文章、分类和标签引用解析为公开地址。 */
 import type { NavMenuItem, SiteConfig } from '@/config';
 import { slugify } from '@/utils/slug';
+import { routeHref, withBase } from '@/utils/url';
 
 import type { PostItem, ResolvedNavMenuItem, SidebarData, TaxonomyItem } from './types';
 
@@ -50,22 +51,22 @@ export function resolveMenus(
   function resolveItem(item: NavMenuItem): ResolvedNavMenuItem | undefined {
     if ('children' in item) {
       const children = resolveItems(item.children);
-      if (children.length) return { ...item, children };
-      if (item.href) return { ...item, children: undefined };
+      if (children.length) return { ...item, href: withBase(item.href), children };
+      if (item.href) return { ...item, href: withBase(item.href), children: undefined };
       return;
     }
-    if ('href' in item) return item;
+    if ('href' in item) return { ...item, href: withBase(item.href) };
 
     const { label, icon } = item;
     if ('post' in item) {
       const post = resolvePostTarget(item.post, posts, dynamic);
-      if (post) return { label, icon, href: post.href };
+      if (post) return { label, icon, href: routeHref(post.href) };
       return;
     }
     const category = 'category' in item;
     const target = category ? item.category : item.tag;
     const term = resolveTaxonomyTarget(target, category ? categories : tags);
-    if (term) return { label, icon, href: term.href };
+    if (term) return { label, icon, href: routeHref(term.href) };
     if (!dynamic) {
       throw new Error(`菜单引用${category ? '分类' : '标签'} "${target}" 不存在，请运行 npm run config 检查导航菜单。`);
     }

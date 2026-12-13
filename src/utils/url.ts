@@ -13,6 +13,40 @@ export function normalizePath(pathname: string): string {
   return cleaned || '/';
 }
 
+// Node 也会直接加载此模块以校验配置。只有 Astro 构建与运行时才有 BASE_URL。
+const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/+$/, '');
+
+/** 主题生成的逻辑路由始终相对于部署目录。目录与路由同名时也要保留两段。 */
+export function routeHref(path: string): string {
+  return base + path;
+}
+
+function hasBase(value: string) {
+  return value.startsWith(base) && (!value[base.length] || '/?#'.includes(value[base.length]));
+}
+
+/** 配置和正文允许已带前缀的地址。相对文件、外链、查询和锚点原样保留。 */
+export function withBase(value: string): string;
+export function withBase(value?: string): string | undefined;
+export function withBase(value?: string) {
+  if (!base || !value?.startsWith('/') || value.startsWith('//') || hasBase(value)) return value;
+  return routeHref(value);
+}
+
+/** 当前请求进入路由匹配前去掉一层部署目录，保留原始编码。 */
+export function withoutBase(path: string) {
+  if (!base || !hasBase(path)) return path;
+  const rest = path.slice(base.length);
+  return rest.startsWith('/') ? rest : '/' + rest;
+}
+
+/** srcset 候选地址可包含逗号（例如 data URL），仅处理每个候选项的地址。 */
+export function withBaseSrcset(value?: string) {
+  if (!base || !value) return value;
+  return value.replace(/(^\s*|,\s+|(?<=\s[\d.]+[wx]),)(\/[^\s,]*)/gi,
+    (_, separator, src) => separator + withBase(src));
+}
+
 /** 站内公开路径以根目录为基准，保留外链、锚点和查询参数。 */
 export function siteHref(value: string) {
   return !value || /^(?:[/#?]|[a-z][\w+.-]*:)/i.test(value) ? value : '/' + value;

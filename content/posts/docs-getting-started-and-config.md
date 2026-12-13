@@ -55,7 +55,7 @@ npm run dev -- --background
 
 - 首次打开读取仓库默认配置 `src/config/site.defaults.json`，保存后生成被 Git 忽略的 `src/config/site.settings.json`（自动检查配置版本，防止旧标签页覆盖新保存的内容，并由 `src/config/schema.ts` 校验字段）。
 - 横幅背景图、日夜背景图、顶栏标志、头像与赞赏收款码均支持点击「选择站内图片」从 `public/` 目录选取（自动排除 `public-loaders/`、隐藏文件与符号链接）；外链图片需先点击「预览外链」才会加载预览。
-- 配置页顶栏「预览」可查看布局、横幅、渐变、背景图、顶栏毛玻璃与配色组合；实际文章、菜单与高级 HTML/脚本效果请运行 `npm run dev` 或 `npm run preview` 查看。修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle` 或 `posts.codeTheme` 等构建期选项后，需重启开发服务。
+- 配置页顶栏「预览」可查看布局、横幅、渐变、背景图、顶栏毛玻璃与配色组合；实际文章、菜单与高级 HTML/脚本效果请运行 `npm run dev` 或 `npm run preview` 查看。修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle`、`posts.codePalettes`、`posts.codeThemeMode` 或 `posts.codeWrap` 等构建期选项后，需重启开发服务。
 - 开发模式下默认在左下角显示外观测试面板（可在「站点信息 → 内容源与开发」通过 `dev.enableTestSwitcher` 关闭），用于临时测试布局、配色与亮暗模式。
 
 ---
@@ -66,7 +66,7 @@ npm run dev -- --background
 | --- | --- |
 | `src/config/site.defaults.json` | 随仓库发布的默认配置 |
 | `src/config/site.settings.json` | 本机个人配置，由配置页生成，已被 Git 忽略 |
-| `.env`（参考 `.env.example`） | 内容源覆盖、WordPress 源站地址与认证凭据 |
+| `.env`（参考 `.env.example`） | 公开地址覆盖 `SITE_URL`、内容源覆盖、WordPress 源站地址与认证凭据 |
 | `wrangler.jsonc` | Cloudflare Worker 名称、兼容性与运行时绑定配置 |
 
 内容源优先级：**进程环境变量 `CONTENT_SOURCE` > Vite 环境文件 > 站点配置**（默认 `markdown`）。若需通过配置页切换内容源，请移除环境变量中的 `CONTENT_SOURCE`（切勿设为空字符串）。配置页与 `astro dev` 读取 `development` 环境，构建与部署脚本读取 `production` 环境，可通过 `npm run deploy:plan` 核对生产构建的实际内容源。
@@ -77,7 +77,7 @@ WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读�
 
 ## 订阅与站点地图
 
-将「站点地址」设为读者访问的公开网址（`site.url`），订阅与站点地图使用该地址生成绝对链接。Markdown 模式在构建时生成静态文件，WordPress 模式由 Worker 按请求生成。以下路径由项目提供，请勿在 `public/` 下放置同名文件：
+将「站点地址」设为读者访问的完整公开网址（`site.url`），也可通过环境变量 `SITE_URL` 覆盖。下表中的路径相对于部署目录，例如站点地址为 `https://example.com/blog/` 时，订阅地址为 `https://example.com/blog/rss.xml`。Markdown 模式在构建时生成静态文件，WordPress 模式由 Worker 按请求生成。请勿在 `public/` 下放置同名文件。
 
 | 地址 | 内容 |
 | --- | --- |
@@ -85,6 +85,11 @@ WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读�
 | `/sitemap.xml` | 收录首页、公开文章、独立页、归档、分类、标签与分页，跳过搜索、404 与重定向别名；文章与独立页有时间信息时优先使用更新日期。 |
 | `/robots.txt` | 声明站点地图的完整网址。 |
 
-保留站点域名和文章 `articleId` 时，即使更改短名、调整分类或从 WordPress 迁移到 Markdown，阅读器仍能按同一标识识别文章。草稿与加密文章不会收录；WordPress 模式默认每次请求核对公开状态，开启 `WP_PUBLIC_WINDOW` 后撤稿和设密会受缓存窗口影响。
+保留站点公开地址和文章 `articleId` 时，即使更改短名、调整分类或从 WordPress 迁移到 Markdown，阅读器仍能按同一标识识别文章。草稿与加密文章不会收录。WordPress 模式默认每次请求核对公开状态，开启 `WP_PUBLIC_WINDOW` 后撤稿和设密会受缓存窗口影响。
 
-更多主题配置可继续阅读：[外观主题、布局与阅读体验配置](./docs-appearance-and-reading.md)。
+更多主题能力与配置可继续阅读：
+
+- [外观主题、布局与阅读体验配置](./docs-appearance-and-reading.md) — 多栏布局、横幅、亮暗与 AMOLED 模式、搜索、灯箱、代码块与逐篇设置
+- [内容管理指南：本地 Markdown 与 WordPress 对接](./docs-content-and-wordpress.md) — Frontmatter 规范、永久 `articleId`、短代码速览与 WordPress 回源
+- [Argon 短代码完整排版指南](./argon-shortcodes-guide.md) — 全部短代码语法、参数说明与交互效果演示
+- [构建与部署指南：Cloudflare、Vercel 与 GitHub Pages](./docs-build-and-deploy.md) — 静态托管与 Cloudflare Workers 动态部署流程

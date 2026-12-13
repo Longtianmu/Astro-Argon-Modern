@@ -2,6 +2,8 @@
 /**
  * 普通页脚文字按纯文本呈现，保留原有 HTML 与主题署名位置。
  */
+import { publicHtml } from '@/content-sources/pipeline/public-links';
+import { routeHref } from '@/utils/url';
 import { t } from '@/utils/i18n';
 import siteConfig from '@/config';
 
@@ -13,7 +15,7 @@ const { text, customHtml, hideThemeAuthor } = siteConfig.footer;
   class="site-footer argon-card mt-[25px] px-5 py-[25px] text-center leading-[1.8] text-white"
 >
   {text && <div class="whitespace-pre-line">{text}</div>}
-  {customHtml && <div set:html={customHtml} />}
+  {customHtml && <div set:html={publicHtml(customHtml)} />}
   <div>
     {t('Theme')}{' '}
     <a
@@ -26,8 +28,8 @@ const { text, customHtml, hideThemeAuthor } = siteConfig.footer;
     </a>
     {!hideThemeAuthor && ' ' + t('By') + ' solstice23'}
     <span aria-hidden="true"> · </span>
-    <a href="/rss.xml" title={t('订阅 RSS')} class="hover:underline" data-astro-reload>RSS</a>
+    <a href={routeHref('/rss.xml')} title={t('订阅 RSS')} class="hover:underline" data-astro-reload>RSS</a>
     <span aria-hidden="true"> · </span>
-    <a href="/atom.xml" title={t('订阅 Atom')} class="hover:underline" data-astro-reload>Atom</a>
+    <a href={routeHref('/atom.xml')} title={t('订阅 Atom')} class="hover:underline" data-astro-reload>Atom</a>
   </div>
 </footer>

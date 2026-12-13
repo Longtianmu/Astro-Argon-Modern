@@ -1,4 +1,5 @@
 ---
+import { routeHref } from '@/utils/url';
 import type { AdjacentPosts as AdjacentPostsData } from '@/content-sources';
 import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
@@ -17,7 +18,7 @@ const { prev, next } = Astro.props.adjacent;
       aria-label={t('相邻文章导航')}
     >
       {prev && (
-        <a rel="prev" href={prev.href} class="transition-colors hover:text-[var(--themecolor)]">
+        <a rel="prev" href={routeHref(prev.href)} class="transition-colors hover:text-[var(--themecolor)]">
           <span class="mb-[15px] flex items-center gap-2.5 text-[22px] opacity-85">
             <Icon name="fa fa-arrow-circle-o-left" class="size-5" /> {t('上一篇')}
           </span>
@@ -25,7 +26,7 @@ const { prev, next } = Astro.props.adjacent;
         </a>
       )}
       {next && (
-        <a rel="next" href={next.href} class="col-start-2 text-right transition-colors hover:text-[var(--themecolor)]">
+        <a rel="next" href={routeHref(next.href)} class="col-start-2 text-right transition-colors hover:text-[var(--themecolor)]">
           <span class="mb-[15px] flex items-center justify-end gap-2.5 text-[22px] opacity-85">
             {t('下一篇')} <Icon name="fa fa-arrow-circle-o-right" class="size-5" />
           </span>

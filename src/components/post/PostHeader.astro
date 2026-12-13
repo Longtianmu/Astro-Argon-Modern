@@ -1,5 +1,6 @@
 ---
 /** Argon 默认封面布局：有图时标题和元信息叠在图上，无图时直接居中显示。 */
+import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import { postOptions, pageOptions, hasCover, type HeadingItem } from '@/content-sources/display';
 import { searchCard } from '@/content-sources/post-meta';
@@ -29,9 +30,9 @@ const searchCover = detail && hasCover(options.cover, Boolean(Astro.props.page))
   {image && <PostCover src={image} srcset={post.coverSrcset} overlay eager={eager} />}
   <div class="post-heading">
     {detail ? (
-      <h1 class="post-title" data-pagefind-meta="title"><a href={post.href}>{post.title}</a></h1>
+      <h1 class="post-title" data-pagefind-meta="title"><a href={routeHref(post.href)}>{post.title}</a></h1>
     ) : (
-      <h2 class="post-title"><a href={post.href}><span>{post.title}</span></a></h2>
+      <h2 class="post-title"><a href={routeHref(post.href)}><span>{post.title}</span></a></h2>
     )}
     {(detail || options.cardStyle !== 'side') && <PostMeta post={post} detail={detail} options={options} />}
   </div>

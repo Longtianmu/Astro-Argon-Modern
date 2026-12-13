@@ -1,5 +1,6 @@
 ---
 /** 文章列表中的预览卡片。 */
+import { routeHref } from '@/utils/url';
 import { hasCover, postOptions } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
 
@@ -21,7 +22,7 @@ const separateImage = cardStyle !== 'overlay' && hasCover(options.cover, false) 
 
 <article class="post post-card argon-card flex scroll-mt-20 flex-col" data-post-card data-style={cardStyle}>
   {separateImage && (
-    <a class="list-cover" href={post.href} tabindex="-1" aria-hidden="true">
+    <a class="list-cover" href={routeHref(post.href)} tabindex="-1" aria-hidden="true">
       <PostCover src={separateImage} srcset={post.coverSrcset} eager={eager} />
     </a>
   )}

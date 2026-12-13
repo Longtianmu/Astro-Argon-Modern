@@ -2,6 +2,9 @@
 /**
  * HTML 文档根布局：负责全局元数据、视图过渡、首屏主题脚本、背景图层与客户端入口脚本注入。
  */
+import { publicHtml } from '@/content-sources/pipeline/public-links';
+import { absoluteUrl } from '@/utils/site-url';
+import { routeHref, withBase, withoutBase } from '@/utils/url';
 import { ClientRouter } from 'astro:transitions';
 
 import siteConfig from '@/config';
@@ -43,7 +46,7 @@ const hasBgLayer = backgroundOpacity > 0 && (dayBgImage || nightBgImage);
 function backgroundUrl(src?: string) {
   return src ? 'url("' + src.replace(/["\\\n\r\f]/g, encodeURIComponent) + '")' : undefined;
 }
-const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
 ---
 
 <!doctype html>
@@ -84,20 +87,20 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content={author} />
-    {canonicalUrl && <link rel="canonical" href={canonicalUrl.toString()} />}
-    <link rel="alternate" type="application/rss+xml" title={siteConfig.site.title + ' · RSS'} href="/rss.xml" />
-    <link rel="alternate" type="application/atom+xml" title={siteConfig.site.title + ' · Atom'} href="/atom.xml" />
+    <link rel="canonical" href={canonicalUrl.href} />
+    <link rel="alternate" type="application/rss+xml" title={siteConfig.site.title + ' · RSS'} href={routeHref('/rss.xml')} />
+    <link rel="alternate" type="application/atom+xml" title={siteConfig.site.title + ' · Atom'} href={routeHref('/atom.xml')} />
     <meta property="og:site_name" content={siteConfig.site.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    {canonicalUrl && <meta property="og:url" content={canonicalUrl.href} />}
+    <meta property="og:url" content={canonicalUrl.href} />
     {siteConfig.site.keywords && <meta name="keywords" content={siteConfig.site.keywords} />}
     <slot name="head" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href={routeHref('/favicon.ico')} sizes="any" />
+    <link rel="icon" type="image/svg+xml" href={routeHref('/favicon.svg')} />
     {siteConfig.theme.clientNavigation && <ClientRouter fallback="swap" />}
     <ThemeInitScript />
-    <Fragment set:html={siteConfig.site.headHtml} />
+    <Fragment set:html={publicHtml(siteConfig.site.headHtml)} />
   </head>
   <body class="min-h-screen">
     <div id="argon-top-progress" transition:persist="argon-top-progress" aria-hidden="true">
@@ -114,8 +117,8 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
           aria-hidden="true"
           style={{
             opacity: backgroundOpacity,
-            '--day-bg': backgroundUrl(dayBgImage),
-            '--night-bg': backgroundUrl(nightBgImage),
+            '--day-bg': backgroundUrl(withBase(dayBgImage)),
+            '--night-bg': backgroundUrl(withBase(nightBgImage)),
           }}
         />
       )
@@ -126,6 +129,6 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site) : unde
     <script>
       import '@/scripts/main';
     </script>
-    <Fragment set:html={siteConfig.site.bodyEndHtml} />
+    <Fragment set:html={publicHtml(siteConfig.site.bodyEndHtml)} />
   </body>
 </html>

@@ -2,6 +2,7 @@
 /**
  * 左侧边栏顶部菜单卡片：包含站点横幅标题、点击展开的搜索按钮与主菜单导航链接。
  */
+import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
@@ -42,7 +43,7 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什
   )}
 
   {leftbar.enableSearch && (
-    <form action="/search" method="get" role="search" class="leftbar-search-button">
+    <form action={routeHref('/search')} method="get" role="search" class="leftbar-search-button">
       <label id="leftbar_search_container" class="relative flex items-center justify-center gap-1 font-semibold">
         <Icon name="fa fa-search" class="size-3.5" />
         {t('搜索')}

@@ -6,7 +6,7 @@ import katexStyles from 'katex/dist/katex.min.css?url';
 import '@/styles/components/post-actions.css';
 import { hasCover, pageOptions } from '@/content-sources/display';
 import { t } from '@/utils/i18n';
-import { parseHttpUrl } from '@/utils/url';
+import { parseHttpUrl, routeHref, withoutBase } from '@/utils/url';
 import PostHeader from '@/components/post/PostHeader.astro';
 import PostShare from '@/components/post/detail/PostShare.astro';
 import PageLayout from './PageLayout.astro';
@@ -38,12 +38,12 @@ const banner = cover && options.coverPosition === 'banner'
     {cover && <meta property="og:image" content={cover.href} />}
   </Fragment>
   <article id="argon-article-body" class="post post-full argon-card" data-pagefind-filter="type:page" data-pagefind-body={siteConfig.search.includePages || undefined}>
-    <PostHeader post={{ ...page, href: Astro.url.pathname }} detail page />
+    <PostHeader post={{ ...page, href: withoutBase(Astro.url.pathname) }} detail page />
     {siteConfig.search.includePages && page.excerpt && <p class="sr-only" aria-hidden="true">{page.excerpt}</p>}
     <div class="post-content argon-prose">
       {'html' in page ? <Fragment set:html={page.html} /> : <page.Content />}
     </div>
   </article>
   {options.showShare && <PostShare title={page.title} excerpt={page.excerpt} />}
-  {home && <a class="argon-card argon-accent-text mt-6 block p-4 text-center" href="/page/1">{t('浏览全部文章')}</a>}
+  {home && <a class="argon-card argon-accent-text mt-6 block p-4 text-center" href={routeHref('/page/1')}>{t('浏览全部文章')}</a>}
 </PageLayout>

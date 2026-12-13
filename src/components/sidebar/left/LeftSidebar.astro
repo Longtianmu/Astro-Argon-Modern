@@ -1,4 +1,5 @@
 ---
+import { publicHtml } from '@/content-sources/pipeline/public-links';
 import siteConfig from '@/config';
 import type { MarkdownHeading } from 'astro';
 import type { SidebarData } from '@/content-sources';
@@ -33,7 +34,7 @@ const hasToc = tocHeadings.length > 0;
       <div class="leftbar-announcement-body">
         <h3 class="text-[18px]">{title && title !== '站点公告' ? title : t('公告')}</h3>
         {rightbar.announcement.html
-          ? <div class="pt-2 text-[15px] leading-[1.8] opacity-90" set:html={content} />
+          ? <div class="pt-2 text-[15px] leading-[1.8] opacity-90" set:html={publicHtml(content)} />
           : <p class="pt-2 text-[15px] leading-[1.8] whitespace-pre-line opacity-90">{content}</p>}
       </div>
     </section>

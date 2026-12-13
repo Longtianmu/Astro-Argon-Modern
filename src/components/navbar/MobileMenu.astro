@@ -1,5 +1,6 @@
 ---
 /** 使用原生对话框管理移动菜单的焦点与 Escape 关闭。 */
+import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import type { ResolvedNavMenuItem } from '@/content-sources';
 
@@ -22,7 +23,7 @@ const searchPlaceholder = translateDefault(siteConfig.navbar.searchPlaceholder, 
       {enableSearch && (
         <form
           id="navbar_mobile_search_form"
-          action="/search"
+          action={routeHref('/search')}
           method="get"
           role="search"
           class="flex h-[46px] min-w-0 flex-1 items-center gap-3 rounded bg-[var(--argon-widget)] px-3 shadow-[var(--argon-shadow)]"
