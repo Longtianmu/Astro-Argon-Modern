@@ -28,10 +28,37 @@
     "pageSize": 10
   },
   "posts": {
+    "hideReadingScope": "row",
+    "simpleMetaScope": "both",
+    "dateFormat": "YMD",
+    "referenceTitle": "",
+    "headingStyle": "plain",
+    "pangu": false,
+    "authorArchive": true,
+    "excludeCategories": [],
+    "excludeTags": [],
+    "relatedOrder": "auto",
+    "imageMode": "gallery",
+    "imageIdle": 3,
+    "imageZoom": "natural",
+    "zoomScale": 0.9,
+    "zoomDuration": 200,
+    "zoomEasing": "argon",
+    "lazyImages": true,
+    "lazyThreshold": 800,
+    "lazyEffect": "fade",
+    "lazyPlaceholder": "none",
+    "codeTheme": "github",
+    "codeWrap": false,
+    "codeLineNumbers": true,
+    "codeTransparentNumbers": false,
+    "archiveMonths": true,
+    "archiveView": "timeline",
     "cover": "both",
     "autoCover": false,
     "coverPosition": "card",
     "cardStyle": "overlay",
+    "entryAnimation": false,
     "excerptLength": 175,
     "excerptShortcodes": "text",
     "showPublished": true,
@@ -45,6 +72,7 @@
     "showUpdated": true,
     "showWordCount": true,
     "showReadingTime": true,
+    "argonCounting": true,
     "readingSpeed": {
       "han": 300,
       "words": 160,
@@ -54,6 +82,7 @@
     "tocNumbered": false,
     "tocDepth": 6,
     "imageViewer": true,
+    "imageWheel": "navigate",
     "readingProgress": true,
     "showAdjacent": true,
     "relatedCount": 0,
@@ -83,6 +112,10 @@
   },
   "articleOverrides": {},
   "theme": {
+    "clientNavigation": true,
+    "pageAnimation": true,
+    "smoothScroll": "native",
+    "collapseButtons": true,
     "nightStart": "22:00",
     "nightEnd": "07:00",
     "showNightButton": false,
@@ -113,16 +146,26 @@
     ]
   },
   "layout": {
+    "masonryGap": 10,
+    "wideWidth": 1500,
     "mode": "double",
     "postListColumns": 1,
     "showBannerWave": false
   },
   "banner": {
+    "size": "full",
+    "showShapes": true,
+    "typingInterval": 100,
     "title": "Argon Blog",
     "subtitles": [],
     "enableTyping": false
   },
   "navbar": {
+    "logo": "",
+    "brandLink": "/",
+    "mask": false,
+    "groupAction": "expand",
+    "collapseSearch": true,
     "mode": "fixed",
     "brandText": "Argon Blog",
     "enableSearch": true,
@@ -141,6 +184,8 @@
     ]
   },
   "leftbar": {
+    "title": "",
+    "subtitle": "",
     "enableSearch": true,
     "showStats": true,
     "searchPlaceholder": "搜索什么...",
@@ -159,6 +204,7 @@
     "socialLinks": []
   },
   "rightbar": {
+    "announcementPosition": "auto",
     "showAnnouncement": true,
     "recentPostsCount": 5,
     "announcement": {

@@ -5,6 +5,8 @@ import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fromHtml } from 'hast-util-from-html';
+import { visit } from 'unist-util-visit';
 import { runnerImport } from 'vite';
 
 import { createConfigServer } from '../scripts/config/server.mjs';
@@ -43,6 +45,56 @@ async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false } = {}
   });
   return { origin, url, dir, file, read, etag, config, save };
 }
+
+test('配置表单覆盖站点选项，联动条件及下拉选项与校验规则一致', () => {
+  const tree = fromHtml(readFileSync(new URL('../scripts/config/index.html', import.meta.url), 'utf8'));
+  const fields = new Map();
+  const containers = new Set();
+  function schemaAt(path) {
+    let field = siteConfigSchema;
+    for (const key of path.split('.')) {
+      field = field.shape[key];
+      assert.ok(field, path);
+      while (field.unwrap) field = field.unwrap();
+    }
+    return field;
+  }
+  visit(tree, 'element', (node) => {
+    const { id, name, dataWhen, dataIs } = node.properties;
+    if (id) containers.add(id);
+    if (dataWhen) {
+      const field = schemaAt(dataWhen);
+      for (const value of dataIs?.split(' ') ?? []) assert.ok(field.safeParse(value).success, dataWhen + '=' + value);
+    }
+    if (!name || !['input', 'textarea', 'select'].includes(node.tagName)) return;
+    const field = schemaAt(name);
+    fields.set(name, node);
+    if (node.tagName === 'select' && field.options) {
+      const values = node.children.filter((child) => child.tagName === 'option').map((option) => option.properties.value);
+      assert.deepEqual(values.sort(), [...field.options].sort(), name);
+    }
+  });
+  // 可增删的列表和由服务端下发选项的控件单独绘制。
+  const dynamic = {
+    'layout.mode': 'layouts', 'layout.postListColumns': 'post-lists', 'theme.defaultColorMode': 'color-modes',
+    'theme.presetColors': 'palette', 'banner.subtitles': 'banner-subtitle', 'posts.metaOrder': 'meta-order',
+    'posts.shareChannels': 'share-order', articleOverrides: 'article-rules', 'navbar.menus': 'navbar-menus',
+    'leftbar.menus': 'leftbar-menus', 'leftbar.socialLinks': 'social-links',
+  };
+  function check(value, path) {
+    if (dynamic[path]) return assert.ok(containers.has(dynamic[path]), path);
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      for (const [key, child] of Object.entries(value)) check(child, path ? path + '.' + key : key);
+      return;
+    }
+    const input = fields.get(path);
+    assert.ok(input, path);
+    if (Array.isArray(value)) assert.ok('dataTerms' in input.properties, path);
+    if (typeof value === 'boolean') assert.equal(input.properties.type, 'checkbox', path);
+    if (typeof value === 'number') assert.ok(input.properties.type === 'number' || 'dataNumber' in input.properties, path);
+  }
+  check(siteConfigSchema.parse(rawSiteConfig), '');
+});
 
 test('首次读取仓库默认值，保存时才生成个人设置，不改动默认文件', async (t) => {
   const defaults = readFileSync(defaultsFile, 'utf8');
@@ -200,6 +252,25 @@ test('保存后可重新读取配置，旧标签页不能覆盖新版本', async
   assert.deepEqual((await reopened.json()).config, next);
 });
 
+test('保存未启用的功能时保留其参数、首页排除项和逐篇偏好', async (t) => {
+  const { config, read, save, url } = await setup(t);
+  Object.assign(config.theme, { clientNavigation: false, pageAnimation: false, smoothScroll: 'pulse' });
+  Object.assign(config.banner, { size: 'hide', height: 477, enableTyping: false, typingInterval: 175 });
+  Object.assign(config.navbar, { mask: true, enableSearch: false, collapseSearch: false });
+  Object.assign(config.layout, { postListColumns: 'masonry-auto', masonryGap: 0, wideWidth: 1800 });
+  Object.assign(config.posts, {
+    entryAnimation: true, simpleMeta: false, simpleMetaScope: 'detail', relatedCount: 0, relatedOrder: 'asc',
+    imageViewer: false, imageMode: 'zoom', imageIdle: 0, imageZoom: 'double', zoomScale: 0.875,
+    lazyImages: false, lazyPlaceholder: 'pulse', lazyThreshold: 0, pangu: true,
+    excludeCategories: ['生活', 'photo, notes'], excludeTags: ['demo'], archiveView: 'cards',
+  });
+  Object.assign(config.rightbar, { showAnnouncement: false, announcementPosition: 'left' });
+  config.articleOverrides = { 'md/example': { simpleMetaScope: 'both', hideReadingScope: 'time' } };
+  assert.equal((await save(config)).status, 200);
+  assert.deepEqual(JSON.parse(read()), config);
+  assert.deepEqual((await (await fetch(url)).json()).config, config);
+});
+
 test('拒绝无效配置和格式错误的请求，保留原文件', async (t) => {
   const { read, config, save } = await setup(t);
   const original = read();
@@ -220,11 +291,18 @@ test('保存按永久 ID 的关闭选项、定时时间、信息顺序和分享�
   const next = structuredClone(config);
   next.theme.defaultColorMode = 'schedule';
   next.theme.nightStart = '21:30';
+  assert.equal(next.posts.entryAnimation, false);
+  assert.equal(next.posts.imageWheel, 'navigate');
+  assert.equal(next.posts.argonCounting, true);
+  next.posts.entryAnimation = true;
+  next.posts.argonCounting = false;
+  next.posts.imageWheel = 'zoom';
+  next.posts.outdatedDays = -1;
   next.posts.metaOrder.reverse();
   next.posts.shareChannels = ['copy', 'qq'];
   next.pages.showShare = true;
   next.articleOverrides = {
-    'wp/42': { cover: 'none', showToc: false, footerNote: '', outdatedDays: 0 },
+    'wp/42': { cover: 'none', showToc: false, footerNote: '', outdatedDays: 0, outdatedMode: 'always' },
     'md/example': { showShare: true, autoCover: true, coverPosition: 'banner' },
   };
   assert.equal((await save(next)).status, 200);
@@ -246,7 +324,11 @@ test('拒绝嵌套字段错误和关闭 AMOLED 时的纯黑默认模式', async 
     [{ posts: { metaOrder: Array(6).fill('author') } }, 'posts.metaOrder'],
     [{ theme: { ...config.theme, nightStart: '24:00' } }, 'theme.nightStart'],
     [{ theme: { ...config.theme, nightEnd: config.theme.nightStart } }, 'theme.nightEnd'],
-    [{ articleOverrides: { 'wp/1': { outdatedDays: -1 } } }, 'articleOverrides.wp/1.outdatedDays'],
+    [{ posts: { entryAnimation: 1 } }, 'posts.entryAnimation'],
+    [{ posts: { argonCounting: 'false' } }, 'posts.argonCounting'],
+    [{ posts: { imageWheel: 'invalid' } }, 'posts.imageWheel'],
+    [{ articleOverrides: { 'wp/1': { outdatedDays: -2 } } }, 'articleOverrides.wp/1.outdatedDays'],
+    [{ articleOverrides: { 'wp/1': { outdatedMode: 'no' } } }, 'articleOverrides.wp/1.outdatedMode'],
     [{ articleOverrides: { 'md/test': { articleId: 'md/other' } } }, 'articleOverrides.md/test'],
     [{ rightbar: { ...config.rightbar, recentPostsCount: 21 } }, 'rightbar.recentPostsCount'],
     [{ theme }, 'theme.defaultColorMode'],

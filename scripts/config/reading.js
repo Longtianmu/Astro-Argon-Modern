@@ -64,7 +64,7 @@ function renderOrder(container, values, labels, onChange, selectable = false) {
 
 const switches = {
   autoCover: '提取正文首图', showToc: '目录', showPublished: '发布时间', showAuthor: '作者',
-  simpleMeta: '简洁信息', showWordCount: '字数', showReadingTime: '预计阅读时长',
+  showCategories: '所属分类', showUpdated: '更新时间', simpleMeta: '简洁信息', showWordCount: '字数', showReadingTime: '预计阅读时长',
   showShare: '分享', showDonation: '赞赏',
 };
 
@@ -96,13 +96,16 @@ function ruleFields(rule, onChange) {
   choice('coverPosition', '详情页封面位置', { card: '正文卡片顶部', banner: '替换顶部横幅' });
   for (const [key, label] of Object.entries(switches)) choice(key, label, { true: '开启', false: '关闭' });
 
+  choice('hideReadingScope', '使用 [hide_reading_time] 时隐藏', { row: '字数和阅读时长', time: '仅阅读时长' });
+  choice('simpleMetaScope', '简洁模式适用范围', { both: '列表和详情', detail: '仅详情' });
+  choice('outdatedMode', '过时提醒', { always: '始终显示', never: '始终隐藏' });
   const days = document.createElement('input');
   days.type = 'number';
-  days.min = '0';
+  days.min = '-1';
   days.placeholder = '沿用全局';
   days.value = rule.outdatedDays ?? '';
   days.oninput = () => change('outdatedDays', days.value ? days.valueAsNumber : undefined);
-  field('过时提醒天数（0 关闭）', days);
+  field('提醒天数（0 或 -1 关闭）', days);
   const note = document.createElement('textarea');
   note.placeholder = '留空关闭，支持与全局附言相同的变量';
   note.value = rule.footerNote ?? '';

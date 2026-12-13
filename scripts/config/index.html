@@ -157,9 +157,19 @@
             </div>
           </div>
           <div class="panel">
+            <h2>页面切换与滚动</h2>
+            <div class="fields">
+              <label class="toggle">站内无刷新导航<input type="checkbox" role="switch" name="theme.clientNavigation"></label>
+              <label class="toggle">页面入场与切页动画<input type="checkbox" role="switch" name="theme.pageAnimation"></label>
+              <p class="wide hint">关闭无刷新导航后，站内链接会重新载入整页。进入文章的卡片动画需要同时开启这两项。</p>
+              <label>平滑滚动<select name="theme.smoothScroll"><option value="native">浏览器原生</option><option value="instant">关闭</option><option value="ease">平滑滚轮</option><option value="pulse">脉冲滚轮</option></select></label>
+            </div>
+          </div>
+          <div class="panel">
             <h2>访客设置</h2>
             <div class="fields">
               <label class="toggle">显示外观设置按钮<input type="checkbox" role="switch" name="theme.showSettingsButton"></label>
+              <label class="toggle">允许收起浮动按钮<input type="checkbox" role="switch" name="theme.collapseButtons"></label>
               <label class="toggle">浮动按钮左右换边<input type="checkbox" role="switch" name="theme.showSideButton"></label>
               <label class="toggle">夜间模式快捷按钮<input type="checkbox" role="switch" name="theme.showNightButton"></label>
             </div>
@@ -185,21 +195,26 @@
           <div class="panel">
             <h2>页面布局</h2>
             <div class="choices four" id="layouts" role="radiogroup" aria-label="页面布局"></div>
+            <label class="half">宽屏页面最大宽度（px）<input type="number" name="layout.wideWidth" min="1200" max="2400" required></label>
+            <p class="hint">三栏布局从 1101 px 开始使用此宽度，其他布局从 1700 px 开始使用。</p>
           </div>
           <div class="panel">
             <h2>顶部横幅</h2>
             <div class="fields">
+              <label>横幅样式<select name="banner.size"><option value="full">常规</option><option value="mini">迷你</option><option value="hide">隐藏</option><option value="fullscreen">首页全屏</option></select></label>
+              <label data-when="banner.size" data-is="full fullscreen">常规横幅高度（px）<input type="number" name="banner.height" data-optional min="200" max="800" placeholder="默认高度"></label>
+              <p class="wide hint" data-when="banner.size" data-is="fullscreen">只有首页使用全屏横幅，其他页面使用常规高度。</p>
+              <p class="wide hint" data-when="banner.size" data-is="hide">隐藏横幅后保留顶栏，原本替换横幅的封面会显示在正文卡片顶部。</p>
+            </div>
+            <div class="fields" data-when="banner.size" data-is="full mini fullscreen">
               <label>横幅标题<input name="banner.title" required></label>
               <label>横幅副标题<input id="banner-subtitle"></label>
-              <label>背景图<input name="banner.coverImage" data-optional placeholder="图片网址或站内路径"></label>
-              <label>高度（px）<input type="number" name="banner.height" data-optional min="200" max="800" placeholder="默认高度"></label>
-            </div>
-            <div class="fields">
+              <label class="wide">背景图<input name="banner.coverImage" data-optional placeholder="图片网址或站内路径"></label>
+              <label class="toggle">日间显示背景圆形图案<input type="checkbox" role="switch" name="banner.showShapes"></label>
               <label class="toggle">底部波浪<input type="checkbox" role="switch" name="layout.showBannerWave"></label>
-              <div class="stack">
-                <label class="toggle">打字机动画<input type="checkbox" role="switch" name="banner.enableTyping"></label>
-                <label data-when="banner.enableTyping">其他轮播副标题<textarea id="extra-subtitles" rows="3" placeholder="每行一句"></textarea></label>
-              </div>
+              <label class="toggle wide">打字机动画<input type="checkbox" role="switch" name="banner.enableTyping"></label>
+              <label data-when="banner.enableTyping">每字间隔（毫秒）<input type="number" name="banner.typingInterval" min="10" max="1000" required></label>
+              <label data-when="banner.enableTyping">其他轮播副标题<textarea id="extra-subtitles" rows="3" placeholder="每行一句"></textarea></label>
             </div>
           </div>
         </section>
@@ -208,11 +223,33 @@
           <div class="panel">
             <h2>文章列表</h2>
             <div class="fields">
-              <fieldset>
+              <fieldset class="wide">
                 <legend>列表排版</legend>
-                <div class="choices three" id="post-lists"></div>
+                <div class="choices five" id="post-lists"></div>
               </fieldset>
               <label>每页文章数<input type="number" name="pagination.pageSize" min="1" required></label>
+              <label data-when="layout.postListColumns" data-is="masonry masonry-3 masonry-auto">瀑布流间距（px）<input type="number" name="layout.masonryGap" min="0" max="80" required></label>
+              <p class="wide hint" id="column-hint"></p>
+              <label class="toggle">显示标签<input type="checkbox" role="switch" name="posts.showListTags"></label>
+              <label class="toggle">显示摘要<input type="checkbox" role="switch" name="posts.showExcerpt"></label>
+              <label data-when="posts.showExcerpt">自动摘要长度（字符）<input type="number" name="posts.excerptLength" min="1" max="5000" required></label>
+              <label data-when="posts.showExcerpt">自动摘要中的短代码<select name="posts.excerptShortcodes">
+                <option value="text">保留可见文字</option><option value="omit">略过短代码内容</option>
+              </select></label>
+              <label data-when="posts.showExcerpt">摘要行数<select name="posts.excerptLines" data-number><option value="0">不限</option></select></label>
+            </div>
+            <details>
+              <summary>首页排除项</summary>
+              <div class="fields">
+                <label>排除的分类<textarea name="posts.excludeCategories" data-terms rows="2" placeholder="每行一个分类名称或别名"></textarea></label>
+                <label>排除的标签<textarea name="posts.excludeTags" data-terms rows="2" placeholder="每行一个标签名称或别名"></textarea></label>
+                <p class="wide hint">每行填写一个名称或别名。匹配任一项的文章会从首页列表和分页中隐藏，仍可通过搜索、归档和原链接访问。</p>
+              </div>
+            </details>
+          </div>
+          <div class="panel">
+            <h2>封面与卡片</h2>
+            <div class="fields">
               <label>封面显示位置<select name="posts.cover">
                 <option value="both">列表和正文</option><option value="list">仅列表</option>
                 <option value="detail">仅正文</option><option value="none">隐藏</option>
@@ -224,27 +261,26 @@
                 <option value="card">正文卡片顶部</option><option value="banner">替换顶部横幅</option>
               </select></label>
               <label class="toggle">无封面时取正文首图<input type="checkbox" role="switch" name="posts.autoCover"></label>
-              <label data-when="posts.showExcerpt">自动摘要长度（字符）<input type="number" name="posts.excerptLength" min="1" max="5000" required></label>
-              <label data-when="posts.showExcerpt">自动摘要中的短代码<select name="posts.excerptShortcodes">
-                <option value="text">保留可见文字</option><option value="omit">略过短代码内容</option>
-              </select></label>
-              <label data-when="posts.showExcerpt">摘要行数<select name="posts.excerptLines" data-number><option value="0">不限</option></select></label>
-            </div>
-            <div class="fields">
-              <label class="toggle">显示摘要<input type="checkbox" role="switch" name="posts.showExcerpt"></label>
-              <label class="toggle">显示标签<input type="checkbox" role="switch" name="posts.showListTags"></label>
+              <p class="wide hint" id="cover-fallback">横幅已隐藏，详情页封面会显示在正文卡片顶部。</p>
+              <label class="toggle wide" id="entry-animation">进入文章时上移卡片并显示加载圆点<input type="checkbox" role="switch" name="posts.entryAnimation"></label>
+              <p class="wide hint" id="entry-hint">如需设置进入文章的卡片动画，请先在「主题外观」中开启「站内无刷新导航」和「页面入场与切页动画」。</p>
             </div>
           </div>
           <div class="panel">
             <h2>文章信息</h2>
             <div class="fields">
               <label class="toggle">发布时间<input type="checkbox" role="switch" name="posts.showPublished"></label>
-              <label class="toggle">作者<input type="checkbox" role="switch" name="posts.showAuthor"></label>
-              <label class="toggle">简洁模式（短日期、无图标）<input type="checkbox" role="switch" name="posts.simpleMeta"></label>
-              <label class="toggle">所属分类<input type="checkbox" role="switch" name="posts.showCategories"></label>
               <label class="toggle">更新时间<input type="checkbox" role="switch" name="posts.showUpdated"></label>
+              <label class="toggle">作者<input type="checkbox" role="switch" name="posts.showAuthor"></label>
+              <label class="toggle">所属分类<input type="checkbox" role="switch" name="posts.showCategories"></label>
               <label class="toggle">文章字数<input type="checkbox" role="switch" name="posts.showWordCount"></label>
               <label class="toggle">预计阅读时长<input type="checkbox" role="switch" name="posts.showReadingTime"></label>
+              <label class="toggle">简洁模式（隐藏日期、分类和作者）<input type="checkbox" role="switch" name="posts.simpleMeta"></label>
+              <label class="toggle">沿用 Argon 字数算法<input type="checkbox" role="switch" name="posts.argonCounting"></label>
+              <label>日期顺序<select name="posts.dateFormat"><option value="YMD">年-月-日</option><option value="DMY">日-月-年</option><option value="MDY">月-日-年</option></select></label>
+              <label data-when="posts.simpleMeta">简洁模式适用范围<select name="posts.simpleMetaScope"><option value="both">列表与详情</option><option value="detail">仅详情</option></select></label>
+              <label>使用 [hide_reading_time] 时隐藏<select name="posts.hideReadingScope"><option value="row">字数和阅读时长</option><option value="time">仅阅读时长</option></select></label>
+              <p class="wide hint" data-when="posts.argonCounting">Argon 在逐字统计之外，还会将每段连续汉字计为一个词。</p>
             </div>
             <details>
               <summary>信息排列顺序</summary>
@@ -264,10 +300,61 @@
             <div class="fields">
               <label class="toggle">文章目录<input type="checkbox" role="switch" name="posts.showToc"></label>
               <label class="toggle">阅读进度<input type="checkbox" role="switch" name="posts.readingProgress"></label>
-              <label class="toggle">图片灯箱<input type="checkbox" role="switch" name="posts.imageViewer"></label>
-              <label class="toggle">上一篇与下一篇<input type="checkbox" role="switch" name="posts.showAdjacent"></label>
               <label data-when="posts.showToc" class="toggle">目录层级编号<input type="checkbox" role="switch" name="posts.tocNumbered"></label>
               <label data-when="posts.showToc">目录显示至<select name="posts.tocDepth" data-number></select></label>
+              <label>正文标题样式<select name="posts.headingStyle"><option value="plain">常规</option><option value="underline">下划线</option><option value="bar">侧边线</option></select></label>
+              <label>[ref] 脚注列表标题<input name="posts.referenceTitle" placeholder="参考"></label>
+              <label class="toggle wide">自动添加中西文间距<input type="checkbox" role="switch" name="posts.pangu"></label>
+              <p class="wide hint" data-when="posts.pangu">正文中的「使用Astro写作」会显示为「使用 Astro 写作」。代码、公式和源文件保持原样。</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>正文图片</h2>
+            <label class="toggle">图片灯箱<input type="checkbox" role="switch" name="posts.imageViewer"></label>
+            <div class="fields" data-when="posts.imageViewer">
+              <label>图片预览方式<select name="posts.imageMode"><option value="gallery">图集</option><option value="zoom">单图放大</option></select></label>
+              <label>桌面工具栏闲置后隐藏（秒，0 关闭）<input type="number" name="posts.imageIdle" min="0" max="120" required></label>
+              <label data-when="posts.imageMode" data-is="gallery">图集滚轮操作<select name="posts.imageWheel">
+                <option value="navigate">切换图片，按住 Ctrl 或 ⌘ 缩放</option><option value="zoom">缩放图片</option>
+              </select></label>
+              <label data-when="posts.imageMode" data-is="gallery">点击图集中的图片时放大至<select name="posts.imageZoom"><option value="natural">原始尺寸</option><option value="double">两倍</option></select></label>
+              <p class="wide hint" data-when="posts.imageMode" data-is="gallery">同一篇正文中可见的图片组成图集。只有一张图时，滚轮始终缩放。带链接的图片仍会打开链接。</p>
+              <label data-when="posts.imageMode" data-is="zoom">占可用窗口的最大比例（0.01–1）<input type="number" name="posts.zoomScale" min="0.01" max="1" step="any" required></label>
+              <label data-when="posts.imageMode" data-is="zoom">放大动画时长（毫秒）<input type="number" name="posts.zoomDuration" min="0" max="3000" required></label>
+              <label data-when="posts.imageMode" data-is="zoom">放大动画缓动<select name="posts.zoomEasing"><option value="argon">Argon 曲线</option><option value="ease">标准</option><option value="linear">线性</option><option value="ease-out">减速</option></select></label>
+              <p class="wide hint" data-when="posts.imageMode" data-is="zoom">只放大点选的图片。再次点击图片或滚动滚轮即可关闭。比例为 0.9 时，图片最大占可用窗口的 90%。</p>
+            </div>
+            <label class="toggle">正文图片懒加载<input type="checkbox" role="switch" name="posts.lazyImages"></label>
+            <div class="fields" data-when="posts.lazyImages">
+              <label>提前加载距离（px）<input type="number" name="posts.lazyThreshold" min="0" max="5000" required></label>
+              <label>图片加载效果<select name="posts.lazyEffect"><option value="fade">淡入</option><option value="none">无</option></select></label>
+              <label>加载占位<select name="posts.lazyPlaceholder"><option value="none">透明</option><option value="color">色块</option><option value="pulse">呼吸效果</option></select></label>
+              <p class="wide hint">图片接近可视区域时开始加载。距离越大，加载越早。浏览器也可能提前加载。</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>代码块</h2>
+            <div class="fields">
+              <label class="wide">代码配色<select name="posts.codeTheme"><option value="github">GitHub</option><option value="vitesse">Vitesse</option></select></label>
+              <label class="toggle">默认自动换行<input type="checkbox" role="switch" name="posts.codeWrap"></label>
+              <label class="toggle">默认显示行号<input type="checkbox" role="switch" name="posts.codeLineNumbers"></label>
+              <label class="toggle">透明行号背景<input type="checkbox" role="switch" name="posts.codeTransparentNumbers"></label>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>文章归档</h2>
+            <div class="fields">
+              <label class="toggle">显示月份节点<input type="checkbox" role="switch" name="posts.archiveMonths"></label>
+              <label class="toggle">作者链接与作者归档<input type="checkbox" role="switch" name="posts.authorArchive"></label>
+              <label>点击归档年月时<select name="posts.archiveView"><option value="timeline">筛选时间线</option><option value="cards">浏览文章卡片</option></select></label>
+              <p class="wide hint" data-when="posts.authorArchive">开启后会生成按作者浏览的归档页。在「文章信息」中显示作者时，读者还可以点击作者名进入归档。</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>文章推荐与分享</h2>
+            <div class="fields">
+              <label class="toggle">上一篇与下一篇<input type="checkbox" role="switch" name="posts.showAdjacent"></label>
+              <label class="toggle">分享文章<input type="checkbox" role="switch" name="posts.showShare"></label>
               <label>相关文章篇数（0 关闭）<input type="number" name="posts.relatedCount" min="0" max="10" required></label>
               <label data-when="posts.relatedCount">相关文章匹配<select name="posts.relatedBy">
                 <option value="both">标签与分类</option><option value="tags">仅标签</option><option value="categories">仅分类</option>
@@ -275,20 +362,26 @@
               <label data-when="posts.relatedCount">相关文章排序<select name="posts.relatedSort">
                 <option value="relevance">相关度优先</option><option value="newest">最新发布</option>
                 <option value="oldest">最早发布</option><option value="updated">最近更新</option><option value="title">标题顺序</option>
+                <option value="author">作者</option><option value="id">文章 ID</option><option value="random">随机</option>
               </select></label>
-              <label>过时提醒天数（0 关闭）<input type="number" name="posts.outdatedDays" min="0" required></label>
+              <label id="related-order">相关文章排序方向<select name="posts.relatedOrder"><option value="auto">按所选排序方式</option><option value="asc">升序</option><option value="desc">降序</option></select></label>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>过时提醒与附言</h2>
+            <div class="fields">
+              <label>超过此天数后提醒（0 或 -1 关闭）<input type="number" name="posts.outdatedDays" min="-1" required></label>
               <label>过时提醒从何时算起<select name="posts.outdatedBasis">
                 <option value="updated">最后更新，没有更新时用发布日</option><option value="published">发布日期</option>
               </select></label>
               <label>过时提醒形式<select name="posts.outdatedStyle">
-                <option value="inline">正文卡片内</option><option value="toast">底部浮动提示</option>
+                <option value="inline">正文卡片内</option><option value="toast">顶部浮动提示（8 秒后消失）</option>
               </select></label>
               <label class="wide">过时提醒文案<input name="posts.outdatedMessage" required>
-                <span class="hint">%basis% 表示发布或上次更新，%days% 表示已过天数。</span>
+                <span class="hint">%basis% 表示发布或上次更新，%days% 和 %date_delta% 表示已过天数。也支持 %post_date_delta% 和 %modify_date_delta%。</span>
               </label>
-              <label class="toggle">分享文章<input type="checkbox" role="switch" name="posts.showShare"></label>
               <label class="wide">文末附言<textarea name="posts.footerNote" rows="3"></textarea>
-                <span class="hint">支持 %title% 标题、%author% 作者、%url% 网址、%link% 带链接的标题。留空关闭。</span>
+                <span class="hint">支持 %title% 标题、%author% 作者、%url% 纯文本网址、%link% 可在新标签页打开的网址、%title_link% 带链接的标题。留空关闭。</span>
               </label>
             </div>
           </div>
@@ -331,19 +424,28 @@
             <h2>顶栏与搜索</h2>
             <label class="toggle">搜索包含公开独立页面<input type="checkbox" role="switch" name="search.includePages"></label>
             <div class="fields">
+              <label>导航文字<input name="navbar.brandText" data-optional placeholder="默认使用站点名称"></label>
+              <label>顶栏标志图片<input name="navbar.logo" placeholder="图片网址或站内路径"></label>
+              <p class="wide hint" data-when="navbar.logo">设置图片后，顶栏用图片替代导航文字。导航文字会作为图片的替代文本。</p>
+              <label>点击标志或导航文字时前往<input name="navbar.brandLink" required placeholder="/"></label>
+              <label>点击有子菜单的文字<select name="navbar.groupAction"><option value="expand">展开子菜单</option><option value="link">打开父级链接</option></select></label>
               <label>顶栏滚动方式<select name="navbar.mode">
                 <option value="fixed">始终固定</option><option value="auto">下滚隐藏，上滚恢复</option>
                 <option value="static">随页面滚动</option>
               </select></label>
-              <label>导航文字<input name="navbar.brandText" data-optional placeholder="站点名称"></label>
               <label data-source="wordpress">菜单来源<select name="wordpress.navigation">
                 <option value="source">优先读取 WordPress 菜单</option><option value="local">只使用本地菜单</option>
               </select></label>
+              <div class="stack wide">
+                <label class="toggle">顶栏渐变遮罩<input type="checkbox" role="switch" name="navbar.mask"></label>
+                <p class="hint">在顶栏后方叠加由深到浅的阴影，让浅色背景上的白色文字更清晰。</p>
+              </div>
             </div>
             <div class="fields">
               <div class="stack">
                 <label class="toggle">顶栏搜索<input type="checkbox" role="switch" name="navbar.enableSearch"></label>
                 <label data-when="navbar.enableSearch">顶栏搜索提示<input name="navbar.searchPlaceholder"></label>
+                <label data-when="navbar.enableSearch" class="toggle">顶栏搜索失焦时收起<input type="checkbox" role="switch" name="navbar.collapseSearch"></label>
               </div>
               <div class="stack">
                 <label class="toggle">侧栏搜索<input type="checkbox" role="switch" name="leftbar.enableSearch"></label>
@@ -364,21 +466,31 @@
         <section id="sidebar" hidden>
           <div class="panel">
             <h2>个人侧栏</h2>
+            <div class="fields">
+              <label>左栏标题（留空沿用站点名称）<input name="leftbar.title"></label>
+              <label>左栏副标题或格言<input name="leftbar.subtitle"></label>
+            </div>
             <label class="toggle">站点统计<input type="checkbox" role="switch" name="leftbar.showStats"></label>
             <label class="half" data-when="leftbar.showStats">文章数链接<input name="leftbar.archiveUrl" data-optional placeholder="/archives"></label>
             <h3>社交链接</h3>
             <div id="social-links"></div>
           </div>
-          <div class="panel" id="right-sidebar">
-            <h2>右侧栏</h2>
-            <label class="toggle">站点公告<input type="checkbox" role="switch" name="rightbar.showAnnouncement"></label>
+          <div class="panel">
+            <h2>站点公告</h2>
+            <label class="toggle">显示站点公告<input type="checkbox" role="switch" name="rightbar.showAnnouncement"></label>
             <div class="fields" data-when="rightbar.showAnnouncement">
+              <label>公告位置<select name="rightbar.announcementPosition"><option value="auto">优先右栏，缺少右栏时用左栏</option><option value="left">左栏及抽屉</option><option value="right">仅右栏</option></select></label>
+              <p class="hint" id="announcement-hint" aria-live="polite"></p>
               <div class="stack">
                 <label>公告标题<input name="rightbar.announcement.title" required></label>
                 <label>公告图标<input name="rightbar.announcement.icon" data-optional placeholder="ni ni-bell-55"></label>
               </div>
               <label>公告内容<textarea name="rightbar.announcement.content" required rows="3"></textarea></label>
             </div>
+          </div>
+          <div class="panel" id="right-sidebar">
+            <h2>右侧栏</h2>
+            <p class="hint">右侧栏仅在三栏布局且窗口宽度达到 1101 px 时显示。</p>
             <div class="fields">
               <label class="toggle">分类目录<input type="checkbox" role="switch" name="rightbar.showCategories"></label>
               <label class="toggle">标签云<input type="checkbox" role="switch" name="rightbar.showTags"></label>
@@ -418,9 +530,13 @@
         <svg viewBox="0 0 320 32" preserveAspectRatio="none"><path d="M0 18Q60 -4 160 12T320 8V32H0Z"/></svg>
       </div>
       <div class="mock-grid">
-        <div class="mock-author">
-          <i></i><b></b><small></small>
-          <div class="lines"></div>
+        <div class="mock-left">
+          <div class="mock-announcement"><b></b><small></small></div>
+          <div class="mock-brand"><b></b><small></small></div>
+          <div class="mock-author">
+            <i></i><b></b><small></small>
+            <div class="lines"></div>
+          </div>
         </div>
         <div class="mock-posts" aria-hidden="true">
           <div><div class="lines"></div></div>
@@ -428,9 +544,10 @@
           <div><div class="lines"></div></div>
           <div><div class="lines"></div></div>
         </div>
-        <div class="mock-right"><b></b><div class="lines"></div></div>
+        <div class="mock-right"><b></b><small></small><div class="lines"></div></div>
       </div>
       <p class="mock-footer"></p>
+      <p class="mock-note">桌面布局示意，图片和文章使用占位图形。</p>
     </div>
   </dialog>
 </body>

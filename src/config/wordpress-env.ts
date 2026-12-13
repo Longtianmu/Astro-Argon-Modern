@@ -48,8 +48,10 @@ export function readWordPressEnv(env: Variables, { development = false, binding 
   }
   const id = secret('CF_ACCESS_CLIENT_ID')?.trim();
   const clientSecret = secret('CF_ACCESS_CLIENT_SECRET')?.trim();
-  const username = secret('WP_USERNAME')?.trim();
-  const password = secret('WP_APP_PASSWORD')?.trim();
+  const user = secret('WP_USER')?.trim();
+  const username = user ?? secret('WP_USERNAME')?.trim();
+  // 仅显式使用 WP_USER 时接受短名，避免给旧配置自动配上环境中的其他密码。
+  const password = (secret('WP_APP_PASSWORD') ?? (user ? secret('WP_PASSWORD') : undefined))?.trim();
 
   const access = id && clientSecret ? { id, secret: clientSecret } : undefined;
   const restAuth = username && password ? { username, password } : undefined;

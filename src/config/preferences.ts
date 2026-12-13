@@ -35,7 +35,9 @@ export const layoutOptions = [
 export const postListOptions = [
   { value: 1, label: '单列' },
   { value: 2, label: '双列' },
-  { value: 'masonry', label: '瀑布流' },
+  { value: 'masonry', label: '双列瀑布流' },
+  { value: 'masonry-3', label: '三列瀑布流' },
+  { value: 'masonry-auto', label: '自适应瀑布流' },
 ] as const;
 
 export const maxCardRadius = 30;
@@ -56,8 +58,10 @@ export const STORAGE_KEYS = {
   testPrimaryColor: 'argon-dev-primary-color',
 } as const;
 
-/** 开发测试面板在 sessionStorage 中使用的键名集合 */
+/** 手动日夜切换和开发预览仅影响当前标签页。 */
 export const SESSION_KEYS = {
+  manualMode: 'argon-manual-mode',
+  collapsed: 'argon-buttons-collapsed',
   testOverrides: 'argon-dev-test-overrides',
 } as const;
 

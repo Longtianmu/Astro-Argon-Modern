@@ -1,3 +1,4 @@
+/** 选择构建或测试时读取的站点配置 JSON 路径，并导出解析后的原始对象。 */
 import { defaultsFile, readSiteFile } from './site-files.ts';
 
 // Node 测试进程及其启动的 CLI 不读取站长的个人设置。

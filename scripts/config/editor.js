@@ -80,6 +80,7 @@ function edit(input) {
   const path = input.name;
   let value = input.value;
   if (input.type === 'checkbox') value = input.checked;
+  else if (input.hasAttribute('data-terms')) value = value.split(/\r?\n/).map((term) => term.trim()).filter(Boolean);
   else if (value === '' && input.hasAttribute('data-optional')) value = undefined;
   else if (input.type === 'number') value = input.valueAsNumber;
   else if (input.hasAttribute('data-number')) value = Number(value);
@@ -91,7 +92,7 @@ function edit(input) {
       form.elements.namedItem('theme.enableAmoledDark').checked = true;
     }
   }
-  update();
+  update(input);
 }
 
 function renderPalette() {
@@ -134,6 +135,7 @@ function populate() {
     const value = read(input.name);
     if (input.type === 'checkbox') input.checked = value;
     else if (input.type === 'radio') input.checked = input.value === String(value);
+    else if (input.hasAttribute('data-terms')) input.value = value.join('\n');
     else input.value = value ?? '';
   }
   subtitle.value = draft.banner.subtitles[0] ?? '';
@@ -177,49 +179,96 @@ function applyAppearance() {
 }
 
 function showPreview() {
-  const { site, layout, banner, navbar, rightbar, posts } = draft;
+  const { site, layout, banner, navbar, leftbar, rightbar, posts } = draft;
   $('#mock').dataset.layout = layout.mode;
-  $('.mock-posts').dataset.columns = layout.postListColumns;
+  const columns = layout.postListColumns;
+  const sidebars = layout.mode === 'single' ? 0 : layout.mode === 'triple' ? 2 : 1;
+  const width = layout.wideWidth || 1500;
+  const listWidth = width - 280 * sidebars;
+  $('.mock-posts').dataset.columns = columns === 'masonry-auto' ? (listWidth > 1000 ? 'masonry-3' : 'masonry') : columns;
+  $('.mock-posts').style.setProperty('--list-gap', 100 * layout.masonryGap / width + 'cqw');
   $('.mock-posts').dataset.style = posts.cardStyle;
   $('.mock-posts').classList.toggle('with-cover', ['both', 'list'].includes(posts.cover));
   for (const lines of document.querySelectorAll('.mock-posts .lines')) {
     lines.hidden = !posts.showExcerpt;
     lines.classList.toggle('one-line', posts.excerptLines === 1);
   }
-  $('.mock-nav b').textContent = navbar.brandText ?? site.title;
+  $('.mock-nav').classList.toggle('masked', navbar.mask);
+  $('.mock-nav b').textContent = navbar.logo ? 'LOGO' : navbar.brandText ?? site.title;
+  $('.mock-nav b').classList.toggle('logo', Boolean(navbar.logo));
   $('.mock-nav span').textContent = fallbackMenus ? '' : navbar.menus.map((item) => item.label).join('　');
+  $('.hero').dataset.size = banner.size;
+  $('.hero').classList.toggle('shapes', banner.showShapes && !banner.coverImage);
+  $('.hero').classList.toggle('has-image', Boolean(banner.coverImage));
+  $('#mock').style.setProperty('--hero-height', banner.height ? 100 * banner.height / width + 'cqw' : '36cqw');
   $('.hero strong').textContent = banner.title;
   $('.hero small').textContent = banner.subtitles[0] || '';
   $('.hero svg').toggleAttribute('hidden', !layout.showBannerWave);
+  $('.mock-brand b').textContent = leftbar.title || site.title;
+  $('.mock-brand small').textContent = leftbar.subtitle;
   $('.mock-author i').textContent = Array.from(site.author.name)[0] || '';
   $('.mock-author b').textContent = site.author.name;
   $('.mock-author small').textContent = site.author.bio;
   $('.mock-author .lines').hidden = !draft.leftbar.showStats;
   $('.mock-footer').hidden = !draft.footer.text;
   $('.mock-footer').textContent = draft.footer.text;
-  const widget = (rightbar.showAnnouncement && rightbar.announcement.title) ||
+  const { showAnnouncement, announcement, announcementPosition } = rightbar;
+  const inRight = layout.mode === 'triple' && announcementPosition !== 'left';
+  $('.mock-announcement').hidden = !showAnnouncement || inRight || announcementPosition === 'right';
+  $('.mock-announcement b').textContent = announcement.title;
+  $('.mock-announcement small').textContent = announcement.content;
+  const widget = (showAnnouncement && inRight && announcement.title) ||
     (rightbar.showCategories && '分类目录') || (rightbar.showTags && '标签云') || (rightbar.showRecentPosts && '近期文章');
   $('.mock-right').hidden = !widget;
   $('.mock-right b').textContent = widget || '';
+  $('.mock-right small').textContent = showAnnouncement && inRight ? announcement.content : '';
   preview.showModal();
 }
 
+const columnHints = {
+  2: '窗口宽度不足 768 px 时改为单列。',
+  masonry: '主栏宽度达到 650 px 时显示双列，较窄时改为单列。',
+  'masonry-3': '主栏宽度达到 800 px 时显示三列，较窄时改为单列。',
+  'masonry-auto': '按主栏可用宽度自动调整，达到 650 px 时显示双列，超过 1000 px 时显示三列。',
+};
+
+function announcementHint(layout, position) {
+  if (position === 'right') return layout === 'triple'
+    ? '公告仅在窗口宽度达到 1101 px 时显示。窄屏和抽屉中不显示。'
+    : '当前布局没有右栏，公告不会显示。可改选自动位置或切换到三栏布局。';
+  if (position === 'auto' && layout === 'triple') return '宽屏显示在右栏。窗口不足 1101 px 时移到左栏，手机上可打开抽屉查看。';
+  return layout === 'single' ? '单栏布局中，打开侧栏抽屉即可查看公告。'
+    : '公告显示在个人侧栏顶部。手机上可打开侧栏抽屉查看。';
+}
+
 // 只改变控件的可见性，切换内容源、栏目或开关时保留草稿。
-function updateVisibility() {
+function updateVisibility(editing) {
+  const { theme, layout, banner, posts, rightbar } = draft;
   const source = overrides.source ?? draft.contentSource;
   for (const group of form.querySelectorAll('[data-source]')) {
-    group.hidden = group.dataset.source !== source && !group.contains(document.activeElement);
+    group.hidden = group.dataset.source !== source && !group.contains(editing);
   }
   for (const group of form.querySelectorAll('[data-when]')) {
-    group.hidden = !read(group.dataset.when) && !group.contains(document.activeElement);
+    const value = read(group.dataset.when);
+    const visible = group.dataset.is ? group.dataset.is.split(' ').includes(String(value)) : Boolean(value);
+    // 校验失败时会临时展开隐藏字段，保留正在更正的输入框。
+    group.hidden = !visible && !group.contains(editing);
   }
+  const canAnimate = theme.clientNavigation && theme.pageAnimation;
+  $('#entry-animation').hidden = !canAnimate;
+  $('#entry-hint').hidden = canAnimate;
+  $('#cover-fallback').hidden = banner.size !== 'hide' || posts.coverPosition !== 'banner';
+  $('#related-order').hidden = !posts.relatedCount || posts.relatedSort === 'random';
+  $('#column-hint').textContent = columnHints[layout.postListColumns] || '';
+  $('#column-hint').hidden = !columnHints[layout.postListColumns];
+  const hint = announcementHint(layout.mode, rightbar.announcementPosition);
+  if ($('#announcement-hint').textContent !== hint) $('#announcement-hint').textContent = hint;
   if (!subtitle.validity.valid) extraSubtitles.closest('label').hidden = false;
   $('#source-choice').hidden = Boolean(overrides.source);
   $('#source-name').hidden = !overrides.source;
   const sources = form.elements.namedItem('contentSource').options;
   $('#source-name').textContent = [...sources].find((option) => option.value === source)?.textContent ?? '本机 CONTENT_SOURCE 无效';
   $('#cache-ttl').hidden = overrides.cacheTtl;
-  $('#right-sidebar').hidden = draft.layout.mode !== 'triple' && !$('#right-sidebar').contains(document.activeElement);
   $('#amoled-option').hidden = draft.theme.defaultColorMode === 'amoled';
 
   const fallback = source === 'wordpress' && draft.wordpress.navigation === 'source';
@@ -231,27 +280,27 @@ function updateVisibility() {
   }
 }
 
-function update() {
+function update(editing = null) {
   $('#error').hidden = true;
   const changed = JSON.stringify(draft) !== JSON.stringify(saved);
   save.disabled = discard.disabled = !changed || saving;
   clearTimeout(savedTimer);
   saveLabel.textContent = saving ? '保存中' : '保存配置';
 
-  updateVisibility();
+  updateVisibility(editing);
   applyAppearance();
 }
 
 form.addEventListener('input', (event) => {
   if (event.target.name) edit(event.target);
 });
-subtitle.oninput = extraSubtitles.oninput = () => {
+subtitle.oninput = extraSubtitles.oninput = (event) => {
   const first = subtitle.value.trim();
   const extra = extraSubtitles.value.split('\n').map((text) => text.trim()).filter(Boolean);
   // 不能让关闭动画后隐藏的下一句悄悄替代被清空的副标题。
   subtitle.setCustomValidity(!first && extra.length ? '请填写横幅副标题，或清空其他轮播副标题。' : '');
   draft.banner.subtitles = first || extra.length ? [first, ...extra] : [];
-  update();
+  update(event.target);
 };
 $('#picker').oninput = () => {
   $('#hex').value = $('#picker').value;
@@ -360,7 +409,7 @@ function choices(container, name, options) {
 async function init() {
   const data = await request();
   if (!data) return;
-  if (!saved.posts?.metaOrder || !saved.pages) return showError('请重启本机配置服务以载入新版文章设置。');
+  if (!saved.posts?.excludeCategories || !saved.pages) return showError('请重启本机配置服务以载入新版文章设置。');
   idPattern = new RegExp(data.articleIdPattern);
   choices($('#color-modes'), 'theme.defaultColorMode', data.colorModes);
   choices($('#layouts'), 'layout.mode', data.layoutOptions);

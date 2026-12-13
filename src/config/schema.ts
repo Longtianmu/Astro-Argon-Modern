@@ -85,7 +85,8 @@ const coverPosition = z.enum(['card', 'banner']);
 const channelIds = ['wechat', 'douban', 'qq', 'qzone', 'weibo', 'facebook', 'twitter', 'telegram', 'copy'] as const;
 const metaIds = ['published', 'updated', 'author', 'categories', 'words', 'reading'] as const;
 const unique = (values: string[]) => new Set(values).size === values.length;
-const outdatedDays = z.number().int().min(0);
+// 兼容原版的 -1 和本项目旧配置的 0，均为关闭。
+const outdatedDays = z.number().int().min(-1);
 
 // Frontmatter 和按永久 ID 配置的本地规则只允许覆盖展示字段。
 export const displaySchema = z.strictObject({
@@ -97,10 +98,15 @@ export const displaySchema = z.strictObject({
   showReadingTime: z.boolean(),
   showPublished: z.boolean(),
   showAuthor: z.boolean(),
+  showCategories: z.boolean(),
+  showUpdated: z.boolean(),
+  hideReadingScope: z.enum(['row', 'time']),
+  simpleMetaScope: z.enum(['both', 'detail']),
   simpleMeta: z.boolean(),
   showShare: z.boolean(),
   showDonation: z.boolean(),
   outdatedDays,
+  outdatedMode: z.enum(['always', 'never']),
   footerNote: z.string(),
 }).partial();
 export type DisplayOptions = z.infer<typeof displaySchema>;
@@ -140,6 +146,32 @@ export const siteConfigSchema = z.strictObject({
 
   // 旧配置未指定文章选项时保留原有显示效果。
   posts: z.strictObject({
+    hideReadingScope: z.enum(['row', 'time']).default('row'),
+    simpleMetaScope: z.enum(['both', 'detail']).default('both'),
+    dateFormat: z.enum(['YMD', 'DMY', 'MDY']).default('YMD'),
+    referenceTitle: z.string().trim().default(''),
+    headingStyle: z.enum(['plain', 'underline', 'bar']).default('plain'),
+    pangu: z.boolean().default(false),
+    authorArchive: z.boolean().default(true),
+    excludeCategories: z.array(z.string().trim().min(1)).default([]),
+    excludeTags: z.array(z.string().trim().min(1)).default([]),
+    relatedOrder: z.enum(['auto', 'asc', 'desc']).default('auto'),
+    imageMode: z.enum(['gallery', 'zoom']).default('gallery'),
+    imageIdle: z.number().int().min(0).max(120).default(3),
+    imageZoom: z.enum(['natural', 'double']).default('natural'),
+    zoomScale: z.number().min(0.01).max(1).default(0.9),
+    zoomDuration: z.number().int().min(0).max(3000).default(200),
+    zoomEasing: z.enum(['argon', 'ease', 'linear', 'ease-out']).default('argon'),
+    lazyImages: z.boolean().default(true),
+    lazyThreshold: z.number().int().min(0).max(5000).default(800),
+    lazyEffect: z.enum(['fade', 'none']).default('fade'),
+    lazyPlaceholder: z.enum(['none', 'color', 'pulse']).default('none'),
+    codeTheme: z.enum(['github', 'vitesse']).default('github'),
+    codeWrap: z.boolean().default(false),
+    codeLineNumbers: z.boolean().default(true),
+    codeTransparentNumbers: z.boolean().default(false),
+    archiveMonths: z.boolean().default(true),
+    archiveView: z.enum(['timeline', 'cards']).default('timeline'),
     cover: coverScope.default('both'),
     autoCover: z.boolean().default(false),
     coverPosition: coverPosition.default('card'),
@@ -157,6 +189,7 @@ export const siteConfigSchema = z.strictObject({
     showUpdated: z.boolean().default(true),
     showWordCount: z.boolean().default(true),
     showReadingTime: z.boolean().default(true),
+    argonCounting: z.boolean().default(true),
     readingSpeed: z.strictObject({
       han: z.number().int().positive().default(300),
       words: z.number().int().positive().default(160),
@@ -165,12 +198,14 @@ export const siteConfigSchema = z.strictObject({
     showToc: z.boolean().default(true),
     tocNumbered: z.boolean().default(false),
     tocDepth: z.number().int().min(1).max(6).default(6),
+    entryAnimation: z.boolean().default(false),
     imageViewer: z.boolean().default(true),
+    imageWheel: z.enum(['navigate', 'zoom']).default('navigate'),
     readingProgress: z.boolean().default(true),
     showAdjacent: z.boolean().default(true),
     relatedCount: z.number().int().min(0).max(10).default(0),
     relatedBy: z.enum(['both', 'categories', 'tags']).default('both'),
-    relatedSort: z.enum(['relevance', 'newest', 'oldest', 'updated', 'title']).default('relevance'),
+    relatedSort: z.enum(['relevance', 'newest', 'oldest', 'updated', 'title', 'author', 'id', 'random']).default('relevance'),
     outdatedDays: outdatedDays.default(0),
     outdatedBasis: z.enum(['published', 'updated']).default('updated'),
     outdatedStyle: z.enum(['inline', 'toast']).default('inline'),
@@ -197,6 +232,10 @@ export const siteConfigSchema = z.strictObject({
   articleOverrides: z.record(z.string().regex(articleIdPattern), displaySchema).default({}),
 
   theme: z.strictObject({
+    clientNavigation: z.boolean().default(true),
+    pageAnimation: z.boolean().default(true),
+    smoothScroll: z.enum(['native', 'instant', 'ease', 'pulse']).default('native'),
+    collapseButtons: z.boolean().default(true),
     nightStart: clockTime.default('22:00'),
     nightEnd: clockTime.default('07:00'),
     showNightButton: z.boolean().default(false),
@@ -223,12 +262,17 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   layout: z.strictObject({
+    masonryGap: z.number().int().min(0).max(80).default(10),
+    wideWidth: z.number().int().min(1200).max(2400).default(1500),
     mode: z.enum(layoutOptions.map(({ value }) => value)),
     postListColumns: z.literal(postListOptions.map(({ value }) => value)),
     showBannerWave: z.boolean(),
   }),
 
   banner: z.strictObject({
+    size: z.enum(['full', 'mini', 'hide', 'fullscreen']).default('full'),
+    showShapes: z.boolean().default(true),
+    typingInterval: z.number().int().min(10).max(1000).default(100),
     title: z.string().min(1),
     subtitles: z.array(z.string().min(1)),
     enableTyping: z.boolean(),
@@ -237,6 +281,11 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   navbar: z.strictObject({
+    logo: imageLink.or(z.literal('')).default(''),
+    brandLink: webLink.default('/'),
+    mask: z.boolean().default(false),
+    groupAction: z.enum(['expand', 'link']).default('expand'),
+    collapseSearch: z.boolean().default(true),
     mode: z.enum(['fixed', 'auto', 'static']).default('fixed'),
     brandText: z.string().min(1).optional(),
     enableSearch: z.boolean(),
@@ -245,6 +294,8 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   leftbar: z.strictObject({
+    title: z.string().trim().default(''),
+    subtitle: z.string().trim().default(''),
     enableSearch: z.boolean().default(true),
     showStats: z.boolean().default(true),
     searchPlaceholder: z.string(),
@@ -255,6 +306,7 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   rightbar: z.strictObject({
+    announcementPosition: z.enum(['auto', 'left', 'right']).default('auto'),
     showAnnouncement: z.boolean().default(true),
     recentPostsCount: z.number().int().min(1).max(20).default(5),
     announcement: z.strictObject({
