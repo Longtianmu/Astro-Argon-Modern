@@ -426,7 +426,7 @@
                   <option value="dark">固定深色</option>
                 </select></label>
                 <div class="fields wide" id="code-palettes"></div>
-                <p class="wide hint">上方示例由本机 Shiki 渲染。保存后请重启开发服务或重新构建站点。</p>
+                <p class="wide hint">JetBrains 分组提供浅色 idea、intellij-light 和深色 darcula、base16/darcula。示例由本机 Shiki 渲染，保存后请重启开发服务或重新构建站点。</p>
               </div>
               <label class="toggle wide">代码背景透明<input type="checkbox" role="switch" name="posts.codeTransparent"></label>
               <p class="wide hint" data-when="posts.codeTransparent">透明时显示文章底色。建议让配色跟随网站明暗模式，避免文字与底色过于接近。全屏仍保留代码底色。</p>
@@ -580,12 +580,28 @@
               <label>左栏标题（留空沿用站点名称）<input name="leftbar.title"></label>
               <label>侧栏作者名称<input name="leftbar.authorName" placeholder="留空沿用站点作者"></label>
               <label>左栏副标题或格言<input name="leftbar.subtitle"></label>
+              <p class="hint">留空不显示。填写 --hitokoto-- 时，访客浏览器将向一言 API 请求格言。</p>
             </div>
             <label class="toggle">站点统计<input type="checkbox" role="switch" name="leftbar.showStats"></label>
             <label class="half" data-when="leftbar.showStats">文章数链接<input name="leftbar.archiveUrl" data-optional placeholder="/archives"></label>
-            <h3>社交链接</h3>
-            <div id="social-links"></div>
           </div>
+          <div class="stack" id="sidebar-links">
+            <details class="panel" open>
+              <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>左侧栏作者链接</summary>
+              <p class="hint">社交链接在站点概览中每行显示两个，图标可选。列表为空时隐藏。</p>
+              <div id="social-links"></div>
+            </details>
+            <details class="panel" open>
+              <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 15 6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/></svg>左侧栏友情链接</summary>
+              <p class="hint">在站点概览的作者链接下方居中排列，每行一个。列表为空时隐藏。</p>
+              <div id="friend-links"></div>
+            </details>
+          </div>
+          <details class="panel">
+            <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg>左侧栏「功能」标签</summary>
+            <p class="hint">勾选要显示的内容并调整顺序。没有可显示的内容时隐藏此标签。</p>
+            <div id="sidebar-tools" class="order-fields"></div>
+          </details>
           <div class="panel">
             <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h5l12-5v16L8 15H3zM8 9v6m-3 0 2 5h3l-2-5"/></svg>站点公告</h2>
             <label class="toggle">显示站点公告<input type="checkbox" role="switch" name="rightbar.showAnnouncement"></label>
@@ -609,7 +625,7 @@
               <label class="toggle">标签云<input type="checkbox" role="switch" name="rightbar.showTags"></label>
               <label class="toggle">近期文章<input type="checkbox" role="switch" name="rightbar.showRecentPosts"></label>
             </div>
-            <label class="half" data-when="rightbar.showRecentPosts">近期文章数量<input type="number" name="rightbar.recentPostsCount" min="1" max="20" required></label>
+            <label class="half" id="recent-post-count">近期文章数量<input type="number" name="rightbar.recentPostsCount" min="1" max="20" required></label>
           </div>
           <div class="panel">
             <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 15h18"/></svg>页脚</h2>

@@ -72,11 +72,8 @@ const menuItemSchema: z.ZodType<NavMenuItem, NavMenuItem> = z.union([
   }),
 ]);
 
-const socialLinkSchema = z.strictObject({
-  label: z.string().min(1),
-  href: navigationLink,
-  icon: z.string().min(1),
-});
+// 原版概览中的作者链接、友链均为单层链接，图标可选。
+const sidebarLink = z.strictObject({ ...menuLabel, href: navigationLink });
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -194,7 +191,7 @@ export const siteConfigSchema = z.strictObject({
     // 旧配置中的布尔值仍分别表示始终换行和始终保留原行。
     codeWrap: z.literal([true, false, 'mobile']).default(true),
     codeLineNumbers: z.boolean().default(true),
-    codeTransparentNumbers: z.boolean().default(false),
+    codeTransparentNumbers: z.boolean().default(true),
     archiveMonths: z.boolean().default(true),
     archiveView: z.enum(['timeline', 'cards']).default('cards'),
     cover: coverScope.default('both'),
@@ -340,7 +337,9 @@ export const siteConfigSchema = z.strictObject({
     /** 配置归档时间轴后，站点概览中的文章数才可点击。 */
     archiveUrl: webLink.optional(),
     menus: z.array(menuItemSchema),
-    socialLinks: z.array(socialLinkSchema),
+    socialLinks: z.array(sidebarLink),
+    friendLinks: z.array(sidebarLink).default([]),
+    tools: z.array(z.enum(['categories', 'tags', 'recentPosts'])).refine(unique, '侧栏功能不能重复。').default([]),
   }),
 
   rightbar: z.strictObject({

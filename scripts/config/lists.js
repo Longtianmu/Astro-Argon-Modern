@@ -112,7 +112,8 @@ export function addButton(label, run) {
 }
 
 /** 文本修改直接写入草稿，只有调整列表结构时才重绘。 */
-export function renderList(container, items, { social = false, onChange }) {
+export function renderList(container, items, { linkType, onChange }) {
+  const social = linkType === '社交链接';
   container.classList.add('config-list');
 
   function field(item, key, title, placeholder, required = true) {
@@ -189,14 +190,14 @@ export function renderList(container, items, { social = false, onChange }) {
         const kind = item.children ? 'children' : Object.keys(targets).find((key) => key in item);
         const path = [...ancestors, index];
         const position = path.map((i) => i + 1).join('.');
-        const name = `${social ? '社交链接' : item.children ? '分组' : '菜单项'} ${position}`;
+        const name = `${linkType ?? (item.children ? '分组' : '菜单项')} ${position}`;
         const card = element('div', 'list-item');
         card.dataset.indexPath = path.join('.children.');
         card.setAttribute('role', 'group');
         card.setAttribute('aria-label', name);
         const bar = element('div', 'list-bar');
         bar.append(element('span', 'list-position', name));
-        const newTab = !social && (kind === 'href' || item.children) && external(item);
+        const newTab = !linkType && (kind === 'href' || item.children) && external(item);
         if (newTab) bar.append(newTab);
 
         function move(to) {
@@ -222,15 +223,16 @@ export function renderList(container, items, { social = false, onChange }) {
         bar.append(buttons);
 
         const fields = element('div', 'fields list-fields');
-        const title = field(item, 'label', '名称', social ? 'GitHub' : '首页');
+        const title = field(item, 'label', '名称', social ? 'GitHub' : linkType ? '站点名称' : '首页');
         if (item === focusItem) focus = title.querySelector('input');
-        const icon = field(item, 'icon', '图标', social ? 'fa fa-github' : 'fa fa-home', social);
+        const icon = field(item, 'icon', '图标', social ? 'fa fa-github' : linkType ? 'fa fa-link' : 'fa fa-home', false);
         fields.append(title, icon);
         setupIconPicker(icon.querySelector('input'), { social });
-        if (!social) fields.append(destination(item, kind));
+        if (!linkType) fields.append(destination(item, kind));
         const [, caption, example] = targets[kind];
         const target = field(item, item.children ? 'href' : kind, caption,
-          social ? 'https://github.com/' : example, !item.children);
+          social ? 'https://github.com/' : linkType ? 'https://example.com/' : example, !item.children);
+        if (linkType) target.classList.add('wide');
         fields.append(target);
         if (item.children && newTab) {
           const updateNewTab = () => { newTab.hidden = !item.href?.trim(); };
@@ -241,8 +243,8 @@ export function renderList(container, items, { social = false, onChange }) {
         if (item.children) card.append(branch(item.children, item, path));
         list.append(card);
       });
-      const add = addButton(social ? '添加社交链接' : parent ? '添加子菜单' : '添加菜单项', () => {
-        const item = social ? { label: '', href: '', icon: '' } : { label: '', href: '' };
+      const add = addButton(linkType ? '添加' + linkType : parent ? '添加子菜单' : '添加菜单项', () => {
+        const item = { label: '', href: '' };
         entries.push(item);
         refresh(item);
       });

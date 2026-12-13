@@ -3,7 +3,7 @@ import { preferenceIds, type EffectivePreferences } from '@/config/preferences';
 import { byId } from './core/dom';
 import { initWheelScroll } from './features/wheel';
 import { initArchive } from './features/archive';
-import { destroyBannerTyping, initBannerTyping } from './features/banner';
+import { destroyBannerTyping, initBannerTyping, initSidebarQuotation } from './features/banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
 import {
   closeDesktopMenu,
@@ -105,6 +105,7 @@ function initPageFeatures(restoredScrollY?: number): void {
   initSearchAndFilter(restoredScrollY);
   initNavbar();
   initSidebarTabs();
+  void initSidebarQuotation();
   initSettingsPopup();
   if (import.meta.env.DEV_SERVER) initTestPanel();
   scheduleScrollUI();

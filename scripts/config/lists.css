@@ -4,6 +4,7 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--row-gap);
+  min-width: 0;
 }
 
 /* 背景向两侧延伸，嵌套菜单的输入框仍与主表单使用同一列宽。 */
@@ -11,6 +12,7 @@
   position: relative;
   isolation: isolate;
   width: 100%;
+  min-width: 0;
   padding-block: 8px 20px;
 }
 .list-item::before {
@@ -48,6 +50,6 @@
 .list-remove:enabled:hover { color: #b83042; background: #ffebed; }
 .list-field, .icon-picker { min-width: 0; }
 
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   .list-external { order: 1; }
 }

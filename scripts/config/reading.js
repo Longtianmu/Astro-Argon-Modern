@@ -23,7 +23,7 @@ function row(className, ...children) {
   return node;
 }
 
-function renderOrder(container, values, labels, onChange, selectable = false) {
+export function renderOrder(container, values, labels, onChange, minimum = null) {
   function draw(focus) {
     container.replaceChildren();
     const items = [...values, ...Object.keys(labels).filter((id) => !values.includes(id))];
@@ -31,11 +31,11 @@ function renderOrder(container, values, labels, onChange, selectable = false) {
       const label = document.createElement('label');
       label.textContent = labels[id];
       const enabled = index < values.length;
-      if (selectable) {
+      if (minimum !== null) {
         const toggle = document.createElement('input');
         toggle.type = 'checkbox';
         toggle.checked = enabled;
-        toggle.disabled = enabled && values.length === 1;
+        toggle.disabled = enabled && values.length === minimum;
         toggle.onchange = () => {
           if (toggle.checked) values.push(id);
           else values.splice(index, 1);
@@ -167,6 +167,6 @@ function renderRules(container, rules, onChange, pattern) {
 
 export function renderReading(draft, update, idPattern) {
   renderOrder(document.getElementById('meta-order'), draft.posts.metaOrder, metadata, update);
-  renderOrder(document.getElementById('share-order'), draft.posts.shareChannels, channels, update, true);
+  renderOrder(document.getElementById('share-order'), draft.posts.shareChannels, channels, update, 1);
   renderRules(document.getElementById('article-rules'), draft.articleOverrides, update, idPattern);
 }

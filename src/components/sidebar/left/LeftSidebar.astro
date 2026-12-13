@@ -9,9 +9,12 @@ import MenuCard from './MenuCard.astro';
 import OverviewTab from './OverviewTab.astro';
 import TaxonomyDialog from './TaxonomyDialog.astro';
 import TocTab from './TocTab.astro';
+import CategoryCard from '../right/CategoryCard.astro';
+import TagCloudCard from '../right/TagCloudCard.astro';
+import RecentPostsCard from '../right/RecentPostsCard.astro';
 
 export interface Props {
-  data: Pick<SidebarData, 'stats' | 'categories' | 'tags' | 'menus'>;
+  data: SidebarData;
   tocHeadings?: MarkdownHeading[];
   archive?: boolean;
 }
@@ -20,6 +23,12 @@ const { data, tocHeadings = [] } = Astro.props;
 const { rightbar } = siteConfig;
 const { title, content } = rightbar.announcement;
 const hasToc = tocHeadings.length > 0;
+const tools = siteConfig.leftbar.tools.filter((tool) => data[tool].length > 0);
+const tabs = [
+  ...(hasToc ? [{ id: 'catalog', panel: 'leftbar_pane_catalog', label: Astro.props.archive ? t('归档目录') : t('文章目录') }] : []),
+  { id: 'overview', panel: 'leftbar_overview', label: t('站点概览') },
+  ...(tools.length ? [{ id: 'tools', panel: 'leftbar_pane_tools', label: t('功能') }] : []),
+];
 ---
 
 <div id="argon-drawer-backdrop" aria-hidden="true"></div>
@@ -42,8 +51,32 @@ const hasToc = tocHeadings.length > 0;
   <MenuCard menus={data.menus.leftbar} />
 
   <div id="leftbar_part2" class="argon-card argon-thin-scrollbar overflow-y-auto p-5 pb-[30px]">
+    {tabs.length > 1 && (
+      <div
+        id="leftbar_part2_inner_nav"
+        class="-mx-2.5 -mt-[5px] mb-5 grid grid-flow-col auto-cols-fr justify-items-center text-[13px] leading-normal"
+        role="tablist"
+        aria-label={t('左侧边栏')}
+      >
+        {tabs.map(({ id, panel, label }, index) => (
+          <button
+            type="button" role="tab" id={`leftbar_tab_${id}`} data-leftbar-tab={id}
+            aria-controls={panel} aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1}
+          >{label}</button>
+        ))}
+      </div>
+    )}
     {hasToc && <TocTab headings={tocHeadings} archive={Astro.props.archive} />}
-    <OverviewTab stats={data.stats} asTabPanel={hasToc} />
+    <OverviewTab stats={data.stats} asTabPanel={tabs.length > 1} hidden={hasToc} />
+    {tools.length > 0 && (
+      <div id="leftbar_pane_tools" class="hidden space-y-5" role="tabpanel" aria-labelledby="leftbar_tab_tools" data-leftbar-panel="tools">
+        {tools.map((tool) => {
+          if (tool === 'categories') return <CategoryCard embedded categories={data.categories} />;
+          if (tool === 'tags') return <TagCloudCard embedded tags={data.tags} />;
+          return <RecentPostsCard embedded posts={data.recentPosts} />;
+        })}
+      </div>
+    )}
   </div>
 </aside>
 

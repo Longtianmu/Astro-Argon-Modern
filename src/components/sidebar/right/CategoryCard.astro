@@ -9,6 +9,7 @@ import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
+  embedded?: boolean;
   /** 分类聚合项列表 */
   categories: TaxonomySummary[];
 }
@@ -16,7 +17,7 @@ export interface Props {
 const { categories } = Astro.props;
 ---
 
-<section class="argon-card p-5">
+<section class:list={{ 'argon-card p-5': !Astro.props.embedded }}>
   <h3 class="flex items-center gap-2 text-sm font-bold text-[var(--argon-text)]">
     <span class="argon-accent-soft inline-flex h-7 w-7 items-center justify-center rounded-lg">
       <Icon name="ni ni-folder-17" class="h-4 w-4" />

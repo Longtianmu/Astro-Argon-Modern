@@ -89,7 +89,7 @@ html.argon-drawer-open #argon-drawer-backdrop {
     display: none;
   }
 
-  #leftbar_overview.hidden {
+  #leftbar_overview.hidden, #leftbar_pane_tools.hidden {
     display: block;
     margin-top: 1rem;
   }

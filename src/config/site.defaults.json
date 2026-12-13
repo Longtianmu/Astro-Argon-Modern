@@ -68,7 +68,7 @@
     "codeTransparent": false,
     "codeWrap": true,
     "codeLineNumbers": true,
-    "codeTransparentNumbers": false,
+    "codeTransparentNumbers": true,
     "archiveMonths": true,
     "archiveView": "cards",
     "cover": "both",
@@ -227,7 +227,9 @@
         "href": "/archives"
       }
     ],
-    "socialLinks": []
+    "socialLinks": [],
+    "friendLinks": [],
+    "tools": []
   },
   "rightbar": {
     "announcementPosition": "auto",

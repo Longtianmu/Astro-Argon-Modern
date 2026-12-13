@@ -1,7 +1,7 @@
 /** 本机配置页主脚本：表单绑定、ETag 并发校验、预览与保存。 */
 import { renderCodePalettes } from './code-palettes.js';
 import { setupImages, updateImages, imagePreviewUrl } from './images.js';
-import { renderReading } from './reading.js';
+import { renderOrder, renderReading } from './reading.js';
 import { addButton, renderList, setupIconPicker } from './lists.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -38,6 +38,10 @@ updateHeader();
 function showSection(id) {
   for (const section of form.querySelectorAll('section')) section.hidden = section.id !== id;
   jump.closest('label').hidden = id !== 'posts';
+  // 菜单和侧栏共用同一份控件，切换分类时保留输入、折叠状态和校验信息。
+  const links = $('#sidebar-links');
+  if (id === 'menu' && links.parentElement.id !== id) $('#menu').append(links);
+  if (id === 'sidebar' && links.parentElement.id !== id) $('#sidebar > .panel').after(links);
   for (const tab of tabs) {
     if (tab.dataset.section === id) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
@@ -76,10 +80,10 @@ function reveal(input) {
 }
 
 function showError(message, path = '') {
-  const list = path.match(/^(navbar|leftbar)\.(menus|socialLinks)\.(\d+(?:\.children\.\d+)*)/);
+  const list = path.match(/^(navbar|leftbar)\.(menus|socialLinks|friendLinks)\.(\d+(?:\.children\.\d+)*)/);
   let target = form.querySelector('[name="' + CSS.escape(path) + '"]');
   if (list) {
-    const id = list[2] === 'menus' ? list[1] + '-menus' : 'social-links';
+    const id = list[2] === 'menus' ? list[1] + '-menus' : list[2] === 'friendLinks' ? 'friend-links' : 'social-links';
     target = $('#' + id + ' [data-index-path="' + list[3] + '"] > .list-fields > label:last-child input');
   }
   if (target && !form.hidden) {
@@ -176,7 +180,9 @@ function populate() {
   setupIconPicker(form.elements.namedItem('rightbar.announcement.icon'), { emptyLabel: '默认' });
   renderList($('#navbar-menus'), draft.navbar.menus, { onChange: update });
   renderList($('#leftbar-menus'), draft.leftbar.menus, { onChange: update });
-  renderList($('#social-links'), draft.leftbar.socialLinks, { social: true, onChange: update });
+  renderList($('#social-links'), draft.leftbar.socialLinks, { linkType: '社交链接', onChange: update });
+  renderList($('#friend-links'), draft.leftbar.friendLinks, { linkType: '友情链接', onChange: update });
+  renderOrder($('#sidebar-tools'), draft.leftbar.tools, { categories: '分类目录', tags: '标签云', recentPosts: '近期文章' }, update, 0);
   renderPalette();
   renderReading(draft, update, idPattern);
   renderCodePalettes(draft.posts, codeThemeOptions, update);
@@ -262,7 +268,7 @@ function showPreview() {
   $('.hero small').textContent = banner.subtitles[0] || '';
   $('.hero svg').toggleAttribute('hidden', !layout.showBannerWave);
   $('.mock-brand b').textContent = leftbar.title || site.title;
-  $('.mock-brand small').textContent = leftbar.subtitle;
+  $('.mock-brand small').textContent = leftbar.subtitle === '--hitokoto--' ? '一言' : leftbar.subtitle;
   const name = leftbar.authorName.trim() || site.author.name;
   $('.mock-author i').textContent = Array.from(name)[0] || '';
   $('.mock-author b').textContent = name;
@@ -332,6 +338,8 @@ function updateVisibility(editing) {
   const sources = form.elements.namedItem('contentSource').options;
   $('#source-name').textContent = [...sources].find((option) => option.value === source)?.textContent ?? '本机 CONTENT_SOURCE 无效';
   $('#cache-ttl').hidden = overrides.cacheTtl;
+  const count = $('#recent-post-count');
+  count.hidden = !rightbar.showRecentPosts && !draft.leftbar.tools.includes('recentPosts') && !count.contains(editing);
   $('#amoled-default').hidden = !theme.enableAmoledDark || theme.defaultColorMode === 'amoled';
   $('#banner-art').hidden = banner.transparent;
   $('#gradient-options').hidden = Boolean(banner.coverImage);
@@ -353,7 +361,7 @@ function updateVisibility(editing) {
     fallbackMenus = fallback;
     $('#top-menu-title span').textContent = fallback ? '备用顶栏菜单' : '顶栏菜单';
     $('#side-menu-title span').textContent = fallback ? '备用侧栏菜单' : '侧栏菜单';
-    for (const panel of form.querySelectorAll('#menu details')) panel.open = !fallback;
+    for (const panel of form.querySelectorAll('#menu > details')) panel.open = !fallback;
   }
 }
 
@@ -494,8 +502,10 @@ async function init() {
   const data = await request();
   if (!data) return;
   if (!saved.posts?.excludeCategories || !saved.pages) return showError('请重启本机配置服务以载入新版文章设置。');
+  if (!saved.leftbar?.friendLinks || !saved.leftbar.tools || !data.codeThemeOptions?.some((t) => t.group === 'JetBrains')) {
+    return showError('请重启本机配置服务以载入新版菜单、侧栏与配色。');
+  }
   codeThemeOptions = data.codeThemeOptions;
-  if (!codeThemeOptions) return showError('请重启本机配置服务以载入 Shiki 配色设置。');
   gradients = data.gradients;
   if (!gradients) return showError('请重启本机配置服务以载入新版横幅设置。');
   for (const radio of form.querySelectorAll('[name="banner.gradient"]')) {

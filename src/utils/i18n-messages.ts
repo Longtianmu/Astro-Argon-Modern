@@ -29,6 +29,7 @@ const translations = {
   '近期文章': ['Recent posts', '近期文章', 'Последние статьи'],
   '文章目录': ['Contents', '文章目錄', 'Содержание'],
   '归档目录': ['Archive index', '彙整目錄', 'Архив'],
+  '功能': ['Tools', '功能', 'Инструменты'],
   '站点概览': ['Overview', '網站概覽', 'О сайте'],
   '{label}与站点概览切换': ['{label} and site overview', '{label}與網站概覽切換', '{label} и сведения о сайте'],
   'Theme': ['Theme', '主題', 'Тема'],

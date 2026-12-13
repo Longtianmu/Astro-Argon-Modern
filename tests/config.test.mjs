@@ -80,6 +80,7 @@ test('配置表单覆盖站点选项，联动条件及下拉选项与校验规�
     'theme.presetColors': 'palette', 'banner.subtitles': 'banner-subtitle', 'posts.metaOrder': 'meta-order',
     'posts.shareChannels': 'share-order', articleOverrides: 'article-rules', 'navbar.menus': 'navbar-menus',
     'leftbar.menus': 'leftbar-menus', 'leftbar.socialLinks': 'social-links',
+    'leftbar.friendLinks': 'friend-links', 'leftbar.tools': 'sidebar-tools',
   };
   function check(value, path) {
     if (dynamic[path]) return assert.ok(containers.has(dynamic[path]), path);
@@ -455,4 +456,24 @@ test('代码预览只读取配色，导入文件先校验，保存刷新后仍�
   const data = await (await fetch(url)).json();
   assert.deepEqual(data.config.posts, config.posts);
   assert.equal(data.codeThemeOptions.find(({ id }) => id === 'darcula')?.displayName, 'darcula');
+});
+
+test('旧站点不显示空友链和功能栏，作者与友链独立保存，功能可排序且不得重复', async (t) => {
+  const initial = structuredClone(rawSiteConfig);
+  delete initial.leftbar.friendLinks;
+  delete initial.leftbar.tools;
+  const { config, save, url } = await setup(t, { initial });
+  assert.deepEqual(config.leftbar.friendLinks, []);
+  assert.deepEqual(config.leftbar.tools, []);
+  const left = config.leftbar;
+  left.socialLinks = [{ label: '邮件', href: 'mailto:author@example.com' }];
+  left.friendLinks = [{ label: '友站', href: 'https://example.org', icon: 'fa fa-link' }];
+  left.tools = ['tags', 'recentPosts', 'categories'];
+  const update = (diff) => save({ ...config, leftbar: { ...left, ...diff } });
+  assert.equal((await update({ tools: ['tags', 'tags'] })).status, 422);
+  assert.equal((await update({ tools: ['unknown'] })).status, 422);
+  assert.equal((await update({ friendLinks: [{ label: '无效', href: 'file:///tmp/' }] })).status, 422);
+  assert.equal((await save(config)).status, 200);
+  const { config: next } = await (await fetch(url)).json();
+  assert.deepEqual(next.leftbar, left);
 });

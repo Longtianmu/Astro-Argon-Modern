@@ -17,6 +17,7 @@ export interface Props {
 
 const { menus } = Astro.props;
 const { site, leftbar } = siteConfig;
+const hitokoto = leftbar.subtitle === '--hitokoto--';
 const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什么...');
 ---
 
@@ -24,7 +25,7 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什
   <div id="leftbar_banner" class="relative flex items-center justify-center px-5">
     <div class="min-w-0 text-center wrap-anywhere">
       <span id="leftbar_banner_title" class="text-xl leading-normal">{leftbar.title || site.title}</span>
-      {leftbar.subtitle && <p class="leftbar-banner-subtitle">{leftbar.subtitle}</p>}
+      {leftbar.subtitle && <p class="leftbar-banner-subtitle" data-hitokoto={hitokoto || undefined} hidden={hitokoto}>{hitokoto ? '' : leftbar.subtitle}</p>}
     </div>
     <button
       type="button"

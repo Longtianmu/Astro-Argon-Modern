@@ -34,6 +34,8 @@
 * { box-sizing: border-box; }
 [hidden], .darkmode .moon, #preview:not(.darkmode) .sun { display: none !important; }
 body, h1, h2, h3, p, fieldset, legend, input, textarea, select, button { margin: 0; }
+main, .fields > *, .stack > *, .order-row > *, .image-field, .rule-row > * { min-width: 0; }
+label, legend, summary, .hint, .list-position { overflow-wrap: anywhere; }
 button, input, textarea, select { font: inherit; color: inherit; }
 svg {
   width: var(--icon-size);
@@ -172,6 +174,8 @@ nav button {
   font-weight: 500;
   font-size: 15px;
   color: var(--muted);
+  /* 选中背景即时切换时，文字也须同步变色。 */
+  transition-property: box-shadow, background-color;
 }
 nav button svg { color: var(--primary); width: 20px; height: 20px; }
 nav [data-section="theme"] svg { color: #f5365c; }
@@ -197,6 +201,7 @@ nav [aria-current]::after {
   margin-left: auto;
 }
 .group-jump { margin: 8px 0 0; }
+#sidebar-links { gap: var(--gutter); }
 .group-jump #post-jump { background-color: var(--soft); border-color: transparent; box-shadow: none; }
 .group-jump #post-jump:focus-visible { outline: 2px solid var(--accent); }
 section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter); }
@@ -251,6 +256,7 @@ summary {
 summary::-webkit-details-marker { display: none; }
 summary::after, label:has(> select)::after {
   content: "";
+  flex: none;
   width: 8px;
   height: 8px;
   border: solid currentColor;
@@ -266,7 +272,7 @@ summary:hover, .panel > details > summary { color: var(--accent); }
 /* 表单元素的尺寸和字体不依赖系统控件或所在列表的默认样式。 */
 label, legend { display: block; color: var(--muted); font-weight: 500; }
 fieldset, legend { padding: 0; min-width: 0; border: 0; }
-input, select, textarea, .config-list { scroll-margin-top: 108px; }
+form :is(input, select, textarea, summary, button, .config-list) { scroll-margin-top: calc(var(--bar-height) + 28px); }
 label > :is(input:not([type="checkbox"], [type="radio"]), textarea, select),
 .choices, .radius-field, .color-field, .icon-picker > input { margin-top: var(--label-gap); }
 input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])),
@@ -323,6 +329,7 @@ textarea:focus, select:focus, .radius-field:focus-within, .color-field:focus-wit
   flex-direction: row-reverse;
   justify-content: flex-end;
   width: fit-content;
+  max-width: 100%;
   gap: 12px;
   cursor: pointer;
 }
@@ -373,12 +380,18 @@ textarea:focus, select:focus, .radius-field:focus-within, .color-field:focus-wit
   border: 1px solid var(--border);
   background: white;
   font-weight: 500;
+  white-space: normal;
+  height: auto;
+  min-height: var(--control-height);
+  line-height: 1.25;
+  text-align: center;
 }
 .choices label:where(:hover) { color: var(--accent); border-color: var(--primary); background: var(--tint); }
 .choices label:has(:checked) { box-shadow: var(--shadow); }
 .choices label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .choices input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .diagram {
+  flex: none;
   width: 28px;
   height: 18px;
   border: 1.5px solid;
@@ -406,6 +419,8 @@ textarea:focus, select:focus, .radius-field:focus-within, .color-field:focus-wit
   gap: 5px;
   padding: 9px 0 6px;
   font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
   scroll-margin-top: 108px;
@@ -471,7 +486,7 @@ textarea:focus, select:focus, .radius-field:focus-within, .color-field:focus-wit
   border-radius: 50%;
   box-shadow: var(--shadow);
 }
-#palette { flex-wrap: wrap; gap: 16px; }
+#palette { flex-wrap: wrap; gap: 16px; padding-right: 6px; }
 #palette span { position: relative; display: flex; }
 #palette span button {
   position: absolute;
@@ -556,7 +571,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .mock-bg { z-index: -1; }
 .mock-cover { filter: brightness(.75); }
 .mock-logo { max-height: 28px; max-width: 20%; }
-.mock-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; margin: 0 auto; }
+.mock-avatar { width: min(48px, 100%); aspect-ratio: 1; border-radius: 50%; object-fit: cover; margin: 0 auto; }
 .hero :is(.mock-nav, strong, small) { position: relative; }
 .mock-nav.blur { backdrop-filter: blur(8px); }
 #preview:not(.darkmode) .hero.shapes::before {
@@ -615,7 +630,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .mock-posts { min-width: 0; flex: 1; display: grid; gap: 2cqw; }
 .mock-posts[data-columns="1"] > div:nth-child(n + 3) { display: none; }
 .mock-posts[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mock-posts[data-columns^="masonry"] { display: block; column-count: 2; column-gap: var(--list-gap); }
+.mock-posts[data-columns^="masonry"] { display: block; column-count: 2; column-gap: min(3cqw, var(--list-gap)); }
 .mock-posts[data-columns="masonry-3"] { column-count: 3; }
 .mock-posts[data-columns^="masonry"] > div { break-inside: avoid; margin-bottom: var(--list-gap); }
 .mock-posts[data-columns^="masonry"] > div:first-child { padding-bottom: 7cqw; }
@@ -717,7 +732,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .gradient-options input:checked + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gradient-options input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .opacity-field { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
-.opacity-field input { flex: 1; accent-color: var(--primary); }
+.opacity-field input { flex: 1; min-width: 0; accent-color: var(--primary); }
 .opacity-field output { min-width: 4ch; font-variant-numeric: tabular-nums; text-align: right; }
 #loader-demo { align-self: end; display: grid; place-items: center; min-height: 46px; border-radius: 6px; background: var(--tint); }
 #loader-demo img { object-fit: contain; }

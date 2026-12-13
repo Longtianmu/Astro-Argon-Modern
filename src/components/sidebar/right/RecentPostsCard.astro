@@ -6,13 +6,14 @@ import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
+  embedded?: boolean;
   posts: RecentPost[];
 }
 
 const { posts } = Astro.props;
 ---
 
-<section class="argon-card sticky top-20 p-5">
+<section class:list={{ 'argon-card sticky top-20 p-5': !Astro.props.embedded }}>
   <h3 class="flex items-center gap-2 text-sm font-bold text-[var(--argon-text)]">
     <span class="argon-accent-soft inline-flex h-7 w-7 items-center justify-center rounded-lg">
       <Icon name="ni ni-time-alarm" class="h-4 w-4" />
