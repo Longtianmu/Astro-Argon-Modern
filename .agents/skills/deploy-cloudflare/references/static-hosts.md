@@ -8,7 +8,7 @@
 
 - 根路径站点可先在本地运行 `CONTENT_SOURCE=markdown npm run build` 和 `npm run preview` 查看。参照[配置文件说明](../../../../README.md#配置文件)核对 Markdown 目录与实际文章，避免内容未提交导致发布空站。
 - 全新检出后在 Node.js ≥ 22.23.4 下运行 `npm ci`。在平台构建环境中设置 `CONTENT_SOURCE=markdown`，构建命令为 `npm run build`（即 `astro build`），输出目录为 `dist/`，无需运行 Cloudflare 脚本或单独生成 Pagefind 索引。
-- 在站点配置中填写正式域名，或通过 `-- --site https://example.com` 覆盖 canonical，避免把预览域名写入正式产物。
+- 在构建使用的站点配置中将 `site.url` 设为正式网址。仅用 `-- --site https://example.com` 覆盖 canonical 时，[订阅和站点地图](../../../../src/endpoints/xml.ts)及[分享链接](../../../../src/components/post/detail/PostShare.astro)仍读取 `site.url`。同时核对输出中的绝对地址和[文章永久 ID](../../../../README.md#文章永久-id)。
 - [Vercel](https://vercel.com/docs/frameworks/frontend/astro)：框架选择 Astro，核对根目录、构建命令和输出目录；纯静态模式无需适配器。注意 Cloudflare 的 `_headers` 在 Vercel 上不一定生效，需单独核对响应头配置。
 - [GitHub Pages](https://docs.astro.build/en/guides/deploy/github/)：在 Settings → Pages → GitHub Actions 中配置。用户根站或独立域名可直接发布 `dist/`，使用 Astro 官方工作流或自行构建后通过 [Pages Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) 上传。注意不要将凭据提交到公开仓库，新建自动工作流前先核对其他平台的分支触发规则。
 

@@ -52,10 +52,11 @@ function workerBindings(env, config) {
     console.warn('Access 凭据未配齐，已跳过这组认证。');
   }
   if (restAuth) {
+    // 预览和部署统一使用原有 Worker 绑定名，只同步完整的一对。
     secrets.WP_USERNAME = restAuth.username;
     secrets.WP_APP_PASSWORD = restAuth.password;
-  } else if (env.WP_USERNAME || env.WP_APP_PASSWORD) {
-    console.warn('WordPress 用户名和应用密码未配齐，已跳过这组认证。');
+  } else if (env.WP_USER || env.WP_USERNAME || env.WP_APP_PASSWORD || env.WP_PASSWORD) {
+    console.warn('WordPress 用户名和应用密码未配齐，REST 请求将匿名读取公开内容。');
   }
   const vars = {
     WP_ORIGIN: origin.origin,

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { AstroConfig, AstroIntegration } from 'astro';
 
 const localOnly = /^(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|\.git|\.wrangler|\.npmrc|wrangler\.(?:jsonc?|toml)|.*\.(?:key|pem|p12|pfx))$/i;
+const publicationFiles = ['rss.xml', 'atom.xml', 'sitemap.xml', 'robots.txt'];
 
 function checkDirectory(dir: string, label: string, workerConfig?: string) {
   if (!lstatSync(resolve(dir), { throwIfNoEntry: false })?.isDirectory()) {
@@ -30,7 +31,7 @@ function requireFile(dir: string, name: string) {
 export function checkPublicFiles(dir: URL) {
   if (!existsSync(dir)) return;
   checkDirectory(fileURLToPath(dir), 'public');
-  for (const name of ['index.html', 'search-index.json', 'pagefind']) {
+  for (const name of ['index.html', 'search-index.json', 'pagefind', ...publicationFiles]) {
     if (existsSync(new URL(name, dir))) throw new Error(`public/${name} 与构建产物冲突。`);
   }
 }
@@ -42,6 +43,7 @@ export function checkStaticOutput(dir: string) {
     if (existsSync(join(dir, name))) throw new Error(`静态产物中不能包含服务端文件：${name}`);
   }
   requireFile(dir, 'index.html');
+  for (const name of publicationFiles) requireFile(dir, name);
   requireFile(dir, 'pagefind/pagefind.js');
   const search = JSON.parse(readFileSync(requireFile(dir, 'search-index.json'), 'utf8'));
   if (!Array.isArray(search)) throw new Error('search-index.json 必须是数组。');

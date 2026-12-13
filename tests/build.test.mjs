@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 import { checkPublicFiles, checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
 import { readWordPressEnv } from '../src/config/wordpress-env.ts';
-import { mediaSecret, wordpressOrigin } from './fixtures/config.mjs';
+import { appPassword, mediaSecret, wordpressOrigin } from './fixtures/config.mjs';
 
 function temporaryDirectory(t) {
   const root = mkdtempSync(join(tmpdir(), 'argon-test-'));
@@ -15,9 +15,11 @@ function temporaryDirectory(t) {
   return root;
 }
 
-test('公开目录拒绝嵌套的本地配置和会覆盖动态搜索的静态文件', (t) => {
+const publicationFiles = ['rss.xml', 'atom.xml', 'sitemap.xml', 'robots.txt'];
+
+test('公开目录拒绝嵌套的本地配置和会覆盖动态路由的静态文件', (t) => {
   const root = temporaryDirectory(t);
-  for (const file of ['.dev.vars', '.env.production.local', '.npmrc', 'search-index.json']) {
+  for (const file of ['.dev.vars', '.env.production.local', '.npmrc', 'search-index.json', ...publicationFiles]) {
     const dir = join(root, file + '-case', 'public');
     mkdirSync(join(dir, 'media'), { recursive: true });
     const url = pathToFileURL(dir + sep);
@@ -33,6 +35,7 @@ function staticSite(t) {
   mkdirSync(join(dir, 'pagefind'));
   mkdirSync(join(dir, 'server'));
   writeFileSync(join(dir, 'index.html'), '<h1>Blog</h1>');
+  for (const name of publicationFiles) writeFileSync(join(dir, name), 'example');
   writeFileSync(join(dir, 'server/index.html'), '<h1>Server</h1>');
   writeFileSync(join(dir, 'search-index.json'), '[]');
   writeFileSync(join(dir, 'pagefind/pagefind.js'), 'export {}');
@@ -40,10 +43,10 @@ function staticSite(t) {
   return dir;
 }
 
-test('静态产物允许空文章列表和名为 server 的页面，首页和两套搜索索引必须齐全', (t) => {
+test('静态产物允许空文章列表和名为 server 的页面，首页、订阅、站点地图与搜索索引必须齐全', (t) => {
   const dir = staticSite(t);
   checkStaticOutput(dir);
-  for (const name of ['index.html', 'search-index.json', 'pagefind/pagefind.js', 'pagefind/pagefind-entry.json']) {
+  for (const name of ['index.html', 'search-index.json', 'pagefind/pagefind.js', 'pagefind/pagefind-entry.json', ...publicationFiles]) {
     const broken = staticSite(t);
     rmSync(join(broken, name));
     assert.throws(() => checkStaticOutput(broken), /缺少有效/);
@@ -96,6 +99,37 @@ test('WordPress 检查入口文件和 ASSETS 目录，并拒绝两端的本地�
     assert.throws(() => checkWorkerOutput(client, server), /符号链接/);
     rmSync(link);
   }
+});
+
+test('WordPress REST 认证缺项或仅含空白时匿名读取，不影响 Cloudflare Access', () => {
+  const access = { id: 'test-access', secret: mediaSecret };
+  for (const env of [
+    {}, { WP_USER: 'reader' }, { WP_APP_PASSWORD: appPassword }, { WP_PASSWORD: appPassword },
+    { WP_USER: '  ', WP_APP_PASSWORD: appPassword }, { WP_USER: 'reader', WP_PASSWORD: ' ' },
+    { WP_USERNAME: 'reader', WP_PASSWORD: appPassword },
+    { WP_USER: 'reader', WP_APP_PASSWORD: appPassword, WP_ACTIVE_SECRETS: 'CF_ACCESS_CLIENT_ID,CF_ACCESS_CLIENT_SECRET,WP_USER' },
+  ]) {
+    const result = readWordPressEnv({
+      WP_ORIGIN: wordpressOrigin, CF_ACCESS_CLIENT_ID: access.id, CF_ACCESS_CLIENT_SECRET: access.secret, ...env,
+    });
+    assert.equal(result.restAuth, undefined);
+    assert.deepEqual(result.access, access);
+  }
+});
+
+test('WP_USER 支持应用密码短名，兼容现有 Worker 绑定且只使用本次启用的凭据', () => {
+  const auth = (env) => readWordPressEnv({ WP_ORIGIN: wordpressOrigin, ...env }).restAuth;
+  const pair = { username: 'reader', password: appPassword };
+  const current = { WP_USER: ' reader ', WP_APP_PASSWORD: appPassword };
+  const legacy = { WP_USERNAME: 'reader', WP_APP_PASSWORD: appPassword };
+  assert.deepEqual(auth(current), pair);
+  assert.deepEqual(auth(legacy), pair);
+  assert.deepEqual(auth({ WP_USER: 'reader', WP_PASSWORD: appPassword }), pair);
+  assert.deepEqual(auth({ ...current, WP_USERNAME: 'old', WP_PASSWORD: 'unused' }), pair);
+  assert.deepEqual(auth({ ...legacy, WP_USER: 'old', WP_ACTIVE_SECRETS: 'WP_USERNAME,WP_APP_PASSWORD' }), pair);
+  assert.equal(auth({ ...legacy, WP_USER: '' }), undefined);
+  assert.equal(auth({ ...current, WP_PASSWORD: appPassword, WP_APP_PASSWORD: ' ' }), undefined);
+  assert.equal(auth({ ...legacy, WP_ACTIVE_SECRETS: 'none' }), undefined);
 });
 
 test('公开源站可匿名访问，未绑定 VPC Service 时 HTTP 仅供本机开发使用', () => {

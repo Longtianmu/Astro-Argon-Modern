@@ -34,7 +34,9 @@
 
 ## 本地验证
 
-只改动静态站时，运行 `CONTENT_SOURCE=markdown npm run check` 和 `CONTENT_SOURCE=markdown npm run build`，需要时用 `npm run preview` 核对首页、Pagefind 与备用搜索索引（无需 Cloudflare 登录或 WordPress 凭据）。
+只改动静态站时，运行 `CONTENT_SOURCE=markdown npm run check` 和 `CONTENT_SOURCE=markdown npm run build`。需要时用 `npm run preview` 核对首页、Pagefind、备用搜索索引及[订阅与站点地图](README.md#订阅与站点地图)。本地静态验证无需 Cloudflare 登录或 WordPress 凭据。
+
+本地 Markdown 构建（包括 `deploy:pages:check`）会给缺少[永久 ID](README.md#文章永久-id) 的非草稿文章补写 `articleId`。只校验文章 ID 时用 `npm run format:posts -- --check`。需要构建且保持原文不变时可在副本中验证。CI 构建遇到缺失 ID 会报错。
 
 修改共享逻辑时，在不含真实凭据、`.env` 和 `.dev.vars` 的干净副本中运行[测试](tests/)并依次验证两种模式：
 
@@ -49,7 +51,7 @@
 )
 ```
 
-`npm run build` 仅构建并校验产物。Markdown 的 `deploy:pages:check` 做静态构建而不联网；WordPress 的 `deploy:check` 会构建并执行 Wrangler `--dry-run`。示例源站仅用于检查打包，真实请求行为请用模拟源站测试，覆盖撤稿、密码保护、搜索和媒体访问等场景。
+`npm run build` 和两种部署检查均不会上传。Markdown 的 `deploy:pages:check` 在本地构建并检查静态产物。WordPress 的 `deploy:check` 还会执行 Wrangler `--dry-run`。示例源站仅用于检查打包，真实请求行为请用模拟源站测试，覆盖撤稿、密码保护、搜索和媒体访问等场景。
 
 `npm run preview` 用于本地预览最近一次构建：Markdown 模式走 Astro，WordPress 模式通过本地 Wrangler 读取根目录环境文件，访问动态页面时会请求配置的源站。
 

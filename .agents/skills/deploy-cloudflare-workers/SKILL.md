@@ -11,19 +11,19 @@ description: "将本项目的 WordPress SSR 动态博客发布到 Cloudflare Wor
 
 ## 1. 核对源站、绑定与凭据
 
-对照[站点配置](../../../README.md#配置文件)、[wrangler.jsonc](../../../wrangler.jsonc)、[.env.example](../../../.env.example)和[运行时校验](../../../src/config/wordpress-env.ts)。缺少配置时只报告变量名，不要输出凭据或修改用户的 `.env`。如需调整 Astro 读取菜单、加载媒体或缓存的方式，使用[本机配置页](../configure-blog/SKILL.md)（运行时的 `WP_CACHE_TTL` 优先于配置页保存的默认值）。
+对照[站点配置](../../../README.md#配置文件)、[wrangler.jsonc](../../../wrangler.jsonc)、[.env.example](../../../.env.example)和[运行时校验](../../../src/config/wordpress-env.ts)。缺少配置时只报告变量名，不要输出凭据或修改用户的 `.env`。如需调整 Astro 首页、菜单、媒体或缓存配置，使用[本机配置页](../configure-blog/SKILL.md)（环境变量 `WP_CACHE_TTL` 优先于配置页保存的默认值）。
 
 | 变量或绑定 | 说明 |
 | --- | --- |
-| `WP_ORIGIN` | 必填 HTTPS 源站，仅含协议、域名和可选端口。HTTP 回环地址仅限开发模式，试跑和构建后预览同样要求 HTTPS。 |
-| `WP_CACHE_TTL` | 非负整数秒，默认沿用 `wordpress.cacheTtl`；`"0"` 表示关闭数据缓存。 |
+| `WP_ORIGIN` | 必填源站地址（仅含协议、域名和可选端口）。公网回源必须使用 HTTPS；HTTP 仅限本机开发回环地址，或配合 `VPC_SERVICE` 私网回源使用。 |
+| `WP_CACHE_TTL` | 非负整数秒，默认沿用 `wordpress.cacheTtl`。`"0"` 关闭 Worker 数据缓存，即使 `WP_PUBLIC_WINDOW` 为正也不复用正文。 |
 | `WP_PUBLIC_WINDOW` | 非负整数秒，默认 `"0"`（正文和搜索每次请求都向源站校验公开状态，元数据仍可缓存）。不要擅自开启正文缓存。 |
-| `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | Access 服务凭据，成对填写或同时省略。 |
-| `WP_USERNAME` / `WP_APP_PASSWORD` | REST 认证凭据，成对填写或同时省略。 |
-| `WP_VPC` | 内网源站需配置能调用 `fetch()` 的 Worker 绑定，不要在 `.env` 中填同名字符串代替。 |
-| `WP_MEDIA_SECRET` | `media=proxy` 或 `media=auto` 且绑定了 `WP_VPC` 时，需配置媒体签名密钥或完整 Access 凭据；`direct` 模式不代理媒体。 |
+| `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | Cloudflare Access 服务凭据，成对填写或同时省略。 |
+| `WP_USER` / `WP_APP_PASSWORD` | REST 默认匿名读取。需要认证时成对填写，旧名称优先级见 [WordPress 配置](../../../README.md#2-对接-wordpress)。部署脚本统一同步为 Worker 密钥 `WP_USERNAME` 和 `WP_APP_PASSWORD`。 |
+| `VPC_SERVICE` | Workers VPC Service 绑定（在 `wrangler.jsonc` 的 `vpc_services` 中配置 `binding: "VPC_SERVICE"` 与 `service_id`），支持 HTTP 私网源站。旧绑定 `WP_VPC` 仍支持 HTTPS，但不能与 `VPC_SERVICE` 同时配置，也不要在 `.env` 中填同名字符串代替。 |
+| `WP_MEDIA_SECRET` | `media=proxy` 或 `media=auto` 且绑定了 `VPC_SERVICE` / `WP_VPC` 时，需配置媒体签名密钥或完整 Access 凭据；`direct` 模式不代理媒体。 |
 
-当两个缓存参数都大于 0 时，正文和搜索内容最多缓存两者中较短的时长，命中缓存不会续期；撤稿或设密后短时间内仍可能读到旧内容（详见[缓存实现](../../../src/content-sources/wordpress/cache.ts)与[回归测试](../../../tests/wordpress-cache.test.mjs)）。
+当 `WP_CACHE_TTL` 与 `WP_PUBLIC_WINDOW` 都大于 0 时，正文和搜索内容最多缓存两者中较短的时长，命中缓存不会续期；撤稿或设密后短时间内仍可能读到旧内容（详见[缓存实现](../../../src/content-sources/wordpress/cache.ts)与[回归测试](../../../tests/wordpress-cache.test.mjs)）。
 
 **核对启用的凭据**：任一组凭据只填了一半时，[部署脚本](../../../scripts/cloudflare.mjs)会告警并跳过整组。脚本会通过 `--keep-vars` 保留已有变量，更新源站、缓存参数与 `WP_ACTIVE_SECRETS`，并通过 `--secrets-file` 同步本次密钥——只有 `WP_ACTIVE_SECRETS` 列出的凭据才会生效。若源站需要认证但缺少对应凭据，直接停止发布，不要依赖远端旧值；切换源站前先确认密钥归属。
 
@@ -39,14 +39,15 @@ CONTENT_SOURCE=wordpress npm run deploy:check
 **无凭据的打包检查**：在干净的副本中运行，排除 `.env*`、`.dev.vars*` 和进程中的真实凭据。占位地址仅用于本次试跑，不要写入配置或带入发布（正式发布脚本会拒绝 `.invalid` 源站）：
 
 - 普通公开源站：`CONTENT_SOURCE=wordpress WP_ORIGIN=https://example.invalid npm run deploy:check`
-- 媒体模式为 `proxy`，或为 `auto` 且绑定 `WP_VPC`：`CONTENT_SOURCE=wordpress WP_ORIGIN=https://example.invalid WP_MEDIA_SECRET=dry-run-only npm run deploy:check`
+- 媒体模式为 `proxy`，或为 `auto` 且绑定 `VPC_SERVICE` / `WP_VPC`：`CONTENT_SOURCE=wordpress WP_ORIGIN=https://example.invalid WP_MEDIA_SECRET=dry-run-only npm run deploy:check`
 
 ### 核验与本地预览
 
-- `deploy:check` 会执行构建与 `wrangler deploy --dry-run`。核对 `dist/server/wrangler.json` 的入口为 `entry.mjs`、`ASSETS` 仅指向 `dist/client/`，以及 `vpc_services`、`vpc_networks` 或 `services` 中的 `WP_VPC` 是否符合预期。脚本会按生成配置复核媒体凭据；预期走内网却缺少绑定时直接停止，不要回退到公网试访问。
+- `deploy:check` 会执行构建与 `wrangler deploy --dry-run`。核对 `dist/server/wrangler.json` 的入口为 `entry.mjs`、`ASSETS` 仅指向 `dist/client/`。内网源站还需核对 `vpc_services` 中的 `VPC_SERVICE`，旧名 `WP_VPC` 也可出现在 `vpc_services`、`vpc_networks` 或 `services` 中。脚本会按生成配置复核媒体凭据。预期走内网却缺少绑定时停止，不要回退到公网试访问。
 - 日志中出现 `Total Upload` 或版本 ID 为空的 `deploy` 事件仍属于试跑。试跑通过只说明打包与本地校验无误，不代表真实认证、内网连通或已上线。
-- **本地预览**：确认最新构建对应本次 Worker 后再运行 `npm run preview`。默认通过本地 Wrangler 启动，脚本会按 Vite 生产模式合并环境文件与进程变量，只传入所需的 WordPress 绑定。打开页面前再次确认测试源站与密钥，避免误请求真实源站。
+- **本地预览**：确认最新构建对应本次 Worker 后再运行 `npm run preview`。默认通过本地 Wrangler 启动（持久化目录 `.wrangler/state`），脚本会按 Vite 生产模式合并环境文件与进程变量，只传入所需的 WordPress 绑定。打开页面前再次确认测试源站与密钥，避免误请求真实源站。
 - 显式传入 `npm run preview -- --env-file "${TEST_ENV_FILE:?}"` 会绕过脚本的默认合并与绑定校验，仅可在核对过的独立测试环境中使用。文件内需写全所需运行时变量和对应的密钥清单，不要将测试文件放入公开目录或提交到仓库。
+- `npm run preview` 使用 `--local`。从本机测试真实 VPC 绑定时，按[内网源站说明](../../../README.md#内网源站vpc-service)配置 `"remote": true` 并通过 `wrangler dev` 启动。此时会访问内网服务。`wrangler preview` 会上传代码，适用下文的[远程预览](#远程预览)流程。
 
 ## 3. 按授权选择发布方式
 

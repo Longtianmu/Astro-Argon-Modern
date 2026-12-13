@@ -14,13 +14,14 @@ description: "将本项目的 Markdown 静态博客部署到 Cloudflare Pages。
 两种模式共用 `dist/`，不要并行构建或覆盖正在预览的目录；需要保留旧产物时在干净的副本中操作。检查失败则停止，不要复用旧产物。
 
 ```sh
+npm run format:posts -- --check &&
 CONTENT_SOURCE=markdown npm run check &&
 CONTENT_SOURCE=markdown npm run deploy:pages:check
 ```
 
-第二条命令只运行 Astro 构建和[产物检查](../../../integrations/build-output.ts)，不会联网访问 Cloudflare。之后可用 `npm run preview` 本地浏览；若需模拟 Pages 路由，可在没有 Worker 重定向干扰的独立目录运行 `npx wrangler pages dev dist --ip 127.0.0.1`。验收完成后停掉由 Agent 启动的进程（用户要求保留时再提供地址和停止方法）。
+`format:posts -- --check` 用于校验待发布文章均已分配永久 `articleId`（本地直接构建时会自动补全缺失的 `articleId`，CI 环境则仅校验不写入）。`deploy:pages:check` 只运行 Astro 构建和[产物检查](../../../integrations/build-output.ts)，不会联网访问 Cloudflare。之后可用 `npm run preview` 本地浏览；若需模拟 Pages 路由，可在没有 Worker 重定向干扰的独立目录运行 `npx wrangler pages dev dist --ip 127.0.0.1`。验收完成后停掉由 Agent 启动的进程（用户要求保留时再提供地址和停止方法）。
 
-**避免发布空站**：[Markdown 加载器](../../../src/content.config.ts)在目录不存在时会返回空集合，空搜索索引也能通过检查。按照[配置文件说明](../../../README.md#配置文件)核对本次构建使用的 `markdown.postsDir`、`markdown.pagesDir` 和实际文章文件（修改目录可通过[本机配置页](../configure-blog/SKILL.md)的「站点信息 → 内容源与开发」）。若博客应有文章，抽查几篇的标题、正文与搜索结果；缺失时先排查路径、大小写和 Git 跟踪状态。
+**避免发布空站**。若 `markdown.postsDir` 不存在，[构建会失败](../../../integrations/format-posts.ts)。已有的空文章目录可以通过检查，[独立页面目录](../../../src/content.config.ts) `markdown.pagesDir` 允许缺失。按[配置文件说明](../../../README.md#配置文件)核对目录和实际 `.md` 文件，抽查预期文章的标题、正文与搜索结果。缺失时先排查路径、大小写和 Git 跟踪状态。
 
 如果只需本地检查或预览，到这里即可结束。注意 `wrangler pages deploy` 没有 `--dry-run` 选项，分支预览会实际上传且[默认公开](https://developers.cloudflare.com/pages/configuration/preview-deployments/)。
 
