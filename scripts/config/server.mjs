@@ -23,6 +23,8 @@ const assets = new Map([
   ['/favicon.svg', ['../../public/favicon.svg', 'image/svg+xml']],
   ['/editor.css', ['editor.css', 'text/css']],
   ['/editor.js', ['editor.js', 'text/javascript']],
+  ['/shared/color.js', ['../../src/utils/color.js', 'text/javascript']],
+  ['/shared/layout.js', ['../../src/utils/layout.js', 'text/javascript']],
   ['/code-palettes.js', ['code-palettes.js', 'text/javascript']],
   ['/code-palettes.css', ['code-palettes.css', 'text/css']],
   ['/images.css', ['images.css', 'text/css']],

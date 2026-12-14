@@ -1,5 +1,5 @@
 /** 排版与入场动画共用当前列表的布局状态，按页面加载。 */
-import { masonryColumns } from './masonry';
+import { masonryColumns } from '../../utils/layout.js';
 
 class PostList extends HTMLElement {
   private heights = new WeakMap<Element, number>();

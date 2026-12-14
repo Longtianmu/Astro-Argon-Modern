@@ -1,4 +1,6 @@
 /** 本机配置页主脚本：表单绑定、ETag 并发校验、预览与保存。 */
+import { isNightTime } from '/shared/color.js';
+import { announcementSides, brandVisibility, masonryColumns } from '/shared/layout.js';
 import { renderCodePalettes } from './code-palettes.js';
 import { setupImages, updateImages, imagePreviewUrl } from './images.js';
 import { renderOrder, renderReading } from './reading.js';
@@ -194,9 +196,7 @@ function populate() {
 function applyAppearance() {
   const { theme, site } = draft;
   const clock = new Date().toTimeString().slice(0, 5);
-  const scheduled = theme.nightStart <= theme.nightEnd
-    ? clock >= theme.nightStart && clock < theme.nightEnd
-    : clock >= theme.nightStart || clock < theme.nightEnd;
+  const scheduled = isNightTime(clock, theme.nightStart, theme.nightEnd);
   const dark = previewDark ?? (theme.defaultColorMode === 'schedule' ? scheduled : theme.defaultColorMode === 'system'
     ? matchMedia('(prefers-color-scheme: dark)').matches
     : theme.defaultColorMode !== 'light');
@@ -244,7 +244,10 @@ function showPreview() {
   const sidebars = layout.mode === 'single' ? 0 : layout.mode === 'triple' ? 2 : 1;
   const width = layout.wideWidth || 1500;
   const listWidth = width - 280 * sidebars;
-  $('.mock-posts').dataset.columns = columns === 'masonry-auto' ? (listWidth > 1000 ? 'masonry-3' : 'masonry') : columns;
+  const cards = $('.mock-posts');
+  const count = masonryColumns(String(columns), listWidth, cards.childElementCount);
+  const masonry = { 1: '1', 2: 'masonry', 3: 'masonry-3' };
+  cards.dataset.columns = String(columns).startsWith('masonry') ? masonry[count] : columns;
   $('.mock-posts').style.setProperty('--list-gap', 100 * layout.masonryGap / width + 'cqw');
   $('.mock-posts').dataset.style = posts.cardStyle;
   $('.mock-posts').classList.toggle('with-cover', ['both', 'list'].includes(posts.cover));
@@ -253,11 +256,10 @@ function showPreview() {
     lines.classList.toggle('one-line', posts.excerptLines === 1);
   }
   $('.mock-nav').classList.toggle('masked', navbar.mask);
-  const logo = !['none', 'text'].includes(navbar.brandDisplay) && navbar.logo;
-  const text = ['both', 'text'].includes(navbar.brandDisplay) || (navbar.brandDisplay === 'auto' && !logo);
-  setImage('.mock-logo', logo || '');
-  $('.mock-nav b').textContent = text ? navbar.brandText || site.title : '';
-  $('.mock-nav b').hidden = !text;
+  const { showLogo, showText } = brandVisibility(navbar.brandDisplay, navbar.logo);
+  setImage('.mock-logo', showLogo ? navbar.logo : '');
+  $('.mock-nav b').textContent = showText ? navbar.brandText || site.title : '';
+  $('.mock-nav b').hidden = !showText;
   $('.mock-nav').classList.toggle('blur', navbar.blur);
   $('.mock-nav span').textContent = fallbackMenus ? '' : navbar.menus.map((item) => item.label).join('　');
   $('.hero').dataset.size = banner.size;
@@ -281,15 +283,16 @@ function showPreview() {
   $('.mock-footer').hidden = !draft.footer.text;
   $('.mock-footer').textContent = draft.footer.text;
   const { showAnnouncement, announcement, announcementPosition } = rightbar;
-  const inRight = layout.mode === 'triple' && announcementPosition !== 'left';
-  $('.mock-announcement').hidden = !showAnnouncement || inRight || announcementPosition === 'right';
+  const sides = announcementSides(showAnnouncement, announcementPosition);
+  const inRight = layout.mode === 'triple' && sides.right;
+  $('.mock-announcement').hidden = !sides.left || inRight;
   $('.mock-announcement b').textContent = announcement.title;
   $('.mock-announcement small').textContent = announcement.content;
-  const widget = (showAnnouncement && inRight && announcement.title) ||
+  const widget = (inRight && announcement.title) ||
     (rightbar.showCategories && '分类目录') || (rightbar.showTags && '标签云') || (rightbar.showRecentPosts && '近期文章');
   $('.mock-right').hidden = !widget;
   $('.mock-right b').textContent = widget || '';
-  $('.mock-right small').textContent = showAnnouncement && inRight ? announcement.content : '';
+  $('.mock-right small').textContent = inRight ? announcement.content : '';
   preview.showModal();
 }
 

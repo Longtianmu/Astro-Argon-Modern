@@ -4,7 +4,8 @@ import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { runnerImport } from 'vite';
 import rehypeRaw from 'rehype-raw';
 
-import { masonryColumns } from '../src/scripts/features/masonry.ts';
+import { announcementSides, brandVisibility, masonryColumns } from '../src/utils/layout.js';
+import { isNightTime } from '../src/utils/color.js';
 import { spaceCjk } from '../src/scripts/features/reading.ts';
 import { paginationItems } from '../src/utils/pagination.ts';
 import { formatPhpDate } from '../src/utils/date.ts';
@@ -27,6 +28,20 @@ const post = {
   metrics: { wordCount: 410, readingMinutes: 1.4 },
 };
 const ids = (meta) => meta.visible.map(({ id }) => id);
+
+test('配置器与页面共用品牌显隐、公告位置和跨午夜的定时模式', () => {
+  assert.deepEqual(brandVisibility('auto', ''), { showLogo: false, showText: true });
+  assert.deepEqual(brandVisibility('auto', '/logo.svg'), { showLogo: true, showText: false });
+  assert.deepEqual(brandVisibility('none', '/logo.svg'), { showLogo: false, showText: false });
+  assert.deepEqual(brandVisibility('both', '/logo.svg'), { showLogo: true, showText: true });
+  assert.deepEqual(announcementSides(true, 'auto'), { left: true, right: true });
+  assert.deepEqual(announcementSides(true, 'right'), { left: false, right: true });
+  assert.deepEqual(announcementSides(true, 'left'), { left: true, right: false });
+  assert.deepEqual(announcementSides(false, 'auto'), { left: false, right: false });
+  assert.deepEqual(['21:59', '22:00', '00:00', '05:59', '06:00'].map((t) => isNightTime(t, '22:00', '06:00')),
+    [false, true, true, true, false]);
+  assert.equal(isNightTime('12:00', '12:00', '12:00'), false);
+});
 
 test('瀑布流按内容区宽度区分单双列、固定三列、自动三列，列数不超过文章数', () => {
   assert.deepEqual([560, 640, 649, 650, 700, 1500].map((w) => masonryColumns('masonry', w, 8)), [1, 1, 1, 2, 2, 2]);

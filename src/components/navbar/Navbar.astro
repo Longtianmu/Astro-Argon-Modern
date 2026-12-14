@@ -1,5 +1,6 @@
 ---
 /** 顶栏与移动导航共用菜单和搜索配置。 */
+import { brandVisibility } from '@/utils/layout.js';
 import { withBase } from '@/utils/url';
 import siteConfig from '@/config';
 import type { MenuProps } from '@/components/navigation/menu';
@@ -17,8 +18,7 @@ export interface Props extends MenuProps {
 
 const { menus, groupAction, brandText } = Astro.props;
 const { logo, brandDisplay, brandLink, blur, mode, enableSearch, searchPlaceholder } = siteConfig.navbar;
-const showLogo = logo && !['none', 'text'].includes(brandDisplay);
-const showText = ['text', 'both'].includes(brandDisplay) || (brandDisplay === 'auto' && !logo);
+const { showLogo, showText } = brandVisibility(brandDisplay, logo);
 const Brand = brandLink ? 'a' : 'span';
 const noBanner = siteConfig.banner.size === 'hide';
 // 隐藏横幅时直接渲染滚动后的顶栏，避免换页后等到下一帧才收起。
