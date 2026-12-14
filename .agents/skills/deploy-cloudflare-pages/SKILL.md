@@ -19,7 +19,7 @@ CONTENT_SOURCE=markdown npm run check &&
 CONTENT_SOURCE=markdown npm run deploy:pages:check
 ```
 
-- `format:posts -- --check` 校验非草稿文章均已分配永久 `articleId`（本地直接执行 `npm run build` 会自动补写缺失 ID，CI 环境只做校验）。
+- `format:posts -- --check` 校验非草稿文章均已分配永久 `articleId`。本地与 CI 的检查和构建遇到缺失 ID 都会失败。需要补写时显式运行 `npm run format:posts`，并随文章提交。
 - `deploy:pages:check` 仅在本地执行静态构建与[产物检查](../../../integrations/build-output.ts)（校验 `index.html`、`rss.xml`、`atom.xml`、`sitemap.xml`、`robots.txt`、`search-index.json`、`pagefind/pagefind.js`、`pagefind/pagefind-entry.json`，并拒绝服务端文件、本地配置、密钥与符号链接）。
 - 本地验收可运行 `npm run preview`；若需模拟 Pages 路由行为，可在不含 Worker 配置干扰的独立目录运行 `npx wrangler pages dev dist --ip 127.0.0.1`。验收后停掉本次启动的后台进程（用户要求保留时再提供地址与停止方式）。
 

@@ -41,9 +41,9 @@ pinned: false                     # 可选，设为 true 时在首页列表置�
 
 ### 文章永久 ID
 
-新文章可省略 `articleId`。本地执行 `npm run build` 时，文章格式化脚本（`integrations/format-posts.ts`）会为缺失 ID 的非草稿文章自动向 Frontmatter 开头补写 `articleId: md/<UUID>`（跳过草稿与独立页面；`dev` 和 `check` 期间保持原文不变）。
+写作和开发预览时可先省略 `articleId`。仅显式运行 `npm run format` 或 `npm run format:posts` 才会给缺少 ID 的非草稿文章补写 `articleId: md/<UUID>`。草稿和独立页面不分配 ID。
 
-- **Git 自动发布**：提交前运行 `npm run format:posts` 将生成的 `articleId` 随文章一起提交；CI 环境只做校验，缺少 ID 会报错终止构建。
+- **检查与发布**　在本机和 CI 中，`npm run check` 与 `npm run build` 都只校验文章，缺少 ID、格式错误、重复或与迁移编号冲突时直接失败。仅检查 ID 可运行 `npm run format:posts -- --check`。请将补写的 ID 随文章一起提交。
 - **迁移与改名**：重命名、移动文件或调整分类/日期时保留原 `articleId`；复制旧文写新文章时请删除副本的 `articleId` 与 `wordpress_id`。从 WordPress 迁移时可写 `articleId: wp/42` 或保留 `wordpress_id: 42` 由格式化脚本自动转换。
 - 菜单中的 `post` 引用、详情页 `data-article-id` 与搜索索引均使用同一永久 ID，文章改址后菜单链接自动更新。
 

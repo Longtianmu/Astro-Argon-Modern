@@ -40,7 +40,7 @@ description: "使用本机配置页编辑 Astro 博客的 site.settings.json。�
 
 - **外观与响应式**：建议使用隐私窗口检查，避免访客本地缓存干扰。三栏布局需 ≥ 1101 px，普通双列列表需 ≥ 768 px；[瀑布流](../../../src/scripts/features/masonry.ts)按主栏可用宽度自适应列数。若左下角开发测试面板覆盖了设置，点击「清除预览覆盖」恢复。
 - **环境变量覆盖**：配置页读取 `development` 模式环境。若 `.env*` 或 `.dev.vars*` 设置了 `CONTENT_SOURCE` 或 `WP_CACHE_TTL`，对应控件在界面中会被标记覆盖并隐藏/锁定。生产构建实际使用的内容源可通过 `npm run --silent deploy:plan` 核对。
-- **Markdown**：`markdown.postsDir` 必须存在（空目录可通过检查），`markdown.pagesDir` 允许缺失。核对目录内的 `.md` 文件及菜单链接；本地构建会自动补写缺失的[文章永久 ID](../../../content/posts/docs-content-and-wordpress.md#文章永久-id)。
+- **Markdown**　`markdown.postsDir` 必须存在（空目录可通过检查），`markdown.pagesDir` 允许缺失。核对目录内的 `.md` 文件及菜单链接。检查与构建遇到缺少[文章永久 ID](../../../content/posts/docs-content-and-wordpress.md#文章永久-id) 的非草稿会失败，只能显式执行 `npm run format:posts` 补写。
 - **WordPress**：配置页「站点地址」填博客对外访问的网址；源站地址与凭据按 [WordPress 说明](../../../content/posts/docs-content-and-wordpress.md#2-对接-wordpress)写在环境变量中，切勿写入配置页或日志。`wordpress.navigation` 默认优先读取源站菜单并在缺失时各自回退到本地菜单，设为「只使用本地菜单」则同时切换顶栏与侧栏。动态预览会请求源站，隔离测试请使用模拟数据并注明验证范围。
 
 交付时说明实际修改并保存的字段、验证结果及仍受环境变量覆盖的选项，停掉本次启动且无需保留的后台进程。如需部署，按[部署入口](../deploy-cloudflare/SKILL.md)继续。

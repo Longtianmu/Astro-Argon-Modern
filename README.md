@@ -27,18 +27,18 @@ npm run config
 npm run dev -- --background
 ```
 
-将本地图片放入 `public/` 后，可在配置页直接选取站内图片；在 `content/posts/` 下新增 `.md` 文章、在 `content/pages/` 下新增 `.md` 独立页面即可开始写作（构建前可用 `npm run format:posts` 自动补写永久 `articleId`）。
+将本地图片放入 `public/` 后，可在配置页直接选取站内图片；在 `content/posts/` 下新增 `.md` 文章、在 `content/pages/` 下新增 `.md` 独立页面即可开始写作。新文章缺少永久 `articleId` 时，请在检查或构建前运行 `npm run format:posts` 并提交生成的 ID。
 
 ### 常用命令
 
 | 命令 | 说明 |
 | --- | --- |
 | `npm run config` | 启动本机配置页（支持 `-- --no-open`、`-- --port <端口>`；macOS 也可双击 [配置博客.command](配置博客.command)） |
-| `npm run format:posts` | 为待发布的 Markdown 文章补写永久 `articleId`，加 `-- --check` 仅校验 |
+| `npm run format` 或 `npm run format:posts` | 显式为待发布的 Markdown 文章补写永久 `articleId`，加 `-- --check` 仅校验 |
 | `npm run dev -- --background` | 后台启动开发服务器；用 `npm run astro -- dev status` / `logs` / `stop` 管理 |
-| `npm run check` | 运行 Astro 与 TypeScript 类型检查 |
+| `npm run check` | 检查 Astro 与 TypeScript，在 Markdown 模式下同时校验文章永久 ID，不改写文章 |
 | `npm test` | 运行单元测试与构建产物校验 |
-| `npm run build` | 按当前内容源构建到 `dist/`（本地 Markdown 构建会补写缺失的 `articleId`） |
+| `npm run build` | 按当前内容源构建到 `dist/`。Markdown 文章缺少永久 ID、格式不合法或冲突时构建失败，不改写文章 |
 | `npm run preview` | 本地预览最近一次构建产物（Markdown 走 Astro，WordPress 走本地 Wrangler） |
 | `npm run deploy:plan` | 输出当前内容源对应的部署平台与本地检查命令 |
 | `npm run deploy:pages:check` | 仅在本地执行 Markdown 静态构建与产物完整性校验 |
@@ -66,7 +66,7 @@ npm run dev -- --background
 ├── .agents/skills/        # 内置 Agent Skills（配置、Cloudflare Pages/Workers 与静态托管）
 ├── .github/workflows/     # GitHub Actions 工作流
 ├── content/               # 本地 Markdown 文章（posts/）与独立页面（pages/），含项目文档
-├── integrations/          # Astro 构建集成（永久 ID 补写、Pagefind 索引、构建产物校验）
+├── integrations/          # Astro 构建集成（永久 ID 校验、Pagefind 索引、构建产物校验）
 ├── public/                # 原样复制的静态资源、加载占位动画（public-loaders/）与 _headers
 ├── scripts/               # 本机配置服务（config/）、Cloudflare 部署（cloudflare.mjs）与文章格式化
 ├── src/                   # 主题源码（components/、config/、content-sources/、pages/、scripts/、styles/ 等）

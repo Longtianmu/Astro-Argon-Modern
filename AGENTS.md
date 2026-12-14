@@ -36,7 +36,7 @@
 
 只改动静态站时，运行 `CONTENT_SOURCE=markdown npm run check` 与 `CONTENT_SOURCE=markdown npm run build`。需要时用 `npm run preview` 核对首页、Pagefind、`/search-index.json` 及[订阅与站点地图](content/posts/docs-getting-started-and-config.md#订阅与站点地图)。本地静态验证无需 Cloudflare 登录或 WordPress 凭据。
 
-本地 Markdown 构建（含 `deploy:pages:check`）会为缺少[永久 ID](content/posts/docs-content-and-wordpress.md#文章永久-id) 的非草稿文章补写 `articleId`。仅校验 ID 时使用 `npm run format:posts -- --check`；需要构建且保持原文不变时请在副本中验证。CI 构建遇到缺失 ID 会报错。
+Markdown 的 `check` 和 `build`（含 `deploy:pages:check`）只检查[永久 ID](content/posts/docs-content-and-wordpress.md#文章永久-id)，非草稿文章缺少 ID、格式错误或冲突时直接失败，不改写原文。仅校验 ID 可运行 `npm run format:posts -- --check`。仅显式运行 `npm run format` 或 `npm run format:posts` 才会补写缺失的 ID。
 
 修改共享逻辑时，在不含真实凭据、`.env` 与 `.dev.vars` 的干净副本中运行[测试](tests/)并依次验证两种模式：
 

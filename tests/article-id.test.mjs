@@ -7,6 +7,7 @@ import test from 'node:test';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { runnerImport } from 'vite';
 
+import { checkPosts } from '../integrations/check-posts.ts';
 import { formatPosts } from '../integrations/format-posts.ts';
 import { testAliases } from './fixtures/config.mjs';
 
@@ -29,7 +30,7 @@ test('草稿发布后分配一次永久 ID，移动、改名、改日期和重�
   assert.equal(read(file), source);
   const published = source.replace('draft: true', 'draft: false');
   writeFileSync(file, published);
-  assert.throws(() => formatPosts(dir, true), /npm run format:posts/);
+  assert.throws(() => checkPosts(dir), /npm run format:posts/);
   assert.equal(read(file), published);
   assert.equal(formatPosts(dir), 1);
   const assigned = id(file);
@@ -41,7 +42,7 @@ test('草稿发布后分配一次永久 ID，移动、改名、改日期和重�
   const updated = read(moved).replace('2026-01-01', '2026-02-02').replace('文章', '新标题');
   writeFileSync(moved, updated);
   assert.equal(formatPosts(dir), 0);
-  assert.equal(formatPosts(dir, true), 0);
+  checkPosts(dir);
   assert.equal(read(moved), updated);
   assert.equal(id(moved), assigned);
 });
@@ -54,6 +55,9 @@ test('迁移文章使用原 WordPress ID，保留已有永久 ID 和 TOML 格式
   writeFileSync(legacy, markdown('wordpress_id: 42'));
   writeFileSync(manual, markdown('articleId: md/astro-start'));
   writeFileSync(toml, '+++\ntitle = "其他"\npublishedAt = 2026-01-02\n+++\n正文');
+  assert.throws(() => checkPosts(dir), /legacy.md[\s\S]*other.md/);
+  assert.equal(read(legacy), markdown('wordpress_id: 42'));
+  assert.equal(id(toml), undefined);
   assert.equal(formatPosts(dir), 2);
   assert.equal(id(legacy), 'wp/42');
   assert.equal(id(manual), 'md/astro-start');
@@ -72,6 +76,7 @@ test('发现重复、迁移冲突或格式错误时，整批校验失败且不�
     ['wordpress_id: -2', /正整数/],
   ]) {
     writeFileSync(join(dir, 'b.md'), markdown(fields));
+    assert.throws(() => checkPosts(dir), error);
     assert.throws(() => formatPosts(dir), error);
     assert.equal(read(first), markdown('wordpress_id: 42'));
   }

@@ -17,7 +17,7 @@ import { loadEnv } from 'vite';
 
 import { buildOutputIntegration } from './integrations/build-output.ts';
 import { codeThemePlugin } from './integrations/code-themes.ts';
-import { formatPosts } from './integrations/format-posts.ts';
+import { checkPosts } from './integrations/check-posts.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
 import { siteConfig, siteConfigSchema } from './src/config/index.ts';
 import { devVarsFile, settingsFile } from './src/config/site-files.ts';
@@ -61,15 +61,14 @@ export default defineConfig({
     name: 'site-settings',
     hooks: {
       // 首次保存也要重新选择配置文件、内容源和适配器。
-      'astro:config:setup': ({ addWatchFile, command, config, logger, updateConfig }) => {
+      'astro:config:setup': ({ addWatchFile, command, config, updateConfig }) => {
         addWatchFile(settingsFile);
         // 草稿和测试面板仅供开发服务器使用，构建时不受外部 NODE_ENV 影响。
         updateConfig({ vite: { define: { 'import.meta.env.DEV_SERVER': command === 'dev' } } });
-        if (wordpress || command !== 'build') return;
-        const directory = fileURLToPath(new URL(siteConfig.markdown.postsDir, config.root));
-        const ci = Boolean(process.env.CI && process.env.CI !== 'false') || Boolean(process.env.CF_PAGES || process.env.VERCEL);
-        const count = formatPosts(directory, ci);
-        if (count) logger.info('已为 ' + count + ' 篇文章写入 articleId，请随文章一起提交。');
+        // astro check 通过 sync 加载集合。检查和构建都只读，开发时允许先写文章再分配 ID。
+        if (!wordpress && (command === 'build' || command === 'sync')) {
+          checkPosts(fileURLToPath(new URL(siteConfig.markdown.postsDir, config.root)));
+        }
       },
     },
   }, wordpress ? {
