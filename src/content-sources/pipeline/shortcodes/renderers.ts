@@ -2,10 +2,8 @@
 import type { Element, ElementContent, Properties } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 
-import { t } from '../../../utils/i18n.ts';
-import { renderSettings } from '../render-settings.ts';
+import type { Translate, ShortcodeOptions } from '../render-settings.ts';
 import { resolveIconSvg } from '../../../icons/index.ts';
-import { formatPhpDate } from '../../../utils/date.ts';
 import { h, isBlock, textNode } from '../hast.ts';
 import {
   normalizeShortcodeColor,
@@ -45,7 +43,7 @@ export function createIconNode(rawName?: string): Element | null {
   return structuredClone(node);
 }
 
-function resolveCollapseMeta(attrs: Record<string, string>): {
+function resolveCollapseMeta(attrs: Record<string, string>, t: Translate): {
   color: ShortcodeColor | 'grey' | 'none';
   isOpen: boolean;
   title: string;
@@ -77,8 +75,9 @@ function resolveCollapseMeta(attrs: Record<string, string>): {
 export function renderCollapseHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
+  t: Translate,
 ): Element {
-  const { color, isOpen, headerChildren } = resolveCollapseMeta(attrs);
+  const { color, isOpen, headerChildren } = resolveCollapseMeta(attrs, t);
   const className = ['argon-collapse', `argon-sc-${color}`];
   if (parseBooleanAttr(attrs.showleftborder)) className.push('argon-collapse-bordered');
 
@@ -133,7 +132,8 @@ export function renderAdmonitionHast(
 
 function resolveAlertMeta(
   attrs: Record<string, string>,
-  isWarning = false,
+  isWarning: boolean,
+  t: Translate,
 ): {
   color: ShortcodeColor;
   iconNode: Element | null;
@@ -152,9 +152,10 @@ function resolveAlertMeta(
 export function renderAlertHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
-  isWarning = false,
+  isWarning: boolean,
+  t: Translate,
 ): Element {
-  const { color, iconNode, title } = resolveAlertMeta(attrs, isWarning);
+  const { color, iconNode, title } = resolveAlertMeta(attrs, isWarning, t);
 
   const bodyChildren: ElementContent[] = [];
   if (title) {
@@ -228,6 +229,7 @@ export function renderLabelHast(
 export function renderProgressbarHast(
   attrs: Record<string, string>,
   content: ElementContent[],
+  t: Translate,
 ): Element {
   const color = normalizeShortcodeColor(attrs.color, 'indigo');
   const rawValue = Number.parseFloat(attrs.progress ?? attrs.value ?? '100');
@@ -306,6 +308,7 @@ export function renderTimelineHast(entries: TimelineEntry[]): Element {
 export function renderHiddenHast(
   attrs: Record<string, string>,
   innerChildren: ElementContent[],
+  t: Translate,
 ): Element {
   const mode = (attrs.type || '').trim().toLowerCase() === 'background'
     ? 'background'
@@ -437,9 +440,8 @@ export function renderAudioHast(attrs: Record<string, string>): Element {
 export function renderPostTimeHast(
   kind: 'published' | 'modified',
   format: string,
-  dateValue?: Date | string | number,
+  formatted: string,
 ): Element {
-  const formatted = formatPhpDate(dateValue, format);
   const props: Properties = {
     className: ['argon-post-time'],
     dataTimeKind: kind,
@@ -476,6 +478,7 @@ export function renderRefSupHast(index: number, occurrence: number): Element {
 /** 汇总文末参考文献列表，同一 ID 被多次引用时会逐个输出回链。 */
 export function renderReferencesSectionHast(
   references: ReferenceEntry[],
+  { t, referenceTitle }: Pick<ShortcodeOptions, 't' | 'referenceTitle'>,
 ): Element {
   const items = references.map((ref) => {
     const backLinks: ElementContent[] = ref.occurrences > 1 ? [textNode('^')] : [];
@@ -507,7 +510,6 @@ export function renderReferencesSectionHast(
     );
   });
 
-  const { referenceTitle } = renderSettings();
   return h(
     'section',
     {

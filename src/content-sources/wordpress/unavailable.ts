@@ -6,8 +6,6 @@ import { withoutBase } from '../../utils/url.ts';
 import { ContentUnavailable } from '../errors.ts';
 import { isAssetPath } from './links.ts';
 
-export { ContentUnavailable as WordPressUnavailable };
-
 export const onRequest: MiddlewareHandler = async ({ url, request, routePattern }, next) => {
   try {
     // 静态资源和媒体代理有独立入口，缺失的文件不必再查页面目录。

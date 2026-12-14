@@ -1,6 +1,3 @@
-/**
- * Argon 短代码解析与渲染插件统一导出入口。
- */
-
-export { rehypeArgonShortcodes } from './rehype-shortcodes.ts';
+/** Markdown 插件与 WordPress 适配器共用的短代码入口。 */
+export { expandArgonShortcodes, prepareMarkdownShortcodes, type ShortcodeDates } from './rehype-shortcodes.ts';
 export { remarkArgonShortcodes } from './remark-shortcodes.ts';

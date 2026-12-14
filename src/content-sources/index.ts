@@ -173,21 +173,23 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
     posts = data.chronological;
     if (siteConfig.search.includePages) pages = await source.loadSearchPages(data.pages ?? []);
   }
-  const entries: SearchEntry[] = posts.map((post) => ({
-    type: 'post',
-    articleId: post.articleId,
-    card: searchCard(post),
-    cover: hasCover(postOptions(post).cover, false) ? post.cover : undefined,
-    title: post.title,
-    href: routeHref(post.href),
-    // 两种内容源均已选好摘要。检索正文还包含代码，不能用它再次生成摘要。
-    excerpt: post.excerpt,
-    date: post.dateSegment,
-    categories: post.categories.map((term) => term.name),
-    tags: post.tags.map((term) => term.name),
-    plainText: post.plainText ?? '',
-  }));
-  for (const page of pages) entries.push({ ...page, href: routeHref(page.href), type: 'page', date: '', categories: [], tags: [] });
+  const entries: SearchEntry[] = posts.map((post) => {
+    const options = postOptions(post);
+    return {
+      type: 'post',
+      articleId: post.articleId,
+      card: searchCard(post, options),
+      cover: hasCover(options.cover, false) ? post.cover : undefined,
+      title: post.title,
+      href: routeHref(post.href),
+      // 两种内容源均已选好摘要。检索正文还包含代码，不能用它再次生成摘要。
+      excerpt: post.excerpt,
+      categories: post.categories.map((term) => term.name),
+      tags: post.tags.map((term) => term.name),
+      plainText: post.plainText ?? '',
+    };
+  });
+  for (const page of pages) entries.push({ ...page, href: routeHref(page.href), type: 'page', categories: [], tags: [] });
   return entries;
 }
 

@@ -15,18 +15,17 @@ import { decodeSegment, routeHref, withBase, withBaseSrcset } from '@/utils/url'
 import { displayTitle, hasCover, pageOptions } from './display';
 import { searchCard } from './post-meta';
 import { articleSummary } from './pipeline/summary';
-import type { ArticleMetadata } from './pipeline/render-settings';
+import { readArticleMetadata } from './pipeline/article-metadata';
 import { publicHtml } from '@/server/public-html';
 import { resolvePosts } from './taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from './types';
 
 function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false) {
   const html = entry.rendered?.html ?? '';
-  const { excerptText, plainText, metrics, hasSpoiler } = articleSummary(fromHtml(html, { fragment: true }), includeCode);
+  const { excerptText, plainText, metrics, hasSpoiler } = articleSummary(fromHtml(html, { fragment: true }), siteConfig.posts, includeCode);
   // 含遮罩的文章只使用排除隐藏内容后的统计，避免通过字数暴露剧透。
   if (metrics.argon && !hasSpoiler) {
-    const fields = entry.rendered?.metadata?.frontmatter as ArticleMetadata | undefined;
-    metrics.argon.source = fields?.argonSourceCounts;
+    metrics.argon.source = readArticleMetadata(entry.rendered?.metadata)?.sourceCounts;
   }
   return { excerpt: entry.data.excerpt ?? buildExcerptFromPlain(excerptText, siteConfig.posts.excerptLength), plainText, metrics };
 }
@@ -37,6 +36,11 @@ async function coverInfo({ cover, coverSrcset }: CollectionEntry<'posts' | 'page
     return { cover: image.src, coverSrcset: image.srcSet.attribute };
   }
   return { cover: withBase(cover), coverSrcset: withBaseSrcset(coverSrcset) };
+}
+
+// 搜索与详情都按独立页的生效设置决定是否为本地图像生成封面尺寸。
+function pageCover(data: CollectionEntry<'pages'>['data']) {
+  if (hasCover(pageOptions(data.display).cover, true)) return coverInfo(data);
 }
 
 async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
@@ -124,11 +128,11 @@ export async function loadSearchPages(pages: PageItem[]): Promise<SearchPage[]> 
   return Promise.all(pages.map(async ({ id, href }) => {
     const entry = await getEntry('pages', id);
     if (!entry) throw new Error('找不到 Markdown 页面：' + id);
-    const image = hasCover(pageOptions(entry.data.display).cover, true) && await coverInfo(entry.data);
+    const image = await pageCover(entry.data);
     const { title, author, publishedAt, updatedAt, display } = entry.data;
     const { metrics, excerpt, plainText } = summary(entry, true);
-    const card = searchCard({ href, title, metrics, author, publishedAt, updatedAt, display }, true);
-    return { href, title: displayTitle(title), excerpt, plainText, card, cover: image ? image.cover : undefined };
+    const card = searchCard({ href, title, metrics, author, publishedAt, updatedAt, display }, pageOptions(display));
+    return { href, title: displayTitle(title), excerpt, plainText, card, cover: image?.cover };
   }));
 }
 
@@ -140,6 +144,6 @@ export async function renderPage(id: string, data: ContentRoutes) {
   const { excerpt, metrics } = summary(entry);
   return {
     title: displayTitle(title), author, publishedAt, updatedAt, display,
-    excerpt, metrics, Content, headings, hasMath: hasMath(entry), ...await coverInfo(entry.data),
+    excerpt, metrics, Content, headings, hasMath: hasMath(entry), ...await pageCover(entry.data),
   };
 }

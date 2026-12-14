@@ -28,7 +28,7 @@ export function prepareReferences(tree: Root): boolean {
     const note = parseWordPressFragment(String(node.properties.dataContent));
     node.children = note.children.filter((part) => part.type !== 'doctype');
     node.data ??= { position: {} };
-    node.data.argonReference = id;
+    node.data.argonReference = 'wp:' + id;
     found = true;
   }
   return found;

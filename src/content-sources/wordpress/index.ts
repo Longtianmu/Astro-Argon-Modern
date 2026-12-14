@@ -4,7 +4,7 @@ import { pageHref } from '@/routes';
 import { decodeSegment } from '@/utils/url';
 
 import { wordpressArticleId } from '@/utils/article-id';
-import { displayTitle, hasCover, postOptions } from '../display';
+import { displayTitle, hasCover, pageOptions, postOptions } from '../display';
 import { firstArticleImage } from '../pipeline/hast';
 import { ContentUnavailable } from '../errors';
 import { resolvePosts } from '../taxonomy';
@@ -13,7 +13,7 @@ import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, Sourc
 import { bindSnapshot, loadBodies, loadPageBody, type Snapshot, type WordPressContent } from './bodies';
 import { invalidateMetadata, readCache, writeCache } from './cache';
 import { pageSize, requestPublished } from './client';
-import { isAssetPath, mediaUrl } from './links';
+import { isAssetPath, mediaUrl, type LinkedPost } from './links';
 import { featuredImage } from './media';
 import { loadMenuDocument, resolveMenus } from './navigation';
 import { plainText } from './plain-text';
@@ -102,7 +102,7 @@ async function listPublished<T extends Pick<WordPressPost, 'id' | 'content'>>(
 }
 
 /** 作者和词条可独立改名。沿用旧目录会使搜索卡片上的新作者链接指向不存在的归档。 */
-function samePostMetadata(previous: PostItem, current: PostItem) {
+function samePostMetadata(previous: LinkedPost, current: LinkedPost) {
   const sameTerms = (oldTerms: TaxonomyRef[], terms: TaxonomyRef[]) =>
     oldTerms.length === terms.length && oldTerms.every(({ name, href }, i) =>
       name === terms[i].name && href === terms[i].href);
@@ -217,7 +217,7 @@ export async function loadSearchPages(): Promise<SearchPage[]> {
     const { frontPage, href } = pageRoute(page);
     const info = contentInfo(page);
     const { firstImage, metrics, ...fields } = searchFields(page.content.rendered, info);
-    const card = searchCard({ ...info, href, metrics }, true);
+    const card = searchCard({ ...info, href, metrics }, pageOptions());
     const featured = page._embedded?.['wp:featuredmedia']?.[0];
     const image = featured?.source_url && featuredImage(featured, new URL(page.link), mediaProxy).cover;
     const cover = siteConfig.pages.showCover && (image ||
@@ -277,7 +277,7 @@ export async function loadIndex(): Promise<CachedIndex> {
   return index;
 }
 
-type CoverPost = Pick<PostItem, 'articleId' | 'cover' | 'display' | 'sourceUrl'>;
+type CoverPost = Pick<LinkedPost, 'articleId' | 'cover' | 'display' | 'sourceUrl'>;
 
 // 缓存第一张候选图的来源，逐篇选项、代理地址变化后仍按本次请求的配置决定是否展示。
 function searchPreview(post: CoverPost, { firstImage, ...fields }: ReturnType<typeof searchFields>) {
@@ -314,7 +314,7 @@ async function renderArticle(body: string, link: string, post: ArticleInfo, rout
   return parseArticle(body, link, post, routes, mediaProxy, highlight, renderMath, autoCover);
 }
 
-export async function renderPost(post: PostItem, data: ContentRoutes, related: PostItem[] = []) {
+export async function renderPost(post: LinkedPost, data: ContentRoutes, related: PostItem[] = []) {
   // 仅为开启了首图封面的推荐项取正文，和当前文章合并成同一次批量请求。
   const missing = related.filter((item) => needsCover(item, false));
   const { bodies, changed } = await loadBodies([post, ...missing]);

@@ -2,6 +2,7 @@
 import { Buffer } from 'node:buffer';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+import { wordpressMediaRoute } from '@/routes';
 import { parseHttpUrl, routeHref } from '@/utils/url';
 
 import { fetchOrigin } from './client';
@@ -9,7 +10,7 @@ import { isPublicPath } from './links';
 import { getRuntime } from './runtime';
 
 const day = 86_400_000;
-const prefix = routeHref('/wp-media/');
+const prefix = routeHref(wordpressMediaRoute + '/');
 
 let key: Buffer | undefined;
 function mediaKey() {

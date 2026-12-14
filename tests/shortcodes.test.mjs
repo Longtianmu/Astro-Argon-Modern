@@ -7,6 +7,9 @@ import rehypeRaw from 'rehype-raw';
 import { runnerImport } from 'vite';
 
 import siteConfig from '../src/config/index.ts';
+import { readArticleMetadata } from '../src/content-sources/pipeline/article-metadata.ts';
+import { createRenderContext } from '../src/content-sources/pipeline/render-settings.ts';
+import { articleSummary } from '../src/content-sources/pipeline/summary.ts';
 import { siteTimeZone } from '../src/config/site.config.ts';
 import { buildExcerptFromPlain, readingMetrics } from '../src/utils/text.ts';
 import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
@@ -14,11 +17,12 @@ import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
 const config = { configFile: false, envDir: false, resolve: { alias: testAliases } };
 const { module: shortcodes } = await runnerImport('./src/content-sources/pipeline/shortcodes/index.ts', config);
 const { module: wordpress } = await runnerImport('./src/content-sources/wordpress/html.ts', config);
-const { module: summary } = await runnerImport('./src/content-sources/pipeline/summary.ts', config);
+const { module: { rehypeArticle } } = await runnerImport('./src/content-sources/pipeline/rehype-article.ts', config);
+const render = createRenderContext(siteConfig);
 const markdown = await createMarkdownProcessor({
   smartypants: false,
   remarkPlugins: [shortcodes.remarkArgonShortcodes],
-  rehypePlugins: [rehypeRaw, shortcodes.rehypeArgonShortcodes],
+  rehypePlugins: [rehypeRaw, () => rehypeArticle(render)],
 });
 const nativeMarkdown = await createMarkdownProcessor({ smartypants: false, rehypePlugins: [rehypeRaw] });
 const dates = { publishedAt: new Date('2025-12-31T16:00:00Z') };
@@ -77,7 +81,7 @@ test('Markdown 配对遮罩能包住列表、引用、GFM 表格和网址，结�
   for (const block of ['- 列表', '> 引用', '| 表头 |\n| --- |\n| 表格 |', 'https://example.com']) {
     const html = await sources.Markdown('[spoiler]\n\n' + block + '\n[/spoiler]\n后文');
     assert.match(html, /<argon-hidden [^>]*data-pagefind-ignore=.*<\/(?:ul|blockquote|table|p)>.*<\/argon-hidden>\s*<p>后文<\/p>/s);
-    assert.equal(summary.articleSummary(fromHtml(html, { fragment: true }), true).plainText, '后文');
+    assert.equal(articleSummary(fromHtml(html, { fragment: true }), siteConfig.posts, true).plainText, '后文');
   }
 });
 
@@ -199,8 +203,8 @@ for (const [name, render] of Object.entries(sources)) {
   test(name + ' 略过短代码只影响自动摘要，搜索文字和阅读统计不变', async () => {
     const html = await render('首段\n\n[alert]提示内容[/alert]\n\n[admonition]重点内容[/admonition]\n\n末段 <code>demo</code>');
     const tree = fromHtml(html, { fragment: true });
-    const full = summary.articleSummary(tree, true, 'text');
-    const omit = summary.articleSummary(tree, true, 'omit');
+    const full = articleSummary(tree, { ...siteConfig.posts, excerptShortcodes: 'text' }, true);
+    const omit = articleSummary(tree, { ...siteConfig.posts, excerptShortcodes: 'omit' }, true);
     assert.match(full.excerptText, /提示内容.*重点内容/);
     assert.equal(omit.excerptText, '首段 末段');
     assert.match(omit.plainText, /提示内容.*重点内容.*demo/);
@@ -239,7 +243,7 @@ test('首图按实际展开的正文选择，忽略遮罩、头像与脚注，�
     '![正文](./first.png)',
     '![随后](/later.png)',
   ].join('\n\n'), { frontmatter: {}, fileURL: new URL('sample.md', import.meta.url) });
-  assert.equal(metadata.frontmatter.argonFirstImage, './first.png');
+  assert.equal(readArticleMetadata(metadata).firstImage, './first.png');
   assert.ok(metadata.localImagePaths.includes('./first.png'));
 });
 
@@ -251,16 +255,16 @@ test('自动摘要按码点截取，不拆分非 BMP 文字', () => {
 test('检索可收录行内代码和整段代码，摘要和阅读统计保持不变', () => {
   const html = '<p>正文 <code>sampleId</code></p><pre><code>runExample()</code></pre><script>ignore()</script>';
   const tree = fromHtml(html, { fragment: true });
-  const result = summary.articleSummary(tree, true);
+  const result = articleSummary(tree, siteConfig.posts, true);
   assert.equal(result.plainText, '正文 sampleId runExample()');
   assert.equal(result.text, '正文');
-  assert.deepEqual(result.metrics, summary.articleSummary(tree).metrics);
+  assert.deepEqual(result.metrics, articleSummary(tree, siteConfig.posts).metrics);
 });
 
 test('Argon 正文按展开前的短代码计数，列表只计上标并保留行内格式的分词边界', async () => {
   const { code, metadata } = await markdown.render('前[ref]一<strong>二</strong>[/ref]后', { frontmatter: {} });
-  const { metrics } = summary.articleSummary(fromHtml(code, { fragment: true }));
-  assert.deepEqual(metadata.frontmatter.argonSourceCounts, { han: 4, words: 6, lines: 0 });
+  const { metrics } = articleSummary(fromHtml(code, { fragment: true }), siteConfig.posts);
+  assert.deepEqual(readArticleMetadata(metadata).sourceCounts, { han: 4, words: 6, lines: 0 });
   assert.deepEqual(metrics.argon.list, { han: 2, words: 3, lines: 0 });
   assert.equal(metrics.wordCount, 4);
 });
@@ -269,7 +273,7 @@ test('汉字、单词和代码行分别按设定速度估算阅读时长，不�
   const text = '文'.repeat(120) + ' example'.repeat(20);
   const code = 'line();\n'.repeat(4);
   const tree = fromHtml(`<p>${text}</p><pre><code>${code}</code></pre>`, { fragment: true });
-  const { argon, ...metrics } = summary.articleSummary(tree).metrics;
+  const { argon, ...metrics } = articleSummary(tree, siteConfig.posts).metrics;
   assert.deepEqual(argon.list, { han: 120, words: 21, lines: 4 });
   assert.deepEqual(metrics, readingMetrics(text, 4, siteConfig.posts.readingSpeed));
   assert.equal(metrics.wordCount, 144);
@@ -507,7 +511,7 @@ for (const [name, render] of Object.entries(sources)) {
 
   test(name + ' hide_reading_time 只隐藏阅读时间，代码示例不生效', async () => {
     const html = await render('测试[hide_reading_time][/hide_reading_time]');
-    const result = summary.articleSummary(fromHtml(html, { fragment: true }));
+    const result = articleSummary(fromHtml(html, { fragment: true }), siteConfig.posts);
     assert.equal(result.metrics.hideReadingTime, true);
     assert.equal(result.metrics.wordCount, 2);
     assert.doesNotMatch(html, /\[hide_reading_time/);

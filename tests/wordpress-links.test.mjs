@@ -23,13 +23,13 @@ const pages = [
 ];
 const links = wordpressLinks([post], pages, origin);
 
-test('正文和菜单将 WordPress 旧版地址、查询参数、父分类与旧首分类映射到当前路由', () => {
+test('正文和菜单按源站地址、查询参数、父分类和当前文章路径映射路由与锚点', () => {
   for (const [source, expected] of [
     ['/?p=1', post.href],
     ['/?utm=1&p=1', post.href + '?utm=1'],
     ['/2026/01/entry/?utm=1', post.href + '?utm=1'],
-    ['/other/2026-01-24/entry', post.href],
-    ['/未分类/2026-01-24/entry/', post.href],
+    [post.href, post.href],
+    [post.href + '?ref=menu', post.href + '?ref=menu'],
     ['/?page_id=12&lang=zh', '/pages/12?lang=zh'],
     ['/projects/info/', '/pages/12'],
     ['/?cat=20', '/categories/tech'],
@@ -88,13 +88,16 @@ test('正文和菜单中的搜索与日期归档链接保留额外参数，区�
   assert.equal(links.href('https://outside.invalid/?p=1'), 'https://outside.invalid/?p=1');
 });
 
-test('正文和菜单保留当前地址以及没有唯一匹配的旧链接', () => {
-  for (const path of [post.href, '/other/2025-01-24/entry', '/other/2026-01-24/missing', '/2026/13/', '/?p=99']) {
+test('日期与短名相同也不猜测文章所属分类，源站明确提供的链接优先', () => {
+  const other = '/other/2026-01-24/entry';
+  for (const path of [other, other + '?ref=menu#part', encodeURI('/未分类/2026-01-24/entry/'),
+    '/other/2025-01-24/entry', '/other/2026-01-24/missing', '/2026/13/', '/?p=99']) {
     assert.equal(links.href(path), path);
   }
-  const duplicate = wordpressLinks([post, { ...post, id: '2', href: '/other/2026-01-24/entry' }], pages, origin);
-  const path = encodeURI('/未分类/2026-01-24/entry');
-  assert.equal(duplicate.href(path), path);
+  const explicit = wordpressLinks([{ ...post, sourceUrl: wordpressOrigin + other }],
+    [{ ...pages[0], sourceUrl: wordpressOrigin + post.href }], origin);
+  assert.equal(explicit.href(other + '#part'), post.href + '#wp-part');
+  assert.equal(explicit.href(post.href), pages[0].href);
 });
 
 test('直接访问旧查询参数仍执行首页，未匹配的旧路径保留原始 404，均不额外回源', async (t) => {
@@ -134,18 +137,13 @@ test('未命中的静态资源直接返回 404，不读取页面目录', async (
   }
 });
 
-test('正文和菜单优先识别 search 分类中的文章路径，失效或歧义地址保留原文', () => {
+test('search 分类中的文章路径不会误转成搜索，当前文章才转换锚点', () => {
   const path = '/search/2026-01-24/entry';
   const entry = { ...post, categories: [...post.categories, category(23, 'search')] };
   const current = { ...entry, id: '2', href: path, sourceUrl: wordpressOrigin + '/second/' };
-  for (const [posts, target] of [
-    [[entry], post.href],
-    [[entry, current], path],
-    [[entry, { ...current, href: '/other/2026-01-24/entry' }], path],
-    [[], path],
-  ]) {
+  for (const posts of [[entry], [entry, current], []]) {
     const map = wordpressLinks(posts, pages, origin);
-    assert.equal(map.href(path + '?ref=menu'), target + '?ref=menu');
+    assert.equal(map.href(path + '?ref=menu#part'), path + '?ref=menu' + (posts.includes(current) ? '#wp-part' : '#part'));
   }
   const explicit = wordpressLinks([entry], [{ ...pages[0], sourceUrl: wordpressOrigin + path }], origin);
   assert.equal(explicit.href(path), pages[0].href);

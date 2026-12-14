@@ -5,11 +5,8 @@
 import type { Element, Root } from 'hast';
 
 import { toText } from 'hast-util-to-text';
-import { SKIP, visit } from 'unist-util-visit';
-import { t } from '../../utils/i18n.ts';
-import { applyImageLoading } from './media.ts';
-import { renderSettings } from './render-settings.ts';
-import type { highlight } from './highlight.ts';
+import type { CodeOptions } from './render-settings.ts';
+import type { Highlight } from './shiki.ts';
 import { h, textNode } from './hast.ts';
 
 /**
@@ -60,8 +57,8 @@ function createActionButton(
   }, [createSvgNode(svgPaths)]);
 }
 
-export function wrapCodeblock(preNode: Element, options = renderSettings()): Element {
-  const { codeWrap, codeLineNumbers, codeTransparentNumbers } = options;
+export function wrapCodeblock(preNode: Element, options: CodeOptions): Element {
+  const { t, codeWrap, codeLineNumbers, codeTransparentNumbers } = options;
   const language = extractCodeLanguage(preNode).toUpperCase();
   const langUpper = language === 'PLAINTEXT' ? 'TEXT' : language;
 
@@ -109,7 +106,7 @@ export function wrapCodeblock(preNode: Element, options = renderSettings()): Ele
 }
 
 /** 在 Shiki 生成 `<pre class="astro-code">` 后原地包裹顶栏与操作按钮。 */
-export function argonCodeblockTransformer(options = renderSettings()) {
+export function argonCodeblockTransformer(options: CodeOptions) {
   return {
     name: 'argon-codeblock',
     root(tree: Root): void {
@@ -127,13 +124,13 @@ export function argonCodeblockTransformer(options = renderSettings()) {
 }
 
 interface CodeBlockOptions {
-  highlightCode?: typeof highlight;
-  settings?: ReturnType<typeof renderSettings>;
+  highlightCode?: Highlight;
+  settings: CodeOptions;
   marked?: boolean;
 }
 
 /** 仅处理语义化代码块、显式语言标记和内容源已识别的代码。 */
-export function renderCodeBlock(pre: Element, { highlightCode, settings = renderSettings(), marked }: CodeBlockOptions) {
+export function renderCodeBlock(pre: Element, { highlightCode, settings, marked }: CodeBlockOptions) {
   const language = extractCodeLanguage(pre).toLowerCase();
   const classes = pre.properties.className ?? [];
   if (classes.includes('no-hljs') || classes.includes('astro-code') ||
@@ -157,23 +154,4 @@ export function renderCodeBlock(pre: Element, { highlightCode, settings = render
   block.properties.dataLanguage = language;
   block.properties.id = pre.properties.id;
   return settings.codeStyle ? wrapCodeblock(block, settings) : block;
-}
-
-/** 已高亮围栏跳过二次转换，手写 HTML 和关闭高亮的围栏共用此处理。 */
-export function rehypeArticleMedia(highlightCode: typeof highlight, settings = renderSettings()) {
-  return (tree: Root) => {
-    const blocks: Element[] = [];
-    visit(tree, 'element', (node) => {
-      if (node.properties.className?.includes('argon-codeblock')) return SKIP;
-      if (node.tagName === 'pre') {
-        blocks.push(node);
-        return SKIP;
-      }
-      if (node.tagName === 'img') applyImageLoading(node.properties, settings.lazyImages);
-    });
-    for (const pre of blocks) {
-      const block = renderCodeBlock(pre, { highlightCode, settings });
-      if (block !== pre) Object.assign(pre, block);
-    }
-  };
 }

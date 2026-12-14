@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { readWordPressEnv, WordPressConfigError } from '../src/config/wordpress-env.ts';
-import { onRequest, WordPressUnavailable } from '../src/content-sources/wordpress/unavailable.ts';
+import { ContentUnavailable } from '../src/content-sources/errors.ts';
+import { onRequest } from '../src/content-sources/wordpress/unavailable.ts';
 import { mediaSecret, wordpressOrigin as origin } from './fixtures/config.mjs';
 import { withWordPress } from './fixtures/wordpress-runner.mjs';
 
 const testBindings = { WP_ORIGIN: origin, WP_MEDIA_SECRET: mediaSecret };
+const settings = { cacheTtl: 60, media: 'auto' };
 
 test('部署与运行时共用的校验只把已知配置错误标为 WordPressConfigError', () => {
   for (const env of [
@@ -14,13 +16,13 @@ test('部署与运行时共用的校验只把已知配置错误标为 WordPressC
     { WP_ORIGIN: origin, WP_CACHE_TTL: '-1' }, { WP_ORIGIN: origin, WP_PUBLIC_WINDOW: 'abc' },
     { WP_ORIGIN: origin, VPC_SERVICE: {} }, { WP_ORIGIN: origin, VPC_SERVICE: { fetch() {} } },
   ]) {
-    assert.throws(() => readWordPressEnv(env), WordPressConfigError);
+    assert.throws(() => readWordPressEnv(env, settings), WordPressConfigError);
   }
-  assert.equal(readWordPressEnv({ WP_ORIGIN: origin }).mediaSecret, undefined);
+  assert.equal(readWordPressEnv({ WP_ORIGIN: origin }, settings).mediaSecret, undefined);
 });
 
 test('只校验实际读取的凭据类型，忽略未启用和被替代的旧绑定', () => {
-  const parse = (bindings) => readWordPressEnv({ WP_ORIGIN: origin, ...bindings });
+  const parse = (bindings) => readWordPressEnv({ WP_ORIGIN: origin, ...bindings }, settings);
   for (const key of ['WP_ACTIVE_SECRETS', 'WP_USER', 'WP_USERNAME', 'WP_APP_PASSWORD',
     'CF_ACCESS_CLIENT_ID', 'CF_ACCESS_CLIENT_SECRET', 'WP_MEDIA_SECRET']) {
     assert.throws(() => parse({ [key]: { value: 'invalid-binding' } }), (error) =>
@@ -36,7 +38,7 @@ test('只校验实际读取的凭据类型，忽略未启用和被替代的旧�
 });
 
 test('正文复用默认关闭，窗口只接受非负整数秒', () => {
-  const parse = (value) => readWordPressEnv({ ...testBindings, WP_PUBLIC_WINDOW: value });
+  const parse = (value) => readWordPressEnv({ ...testBindings, WP_PUBLIC_WINDOW: value }, settings);
   assert.equal(parse().publicWindow, 0);
   assert.equal(parse('30').publicWindow, 30);
   for (const value of ['-1', '1.5', 'abc', 'Infinity']) {
@@ -58,7 +60,7 @@ function entry(id) {
 
 test('WordPress 复核失败转换为禁止缓存的 503，404 和普通渲染错误原样传递', async (t) => {
   t.mock.method(console, 'warn', () => {});
-  const failed = await onRequest({}, async () => { throw new WordPressUnavailable('REST error'); });
+  const failed = await onRequest({}, async () => { throw new ContentUnavailable('REST error'); });
   assert.equal(failed.status, 503);
   assert.equal(failed.headers.get('cache-control'), 'no-store');
   assert.equal(failed.headers.get('retry-after'), '5');
@@ -281,11 +283,22 @@ for (const window of [0, 30]) {
     for (const post of cards) {
       const result = results.find((item) => item.articleId === post.articleId);
       assert.deepEqual(result.card.visible, JSON.parse(JSON.stringify(routes.meta(post).visible)));
+      if (result.card.visible.some(({ id }) => id === 'published')) {
+        assert.equal(result.card.date, post.publishedAt.toISOString());
+        assert.ok(result.card.dateTitle);
+      } else {
+        assert.ok(!('date' in result.card) && !('dateTitle' in result.card));
+      }
       assert.equal(result.cover, post.cover);
     }
     const [first, second, third, page] = results;
     const fields = (card) => card.visible.map(({ id }) => id);
-    assert.equal(first.card.cardStyle, 'side');
+    for (const entry of results) {
+      assert.ok(!('date' in entry));
+      const { card } = entry;
+      for (const key of ['cardStyle', 'showExcerpt', 'excerptLines']) assert.ok(!(key in card), key);
+      assert.ok(card.visible.every((field) => !('icon' in field)));
+    }
     assert.match(first.cover, /\/coast\.jpg$/);
     assert.deepEqual(first.card.tags, [{ name: '海岸', href: '/tags/coast' }]);
     assert.deepEqual(fields(first.card), ['author', 'categories', 'published', 'words', 'reading']);
@@ -689,7 +702,7 @@ scenario('独立页与文章共用作者、标题和摘要，搜索只展示公�
   pages[1].content.protected = true;
   const results = await wp.loadSearchPages();
   assert.deepEqual(results[0].card.visible, []);
-  assert.equal(results[0].card.cardStyle, 'overlay');
+  assert.ok(!('cardStyle' in results[0].card));
   assert.deepEqual(results.map(({ card, ...entry }) => entry), [
     { title: detail.title, excerpt: detail.excerpt, href: '/', plainText: '首页文字' },
   ]);

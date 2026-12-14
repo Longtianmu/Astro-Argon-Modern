@@ -1,10 +1,19 @@
 /** 将 WordPress 正文和菜单中的链接转换为本站路由或媒体地址。 */
 import siteConfig from '../../config/index.ts';
 import { dateHref } from '../archives.ts';
-import { archiveHref, uncategorizedSlug } from '../../routes.ts';
+import { archiveHref, wordpressMediaRoute } from '../../routes.ts';
 import { normalizePath, parseHttpUrl, routeHref, tryParseUrl, withBase } from '../../utils/url.ts';
 
-import type { PageItem, PostItem } from '../types';
+import type { PageItem, PostItem, TaxonomyRef } from '../types';
+
+// 共享目录保留源站字段，系统补出的“未分类”没有对应的 WordPress 词条。
+type LinkedTerm = TaxonomyRef & { sourceId?: number; sourceUrl?: string };
+export interface LinkedPost extends PostItem {
+  sourceUrl?: string;
+  categories: LinkedTerm[];
+  categoryAncestors?: LinkedTerm[];
+  tags: LinkedTerm[];
+}
 
 export interface MediaProxy {
   origin: URL;
@@ -32,7 +41,7 @@ export function mediaUrl(src: string, base: URL, proxy?: MediaProxy) {
   return proxy ? proxy.href(url) : url.href;
 }
 
-function routeMap(posts: PostItem[], pages: PageItem[], base: URL, proxy?: MediaProxy) {
+function routeMap(posts: LinkedPost[], pages: PageItem[], base: URL, proxy?: MediaProxy) {
   const links = new Map<string, string>();
   const seen = new Set<string>();
   function add({ sourceUrl, href }: { sourceUrl?: string; href: string }, aliases: Record<string, string | number | undefined>) {
@@ -60,17 +69,13 @@ function routeMap(posts: PostItem[], pages: PageItem[], base: URL, proxy?: Media
     for (const tag of post.tags) add(tag, { tag: tag.slug, tag_id: tag.sourceId });
   }
   for (const page of pages) add(page.frontPage ? { ...page, href: '/' } : page, { page_id: page.id });
+  // 当前文章地址也需要转换正文锚点。源站提供的确切链接优先。
+  for (const post of posts) {
+    const path = normalizePath(post.href);
+    if (!links.has(path)) links.set(path, post.href);
+  }
   links.set('/', '/');
   return links;
-}
-
-/** 旧版使用嵌入词条的第一个分类，缺失时则使用“未分类”。仅允许唯一匹配的公开文章。 */
-function previousPost(match: RegExpExecArray, posts: PostItem[]) {
-  const [path, category, date, slug] = match;
-  const matches = posts.filter((post) => post.dateSegment === date && post.slug === slug &&
-    (category === uncategorizedSlug || post.categories.some((term) => term.slug === category)));
-  if (matches.length === 1) return matches[0].href;
-  return matches.find((post) => normalizePath(post.href) === path)?.href;
 }
 
 /** /page/1 是否跳回根路径由分页路由根据静态首页决定。 */
@@ -137,12 +142,8 @@ export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, 
       }
     }
     if (local && (!page || page === '/')) {
-      // search 也可能是文章分类。旧地址只匹配公开目录，撤稿或加密后不能改跳搜索。
-      const article = /^\/([^/]+)\/(\d{4}-\d{2}-\d{2})\/([^/]+)$/.exec(path);
-      if (article) {
-        const previous = previousPost(article, posts);
-        return previous && previous + url.search;
-      }
+      // search 也可能是文章分类，未匹配的文章地址不能解释为搜索词。
+      if (/^\/search\/\d{4}-\d{2}-\d{2}\/[^/]+$/.test(path)) return;
       const listing = searchOrDate(url, path);
       if (listing) return listing;
     }
@@ -188,7 +189,8 @@ export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, 
 }
 
 export function isAssetPath(path: string) {
-  return /^\/(?:_astro|wp-media|wp-content|wp-includes)(?:\/|$)/.test(path) ||
+  return path === wordpressMediaRoute || path.startsWith(wordpressMediaRoute + '/') ||
+    /^\/(?:_astro|wp-content|wp-includes)(?:\/|$)/.test(path) ||
     /\.(?:css|js|map|json|ico|txt|xml|woff2?)$/i.test(path) || filePath.test(path);
 }
 

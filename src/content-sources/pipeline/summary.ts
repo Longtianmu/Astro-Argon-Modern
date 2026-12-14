@@ -1,11 +1,11 @@
 /** 从渲染后的正文提取摘要，Markdown 和 WordPress 共用同一套字数与阅读时长统计。 */
 import type { Root, RootContent } from 'hast';
 
-import siteConfig from '@/config';
-import { readingMetrics } from '@/utils/text';
+import type { SiteConfig } from '../../config/schema.ts';
+import { readingMetrics } from '../../utils/text.ts';
 
-import { argonCounts } from './argon-counts';
-import { formulaSource, isSpoiler, skipInText, visibleText } from './hast';
+import { argonCounts } from './argon-counts.ts';
+import { formulaSource, isSpoiler, skipInText, visibleText } from './hast.ts';
 
 const ignoredClasses = new Set([
   'argon-code-header', 'argon-ref-sup', 'argon-ref-back', 'argon-references-title',
@@ -21,8 +21,10 @@ const separators = new Set([
   'section', 'summary', 'table', 'td', 'th', 'tr', 'ul', 'argon-collapse', 'argon-github',
 ]);
 
+type SummaryOptions = Pick<SiteConfig['posts'], 'readingSpeed' | 'argonCounting' | 'excerptShortcodes'>;
+
 /** 生成摘要和搜索文本时，跳过剧透块、交互控件和重复的公式节点。 */
-export function articleSummary(tree: Root, includeCode = false, shortcodes = siteConfig.posts.excerptShortcodes) {
+export function articleSummary(tree: Root, options: SummaryOptions, includeCode = false) {
   const searchCode: string[] = [];
   let lines = 0;
   let hideReadingTime = false;
@@ -54,10 +56,10 @@ export function articleSummary(tree: Root, includeCode = false, shortcodes = sit
     tree.children.map((node) => prose(node, excerptOnly)).join('').replace(/\s+/g, ' ').trim();
   const text = collect(false);
   // 过滤短代码只影响自动摘要，完整搜索文本和阅读统计仍保留可见内容。
-  const excerptText = shortcodes === 'omit' ? collect(true) : text;
+  const excerptText = options.excerptShortcodes === 'omit' ? collect(true) : text;
   const plainText = searchCode.length ? [text, ...searchCode].join(' ').replace(/\s+/g, ' ').trim() : text;
-  const metrics = readingMetrics(text, lines, siteConfig.posts.readingSpeed);
-  if (siteConfig.posts.argonCounting) metrics.argon = { list: argonCounts(tree) };
+  const metrics = readingMetrics(text, lines, options.readingSpeed);
+  if (options.argonCounting) metrics.argon = { list: argonCounts(tree) };
   if (hideReadingTime) metrics.hideReadingTime = true;
   return { text, excerptText, metrics, plainText, hasSpoiler };
 }

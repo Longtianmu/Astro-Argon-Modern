@@ -7,8 +7,6 @@ export interface Term {
   name: string;
   slug?: string;
   description?: string;
-  sourceId?: number;
-  sourceUrl?: string;
 }
 
 export interface TaxonomyRef extends Term {
@@ -41,8 +39,6 @@ export interface SourcePost {
   /** 供全文检索使用，远程元数据索引省略此字段 */
   plainText?: string;
   metrics?: ReadingMetrics;
-  /** 用于解析正文中的站内链接 */
-  sourceUrl?: string;
 }
 
 /** 已生成站内链接的文章。 */
@@ -57,7 +53,6 @@ export interface PostItem extends SourcePost {
 /** 独立页面只在索引里保存路由，正文按需加载。 */
 export interface PageItem {
   id: string;
-  sourceUrl?: string;
   frontPage?: boolean;
   updatedAt?: Date;
   href: string;
@@ -66,13 +61,9 @@ export interface PageItem {
 /** Pagefind 和 JSON 搜索索引共享的可序列化卡片字段。 */
 type CardLink = Pick<TaxonomyRef, 'name' | 'href'>;
 export interface SearchCard {
-  cardStyle: SiteConfig['posts']['cardStyle'];
-  showExcerpt: boolean;
-  excerptLines: number;
   tags?: CardLink[];
   visible: {
     id: SiteConfig['posts']['metaOrder'][number];
-    icon: string;
     text: string;
     links?: CardLink[];
   }[];
@@ -85,7 +76,7 @@ export interface SearchCard {
 
 /** 独立页与文章共用搜索结果展示，独立页不参与文章排序、归档和统计。 */
 export interface SearchEntry {
-  card?: SearchCard;
+  card: SearchCard;
   type: 'post' | 'page';
   articleId?: string;
   cover?: string;
@@ -93,7 +84,6 @@ export interface SearchEntry {
   href: string;
   excerpt: string;
   plainText: string;
-  date: string;
   categories: string[];
   tags: string[];
 }

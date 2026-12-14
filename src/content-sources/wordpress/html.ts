@@ -6,6 +6,7 @@ import type { renderToString } from 'katex';
 import { SKIP, visit } from 'unist-util-visit';
 
 import siteConfig from '@/config';
+import { t } from '@/utils/i18n';
 import { slugify } from '@/utils/slug';
 import { decodeSegment } from '@/utils/url';
 
@@ -14,7 +15,8 @@ import { renderCodeBlock } from '../pipeline/rehype-codeblock';
 import { headingTag, visitPublicHeadings } from '../pipeline/rehype-headings';
 import type { ContentRoutes } from '../types';
 import { restoreArgonBlock } from './argon';
-import type { highlight } from '../pipeline/highlight';
+import { renderSettings } from '../pipeline/render-settings';
+import type { Highlight } from '../pipeline/shiki';
 import { wordpressLinks, type MediaProxy } from './links';
 import { resolveMedia } from './media';
 import { idPrefix } from './sanitize';
@@ -26,7 +28,7 @@ export function parseArticle(
   post: ArticleInfo,
   data: ContentRoutes,
   proxy?: MediaProxy,
-  highlightCode?: typeof highlight,
+  highlightCode?: Highlight,
   renderMath?: typeof renderToString,
   autoCover = false,
 ) {
@@ -71,13 +73,14 @@ export function parseArticle(
     return !ids.has(sourceId) && !reservedHeadings.has(sourceId) && !namedAnchors.has(sourceId);
   }
 
+  const settings = { ...renderSettings(siteConfig), t };
   let hasMath = false;
   visit(clean, 'element', (node, index, parent) => {
     const props = node.properties;
     const classes = Array.isArray(props.className) ? props.className : [];
     if (node.tagName === 'pre' && parent && index !== undefined) {
       const marked = classes.includes('code') || classes.includes('wp-block-code');
-      const block = renderCodeBlock(node, { highlightCode, marked });
+      const block = renderCodeBlock(node, { highlightCode, settings, marked });
       if (block !== node) {
         parent.children[index] = block;
         return SKIP;
@@ -85,7 +88,7 @@ export function parseArticle(
     }
     const displayMode = classes.includes('katex-display');
     if (node.tagName === 'span' && (displayMode || classes.includes('katex'))) {
-      if (!siteConfig.posts.math) {
+      if (!settings.math) {
         // 纯文本公式保留原文，避免加载数学字体后残留专用样式。
         props.className = classes.filter((name) => name !== 'katex' && name !== 'katex-display');
         return;

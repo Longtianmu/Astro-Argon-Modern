@@ -1,7 +1,6 @@
 /** 短代码容器内部文本行提取，用于解析时间轴与友链分组结构。 */
 import type { ElementContent } from 'hast';
 
-import { t } from '../../../utils/i18n.ts';
 import { parseShortcodeAttributes } from './attributes.ts';
 import type { FriendLink, FriendLinkGroup } from './friends.ts';
 import type { TimelineEntry } from './renderers.ts';
@@ -73,7 +72,7 @@ export function parseTimelineEntries(rawBody: string): TimelineEntry[] {
 /**
  * 解析 `[sfriendlinks]` / `[friendlinks]` 内部的 `category|...` 与 `link|...` 管道语法。
  */
-export function parseFriendLinkGroups(rawBody: string): FriendLinkGroup[] {
+export function parseFriendLinkGroups(rawBody: string, defaultCategory: string): FriendLinkGroup[] {
   const groups: FriendLinkGroup[] = [];
   let currentGroup: FriendLinkGroup | null = null;
 
@@ -103,7 +102,7 @@ export function parseFriendLinkGroups(rawBody: string): FriendLinkGroup[] {
 
     if (kind === 'link' && parts[1]) {
       if (!currentGroup) {
-        currentGroup = ensureGroup(t('友情链接'));
+        currentGroup = ensureGroup(defaultCategory);
       }
       const actions: FriendLink['actions'] = [];
       for (let i = 5; i + 1 < parts.length; i += 2) {

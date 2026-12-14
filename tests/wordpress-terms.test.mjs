@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { runnerImport } from 'vite';
-import { themeMessages } from '../src/utils/i18n-messages.ts';
+import { siteConfigPlugin } from '../integrations/site-config.ts';
+import { siteConfig } from '../src/config/site.config.ts';
 import { testAliases, wordpressOrigin as origin } from './fixtures/config.mjs';
 
 const config = {
@@ -53,7 +54,8 @@ function article(id, terms) {
 }
 
 test('默认分类只翻译显示名，菜单同名、显式中文名与文章永久链接均保持稳定', async () => {
-  const english = { ...config, define: { 'import.meta.env.THEME_I18N': JSON.stringify(themeMessages('en')) } };
+  const source = { ...siteConfig, site: { ...siteConfig.site, lang: 'en' } };
+  const english = { ...config, plugins: [...config.plugins, siteConfigPlugin(source, {})] };
   const { module: taxonomy } = await runnerImport('./src/content-sources/taxonomy.ts', english);
   const { module: { resolveMenus } } = await runnerImport('./src/content-sources/menus.ts', english);
   const entries = [[], [{ name: ' ' }], [{ name: 'Uncategorized', slug: 'uncategorized' }]]
@@ -98,6 +100,8 @@ test('同一批文章共用词条，只补取缺失项和父级。父子同时�
   assert.deepEqual(requests, [['categories', [2]], ['tags', [9]], ['categories', [1]]]);
   assert.deepEqual(entries[0].categories.map((term) => term.sourceId), [3, 4]);
   assert.deepEqual(entries[0].categoryAncestors.map((term) => term.sourceId), [2, 1]);
+  assert.deepEqual(entries[0].categoryAncestors.map((term) => term.sourceUrl), [category(2).link, category(1).link]);
+  assert.equal(entries[0].tags[0].sourceUrl, tag.link);
   assert.deepEqual(entries[1].categoryAncestors.map((term) => term.sourceId), [1]);
   const groups = groupByTerm(entries, 'categories');
   assert.equal(groups.length, 4);

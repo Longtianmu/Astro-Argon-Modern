@@ -1,6 +1,7 @@
 /** 识别 Argon PHP 和 Gutenberg 已输出的区块，复用本地短代码组件。 */
 import type { Element } from 'hast';
 
+import { t } from '@/utils/i18n';
 import { visibleText } from '../pipeline/hast';
 import {
   renderCheckboxHast, renderHiddenHast, renderLabelHast, renderProgressbarHast, renderTabHast, renderTimelineItem,
@@ -107,11 +108,11 @@ export function renderComponent(node: Element, component: Component) {
       // 在摘要、检索、首图和短代码处理前统一遮罩，以免隐藏内容被提升到正文。
       const { className, title } = node.properties;
       const background = className?.includes('argon-hidden-background') || className?.includes('argon-hidden-text-background');
-      return renderHiddenHast({ type: background ? 'background' : 'blur', tip: title ?? '' }, content);
+      return renderHiddenHast({ type: background ? 'background' : 'blur', tip: title ?? '' }, content, t);
     }
     case 'label': return renderLabelHast(component, content);
     case 'checkbox': return renderCheckboxHast(component, content);
-    case 'progress': return renderProgressbarHast(component, content);
+    case 'progress': return renderProgressbarHast(component, content, t);
     case 'timeline-item': return renderTimelineItem(content);
   }
 }

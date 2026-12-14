@@ -7,23 +7,6 @@ import type { PostItem, ResolvedNavMenuItem, SidebarData, TaxonomyItem } from '.
 
 type MissingTarget = 'skip' | 'error';
 
-/** 菜单文章引用按永久 ID、源内 ID、唯一 slug 的顺序匹配。 */
-function resolvePostTarget(target: string, posts: PostItem[], missingTarget: MissingTarget) {
-  const normalized = target.trim();
-  const exactById = posts.find((post) => post.articleId === normalized) ?? posts.find((post) => post.id === normalized);
-  if (exactById) return exactById;
-
-  const matchesBySlug = posts.filter((post) => post.slug === normalized);
-  if (matchesBySlug.length === 1) return matchesBySlug[0];
-  if (missingTarget === 'skip') return;
-  if (matchesBySlug.length > 1) {
-    const matchedIds = matchesBySlug.map((post) => post.articleId ?? post.id).join(', ');
-    throw new Error(`菜单引用文章 "${target}" 匹配到多篇文章，请指定其中一个 ID：${matchedIds}。`);
-  }
-
-  throw new Error(`菜单引用文章 "${target}" 不存在，请运行 npm run config 检查导航菜单。`);
-}
-
 /** 依次尝试匹配展示名称、源站原始 slug，以及按本地规则规范化后的 slug。 */
 function resolveTaxonomyTarget(target: string, items: TaxonomyItem[]) {
   const raw = target.trim();
@@ -59,8 +42,11 @@ export function resolveMenus(
 
     const { label, icon } = item;
     if ('post' in item) {
-      const post = resolvePostTarget(item.post, posts, missingTarget);
+      const post = posts.find((entry) => entry.articleId === item.post);
       if (post) return { label, icon, href: routeHref(post.href) };
+      if (missingTarget === 'error') {
+        throw new Error(`菜单引用文章 "${item.post}" 不存在，请运行 npm run config 检查导航菜单。`);
+      }
       return;
     }
     const category = 'category' in item;

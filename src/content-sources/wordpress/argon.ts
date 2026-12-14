@@ -2,7 +2,9 @@
 import type { Element, Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 
-import { t } from '../../utils/i18n.ts';
+import siteConfig from '@/config';
+import { formatPhpDate } from '@/utils/date';
+import { t } from '@/utils/i18n';
 import { scanShortcodes } from '@/utils/shortcodes';
 
 import { visibleText } from '../pipeline/hast';
@@ -106,5 +108,5 @@ export function expandShortcodes(tree: Root, dates: PostDates) {
     });
     node.children = body.length ? [first, ...body, last] : [{ type: 'text', value: first.value + last.value }];
   });
-  expandArgonShortcodes(tree, dates);
+  expandArgonShortcodes(tree, dates, { t, formatPhpDate, referenceTitle: siteConfig.posts.referenceTitle });
 }

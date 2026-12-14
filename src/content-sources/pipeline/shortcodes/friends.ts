@@ -1,7 +1,7 @@
 /** 兼容原有紧凑网格，以及与 WordPress Argon 成品卡片共用样式的四种布局。 */
 import type { Element, ElementContent } from 'hast';
 
-import { t } from '../../../utils/i18n.ts';
+import type { Translate } from '../render-settings.ts';
 import { h, textNode } from '../hast.ts';
 import { shortcodeUrl } from './attributes.ts';
 import { createIconNode } from './renderers.ts';
@@ -21,7 +21,7 @@ export interface FriendLinkGroup {
 
 const external = { target: '_blank', rel: ['noopener', 'noreferrer'] };
 
-function renderCard(link: FriendLink): Element {
+function renderCard(link: FriendLink, t: Translate): Element {
   const href = shortcodeUrl(link.url);
   const src = shortcodeUrl(link.avatar);
   const title = textNode(link.name);
@@ -49,14 +49,14 @@ function renderCard(link: FriendLink): Element {
   return h('div', { className: ['friend-link-container'] }, children);
 }
 
-export function renderFriendLinksHast(groups: FriendLinkGroup[], style?: string): Element {
+export function renderFriendLinksHast(groups: FriendLinkGroup[], style: string | undefined, t: Translate): Element {
   if (style && ['1', '1-square', '2', '2-big'].includes(style)) {
     const classes = ['friend-links', 'friend-links-style' + style[0]];
     if (style.includes('-')) classes.push('friend-links-style' + style);
     const children: Element[] = [];
     for (const group of groups) {
       if (group.category) children.push(h('h3', { className: ['argon-sfriendlinks-category'] }, [textNode(group.category)]));
-      children.push(h('div', {}, group.links.map(renderCard)));
+      children.push(h('div', {}, group.links.map((link) => renderCard(link, t))));
     }
     return h('div', { className: classes }, children);
   }
@@ -67,6 +67,7 @@ export function renderFriendLinksHast(groups: FriendLinkGroup[], style?: string)
       const avatarNode = avatar
         ? h('img', {
             className: ['argon-friend-avatar'],
+            dataNoPreview: '',
             src: avatar,
             alt: link.name,
             loading: 'lazy',

@@ -1,6 +1,7 @@
 /** Astro 开发服务读取当前模式的环境变量，构建后的 Worker 使用运行时绑定。 */
 import { env } from 'cloudflare:workers';
 
+import siteConfig from '@/config';
 import { readWordPressEnv } from '@/config/wordpress-env';
 
 function readRuntime() {
@@ -8,7 +9,8 @@ function readRuntime() {
   const variables = devSource === 'vite'
     ? { ...import.meta.env, VPC_SERVICE: env.VPC_SERVICE, WP_VPC: env.WP_VPC }
     : env;
-  const config = readWordPressEnv(variables, { development: Boolean(devSource) });
+  const { media, cacheTtl: defaultTtl } = siteConfig.wordpress;
+  const config = readWordPressEnv(variables, { media, cacheTtl: defaultTtl, development: Boolean(devSource) });
   const { cacheTtl, publicWindow } = config;
   const cacheEnabled = cacheTtl > 0 && typeof caches !== 'undefined';
   const reuseBodies = cacheEnabled && publicWindow > 0;

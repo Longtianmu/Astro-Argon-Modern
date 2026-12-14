@@ -16,6 +16,8 @@ export interface WordPressTerm {
   description?: string;
 }
 
+type SourceTerm = Term & { sourceId: number; sourceUrl?: string };
+
 interface Post {
   categories?: number[];
   tags?: number[];
@@ -51,7 +53,7 @@ async function loadTaxonomy(posts: Post[], key: 'categories' | 'tags', archives:
     for (const id of unique) needed.add(id);
   }
 
-  const refs = new Map<number, Term>();
+  const refs = new Map<number, SourceTerm>();
   let level = [...needed];
   let directLevel = true;
   while (level.length) {
@@ -106,7 +108,7 @@ export async function loadTerms(posts: Post[], archives = true) {
   ]);
   return (post: Post) => {
     const ids = categories.direct.get(post)!;
-    const ancestors: Term[] = [];
+    const ancestors: SourceTerm[] = [];
     if (archives) {
       // 同时勾选父子分类、多条路径共享祖先，甚至错误的循环父级，都只访问一次。
       const seen = new Set(ids);

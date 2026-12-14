@@ -112,7 +112,7 @@ function exposesSpoiler(tree: Root, excerpt: string) {
 }
 
 export function wordpressSummary(tree: Root, sourceExcerpt?: string, includeCode = false) {
-  const { text, excerptText, metrics, plainText, hasSpoiler } = articleSummary(tree, includeCode);
+  const { text, excerptText, metrics, plainText, hasSpoiler } = articleSummary(tree, siteConfig.posts, includeCode);
   // 不支持 excerpt_length 的旧源站仍可能返回带默认后缀的正文开头。
   const prefix = sourceExcerpt?.replace(moreMarker, '');
   const generated = prefix !== undefined && prefix !== sourceExcerpt && text.startsWith(prefix);

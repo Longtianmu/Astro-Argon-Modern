@@ -3,10 +3,8 @@ import type { Element, ElementContent, Root } from 'hast';
 import { toHtml } from 'hast-util-to-html';
 import { SKIP, visit } from 'unist-util-visit';
 
-import { t } from '../../../utils/i18n.ts';
-import { argonCounts } from '../argon-counts.ts';
-import type { ArticleMetadata } from '../render-settings.ts';
-import { firstArticleImage, h, isBlock, isSpoiler, skipInText, textNode, visibleText } from '../hast.ts';
+import type { ShortcodeOptions, Translate } from '../render-settings.ts';
+import { h, isBlock, isSpoiler, skipInText, textNode, visibleText } from '../hast.ts';
 import { parseBooleanAttr, parseShortcodeAttributes } from './attributes.ts';
 import { blockLines, parseFriendLinkGroups, parseTimelineEntries } from './blocks.ts';
 import { renderFriendLinksHast } from './friends.ts';
@@ -30,18 +28,14 @@ import {
   type ReferenceEntry,
 } from './renderers.ts';
 
-interface ShortcodeDates {
+export interface ShortcodeDates {
   publishedAt?: Date | string | number;
   updatedAt?: Date | string | number;
 }
 
-interface VFileLike {
-  value?: unknown;
-  data?: {
-    astro?: {
-      frontmatter?: ShortcodeDates & ArticleMetadata;
-    };
-  };
+interface ShortcodeContext {
+  dates: ShortcodeDates;
+  options: ShortcodeOptions;
 }
 
 interface ReferenceTracker {
@@ -51,7 +45,7 @@ interface ReferenceTracker {
 
 declare module 'hast' {
   interface ElementData {
-    /** 原主题已编号的脚注与手写 [ref id] 分开去重。 */
+    /** 内容源提供带命名空间的键，与手写 [ref id] 分开去重。 */
     argonReference?: string;
     /** Markdown 链接和手写 HTML 保留原文，标题仅允许行内短代码。 */
     shortcodeMode?: 'literal' | 'inline';
@@ -71,9 +65,9 @@ function registerReference(
   attrs: Record<string, string>,
   note: ElementContent[],
   tracker: ReferenceTracker,
-  originalId?: string,
+  sourceKey?: string,
 ): Element {
-  const key = originalId ? 'wp:' + originalId : attrs.id ? `id:${attrs.id.trim()}` : `anon:${toHtml(note).trim()}`;
+  const key = sourceKey ?? (attrs.id ? `id:${attrs.id.trim()}` : `anon:${toHtml(note).trim()}`);
   let entry = tracker.byKey.get(key);
 
   if (!entry) {
@@ -95,7 +89,7 @@ function registerReference(
 function buildSelfClosingShortcode(
   tag: string,
   attrs: Record<string, string>,
-  dates: ShortcodeDates,
+  { dates, options: { formatPhpDate, t } }: ShortcodeContext,
 ): Element | null {
   if (tag === 'br') {
     return h('br', { className: ['argon-sc-br'] }, []);
@@ -106,16 +100,16 @@ function buildSelfClosingShortcode(
   if (tag === 'hide_reading_time') return h('span', { hidden: true, dataHideReadingTime: '' });
   if (tag === 'post_time') {
     const format = attrs.format || 'Y-n-d G:i:s';
-    return renderPostTimeHast('published', format, dates.publishedAt);
+    return renderPostTimeHast('published', format, formatPhpDate(dates.publishedAt, format));
   }
   if (tag === 'post_modified_time') {
     const format = attrs.format || 'Y-n-d G:i:s';
-    return renderPostTimeHast('modified', format, dates.updatedAt ?? dates.publishedAt);
+    return renderPostTimeHast('modified', format, formatPhpDate(dates.updatedAt ?? dates.publishedAt, format));
   }
   if (tag === 'friend') {
     if (!attrs.url) return null;
     const link = { url: attrs.url, name: attrs.name || attrs.url, desc: attrs.desc || '', avatar: attrs.avatar };
-    return renderFriendLinksHast([{ category: '', links: [link] }], attrs.style || '1');
+    return renderFriendLinksHast([{ category: '', links: [link] }], attrs.style || '1', t);
   }
   if (tag === 'github') {
     return renderGithubHast(attrs);
@@ -137,6 +131,7 @@ function buildPairedShortcode(
   attrs: Record<string, string>,
   innerNodes: ElementContent[],
   tracker: ReferenceTracker | undefined,
+  t: Translate,
 ): Element {
   if (tag === 'noshortcode') {
     const wrapper = innerNodes.some(isBlock) ? 'div' : 'span';
@@ -148,7 +143,7 @@ function buildPairedShortcode(
     return renderTabHast([textNode(attrs.title || t('选项'))], innerNodes, parseBooleanAttr(attrs.active));
   }
   if (tag === 'sfriendlinks' || tag === 'friendlinks') {
-    return renderFriendLinksHast(parseFriendLinkGroups(blockLines(innerNodes)), attrs.style);
+    return renderFriendLinksHast(parseFriendLinkGroups(blockLines(innerNodes), t('友情链接')), attrs.style, t);
   }
 
   if (tag === 'label') {
@@ -158,10 +153,10 @@ function buildPairedShortcode(
     return renderCheckboxHast(attrs, innerNodes);
   }
   if (tag === 'progressbar') {
-    return renderProgressbarHast(attrs, [textNode(visibleText(innerNodes).trim())]);
+    return renderProgressbarHast(attrs, [textNode(visibleText(innerNodes).trim())], t);
   }
   if (tag === 'hidden') {
-    return renderHiddenHast(attrs, innerNodes);
+    return renderHiddenHast(attrs, innerNodes, t);
   }
   if (tag === 'ref') {
     // 剧透块内的脚注随原文一起隐藏或展开，不能移到公开的文末脚注区。
@@ -170,10 +165,10 @@ function buildPairedShortcode(
   }
   const content = splitParagraph(h('p', {}, innerNodes), innerNodes, isBlock);
   if (tag === 'collapse') {
-    return renderCollapseHast(attrs, content);
+    return renderCollapseHast(attrs, content, t);
   }
   if (tag === 'admonition') return renderAdmonitionHast(attrs, content);
-  return renderAlertHast(attrs, content, tag === 'warning');
+  return renderAlertHast(attrs, content, tag === 'warning', t);
 }
 
 type Part = ElementContent | Marker;
@@ -285,7 +280,7 @@ interface Frame {
   tracker?: ReferenceTracker;
 }
 
-function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: ReferenceTracker, inlineOnly = false): ElementContent[] {
+function expandNodes(nodes: ElementContent[], context: ShortcodeContext, tracker?: ReferenceTracker, inlineOnly = false): ElementContent[] {
   const parts = inlineOnly ? tokenize(nodes, true) : liftBoundaries(nodes);
   const pairs = matchPairs(parts.filter(isMarker));
   const stack: Frame[] = [];
@@ -295,7 +290,7 @@ function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: R
     const references = frame ? frame.tracker : tracker;
     if (frame && part === frame.close) {
       const { canonical, attributes } = frame.open;
-      const element = buildPairedShortcode(canonical, parseShortcodeAttributes(attributes), output, references);
+      const element = buildPairedShortcode(canonical, parseShortcodeAttributes(attributes), output, references, context.options.t);
       output = frame.parent;
       output.push(element);
       stack.pop();
@@ -304,7 +299,7 @@ function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: R
     } else if (isMarker(part)) {
       const close = pairs.get(part);
       if (part.kind === 'single') {
-        const element = buildSelfClosingShortcode(part.tag, parseShortcodeAttributes(part.attributes), dates);
+        const element = buildSelfClosingShortcode(part.tag, parseShortcodeAttributes(part.attributes), context);
         output.push(element ?? textNode(part.raw));
       } else if (close && part.tag !== 'timeline_item') {
         const literal = ['noshortcode', 'timeline', 'sfriendlinks', 'friendlinks'].includes(part.tag);
@@ -319,7 +314,7 @@ function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: R
     } else if (part.type === 'element' && !isProtected(part)) {
       // 忽略区内的脚注只能留在原处，不能被提升到可搜索的文末。
       const ignored = skipInText(part);
-      part.children = expandNodes(part.children, dates, ignored ? undefined : references, inlineOnly || part.data?.shortcodeMode === 'inline');
+      part.children = expandNodes(part.children, context, ignored ? undefined : references, inlineOnly || part.data?.shortcodeMode === 'inline');
       if (part.tagName === 'p' && ignored && part.children.some(isBlock)) part.tagName = 'div';
       if (part.tagName === 'p') output.push(...splitParagraph(part, part.children, isBlock));
       else output.push(part);
@@ -330,63 +325,31 @@ function expandNodes(nodes: ElementContent[], dates: ShortcodeDates, tracker?: R
   return output;
 }
 
-export function expandArgonShortcodes(root: Root, dates: ShortcodeDates): void {
+export function expandArgonShortcodes(root: Root, dates: ShortcodeDates, options: ShortcodeOptions): void {
   const tracker: ReferenceTracker = { byKey: new Map(), list: [] };
   const children = root.children.filter((node) => node.type !== 'doctype');
-  root.children = expandNodes(children, dates, tracker);
-  if (tracker.list.length) root.children.push(renderReferencesSectionHast(tracker.list));
+  root.children = expandNodes(children, { dates, options }, tracker);
+  if (tracker.list.length) root.children.push(renderReferencesSectionHast(tracker.list, options));
 }
 
-/** GFM 会把脚注移到文末。只在隐藏段落中引用的注释也应保留遮罩。 */
-function prepareFootnotes(root: Root) {
-  const notes = root.children.find((node) => node.type === 'element' && 'dataFootnotes' in node.properties);
-  if (!notes) return;
-  const visible = new Set<string>();
-  visit(root, 'element', (node) => {
-    if (skipInText(node)) return SKIP;
-    const props = node.properties;
-    if ('dataFootnoteRef' in props) {
-      visible.add(String(props.href));
-      props.dataPagefindIgnore = '';
-    }
-    if ('dataFootnoteBackref' in props || props.id === 'footnote-label') props.dataPagefindIgnore = '';
-  });
-  visit(notes, 'element', (node) => {
-    const id = node.properties.id;
-    if (node.tagName === 'li' && id && !visible.has('#' + id)) {
-      node.children = [renderHiddenHast({}, node.children)];
-      return SKIP;
-    }
-  });
-}
-
-export function rehypeArgonShortcodes() {
-  return (root: Root, file?: VFileLike): void => {
-    const source = typeof file?.value === 'string' ? file.value : '';
-    visit(root, 'element', (node, index, parent) => {
-      if (node.tagName === 'argon-escaped-bracket' && parent && index !== undefined) {
-        const [bracket] = node.children;
-        if (bracket?.type === 'text' && node.children.length === 1 && /^[\[\]]$/.test(bracket.value)) {
-          parent.children[index] = bracket;
-          return SKIP;
-        }
+// rehype-raw 转换后，用原文偏移区分手写标签与 Markdown 生成的等价元素。
+export function prepareMarkdownShortcodes(root: Root, source: string) {
+  visit(root, 'element', (node, index, parent) => {
+    if (node.tagName === 'argon-escaped-bracket' && parent && index !== undefined) {
+      const [bracket] = node.children;
+      if (bracket?.type === 'text' && node.children.length === 1 && /^[\[\]]$/.test(bracket.value)) {
+        parent.children[index] = bracket;
+        return SKIP;
       }
-      if (node.properties.hidden) node.properties.dataPagefindIgnore = '';
-      // rehype-raw 保留原文偏移。合成的段落可能也从 "<" 开始，须核对实际标签名。
-      const start = node.position?.start.offset;
-      const raw = start !== undefined && source[start] === '<' &&
-        source.slice(start + 1).match(/^[\w-]+/)?.[0].toLowerCase() === node.tagName;
-      if (raw || node.tagName === 'a' || /^h[1-6]$/.test(node.tagName)) {
-        node.data ??= { position: {} };
-        node.data.shortcodeMode = raw || node.tagName === 'a' ? 'literal' : 'inline';
-      }
-    });
-    const fields = file?.data?.astro?.frontmatter;
-    // 原版详情页在短代码展开前统计，先保留数字即可，无需保存原始文章。
-    if (fields) fields.argonSourceCounts = argonCounts(root);
-    expandArgonShortcodes(root, fields ?? {});
-    prepareFootnotes(root);
-    // 在 Astro 替换本地图片标记前记录原始 src，供内容集合复用同一份资源。
-    if (fields) fields.argonFirstImage = firstArticleImage(root);
-  };
+    }
+    if (node.properties.hidden) node.properties.dataPagefindIgnore = '';
+    // rehype-raw 保留原文偏移。合成的段落可能也从 "<" 开始，须核对实际标签名。
+    const start = node.position?.start.offset;
+    const raw = start !== undefined && source[start] === '<' &&
+      source.slice(start + 1).match(/^[\w-]+/)?.[0].toLowerCase() === node.tagName;
+    if (raw || node.tagName === 'a' || /^h[1-6]$/.test(node.tagName)) {
+      node.data ??= { position: {} };
+      node.data.shortcodeMode = raw || node.tagName === 'a' ? 'literal' : 'inline';
+    }
+  });
 }

@@ -5,15 +5,8 @@ import { t, quantity } from '@/utils/i18n';
 import { formatDate, formatPhpDate } from '@/utils/date';
 import { estimateReading } from '@/utils/text';
 import { authorHref } from './archives';
-import { pageOptions, postOptions, type HeadingItem } from './display';
+import { postOptions, type HeadingItem } from './display';
 import type { SearchCard } from './types';
-export type { SearchCard } from './types';
-
-// 列表、详情和搜索模板共用图标，索引保留图标名以兼容既有消费者。
-export const metaIcons = {
-  published: 'clock-o', updated: 'history', author: 'user-circle-o', categories: 'bookmark-o',
-  words: 'file-word-o', reading: 'hourglass-end',
-} satisfies Record<SearchCard['visible'][number]['id'], string>;
 
 export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptions>, detail = false) {
   const { categories } = post;
@@ -56,7 +49,7 @@ export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptio
     if (!field) return [];
     const links = id === 'categories' ? categories?.map(({ name, href }) => ({ name, href: routeHref(href) }))
       : id === 'author' && options.authorArchive && post.categories ? [{ name: author, href: routeHref(authorHref(author)) }] : undefined;
-    return [{ ...field, id, icon: metaIcons[id], links }];
+    return [{ ...field, id, links }];
   });
   // 默认排序下，字数与预计时长单独一行。自定义排序时让信息按可用宽度换行。
   const split = options.metaOrder.slice(-2).join() === 'words,reading'
@@ -66,9 +59,8 @@ export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptio
   return { visible, split, simpleMeta, ...time, pinned: post.pinned };
 }
 
-export function searchCard(post: HeadingItem, page = false): SearchCard {
-  const options = page ? pageOptions(post.display) : postOptions(post);
-  const { cardStyle, showExcerpt, excerptLines, showListTags } = options;
-  const tags = showListTags ? post.tags?.map(({ name, href }) => ({ name, href: routeHref(href) })) : undefined;
-  return { cardStyle, showExcerpt, excerptLines, tags, ...postMeta(post, options) };
+/** Pagefind 和 JSON 共用逐篇展示数据，布局和图标由列表模板决定。 */
+export function searchCard(post: HeadingItem, options = postOptions(post)): SearchCard {
+  const tags = options.showListTags ? post.tags?.map(({ name, href }) => ({ name, href: routeHref(href) })) : undefined;
+  return { tags, ...postMeta(post, options) };
 }
