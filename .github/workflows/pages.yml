@@ -43,13 +43,7 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: node scripts/prepare-docs.mjs
 
-      - name: Verify post articleId
-        run: npm run format:posts -- --check
-
-      - name: Typecheck
-        run: npm run check
-
-      - name: Build static site
+      - name: Validate post IDs, typecheck and build static site
         run: npm run build
 
       - name: Upload artifact
