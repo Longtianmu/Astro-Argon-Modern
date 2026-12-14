@@ -55,7 +55,7 @@ export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptio
   return { visible, split, simpleMeta, ...time, pinned: post.pinned };
 }
 
-/** Pagefind 和 JSON 共用逐篇展示数据，布局和图标由列表模板决定。 */
+/** 搜索结果卡片的逐篇展示数据，布局和图标由列表模板决定。 */
 export function searchCard(post: HeadingItem, options = postOptions(post)): SearchCard {
   const tags = options.showListTags ? post.tags?.map(({ name, href }) => ({ name, href: routeHref(href) })) : undefined;
   return { tags, ...postMeta(post, options) };

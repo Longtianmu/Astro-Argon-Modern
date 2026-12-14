@@ -322,7 +322,6 @@ export function renderHiddenHast(
     {
       className,
       dataRevealed: 'false',
-      dataPagefindIgnore: '',
       tabIndex: 0,
       role: 'button',
       ariaPressed: 'false',
@@ -504,7 +503,7 @@ export function renderReferencesSectionHast(
       'li',
       { className: ['argon-reference-item'], id: `argon-ref-${ref.index}` },
       [
-        h('span', { className: ['argon-reference-links'], dataPagefindIgnore: '' }, backLinks),
+        h('span', { className: ['argon-reference-links'], dataArgonIgnore: '' }, backLinks),
         h(ref.note.some(isBlock) ? 'div' : 'span', { className: ['argon-reference-text'] }, ref.note),
       ],
     );
@@ -517,7 +516,7 @@ export function renderReferencesSectionHast(
       ariaLabel: referenceTitle || t('参考文献'),
     },
     [
-      h('div', { className: ['argon-references-title'], role: 'heading', ariaLevel: 3, dataPagefindIgnore: '' }, [textNode(referenceTitle || t('参考'))]),
+      h('div', { className: ['argon-references-title'], role: 'heading', ariaLevel: 3, dataArgonIgnore: '' }, [textNode(referenceTitle || t('参考'))]),
       h('ol', { className: ['argon-references-list'] }, items),
     ],
   );

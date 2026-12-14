@@ -8,7 +8,7 @@
 - **还原 Argon 体验**：延续 Argon 的视觉风格和无刷新切页，支持单栏/双栏/三栏与瀑布流布局，以及日间、夜间和 AMOLED 纯黑模式。
 - **本机可视化配置**：运行 `npm run config` 即可在浏览器里完成站点信息、菜单、侧栏、横幅和代码高亮等设置，并能实时预览布局效果，不用手改配置文件。
 - **写作与阅读支持**　两种内容源共用 [Argon 短代码与本站扩展](content/posts/argon-shortcodes-guide.md)，支持 KaTeX 数学公式、Shiki 代码高亮、文章目录跟随、图片灯箱以及单篇文章的独立显示设置。
-- **搜索、订阅与多语言**：站内搜索共用 JSON 全文索引，静态构建另生成 Pagefind 索引。两种模式均提供 RSS、Atom、站点地图和 `robots.txt`，界面支持简繁中文、英语与俄语。
+- **搜索、订阅与多语言**：两种内容源共用 JSON 全文搜索索引，并提供 RSS、Atom、站点地图和 `robots.txt`，界面支持简繁中文、英语与俄语。
 
 ---
 
@@ -68,7 +68,7 @@ npm run dev -- --background
 ├── .agents/skills/        # 内置 Agent Skills（配置、Cloudflare Pages/Workers 与静态托管）
 ├── .github/workflows/     # GitHub Actions 工作流
 ├── content/               # 本地 Markdown 文章（posts/）与独立页面（pages/），含项目文档
-├── integrations/          # Astro 构建集成（永久 ID 校验、Pagefind 索引、构建产物校验）
+├── integrations/          # Astro 构建集成（永久 ID 校验、Markdown 渲染、构建产物校验）
 ├── public/                # 原样复制的静态资源、加载占位动画（public-loaders/）与 _headers
 ├── scripts/               # 本机配置服务（config/）、Cloudflare 部署（cloudflare.mjs）与文章格式化
 ├── src/                   # 主题源码（components/、config/、content-sources/、pages/、scripts/、styles/ 等）
@@ -89,5 +89,5 @@ npm run dev -- --background
 
 - [solstice23/argon-theme](https://github.com/solstice23/argon-theme) — 设计与交互灵感（GPL-3.0）
 - [Astro](https://astro.build/) / [Tailwind CSS](https://tailwindcss.com/) — 核心框架与样式引擎
-- [Pagefind](https://pagefind.app/) / [Shiki](https://shiki.style/) / [KaTeX](https://katex.org/) — 全文检索、代码高亮与数学公式排版
+- [Shiki](https://shiki.style/) / [KaTeX](https://katex.org/) — 代码高亮与数学公式排版
 - [Zod](https://zod.dev/) / [Iconify](https://iconify.design/) / [@simonwep/pickr](https://github.com/simonwep/pickr) — 配置校验、矢量图标与选色器组件

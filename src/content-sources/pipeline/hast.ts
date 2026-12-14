@@ -36,10 +36,11 @@ export function isSpoiler(node: Element): boolean {
 
 const nonTextTags = new Set(['style', 'script', 'noscript', 'iframe', 'annotation', 'template']);
 
-/** 目录、摘要和备用检索遵循正文中与 Pagefind 相同的排除标记。 */
+/** 目录、摘要、阅读统计和全文检索统一跳过的排除区域。 */
 export function skipInText(node: Element): boolean {
   return isSpoiler(node) || Boolean(node.properties.hidden) ||
-    'dataPagefindIgnore' in node.properties || nonTextTags.has(node.tagName);
+    'dataArgonIgnore' in node.properties || 'dataPagefindIgnore' in node.properties ||
+    nonTextTags.has(node.tagName);
 }
 
 /** 只把正文中可公开展示的内容图用作候选封面。 */

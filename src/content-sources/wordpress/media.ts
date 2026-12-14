@@ -70,7 +70,7 @@ export function restoreMedia(node: Element) {
   if (props.className?.some((name) => nonArticleMedia.has(name))) props.dataNoPreview = '';
   if (node.tagName === 'iframe') {
     const href = videoLink(props.dataSrc || props.dataLazySrc || props.src);
-    if (href) Object.assign(node, h('a', { href, target: '_blank', dataPagefindIgnore: '' }, [textNode(t('观看视频'))]));
+    if (href) Object.assign(node, h('a', { href, target: '_blank', dataArgonIgnore: '' }, [textNode(t('观看视频'))]));
     return;
   }
   if (node.tagName === 'div' || node.tagName === 'figure' || node.tagName === 'section') {

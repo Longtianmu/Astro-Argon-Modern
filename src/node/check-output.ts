@@ -30,12 +30,12 @@ function requireFile(dir: string, name: string) {
 export function checkPublicFiles(dir: URL) {
   if (!existsSync(dir)) return;
   checkDirectory(fileURLToPath(dir), 'public');
-  for (const name of ['index.html', searchIndexFile, 'pagefind', ...publicationFiles]) {
+  for (const name of ['index.html', searchIndexFile, ...publicationFiles]) {
     if (existsSync(new URL(name, dir))) throw new Error(`public/${name} 与构建产物冲突。`);
   }
 }
 
-/** 在 Pagefind 写入索引后检查，直接运行 astro build 也会执行。 */
+/** 静态构建完成后检查首页、订阅、站点地图与搜索索引，直接运行 astro build 也会执行。 */
 export function checkStaticOutput(dir: string) {
   checkDirectory(dir, '静态产物');
   for (const name of ['_worker.js', '_routes.json', 'entry.mjs', 'server/entry.mjs']) {
@@ -43,13 +43,8 @@ export function checkStaticOutput(dir: string) {
   }
   requireFile(dir, 'index.html');
   for (const name of publicationFiles) requireFile(dir, name);
-  requireFile(dir, 'pagefind/pagefind.js');
   const search = JSON.parse(readFileSync(requireFile(dir, searchIndexFile), 'utf8'));
   if (!Array.isArray(search)) throw new Error(searchIndexFile + ' 必须是数组。');
-  const entry = JSON.parse(readFileSync(requireFile(dir, 'pagefind/pagefind-entry.json'), 'utf8'));
-  if (!entry?.languages || typeof entry.languages !== 'object' || Array.isArray(entry.languages)) {
-    throw new Error('pagefind-entry.json 缺少有效的语言索引。');
-  }
 }
 
 export function checkWorkerOutput(client: string, server: string) {

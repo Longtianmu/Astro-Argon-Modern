@@ -32,13 +32,10 @@ const publishedAt = page.publishedAt?.toJSON();
   <article
     id="argon-article-body"
     class="post post-full argon-card"
-    data-pagefind-filter="type:page"
-    data-pagefind-body={siteConfig.search.includePages || undefined}
     data-published-at={publishedAt}
     data-updated-at={page.updatedAt?.toJSON() ?? publishedAt}
   >
     <PostHeader post={{ ...page, href: withoutBase(Astro.url.pathname) }} detail page />
-    {siteConfig.search.includePages && page.excerpt && <p class="sr-only" aria-hidden="true">{page.excerpt}</p>}
     <div class="post-content argon-prose">
       <ArticleBody body={page} />
     </div>

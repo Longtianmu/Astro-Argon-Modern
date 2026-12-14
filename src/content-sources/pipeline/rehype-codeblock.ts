@@ -100,7 +100,7 @@ export function wrapCodeblock(preNode: Element, options: CodeOptions): Element {
   if (!codeLineNumbers) className.push('hide-line-numbers');
   if (!codeTransparentNumbers) className.push('line-number-background');
   return h('figure', { className, dataCodeLang: langUpper, dataWrapMobile: codeWrap === 'mobile' ? '' : undefined }, [
-    h('figcaption', { className: ['argon-code-header'], dataPagefindIgnore: '' }, [title, actions]),
+    h('figcaption', { className: ['argon-code-header'], dataArgonIgnore: '' }, [title, actions]),
     preNode,
   ]);
 }

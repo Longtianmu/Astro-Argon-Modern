@@ -42,8 +42,6 @@ const showNotice = options.outdatedMode === 'always' || (options.outdatedMode !=
 <article
   id="argon-article-body"
   class="post post-full argon-card"
-  data-pagefind-body
-  data-pagefind-filter="type:post"
   data-article-id={post.articleId}
   data-published-at={post.publishedAt.toISOString()}
   data-updated-at={(post.updatedAt ?? post.publishedAt).toISOString()}
@@ -51,7 +49,7 @@ const showNotice = options.outdatedMode === 'always' || (options.outdatedMode !=
   <PostHeader post={post} detail />
   {showNotice && (
     <aside id="post-outdated" data-days={options.outdatedDays} data-mode={options.outdatedMode}
-      data-basis={options.outdatedBasis} data-message={noticeText} data-pagefind-ignore hidden
+      data-basis={options.outdatedBasis} data-message={noticeText} hidden
       data-floating={floating || undefined} role="status"
     >
       <Icon name="fa fa-info-circle" class="mr-3.5 inline-block size-4 align-middle" />
@@ -63,16 +61,12 @@ const showNotice = options.outdatedMode === 'always' || (options.outdatedMode !=
       )}
     </aside>
   )}
-  <div class="sr-only" aria-hidden="true">
-    {post.categories.map((term) => term.name).join(' ')}
-    {post.excerpt && <p>{post.excerpt}</p>}
-  </div>
   <div class="post-content argon-prose">
     <slot />
   </div>
   {options.showDonation && <PostDonation />}
   {footerNote && (
-    <p class="additional-content-after-post whitespace-pre-line" data-pagefind-ignore>
+    <p class="additional-content-after-post whitespace-pre-line">
       {footerNote.split(/(%(?:title|author|url|link|title_link)%)/).map((part) => {
         if (part === '%title%') return post.title;
         if (part === '%author%') return post.author || siteConfig.site.author.name;
@@ -83,6 +77,6 @@ const showNotice = options.outdatedMode === 'always' || (options.outdatedMode !=
       })}
     </p>
   )}
-  {footerHtml && <div class="additional-content-after-post" data-pagefind-ignore set:html={publicHtml(footerHtml)} />}
+  {footerHtml && <div class="additional-content-after-post" set:html={publicHtml(footerHtml)} />}
   <PostTags tags={post.tags} detail />
 </article>

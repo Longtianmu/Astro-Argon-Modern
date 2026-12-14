@@ -61,7 +61,8 @@ test('正文元数据只写入渲染副本的私有字段，作者提供的同�
 
 test('Markdown 渲染树排除 hidden 和忽略区域中的脚注', () => {
   const root = fromHtml('<p>导言<span hidden>备注[ref]隐藏脚注[/ref]</span></p>' +
-    '<p data-pagefind-ignore>旁注[ref]忽略脚注[/ref]</p>', { fragment: true });
+    '<p data-argon-ignore>旁注[ref]忽略脚注[/ref]</p>' +
+    '<p data-pagefind-ignore>旧旁注[ref]旧忽略脚注[/ref]</p>', { fragment: true });
   rehypeArticle(render)(root);
   const { metrics, plainText } = articleSummary(root, defaults.posts, true);
   assert.equal(plainText, '导言');
@@ -117,13 +118,13 @@ test('大纲属性替换后仍将 Astro 生成的唯一锚点写回原始富文�
     rehypePlugins: [rehypeRaw, rehypeHeadingOutline, replaceProperties, rehypeHeadingIds, rehypeRestoreArticle],
   });
   const { code, metadata } = await processor.render([
-    '## A', '<h2 data-pagefind-ignore>A</h2>', '## A',
+    '## A', '<h2 data-argon-ignore>A</h2>', '## A',
     '<h3 id="custom" class="original"><em>指定</em></h3>', '## Final <img src="/image.jpg"> text',
   ].join('\n\n'));
   const slugs = ['a', 'a-1', 'custom', 'final--text'];
   assert.deepEqual(metadata.headings.map(({ slug }) => slug), slugs);
   assert.deepEqual([...code.matchAll(/<h\d [^>]*id="([^"]+)"/g)].map((match) => match[1]), slugs);
-  assert.match(code, /<h2 data-pagefind-ignore="">A<\/h2>/);
+  assert.match(code, /<h2 data-argon-ignore="">A<\/h2>/);
   assert.match(code, /class="original"><em>指定<\/em>/);
   assert.match(code, /Final <img src="\/image.jpg"> text/);
 });
@@ -204,7 +205,7 @@ test('可见与遮罩段落共用脚注仍可检索，仅在遮罩内引用的�
     '公开[^share]', '[hidden]剧透[^secret][^share][/hidden]',
     '[^share]: 共用注释', '[^secret]: 隐藏注释', '![正文](./first.png)',
   ].join('\n\n'), { fileURL: new URL('sample.md', import.meta.url) });
-  assert.match(code, /<li id="user-content-fn-secret"><argon-hidden [^>]*data-pagefind-ignore/);
+  assert.match(code, /<li id="user-content-fn-secret"><argon-hidden [^>]*data-revealed="false"/);
   const { plainText, hasSpoiler } = articleSummary(fromHtml(code, { fragment: true }), defaults.posts);
   assert.equal(hasSpoiler, true);
   assert.match(plainText, /共用注释/);

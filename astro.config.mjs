@@ -16,7 +16,6 @@ import { buildOutputIntegration } from './integrations/build-output.ts';
 import { markdownConfig } from './integrations/markdown.ts';
 import { resolveSiteConfig, siteConfigPlugin } from './integrations/site-config.ts';
 import { postChecks } from './integrations/check-posts.ts';
-import { pagefindIntegration } from './integrations/pagefind.ts';
 import { bingInitScript, themeInitScript } from './integrations/theme-init.ts';
 import { siteConfig as fileConfig } from './src/config/index.ts';
 import { devVarsFile, projectRoot, settingsFile } from './src/config/site-files.ts';
@@ -66,7 +65,7 @@ export default defineConfig({
         updateConfig({ vite: { define: { 'import.meta.env.DEV_SERVER': command === 'dev' } } });
       },
     },
-  }, !wordpress && postChecks(siteConfig.markdown.postsDir), wordpress ? {
+  }, !wordpress && postChecks(siteConfig.markdown.postsDir), wordpress && {
     name: 'wordpress',
     hooks: {
       'astro:config:setup': ({ command, updateConfig, injectRoute, injectScript, addMiddleware, logger }) => {
@@ -90,7 +89,7 @@ export default defineConfig({
         });
       },
     },
-  } : pagefindIntegration(), buildOutputIntegration(checkTypes)],
+  }, buildOutputIntegration(checkTypes)],
   markdown: await markdownConfig(siteConfig, codeThemes),
   vite: {
     build: {

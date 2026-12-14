@@ -342,7 +342,6 @@ export function prepareMarkdownShortcodes(root: Root, source: string) {
         return SKIP;
       }
     }
-    if (node.properties.hidden) node.properties.dataPagefindIgnore = '';
     // rehype-raw 保留原文偏移。合成的段落可能也从 "<" 开始，须核对实际标签名。
     const start = node.position?.start.offset;
     const raw = start !== undefined && source[start] === '<' &&

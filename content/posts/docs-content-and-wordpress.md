@@ -18,7 +18,7 @@ Astro Argon Modern 支持**本地 Markdown 静态内容**与 **WordPress REST AP
 
 - **目录与加载**：文章默认位于 `content/posts/`，独立页面位于 `content/pages/`，两者均只加载 `.md` 文件，目录可在「站点信息 → 内容源与开发」修改，完整字段校验见 `src/content.config.ts`。
 - **独立页面路由**：独立页面用于「关于」「友链」等固定内容，独立于文章统计与时间归档。顶层页面如 `about.md` 映射为 `/about`，子目录页面或与固定路由（见 `src/utils/url.ts`）重名的页面映射为 `/pages/...`（如 `archives.md` → `/pages/archives`）。
-- **搜索范围**：默认包含公开独立页面；可在「导航菜单 → 顶栏与搜索」关闭 `search.includePages` 将其从 Pagefind 与 JSON 索引中排除。
+- **搜索范围**：默认包含公开独立页面；可在「导航菜单 → 顶栏与搜索」关闭 `search.includePages` 将其从站内搜索索引中排除。
 - **署名与草稿**：文章和独立页均支持 `author` 字段（留空使用站长名称）；`draft: true` 仅在 `npm run dev` 下可见。构建时文章目录必须存在（允许为空目录），独立页面目录允许缺失。
 - **相对链接**：正文内可直接书写指向文章或独立页 `.md` 文件的相对链接（如 `[关于](../pages/about.md#简介)`），构建时自动解析为最终站内路径并保留查询参数与锚点。
 
@@ -70,7 +70,7 @@ Markdown 与 WordPress 中未展开的短代码共用一套写法。Markdown 中
 [friendlinks style="1"]
 category|开发工具
 link|https://astro.build|Astro|网站开发框架|/favicon.svg|fa-github|https://github.com/withastro
-link|https://pagefind.app|Pagefind|静态搜索
+link|https://shiki.style|Shiki|语法高亮引擎
 [/friendlinks]
 ```
 
@@ -84,7 +84,7 @@ WordPress 源站无需安装 Argon 主题。主题通过 REST API 读取文章�
 
 - **首页与路由**　`wordpress.homepage` 默认为 `"source"`，跟随源站静态首页，文章列表在 `/page/1`。未找到静态首页或设为 `"posts"` 时，首页直接展示文章列表。文章路径按最小分类 ID 确定，父分类归档自动汇总子分类文章。正文和菜单中的 WordPress 链接会转换为本站地址。直接访问旧地址时，本站按当前路由处理，不自动跳转。
 - **摘要与阅读信息**：优先使用 WordPress 手写摘要，缺失、仅含 `[…]` 占位符或存在剧透时自动从可见正文截取。若源站已将 `[hide_reading_time]` 展开为空，可在「逐篇设置」中按 `wp/<ID>` 关闭该篇的字数与阅读时长。
-- **署名、日期与正文**：作者优先取 REST 公开返回的显示名，缺失时回退站长名称；日期与路径统一按 `site.timeZone` 格式化。支持识别带 TeX 源码的 `span.katex` / `span.katex-display`；原始 `<pre><code>` 对预设高亮语言（见 `src/content-sources/pipeline/highlight.ts`）启用 Shiki 高亮，带 `no-hljs` 或普通 `<pre>` 保留原样。支持将 YouTube、Vimeo 与哔哩哔哩嵌入转为观看链接，其他 `iframe` 与隐藏元素会被过滤；`data-pagefind-ignore` 区域正常展示，但排除在目录、统计与搜索之外。
+- **署名、日期与正文**：作者优先取 REST 公开返回的显示名，缺失时回退站长名称；日期与路径统一按 `site.timeZone` 格式化。支持识别带 TeX 源码的 `span.katex` / `span.katex-display`；原始 `<pre><code>` 对预设高亮语言（见 `src/content-sources/pipeline/highlight.ts`）启用 Shiki 高亮，带 `no-hljs` 或普通 `<pre>` 保留原样。支持将 YouTube、Vimeo 与哔哩哔哩嵌入转为观看链接，其他 `iframe` 与隐藏元素会被过滤；`data-argon-ignore` 区域正常展示，但排除在目录、统计与搜索之外。
 
 Worker 仅读取**已公开且未加密**的内容。参考 `.env.example` 在 `.env` 中配置（若希望在配置页切换内容源，请省略 `CONTENT_SOURCE`）：
 

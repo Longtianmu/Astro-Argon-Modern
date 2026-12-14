@@ -100,7 +100,7 @@ test('原生 hidden 在组件重排前移除，同时保留可展开的 Argon �
 });
 
 test('远程遮罩保留清理后的富文本，忽略预设交互状态和隐藏标题', () => {
-  const result = render('<p>导言</p><argon-hidden data-pagefind-ignore data-revealed="true" tabindex="3">' +
+  const result = render('<p>导言</p><argon-hidden data-argon-ignore data-revealed="true" tabindex="3">' +
     '<h2>答案</h2><em>谜底</em></argon-hidden>');
   assert.match(result.html, /<argon-hidden [^>]*data-revealed="false"[^>]*><h2>答案<\/h2><em>谜底<\/em>/);
   assert.doesNotMatch(result.html, /tabindex="3"|data-revealed="true"/);
@@ -151,13 +151,14 @@ test('截断的剧透和附加的阅读全文链接不进入列表、详情或�
 
 test('检索排除标记保留可见文字，排除标题、组件、脚注与未知容器中的文字', () => {
   const result = render(
-    '<p>导言<span data-pagefind-ignore>备注</span></p>' +
+    '<p>导言<span data-argon-ignore>备注</span></p>' +
     '<aside data-pagefind-ignore="all"><h2>旁注</h2>[ref]注释[/ref]</aside>' +
-    '<span class="badge badge-info" data-pagefind-ignore>标签</span>' +
-    '<p data-pagefind-ignore>[alert]不计入统计[/alert]</p>',
+    '<span class="badge badge-info" data-argon-ignore>标签</span>' +
+    '<p data-argon-ignore>[alert]不计入统计[/alert]</p>',
   );
   assert.match(result.html, /备注.*旁注.*注释.*标签.*不计入统计/s);
-  assert.doesNotMatch(result.html, /argon-references/);
+  assert.match(result.html, /data-argon-ignore="all"/);
+  assert.doesNotMatch(result.html, /data-pagefind-ignore|argon-references/);
   assert.deepEqual(result.headings, []);
   assert.equal(result.metrics.wordCount, 2);
   assert.equal(result.plainText, '导言');
@@ -208,12 +209,12 @@ test('手写片段优先采用作者同名锚点，自动生成的脚注链接�
 });
 
 test('脚注中的富文本和代码保留可见部分，子节点的排除标记不影响旁边的文字', () => {
-  const note = '&lt;strong&gt;脚注&lt;/strong&gt;&lt;span data-pagefind-ignore&gt;备注&lt;/span&gt;' +
+  const note = '&lt;strong&gt;脚注&lt;/strong&gt;&lt;span data-argon-ignore&gt;备注&lt;/span&gt;' +
     '&lt;code&gt;sampleId&lt;/code&gt;&lt;span hidden&gt;隐藏的脚注&lt;/span&gt;';
   const result = render('<p>导言<sup class="reference" id="ref_1_1" data-content="' + note + '">' +
     '<a class="reference-link" href="#ref_1">[1]</a></sup></p>' +
-    '<pre><code data-pagefind-ignore>备注</code></pre>' +
-    '<pre><code><span hidden>隐藏的代码</span>run()<br>return <span data-pagefind-ignore>备注</span>42</code></pre>');
+    '<pre><code data-argon-ignore>备注</code></pre>' +
+    '<pre><code><span hidden>隐藏的代码</span>run()<br>return <span data-argon-ignore>备注</span>42</code></pre>');
   assert.equal(result.metrics.wordCount, 8);
   assert.equal(result.plainText, '导言 脚注 sampleId run() return 42');
   assert.match(result.html, /<strong>脚注<\/strong>.*备注.*<code>sampleId<\/code>/s);

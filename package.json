@@ -44,7 +44,6 @@
     "hast-util-to-text": "^4.0.5",
     "katex": "^0.19.1",
     "micromark-util-character": "^2.1.1",
-    "pagefind": "^1.6.0",
     "rehype-katex": "^7.0.1",
     "rehype-raw": "^7.0.0",
     "remark-math": "^6.0.0",

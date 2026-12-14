@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fromHtml } from 'hast-util-from-html';
-import { close, createIndex } from 'pagefind';
 import { visit } from 'unist-util-visit';
 import { paginationKinds } from '../src/utils/pagination.ts';
 import { astroComponents } from './fixtures/astro.mjs';
@@ -60,7 +59,10 @@ test('搜索与普通卡片的封面、信息栏和摘要位置一致，模板�
     for (const article of [template, card]) {
       const header = article.children.find((node) => node.tagName === 'header');
       assert.equal(header.children.some((node) => node.tagName === 'img'), cardStyle === 'overlay');
-      const [meta] = marked(article, 'dataPagefindIgnore');
+      let meta;
+      visit(article, 'element', (node) => {
+        if (node.properties.className?.includes('post-meta')) meta = node;
+      });
       assert.equal(article.children.includes(meta), cardStyle === 'side');
       const body = article.children.find((node) => node.tagName === 'p');
       assert.equal(Boolean(body), showExcerpt);
@@ -73,46 +75,29 @@ test('搜索与普通卡片的封面、信息栏和摘要位置一致，模板�
   assert.equal(marked(pagination, 'ariaCurrent')[0].properties.ariaCurrent, 'page');
 });
 
-test('Pagefind 与 JSON 卡片完全一致，布局与图标只在模板中，独立页沿用逐页设置', async (t) => {
-  const { site, html, searchCard, pageOptions } = await components(t);
-  const { index, errors } = await createIndex({ rootSelector: '[data-pagefind-body]' });
-  t.after(close);
-  assert.deepEqual(errors, []);
+test('搜索索引卡片只保留展示数据，布局与图标留在模板中，独立页沿用逐页设置', async (t) => {
+  const { site, searchCard, pageOptions } = await components(t);
   Object.assign(site.posts, { cardStyle: 'side', showAuthor: true, excerptLines: 2 });
   const page = { ...post, href: '/about', tags: [], categories: [], pinned: false, excerpt: '', cover: undefined };
   const authorPage = { ...page, href: '/author', display: { showAuthor: true } };
   for (const [entry, isPage] of [[post, false], [page, true], [authorPage, true]]) {
-    const header = await html('PostHeader', { detail: true, post: entry, page: isPage });
-    const result = await index.addHTMLFile({
-      url: entry.href,
-      content: `<html lang="zh-CN"><body><article data-pagefind-body>${header}</article></body></html>`,
-    });
-    assert.deepEqual(result.errors, []);
-    const { meta } = result.file;
-    const indexed = JSON.parse(decodeURIComponent(meta.card));
     const json = JSON.parse(JSON.stringify(searchCard(entry, isPage ? pageOptions(entry.display) : undefined)));
-    assert.deepEqual(indexed, json);
     for (const key of ['cardStyle', 'showExcerpt', 'excerptLines']) assert.ok(!(key in json), key);
     assert.ok(json.visible.every((field) => !('icon' in field)));
-    assert.equal(meta.title, post.title);
     if (isPage) {
-      assert.deepEqual(indexed.visible.map(({ id }) => id), entry.display?.showAuthor ? ['author'] : []);
-      assert.equal(meta.cover, undefined);
-      assert.equal(meta.summary, undefined);
+      assert.deepEqual(json.visible.map(({ id }) => id), entry.display?.showAuthor ? ['author'] : []);
     } else {
-      assert.ok(indexed.visible.some(({ id }) => id === 'published'));
-      assert.equal(meta.cover, post.cover);
-      assert.equal(decodeURIComponent(meta.summary), post.excerpt);
-      assert.deepEqual(indexed.tags, post.tags);
+      assert.ok(json.visible.some(({ id }) => id === 'published'));
+      assert.deepEqual(json.tags, post.tags);
     }
   }
-  site.search.includePages = false;
-  assert.doesNotMatch(await html('PostHeader', { detail: true, page: true, post }), /data-(card|summary|src)=/);
 });
 
-test('WordPress 详情仍显示封面，省略静态搜索的隐藏卡片信息', async (t) => {
+test('WordPress 详情头部仍显示封面与主标题', async (t) => {
   const { render } = await components(t, true);
   const header = await render('PostHeader', { detail: true, post });
   assert.ok(header.children.some((node) => node.tagName === 'img' && node.properties.src === post.cover));
-  assert.deepEqual(marked(header, 'dataPagefindMeta').map((node) => node.properties.dataPagefindMeta), ['title']);
+  let title;
+  visit(header, 'element', (node) => { if (node.tagName === 'h1') title = node; });
+  assert.ok(title?.properties.className?.includes('post-title'));
 });

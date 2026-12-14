@@ -20,7 +20,7 @@ CONTENT_SOURCE=markdown npm run deploy:pages:check
 ```
 
 - `format:posts -- --check` 校验非草稿文章均已分配永久 `articleId`。本地与 CI 的检查和构建遇到缺失 ID 都会失败。需要补写时显式运行 `npm run format:posts`，并随文章提交。
-- `deploy:pages:check` 仅在本地执行静态构建与[产物检查](../../../integrations/build-output.ts)（校验 `index.html`、`rss.xml`、`atom.xml`、`sitemap.xml`、`robots.txt`、`search-index.json`、`pagefind/pagefind.js`、`pagefind/pagefind-entry.json`，并拒绝服务端文件、本地配置、密钥与符号链接）。
+- `deploy:pages:check` 仅在本地执行静态构建与[产物检查](../../../integrations/build-output.ts)（校验 `index.html`、`rss.xml`、`atom.xml`、`sitemap.xml`、`robots.txt` 与 `search-index.json`，并拒绝服务端文件、本地配置、密钥与符号链接）。
 - 本地验收可运行 `npm run preview`；若需模拟 Pages 路由行为，可在不含 Worker 配置干扰的独立目录运行 `npx wrangler pages dev dist --ip 127.0.0.1`。验收后停掉本次启动的后台进程（用户要求保留时再提供地址与停止方式）。
 
 **避免发布空站**：`markdown.postsDir` 必须存在（空目录可通过检查），`markdown.pagesDir` 允许缺失。按[配置文件说明](../../../content/posts/docs-getting-started-and-config.md#配置文件与环境变量)核对目录与 `.md` 文件，并抽查文章标题、正文与搜索结果。
@@ -66,4 +66,4 @@ CONTENT_SOURCE=markdown npm run deploy:pages -- --project-name "${PAGES_PROJECT:
 
 - [Pages 客户端](../../../scripts/pages.mjs)成功时会在最后一行输出包含 `project`、`environment`、`branch`、`id` 与 `url` 的 JSON，逐项核对；正式发布还会校验远端当前生产部署 ID。
 - 若建站或上传超时、状态不明，保留已知 ID、环境与 URL，通过 `npx wrangler pages deployment list --project-name "${PAGES_PROJECT:?}"` 或控制台查询，确认前不要重复创建或上传。
-- 访问部署地址（正式发布还需核对正式域名），检查首页、文章正文、归档、搜索与 404 路径；确认 `/search-index.json` 返回数组、`/pagefind/pagefind-entry.json` 包含语言索引、`/pagefind/pagefind.js` 返回脚本，以及 `/rss.xml`、`/atom.xml`、`/sitemap.xml` 可正常访问。
+- 访问部署地址（正式发布还需核对正式域名），检查首页、文章正文、归档、搜索与 404 路径；确认 `/search-index.json` 返回数组，以及 `/rss.xml`、`/atom.xml`、`/sitemap.xml` 可正常访问。

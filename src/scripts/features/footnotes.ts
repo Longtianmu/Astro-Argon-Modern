@@ -11,7 +11,7 @@ function previewContent(source: Element) {
       return;
     }
     if (!(node instanceof HTMLElement) || node.matches(
-      'argon-hidden, [hidden], [aria-hidden="true"], [data-pagefind-ignore], ' +
+      'argon-hidden, [hidden], [aria-hidden="true"], [data-argon-ignore], [data-pagefind-ignore], ' +
       '.argon-ref-back, [data-footnote-backref], script, style, template, iframe, button, audio, video, object',
     )) return;
     let inline: HTMLElement | undefined;

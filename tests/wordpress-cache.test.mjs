@@ -224,7 +224,7 @@ for (const navigation of ['local', 'source']) {
 
 scenario('独立页面避开中间件拦截的资源路径，目录、搜索和正文链接一致', async (wp, { pages, posts, routes }) => {
   const assets = ['wp-media', '_astro', 'wp-content', 'wp-includes', 'feed.xml', 'photo.jpg'];
-  const valid = ['page', 'pages', 'categories', 'tags', 'pagefind', '_argon'];
+  const valid = ['page', 'pages', 'categories', 'tags', 'notes', '_argon'];
   pages.length = 0;
   for (const slug of [...assets, ...valid]) {
     pages.push({ ...entry(11 + pages.length), slug, link: origin + '/' + slug + '/' });

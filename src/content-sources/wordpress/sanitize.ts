@@ -39,7 +39,7 @@ const schema: Schema = {
     ...defaultSchema.attributes,
     '*': [
       ...defaultSchema.attributes!['*'],
-      'dataPagefindIgnore', 'dataNoPreview',
+      'dataArgonIgnore', 'dataNoPreview',
       ['className', ...wordpressClasses, ...argonClasses, 'katex', 'katex-display'],
     ],
     'argon-github': [
@@ -64,14 +64,18 @@ const schema: Schema = {
 /** 组件重排和清洗都可能去掉外层标签，先处理原生隐藏节点及检索排除范围。 */
 export function parseWordPressFragment(html: string): Root {
   const tree = fromHtml(html, { fragment: true });
-  if (!/hidden|data-pagefind-ignore/i.test(html)) return tree;
+  if (!/hidden|data-(?:argon|pagefind)-ignore/i.test(html)) return tree;
   visit(tree, 'element', (node, index, parent) => {
     if ('hidden' in node.properties && parent && index !== undefined) {
       parent.children.splice(index, 1);
       return [SKIP, index];
     }
+    if ('dataPagefindIgnore' in node.properties) {
+      node.properties.dataArgonIgnore ??= node.properties.dataPagefindIgnore;
+      delete node.properties.dataPagefindIgnore;
+    }
     // 未知标签通常只保留子节点，给排除范围补一个能通过清洗的容器。
-    if ('dataPagefindIgnore' in node.properties && !schema.tagNames!.includes(node.tagName) &&
+    if ('dataArgonIgnore' in node.properties && !schema.tagNames!.includes(node.tagName) &&
         !schema.strip!.includes(node.tagName)) {
       node.tagName = isBlock(node) ? 'div' : 'span';
     }

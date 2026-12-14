@@ -81,7 +81,7 @@ test('pre 代码块词元与中文注释计入总字数，非空代码行单独�
   const html = [
     '<p>导言</p>',
     '<figure class="argon-codeblock">',
-    '<figcaption class="argon-code-header" data-pagefind-ignore>JS 复制代码</figcaption>',
+    '<figcaption class="argon-code-header" data-argon-ignore>JS 复制代码</figcaption>',
     '<pre><code>// 计算结果\nconst result = add(1, 2);\n\nreturn result;\n</code></pre>',
     '</figure>',
   ].join('');
@@ -122,7 +122,7 @@ test('KaTeX 公式在 Markdown 与 WordPress 双形态下防粘连、剥离注�
 
 test('遮罩、hidden、检索忽略区与脚注上标回链不计字数，可见脚注仅统计一次', async () => {
   const { code } = await markdown.render([
-    '正文[hidden]剧透内容[/hidden]<span hidden>原生隐藏</span><span data-pagefind-ignore>检索排除</span>',
+    '正文[hidden]剧透内容[/hidden]<span hidden>原生隐藏</span><span data-argon-ignore>检索排除</span>',
     '引用甲[ref id="r"]共享脚注[/ref]引用乙[ref id="r"][/ref]说明[^gfm]',
     '[hide_reading_time][/hide_reading_time]',
     '[^gfm]: 标准脚注',

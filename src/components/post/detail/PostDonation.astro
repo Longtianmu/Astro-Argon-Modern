@@ -10,7 +10,7 @@ const message = translateDefault(customMessage, defaultMessages.donation);
 ---
 
 {(qrCode || url) && (
-  <div class="post-donate" data-pagefind-ignore>
+  <div class="post-donate">
     {qrCode ? (
       <>
         <button type="button" class="post-action donate-btn" popovertarget="donate-qrcode">{t('赞赏')}</button>

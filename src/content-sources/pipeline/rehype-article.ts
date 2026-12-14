@@ -23,9 +23,9 @@ function prepareFootnotes(root: Root, t: Translate) {
     const props = node.properties;
     if ('dataFootnoteRef' in props) {
       visible.add(String(props.href));
-      props.dataPagefindIgnore = '';
+      props.dataArgonIgnore = '';
     }
-    if ('dataFootnoteBackref' in props || props.id === 'footnote-label') props.dataPagefindIgnore = '';
+    if ('dataFootnoteBackref' in props || props.id === 'footnote-label') props.dataArgonIgnore = '';
   });
   visit(notes, 'element', (node) => {
     const id = node.properties.id;

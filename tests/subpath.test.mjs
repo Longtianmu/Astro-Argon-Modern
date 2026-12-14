@@ -110,7 +110,7 @@ test('独立页保留固定路由，归档第一页保留基础路径', () => {
   for (const name of ['archives', 'search', '404', 'search-index.json', 'rss.xml', 'atom.xml', 'sitemap.xml', 'robots.txt']) {
     assert.equal(pageHref(name, '42', false), '/pages/42');
   }
-  assert.equal(pageHref('pagefind', '42', false), '/pagefind');
+  assert.equal(pageHref('notes', '42', false), '/notes');
   assert.equal(pageHref('about', 'parent/about', true), '/pages/parent/about');
   assert.equal(archiveHref('/', 1), '/');
   assert.equal(archiveHref('/', 2), '/page/2');

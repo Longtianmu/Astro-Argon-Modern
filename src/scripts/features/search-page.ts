@@ -1,4 +1,4 @@
-/** 生产、开发和 WordPress 共用字面检索。Pagefind 的分词命中不能保证子串结果完整。 */
+/** 生产、开发和 WordPress 共用基于 JSON 索引的字面全文检索。 */
 import type { SearchCard, SearchEntry } from '@/content-sources';
 import { searchIndexFile } from '@/routes';
 import { quantity, t } from '../../utils/i18n.ts';

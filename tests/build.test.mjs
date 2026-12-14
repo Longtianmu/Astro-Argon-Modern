@@ -85,39 +85,34 @@ test('公开目录拒绝嵌套的本地配置和会覆盖动态路由的静态�
 
 function staticSite(t) {
   const dir = temporaryDirectory(t);
-  mkdirSync(join(dir, 'pagefind'));
   mkdirSync(join(dir, 'server'));
   writeFileSync(join(dir, 'index.html'), '<h1>Blog</h1>');
   for (const name of publicationFiles) writeFileSync(join(dir, name), 'example');
   writeFileSync(join(dir, 'server/index.html'), '<h1>Server</h1>');
   writeFileSync(join(dir, 'search-index.json'), '[]');
-  writeFileSync(join(dir, 'pagefind/pagefind.js'), 'export {}');
-  writeFileSync(join(dir, 'pagefind/pagefind-entry.json'), '{"languages":{}}');
   return dir;
 }
 
 test('静态产物允许空文章列表和名为 server 的页面，首页、订阅、站点地图与搜索索引必须齐全', (t) => {
   const dir = staticSite(t);
   checkStaticOutput(dir);
-  for (const name of ['index.html', 'search-index.json', 'pagefind/pagefind.js', 'pagefind/pagefind-entry.json', ...publicationFiles]) {
+  for (const name of ['index.html', 'search-index.json', ...publicationFiles]) {
     const broken = staticSite(t);
     rmSync(join(broken, name));
     assert.throws(() => checkStaticOutput(broken), /缺少有效/);
   }
-  writeFileSync(join(dir, 'pagefind/pagefind-entry.json'), '{}');
-  assert.throws(() => checkStaticOutput(dir), /语言索引/);
   writeFileSync(join(dir, 'search-index.json'), '{}');
   assert.throws(() => checkStaticOutput(dir), /必须是数组/);
 });
 
 test('静态产物拒绝 Worker 入口、配置、密钥和符号链接', (t) => {
   const dir = staticSite(t);
-  for (const name of ['_worker.js', '_routes.json', 'server/entry.mjs', 'server/wrangler.json', 'pagefind/.env', 'private.pem']) {
+  for (const name of ['_worker.js', '_routes.json', 'server/entry.mjs', 'server/wrangler.json', 'server/.env', 'private.pem']) {
     writeFileSync(join(dir, name), 'test');
     assert.throws(() => checkStaticOutput(dir), /静态产物/);
     rmSync(join(dir, name));
   }
-  symlinkSync('../index.html', join(dir, 'pagefind/link'));
+  symlinkSync('../index.html', join(dir, 'server/link'));
   assert.throws(() => checkStaticOutput(dir), /符号链接/);
 });
 

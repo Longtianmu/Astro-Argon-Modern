@@ -23,7 +23,7 @@ const newTab = { target: '_blank', rel: 'noopener', title: t('在新标签页打
 {(pinned || visible.length > 0) && (
   <div class:list={['post-meta flex flex-wrap items-center justify-center gap-x-2', {
     'post-meta-only-reading': !pinned && simpleMeta && split === 0,
-  }]} data-search-meta={template || undefined} data-pagefind-ignore>
+  }]} data-search-meta={template || undefined}>
     {(template || pinned) && (
       <span data-meta-pinned={template || undefined} class="post-meta-detail post-meta-detail-sticky inline-flex items-center gap-1 font-semibold text-[#fb6340]">
         <Icon name="fa fa-thumb-tack" class="h-3.5 w-3.5" /> {t('置顶')}

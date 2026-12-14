@@ -80,14 +80,14 @@ test('Markdown 视频可紧跟正文、放在遮罩里，或写在两个手写�
 test('Markdown 配对遮罩能包住列表、引用、GFM 表格和网址，结尾不吞掉后文', async () => {
   for (const block of ['- 列表', '> 引用', '| 表头 |\n| --- |\n| 表格 |', 'https://example.com']) {
     const html = await sources.Markdown('[spoiler]\n\n' + block + '\n[/spoiler]\n后文');
-    assert.match(html, /<argon-hidden [^>]*data-pagefind-ignore=.*<\/(?:ul|blockquote|table|p)>.*<\/argon-hidden>\s*<p>后文<\/p>/s);
+    assert.match(html, /<argon-hidden [^>]*data-revealed="false".*<\/(?:ul|blockquote|table|p)>.*<\/argon-hidden>\s*<p>后文<\/p>/s);
     assert.equal(articleSummary(fromHtml(html, { fragment: true }), siteConfig.posts, true).plainText, '后文');
   }
 });
 
 for (const [name, render] of Object.entries(sources)) {
   const paragraphs = (...items) => name === 'Markdown' ? items.join('\n\n') : items.map((s) => '<p>' + s + '</p>').join('');
-  test(name + ' 遮罩保留背景、提示、键盘交互及检索排除标记', async () => {
+  test(name + ' 遮罩保留背景、提示及键盘交互属性', async () => {
     const inputs = ['[hidden type="background" tip="提示"]谜底[/hidden]'];
     if (name === 'WordPress') inputs.push(
       '<span class="argon-hidden-text argon-hidden-text-background" title="提示">谜底</span>',
@@ -96,9 +96,10 @@ for (const [name, render] of Object.entries(sources)) {
     for (const source of inputs) {
       const html = await render(source);
       assert.match(html, /<argon-hidden [^>]*class="argon-hidden argon-hidden-background"/);
-      for (const attr of ['data-pagefind-ignore', 'data-revealed="false"', 'role="button"', 'aria-pressed="false"', 'tabindex="0"', 'title="提示"']) {
+      for (const attr of ['data-revealed="false"', 'role="button"', 'aria-pressed="false"', 'tabindex="0"', 'title="提示"']) {
         assert.ok(html.includes(attr), html);
       }
+      assert.doesNotMatch(html, /data-(?:argon|pagefind)-ignore/);
       assert.match(html, /<span>谜底<\/span><\/argon-hidden>/);
     }
   });

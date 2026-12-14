@@ -162,7 +162,7 @@ export function getPipelineOrder(): string[] {
 若时间节点正文较长，也可以改用 `[timeline_item]` 标签逐条编写：
 
 [timeline]
-[timeline_item time="阶段一" title="本地写作与静态构建"]使用 Markdown 配合全套 Argon 短代码撰写文章，构建时自动生成 Pagefind 搜索索引与 RSS 订阅。[/timeline_item]
+[timeline_item time="阶段一" title="本地写作与静态构建"]使用 Markdown 配合全套 Argon 短代码撰写文章，构建时自动生成站内全文搜索索引与 RSS 订阅。[/timeline_item]
 [timeline_item time="阶段二" title="动态接入与边缘部署"]按需切换至 WordPress REST API，通过 Cloudflare Workers 实时渲染并代理媒体资源。[/timeline_item]
 [/timeline]
 
@@ -194,7 +194,7 @@ link|https://tailwindcss.com|Tailwind CSS|现代 CSS 工具库
 [friendlinks style="1-square"]
 category|源码与生态
 link|https://github.com/withastro/astro|Astro 仓库|核心框架源码|/favicon.svg|fa-github|https://github.com/withastro/astro
-link|https://pagefind.app|Pagefind|静态网站全文搜索工具||fa-github|https://github.com/CloudCannon/pagefind
+link|https://shiki.style|Shiki|代码语法高亮引擎||fa-github|https://github.com/shikijs/shiki
 [/friendlinks]
 
 切换为 `style="2"`（顶部横幅图卡片）或 `style="2-big"`（大图卡片）时，适合展示带有封面图的精选站点：
@@ -217,7 +217,7 @@ link|https://tailwindcss.com|Tailwind CSS|现代 CSS 工具库|/covers/argon-gra
 
 ## 8. 剧透与隐藏内容（`[hidden]` / `[hide]` / `[spoiler]`）
 
-隐藏文本支持模糊（`type="blur"`，默认）与色块遮罩（`type="background"`）两种样式，可通过 `tip` 自定义提示文字。隐藏区域会自动从正文目录、字数/阅读时长统计及 Pagefind 搜索索引中排除，点击或按回车/空格键即可切换显示：
+隐藏文本支持模糊（`type="blur"`，默认）与色块遮罩（`type="background"`）两种样式，可通过 `tip` 自定义提示文字。隐藏区域会自动从正文目录、字数/阅读时长统计及站内搜索索引中排除，点击或按回车/空格键即可切换显示：
 
 - 模糊模式：[hidden type="blur" tip="点击查看提示"]默认的 Argon 品牌主色调为 #5e72e4[/hidden]
 - 遮罩模式：[spoiler type="background" tip="点击显示快捷键"]按 Escape 键可快速退出代码块全屏模式[/spoiler]

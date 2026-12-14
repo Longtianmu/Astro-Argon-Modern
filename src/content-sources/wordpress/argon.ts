@@ -21,7 +21,7 @@ export function prepareArgonBlock(node: Element) {
   if ((node.tagName === 'sup' && classes?.includes('reference') && !node.data?.argonReference) ||
       (node.tagName === 'a' && classes?.includes('reference-list-backlink'))) {
     // 原站已有完整脚注列表时，数字上标和返回链接不算正文。
-    node.properties.dataPagefindIgnore = '';
+    node.properties.dataArgonIgnore = '';
   }
   const component = identifyComponent(node);
   if (component) {
@@ -48,7 +48,7 @@ export function renderPreparedComponents(tree: Root) {
     const block = renderComponent(node, component);
     const { id, className } = node.properties;
     if (id) block.properties.id = id;
-    if ('dataPagefindIgnore' in node.properties) block.properties.dataPagefindIgnore = node.properties.dataPagefindIgnore;
+    if ('dataArgonIgnore' in node.properties) block.properties.dataArgonIgnore = node.properties.dataArgonIgnore;
     block.properties.className?.push(...(className ?? []).filter((name) => name.startsWith('wp-')));
     Object.assign(node, block);
     delete node.data?.argonComponent;

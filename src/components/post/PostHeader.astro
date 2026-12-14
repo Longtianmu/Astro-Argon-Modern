@@ -3,12 +3,11 @@
 import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import { postOptions, pageOptions, hasCover, type HeadingItem } from '@/content-sources/display';
-import PagefindMetadata from './PagefindMetadata.astro';
 import PostCover from './PostCover.astro';
 import PostMeta from './PostMeta.astro';
 
 type Props = {
-  post: HeadingItem & { excerpt?: string };
+  post: HeadingItem;
   page?: boolean;
   detail?: boolean;
   eager?: boolean;
@@ -22,11 +21,10 @@ const image = overlay && hasCover(options.cover, detail) ? post?.cover : undefin
 ---
 
 <header class:list={['post-header', { 'has-cover': image }]}>
-  {post && detail && <PagefindMetadata post={post} page={Astro.props.page} options={options} />}
   {overlay && (template || image) && <PostCover src={image} srcset={post?.coverSrcset} overlay eager={eager} template={template} />}
   <div class="post-heading">
     {detail && post ? (
-      <h1 class="post-title" data-pagefind-meta="title"><a href={routeHref(post.href)}>{post.title}</a></h1>
+      <h1 class="post-title"><a href={routeHref(post.href)}>{post.title}</a></h1>
     ) : (
       <h2 class="post-title">
         <a data-search-title={template || undefined} href={post && routeHref(post.href)}>

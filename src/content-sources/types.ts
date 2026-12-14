@@ -58,7 +58,7 @@ export interface PageItem {
   href: string;
 }
 
-/** Pagefind 和 JSON 搜索索引共享的可序列化卡片字段。 */
+/** 搜索索引与前端结果列表共用的可序列化卡片字段。 */
 type CardLink = Pick<TaxonomyRef, 'name' | 'href'>;
 export interface SearchCard {
   tags?: CardLink[];
