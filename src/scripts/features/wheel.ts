@@ -6,6 +6,7 @@ export function initWheelScroll() {
   let frame = 0;
   let previous = 0;
   let target = 0;
+  const locked = () => getComputedStyle(document.documentElement).overflowY === 'hidden';
   const stop = () => {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -13,12 +14,14 @@ export function initWheelScroll() {
   function wheel(event: WheelEvent) {
     if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
       reduced.matches || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
-      document.body.style.overflow === 'hidden') return stop();
+      locked()) return stop();
     for (const el of event.composedPath()) {
       if (el === document.body) break;
       if (!(el instanceof HTMLElement)) continue;
-      if (el.matches('dialog, input, select, textarea, [contenteditable], .theme-color-picker-box') ||
-        (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))) return stop();
+      if (el.matches('dialog, input, select, textarea, [contenteditable]')) return stop();
+      const style = getComputedStyle(el);
+      if (style.overscrollBehaviorY === 'contain' ||
+        (el.scrollHeight > el.clientHeight && /auto|scroll/.test(style.overflowY))) return stop();
     }
     const unit = event.deltaMode === 2 ? innerHeight : event.deltaMode === 1 ? 16 : 1;
     const delta = event.deltaY * unit;
@@ -33,7 +36,7 @@ export function initWheelScroll() {
     previous = from;
     const step = (now: number) => {
       frame = 0;
-      if (previous !== window.scrollY || reduced.matches) return;
+      if (previous !== window.scrollY || reduced.matches || locked()) return;
       const t = Math.min(1, Math.max(0, (now - start) / (mode === 'pulse' ? 360 : 220)));
       const progress = mode === 'pulse' ? 1 - (1 + 7 * t) * Math.exp(-7 * t) : 1 - (1 - t) ** 3;
       window.scrollTo({ top: t === 1 ? target : from + (target - from) * progress, behavior: 'instant' });

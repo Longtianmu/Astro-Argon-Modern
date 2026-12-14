@@ -1,0 +1,72 @@
+/* === 文章列表 === */
+.argon-post-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 25px;
+}
+
+@media (min-width: 768px) {
+  html[data-post-columns="2"] .argon-post-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.argon-post-list { --list-padding: 10px; }
+@media (min-width: 901px) {
+  .argon-post-list { --list-padding: 25px; }
+}
+
+.argon-post-list[data-columns] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--argon-masonry-gap, 10px);
+  margin-inline: calc(5px - var(--list-padding));
+}
+.argon-post-list[data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.argon-post-list[data-columns] > .post-card {
+  align-self: start;
+  grid-area: var(--post-position, auto);
+  margin-block-start: var(--post-offset, 0);
+}
+
+/* 仅在访客点击标题或封面且站点开启此选项时移动旧卡片。 */
+@media (prefers-reduced-motion: no-preference) {
+  .argon-post-list[data-entry-animation] > .post-card {
+    width: 100%;
+    transition: translate 0.5s ease, opacity 0.5s ease, box-shadow 0.2s ease;
+  }
+
+  .argon-post-list[data-entering] > .post-card[aria-busy] {
+    transition-property: translate, opacity, box-shadow, width;
+    transition-duration: .5s, .5s, .2s, .5s;
+    width: var(--entry-width);
+    translate: var(--entry-x) var(--entry-y);
+    z-index: 1;
+  }
+
+  .argon-post-list[data-entering] > .post-card:not([aria-busy]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .entry-loading {
+    display: flex;
+    justify-content: center;
+    padding-block: 28px 19px;
+    overflow: hidden;
+  }
+  .entry-loading span {
+    width: 6px;
+    height: 6px;
+    background: var(--themecolor);
+    border-radius: 50%;
+    opacity: 0;
+    animation: entry-dot 4s ease infinite;
+  }
+  @keyframes entry-dot {
+    from { transform: translateX(-300px); }
+    40% { transform: none; opacity: .8; }
+    to { transform: translateX(300px); opacity: 0; }
+  }
+}

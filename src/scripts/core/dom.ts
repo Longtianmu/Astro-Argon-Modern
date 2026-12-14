@@ -1,4 +1,4 @@
-/** 客户端 DOM 查询、防重复绑定标记与全局滚动锁辅助函数。 */
+/** 客户端 DOM 查询、防重复绑定标记与按钮状态辅助函数。 */
 export function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
@@ -29,11 +29,4 @@ export function setButtonActive(button: HTMLButtonElement, active: boolean): voi
 export function setColorSwatchActive(button: HTMLButtonElement, active: boolean): void {
   button.classList.toggle('ring-2', active);
   button.classList.toggle('ring-[var(--argon-text)]', active);
-}
-
-/** 根据侧边栏抽屉或代码块全屏状态统一控制 body 滚动锁 */
-export function syncBodyScrollLock(): void {
-  const drawerOpen = document.documentElement.classList.contains('argon-drawer-open');
-  const codeFullscreen = Boolean(document.querySelector('.argon-codeblock.is-fullscreen'));
-  document.body.style.overflow = drawerOpen || codeFullscreen ? 'hidden' : '';
 }

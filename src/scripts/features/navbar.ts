@@ -1,12 +1,15 @@
 /** 导航栏与侧栏抽屉。 */
+import { isolateBackground } from '../core/isolate';
 import { revealCurrentTocLink } from './toc';
-import { byId, markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
+import { byId, markElementBound, queryAll } from '../core/dom';
 
 export const desktopQuery = '(min-width: 901px)';
 
 function isDrawerModeActive(): boolean {
   return !window.matchMedia(desktopQuery).matches || window.__argonPreferences?.layoutMode === 'single';
 }
+
+let restoreBackground: (() => void) | undefined;
 
 /** 只在开关状态变化时移动焦点，避免页面初始化时抢走焦点。 */
 export function setDrawerOpen(open: boolean): void {
@@ -15,10 +18,9 @@ export function setDrawerOpen(open: boolean): void {
   const root = document.documentElement;
   if (root.classList.contains('argon-drawer-open') === effectiveOpen) return;
   root.classList.toggle('argon-drawer-open', effectiveOpen);
-  for (const section of queryAll('#argon-skip-link, #navbar-main, #banner, #argon-main-content, #rightbar, #float_action_buttons')) {
-    section.inert = effectiveOpen;
-  }
   const drawer = byId('leftbar');
+  restoreBackground?.();
+  restoreBackground = effectiveOpen && drawer ? isolateBackground(drawer, byId('argon-drawer-backdrop')) : undefined;
   if (drawer) {
     if (effectiveOpen) {
       // 可滚动的抽屉自身也是一个键盘停靠点，可以用方向键和翻页键浏览长目录。
@@ -33,7 +35,6 @@ export function setDrawerOpen(open: boolean): void {
       drawer.removeEventListener('keydown', keepDrawerFocus);
     }
   }
-  syncBodyScrollLock();
   const toggle = byId('fabtn_open_sidebar');
   toggle?.setAttribute('aria-expanded', String(effectiveOpen));
   const focusTarget = effectiveOpen ? byId('leftbar-drawer-close') : toggle;

@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { isolateBackground } from '../src/scripts/core/isolate.ts';
+
+test('抽屉隔离页头、正文和新增浮层，保留遮罩、子级弹窗及原有 inert', (t) => {
+  const observed = new Map();
+  globalThis.MutationObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe(parent) { observed.set(parent, this.callback); }
+    disconnect() { observed.clear(); }
+  };
+  globalThis.HTMLElement = class {
+    children = [];
+    inert = false;
+    constructor(parent, dialog = false) {
+      this.parentElement = parent;
+      this.dialog = dialog;
+      if (parent) {
+        parent.children.push(this);
+        observed.get(parent)?.([{ addedNodes: [this] }]);
+      }
+    }
+    contains(node) { return node === this || this.children.some((child) => child.contains(node)); }
+    matches() { return this.dialog; }
+  };
+  const body = new HTMLElement();
+  globalThis.document = { body };
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.HTMLElement;
+    delete globalThis.MutationObserver;
+  });
+
+  const page = new HTMLElement(body);
+  const filters = new HTMLElement(page);
+  const grid = new HTMLElement(page);
+  const panel = new HTMLElement(grid);
+  const content = new HTMLElement(grid);
+  const backdrop = new HTMLElement(grid);
+  const dialog = new HTMLElement(grid, true);
+  const alreadyInert = new HTMLElement(body);
+  alreadyInert.inert = true;
+  const restore = isolateBackground(panel, backdrop);
+  const preview = new HTMLElement(body);
+  const menu = new HTMLElement(panel);
+  for (const el of [menu, panel, backdrop, dialog, page, grid]) assert.equal(el.inert, false);
+  for (const el of [filters, content, preview, alreadyInert]) assert.equal(el.inert, true);
+  restore();
+  for (const el of [filters, content, preview, new HTMLElement(body)]) assert.equal(el.inert, false);
+  assert.equal(alreadyInert.inert, true);
+  assert.equal(observed.size, 0);
+});

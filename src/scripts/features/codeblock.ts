@@ -1,7 +1,7 @@
 /** 代码块工具栏：复制、行号、换行、折叠与顶层全屏查看。 */
 
 import { t } from '../../utils/i18n.ts';
-import { markElementBound, queryAll, syncBodyScrollLock } from '../core/dom';
+import { markElementBound, queryAll } from '../core/dom';
 
 type CopyFeedback = { originalTitle: string; timer?: number };
 const copyFeedback = new WeakMap<HTMLButtonElement, CopyFeedback>();
@@ -50,7 +50,6 @@ function enterFullscreenCodeblock(block: HTMLElement, button: HTMLButtonElement)
     button.title = active ? t('退出全屏') : title;
     button.setAttribute('aria-label', button.title);
     syncFoldState(block);
-    syncBodyScrollLock();
   }
 
   dialog.addEventListener('close', () => {
