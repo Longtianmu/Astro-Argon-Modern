@@ -44,7 +44,9 @@ test('首屏脚本同步设置主题、跨午夜恢复、换页前应用且不�
   const { themeInitScript } = await import('../integrations/theme-init.ts');
   const { default: defaults } = await import('../src/config/site.defaults.json', { with: { type: 'json' } });
   const nodeEnv = process.env.NODE_ENV;
-  const code = await themeInitScript(false);
+  const { code, watchFiles } = await themeInitScript(false);
+  assert.ok(watchFiles.some((file) => file.endsWith('theme-init.ts')));
+  assert.ok(watchFiles.some((file) => file.endsWith('preferences.ts')));
   assert.equal(process.env.NODE_ENV, nodeEnv);
   const cfg = {
     ...defaults.theme, defaultColorMode: 'schedule', nightStart: '22:00', nightEnd: '07:00',

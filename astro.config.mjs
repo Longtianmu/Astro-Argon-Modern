@@ -48,6 +48,7 @@ const publicUrl = new URL(siteConfigSchema.shape.site.shape.url.parse(SITE_URL ?
 const contentSource = siteConfigSchema.shape.contentSource.parse(CONTENT_SOURCE ?? siteConfig.contentSource);
 const wordpress = contentSource === 'wordpress';
 const render = renderSettings(siteConfig);
+const themeInit = await themeInitScript(cliCommand === 'dev');
 
 export default defineConfig({
   site: publicUrl.origin,
@@ -68,6 +69,7 @@ export default defineConfig({
       // 首次保存也要重新选择配置文件、内容源和适配器。
       'astro:config:setup': ({ addWatchFile, command, config, updateConfig }) => {
         addWatchFile(settingsFile);
+        if (command === 'dev') for (const file of themeInit.watchFiles) addWatchFile(file);
         // 草稿和测试面板仅供开发服务器使用，构建时不受外部 NODE_ENV 影响。
         updateConfig({ vite: { define: { 'import.meta.env.DEV_SERVER': command === 'dev' } } });
         // astro check 通过 sync 加载集合。检查和构建都只读，开发时允许先写文章再分配 ID。
@@ -143,7 +145,7 @@ export default defineConfig({
     ],
     define: {
       'import.meta.env.WORDPRESS': wordpress,
-      'import.meta.env.ARGON_THEME_INIT': JSON.stringify(await themeInitScript(cliCommand === 'dev')),
+      __ARGON_THEME_INIT__: JSON.stringify(themeInit.code),
       'import.meta.env.SITE_TIME_ZONE': JSON.stringify(siteConfig.site.timeZone),
       'import.meta.env.THEME_I18N': JSON.stringify(themeI18n),
     },

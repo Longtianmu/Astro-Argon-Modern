@@ -1,7 +1,8 @@
 /** 站点环境变量与 Cloudflare Workers 运行时绑定类型声明。 */
+declare const __ARGON_THEME_INIT__: string;
+
 interface ImportMetaEnv {
   readonly DEV_SERVER: boolean;
-  readonly ARGON_THEME_INIT: string;
   readonly WORDPRESS: boolean;
   readonly WORDPRESS_DEV_SOURCE?: 'vite' | 'wrangler';
   readonly SITE_TIME_ZONE: string;
