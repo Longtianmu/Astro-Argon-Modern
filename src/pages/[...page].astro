@@ -17,10 +17,11 @@ interface Props {
   target?: PageItem;
 }
 
-const detail = await getPageDetail(Astro.url.pathname, Astro.props, (data) => {
-  Astro.locals.unmatchedRoutes = data;
-});
-if (!detail) return new Response(null, { status: 404 });
+const detail = await getPageDetail(Astro.url.pathname, Astro.props);
+if (!detail.found) {
+  if (detail.routes) Astro.locals.unmatchedRoutes = detail.routes;
+  return new Response(null, { status: 404 });
+}
 if (detail.frontPage) return Astro.redirect(routeHref('/') + Astro.url.search, 302);
 ---
 

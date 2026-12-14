@@ -13,10 +13,10 @@ import Pagination from '@/components/post/list/Pagination.astro';
 const data = await getHomepageData();
 const target = data.pages?.find((item) => item.frontPage);
 const detail = target && await getPageDetail('/', { data, target });
-const list = detail ? undefined : await getPostPage(1, target ? {} : { data });
+const list = detail?.found ? undefined : await getPostPage(1, target ? {} : { data });
 ---
 
-{detail && <StandalonePage detail={detail} home />}
+{detail?.found && <StandalonePage detail={detail} home />}
 {list && <PageLayout data={list.sidebar}>
   <section aria-label={t('文章列表')}>
     <PostList posts={list.posts} />

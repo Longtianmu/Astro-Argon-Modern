@@ -67,7 +67,7 @@ async function buildHomepageData(): Promise<HomepageData> {
   };
 }
 
-/** 仅首次读取可复用静态路由的匹配结果。未命中返回 undefined，版本变化返回 null 并重选一次。 */
+/** 仅首次读取可复用静态路由的匹配结果。版本变化返回 null 并重选一次。 */
 async function readWithIndex<T, Match extends { data?: HomepageData }>(
   initial: Match,
   read: (data: HomepageData, match?: Match) => Promise<T | null>,
@@ -188,41 +188,38 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
 }
 
 // 旧链接查询只使用最终未命中的目录，重读过正文时不再沿用第一次的路由。
-type OnMissing = (data: HomepageData) => void;
+function missingDetail(routes?: ContentRoutes) {
+  return { found: false as const, routes };
+}
 
-export function getPostDetail(pathname: string, initial: { data?: HomepageData; index?: number }, onMissing?: OnMissing) {
+export function getPostDetail(pathname: string, initial: { data?: HomepageData; index?: number }) {
   const path = normalizePath(withoutBase(pathname));
   return readWithIndex(initial, async (data, match) => {
     const index = match?.index ?? data.chronological.findIndex((post) => normalizePath(post.href) === path);
     const entry = data.chronological[index];
-    if (!entry) {
-      onMissing?.(data);
-      return;
-    }
+    if (!entry) return missingDetail(data);
     const source = await loadSource();
     const related = relatedPosts(entry, data.chronological, siteConfig.posts.relatedCount);
     const body = await source.renderPost(entry, data, related);
     if (!body) return null;
     const adjacent = { prev: data.chronological[index + 1], next: data.chronological[index - 1] };
-    return { body, adjacent, related: body.related ?? related, sidebar: data.sidebar };
+    return { found: true as const, body, adjacent, related: body.related ?? related, sidebar: data.sidebar };
   });
 }
 
-export async function getPageDetail(pathname: string, initial: { data?: HomepageData; target?: PageItem }, onMissing?: OnMissing) {
+export async function getPageDetail(pathname: string, initial: { data?: HomepageData; target?: PageItem }) {
   const path = normalizePath(withoutBase(pathname));
-  if (path.includes('/', 1) && !path.startsWith('/pages/')) return;
+  if (path.includes('/', 1) && !path.startsWith('/pages/')) return missingDetail();
   return readWithIndex(initial, async (data, match) => {
     if (!data.pages) throw new ContentUnavailable('暂时无法读取独立页面目录。');
     const target = match?.target ?? data.pages.find((item) =>
       path === '/' ? item.frontPage : normalizePath(item.href) === path,
     );
-    if (!target) {
-      onMissing?.(data);
-      return;
-    }
+    if (!target) return missingDetail(data);
     const source = await loadSource();
     const page = await source.renderPage(target.id, data);
-    if (!page) return page;
-    return { page, sidebar: data.sidebar, frontPage: target.frontPage };
+    if (page === null) return null;
+    if (!page) return missingDetail(data);
+    return { found: true as const, page, sidebar: data.sidebar, frontPage: target.frontPage };
   });
 }

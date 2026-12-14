@@ -404,6 +404,23 @@ scenario('源站摘要丢失剧透标记时，从可见正文提取摘要', asyn
   assert.deepEqual(search.map((post) => post.plainText), expected);
 });
 
+scenario('详情核验时撤稿或设密，未命中结果仅返回重试后的目录', async (wp, { posts, pages, requests, routes }) => {
+  const index = await wp.loadIndex();
+  posts[0].status = 'draft';
+  const post = await routes.getPostDetail(index.posts[0].href, {});
+  assert.equal(post.found, false);
+  assert.deepEqual(post.routes.posts.map((item) => item.id), ['2', '3']);
+  pages[0].content.protected = true;
+  const page = await routes.getPageDetail(index.pages[0].href, {});
+  assert.equal(page.found, false);
+  assert.deepEqual(page.routes.pages.map((item) => item.id), ['12']);
+  requests.length = 0;
+  const unmatched = await routes.getPageDetail('/other/no-match', {});
+  assert.equal(unmatched.found, false);
+  assert.equal(unmatched.routes, undefined);
+  assert.deepEqual(requests, []);
+});
+
 scenario('列表批量读取当前页正文，后续详情和列表共享已取得的文章', async (wp, { requests }) => {
   const index = await wp.loadIndex();
   requests.length = 0;

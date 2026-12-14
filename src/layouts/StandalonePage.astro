@@ -12,7 +12,7 @@ import PostShare from '@/components/post/detail/PostShare.astro';
 import PageLayout from './PageLayout.astro';
 
 interface Props {
-  detail: NonNullable<Awaited<ReturnType<typeof getPageDetail>>>;
+  detail: Extract<Awaited<ReturnType<typeof getPageDetail>>, { found: true }>;
   home?: boolean;
 }
 

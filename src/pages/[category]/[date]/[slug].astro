@@ -26,10 +26,11 @@ interface Props {
   index?: number;
 }
 
-const detail = await getPostDetail(Astro.url.pathname, Astro.props, (data) => {
-  Astro.locals.unmatchedRoutes = data;
-});
-if (!detail) return new Response(null, { status: 404 });
+const detail = await getPostDetail(Astro.url.pathname, Astro.props);
+if (!detail.found) {
+  Astro.locals.unmatchedRoutes = detail.routes;
+  return new Response(null, { status: 404 });
+}
 const { body, adjacent, related, sidebar } = detail;
 const { post } = body;
 const options = postOptions(post);
