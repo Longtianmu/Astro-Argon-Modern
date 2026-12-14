@@ -24,6 +24,51 @@ const radiusOptions = ['0', '4', '6', '12', '18'].map((v) => ({
 
 {enabled && (
   <div id="argon-test-switcher" class="fixed bottom-5 left-5 z-[60] flex flex-col items-start">
+    <style is:inline>
+      [data-floating-side="left"] #argon-test-switcher {
+        left: auto;
+        right: 20px;
+      }
+
+      [data-floating-side="left"] #argon-test-switcher-panel {
+        left: auto;
+        right: 0;
+      }
+
+      /* === 左下角开发测试切换面板 === */
+      #argon-test-switcher-panel {
+        position: absolute;
+        left: 0;
+        bottom: calc(100% + 0.65rem);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: scale(0.95) translateY(8px);
+        transform-origin: bottom left;
+        transition:
+          opacity 0.2s ease,
+          transform 0.2s ease,
+          visibility 0.2s ease;
+      }
+
+      #argon-test-switcher-panel[data-open="true"] {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: scale(1) translateY(0);
+      }
+
+      #argon-test-switcher-panel button[aria-pressed="true"]:not([data-test-color]) {
+        background-color: var(--argon-accent-solid);
+        color: #fff;
+        border-color: transparent;
+      }
+
+      #argon-test-switcher-panel [data-test-color][aria-pressed="true"] {
+        outline: 2px solid var(--argon-text);
+        outline-offset: 2px;
+      }
+    </style>
     <div
       id={preferenceIds.testPanel}
       data-open="false"

@@ -17,16 +17,7 @@ export function markElementBound(element: HTMLElement | null): element is HTMLEl
   return true;
 }
 
-/** 同步选项按钮的选中状态与高亮样式。 */
+/** 由组件根据按钮的可访问状态展示选中样式。 */
 export function setButtonActive(button: HTMLButtonElement, active: boolean): void {
   button.setAttribute('aria-pressed', String(active));
-  button.classList.toggle('argon-accent-bg', active);
-  button.classList.toggle('!text-white', active);
-  button.classList.toggle('!border-transparent', active);
-}
-
-/** 切换主题色圆点按钮的选中外框样式 */
-export function setColorSwatchActive(button: HTMLButtonElement, active: boolean): void {
-  button.classList.toggle('ring-2', active);
-  button.classList.toggle('ring-[var(--argon-text)]', active);
 }

@@ -5,11 +5,8 @@ import { t } from '../../utils/i18n.ts';
 import { preferenceIds, SESSION_KEYS, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
 import { hexToRgb } from '@/utils/color';
 import { byId, markElementBound, queryAll, setButtonActive } from '../core/dom';
-import {
-  clearTestOverrideKeys,
-  removeLocalStorage,
-  writeLocalStorage,
-} from '../core/storage';
+import { removeLocalStorage, writeLocalStorage } from '../core/storage';
+import { clearTestOverrideKeys } from './test-overrides';
 
 export function applyPreferences(doc: Document = document): void {
   window.__applyArgonPreferences?.(doc);
@@ -186,7 +183,7 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
 }
 
 function setManualMode(mode: 'dark' | 'light' | null) {
-  clearTestOverrideKeys('colorMode');
+  if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('colorMode');
   // 受限存储环境仍在当前文档内生效。
   window.__argonManualMode = mode;
   try {
@@ -261,7 +258,7 @@ export function initSettingsPopup(): void {
     nightMode.addEventListener('change', () => {
       if (nightMode.value === 'amoled') {
         // 原版允许在日间预选夜间背景。只切换这项偏好，随后恢复当前模式的选中状态。
-        clearTestOverrideKeys('colorMode');
+        if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('colorMode');
         writeLocalStorage(STORAGE_KEYS.amoledDark, String(!window.__argonPreferences?.amoledPref));
       } else if (nightMode.value === 'manual') {
         setManualMode(window.__argonPreferences?.isDark ? 'dark' : 'light');
@@ -280,7 +277,7 @@ export function initSettingsPopup(): void {
   }
   if (markElementBound(radius)) {
     radius.addEventListener('input', () => {
-      clearTestOverrideKeys('cardRadius');
+      if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('cardRadius');
       writeLocalStorage(STORAGE_KEYS.cardRadius, radius.value);
       applyPreferences();
     });
@@ -324,7 +321,7 @@ export function handleSettingsClick(target: HTMLElement): boolean {
   }
 
   if (target.closest('#argon-radius-reset')) {
-    clearTestOverrideKeys('cardRadius');
+    if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('cardRadius');
     removeLocalStorage(STORAGE_KEYS.cardRadius);
     applyPreferences();
     return true;
@@ -338,7 +335,7 @@ export function handleSettingsClick(target: HTMLElement): boolean {
   for (const [attr, key] of bindings) {
     const value = target.closest(`[${attr}]`)?.getAttribute(attr);
     if (value) {
-      clearTestOverrideKeys(key);
+      if (import.meta.env.DEV_SERVER) clearTestOverrideKeys(key);
       writeLocalStorage(STORAGE_KEYS[key], value);
       applyPreferences();
       return true;

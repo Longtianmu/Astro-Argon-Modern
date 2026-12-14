@@ -6,17 +6,15 @@ import {
   markElementBound,
   queryAll,
   setButtonActive,
-  setColorSwatchActive,
 } from '../core/dom';
 import {
-  readTestOverrides,
   removeLocalStorage,
   removeSessionStorage,
-  type TestOverrides,
   writeLocalStorage,
   writeSessionStorage,
 } from '../core/storage';
 
+import { readTestOverrides, type TestOverrides } from './test-overrides';
 import { desktopQuery, setDrawerOpen } from './navbar';
 import { applyPreferences } from './theme';
 
@@ -74,7 +72,7 @@ export function syncTestPanelUI(state: EffectivePreferences): void {
   const primary = state.primaryColor.toLowerCase();
   queryAll<HTMLButtonElement>('[data-test-color]', panel).forEach((button) => {
     const hex = (button.getAttribute('data-test-color') || '').toLowerCase();
-    setColorSwatchActive(button, hex === primary);
+    setButtonActive(button, hex === primary);
   });
 
   const testColorInput = byId<HTMLInputElement>('argon-test-color-input');
