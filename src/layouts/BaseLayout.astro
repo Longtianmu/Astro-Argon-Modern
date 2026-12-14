@@ -9,10 +9,13 @@ import { ClientRouter } from 'astro:transitions';
 
 import siteConfig from '@/config';
 import { codeBackground } from '@/config/code-theme-backgrounds';
+import { amoledPreference } from '@/utils/appearance.js';
 import { hexToRgb } from '@/utils/color';
 import '@/styles/global.css';
 import articleStyles from '@/styles/article.css?url';
+import navigationStyles from '@/styles/components/navigation-progress.css?url';
 
+import NavigationProgress from '@/layouts/partials/NavigationProgress.astro';
 import ThemeInitScript from '@/layouts/partials/ThemeInitScript.astro';
 
 export interface Props {
@@ -21,7 +24,8 @@ export interface Props {
   /** 页面描述元数据 */
   description?: string;
   author?: string;
-  hasArticleStyles?: boolean;
+  isArticle?: boolean;
+  hasCustomHtml?: boolean;
 }
 
 const {
@@ -31,7 +35,9 @@ const {
 } = Astro.props;
 
 // 首页既能展示列表也能展示独立页。根据实际渲染的内容发出样式链接，避免静态导入把正文样式带入列表。
-const includeArticle = Boolean(Astro.props.hasArticleStyles || siteConfig.site.headHtml || siteConfig.site.bodyEndHtml);
+const { headHtml, bodyEndHtml, customHtmlArticleStyles } = siteConfig.site;
+const includeArticle = Astro.props.isArticle || (customHtmlArticleStyles &&
+  Boolean(Astro.props.hasCustomHtml || headHtml.trim() || bodyEndHtml.trim()));
 const articleAttributes = includeArticle ? {
   'data-pangu': String(siteConfig.posts.pangu),
   'data-lazy-threshold': siteConfig.posts.lazyThreshold,
@@ -57,7 +63,7 @@ const authoritativeStyle = [
 const defaultMode = siteConfig.theme.defaultColorMode;
 const ssrColorMode = defaultMode === 'amoled' ? 'dark' : defaultMode;
 const ssrIsDark = defaultMode === 'dark' || defaultMode === 'amoled';
-const ssrAmoledPref = siteConfig.theme.enableAmoledDark && (defaultMode === 'amoled' || siteConfig.theme.defaultAmoled);
+const ssrAmoledPref = amoledPreference(siteConfig.theme);
 
 const { dayBgImage, nightBgImage } = siteConfig.theme;
 const hasBgLayer = Boolean(dayBgImage || nightBgImage);
@@ -108,15 +114,17 @@ const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
     {includeArticle && <link rel="stylesheet" href={articleStyles} />}
     <link rel="icon" href={routeHref('/favicon.ico')} sizes="any" />
     <link rel="icon" type="image/svg+xml" href={routeHref('/favicon.svg')} />
-    {siteConfig.theme.clientNavigation && <ClientRouter fallback="swap" />}
+    {siteConfig.theme.clientNavigation && (
+      <>
+        <link rel="stylesheet" href={navigationStyles} />
+        <ClientRouter fallback="swap" />
+      </>
+    )}
     <ThemeInitScript />
-    <Fragment set:html={publicHtml(siteConfig.site.headHtml)} />
+    <Fragment set:html={publicHtml(headHtml)} />
   </head>
   <body class="min-h-screen">
-    <div id="argon-top-progress" transition:persist="argon-top-progress" aria-hidden="true">
-      <span class="progress-bar"></span>
-      <span class="progress-spinner"></span>
-    </div>
+    {siteConfig.theme.clientNavigation && <NavigationProgress />}
     <div id="argon-filter-overlay" transition:persist="argon-filter-overlay" aria-hidden="true"></div>
 
     {/* 日间与夜间全屏背景图层 */}
@@ -142,6 +150,6 @@ const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
 
     <slot />
 
-    <Fragment set:html={publicHtml(siteConfig.site.bodyEndHtml)} />
+    <Fragment set:html={publicHtml(bodyEndHtml)} />
   </body>
 </html>

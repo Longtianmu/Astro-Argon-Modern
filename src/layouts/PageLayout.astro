@@ -25,21 +25,25 @@ export interface Props {
   banner?: BannerProps;
   tocHeadings?: MarkdownHeading[];
   showToc?: boolean;
-  /** 当前是否为文章详情页（控制阅读进度徽章显示） */
-  isArticle?: boolean;
+  /** 文章和独立页共用阅读功能，归档页有独立的年月目录。 */
+  kind?: 'article' | 'archive' | 'list';
 }
 
-const { title, description, author, data, banner, tocHeadings, isArticle = false } = Astro.props;
+const { title, description, author, data, banner, tocHeadings, kind = 'list' } = Astro.props;
+const isArticle = kind === 'article';
 const { tocDepth, imageViewer } = siteConfig.posts;
 const { groupAction } = siteConfig.navbar;
 const announcement = announcementSettings(siteConfig);
-const hasArticleStyles = isArticle || Boolean(siteConfig.footer.customHtml || (announcement.enabled && announcement.html));
+const showRightbar = import.meta.env.DEV_SERVER || siteConfig.layout.mode === 'triple';
+const hasCustomHtml = Boolean(siteConfig.footer.customHtml.trim() ||
+  (announcement.html && (announcement.left || (showRightbar && announcement.right)) && announcement.content.trim()));
 const showToc = Astro.props.showToc ?? siteConfig.posts.showToc;
 // 归档目录由年月构成，不受正文标题层级和编号偏好影响。
-const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth) : undefined;
+const headings = kind === 'archive' ? tocHeadings
+  : isArticle && showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth) : undefined;
 ---
 
-<BaseLayout title={title} description={description} author={author} hasArticleStyles={hasArticleStyles}>
+<BaseLayout title={title} description={description} author={author} isArticle={isArticle} hasCustomHtml={hasCustomHtml}>
   <slot name="head" slot="head" />
   <a
     id="argon-skip-link" href="#argon-main-content"
@@ -52,7 +56,7 @@ const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ dep
   <div id="argon-page-content" class="relative z-10 pb-[25px]">
     <slot name="page-header" />
     <div class="argon-main-grid">
-      <LeftSidebar data={data} groupAction={groupAction} tocHeadings={headings} archive={!isArticle && Boolean(headings)} />
+      <LeftSidebar data={data} groupAction={groupAction} tocHeadings={headings} archive={kind === 'archive'} />
 
       <main
         id="argon-main-content"
@@ -63,7 +67,7 @@ const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ dep
         <Footer />
       </main>
 
-      {(import.meta.env.DEV_SERVER || siteConfig.layout.mode === 'triple') && <RightSidebar data={data} />}
+      {showRightbar && <RightSidebar data={data} />}
     </div>
   </div>
 

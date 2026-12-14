@@ -19,6 +19,8 @@ const link = encodeURIComponent(url);
 const subject = encodeURIComponent(title);
 const description = encodeURIComponent(Array.from(excerpt).slice(0, 150).join(''));
 const enabled = siteConfig.posts.shareChannels;
+// 避免和正文中名为 Share 的标题共用锚点。
+const channelsId = 'argon-post-share-channels';
 const channels = {
   douban: {
     label: t('分享到豆瓣'), icon: '', color: '#209261',
@@ -52,10 +54,10 @@ const channels = {
 ---
 
 <div id="share_container" data-pagefind-ignore>
-  <button type="button" class="post-action" id="share_show" aria-label={t('分享')} aria-controls="share" aria-expanded="false">
+  <button type="button" class="post-action" id="share_show" aria-label={t('分享')} aria-controls={channelsId} aria-expanded="false">
     <Icon name="fa fa-share" />
   </button>
-  <div id="share" role="group" aria-label={t('分享')} inert>
+  <div id={channelsId} role="group" aria-label={t('分享')} tabindex="-1" inert>
     {enabled.map((id) => {
       if (id === 'wechat') return (
         <button

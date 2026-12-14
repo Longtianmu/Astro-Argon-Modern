@@ -1,5 +1,6 @@
 ---
-import { metaIcons, postMeta, type SearchCard } from '@/content-sources/post-meta';
+import type { SearchCard } from '@/content-sources';
+import { postMeta } from '@/content-sources/post-meta';
 import type { HeadingItem, postOptions } from '@/content-sources/display';
 import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
@@ -8,9 +9,13 @@ export type Props = { options: ReturnType<typeof postOptions> } & (
   { post: HeadingItem; detail?: boolean; template?: false } | { template: true; post?: never; detail?: never }
 );
 
+const metaIcons = {
+  published: 'clock-o', updated: 'history', author: 'user-circle-o', categories: 'bookmark-o',
+  words: 'file-word-o', reading: 'hourglass-end',
+} satisfies Record<SearchCard['visible'][number]['id'], string>;
 const { post, options, detail = false, template } = Astro.props;
 const meta = post && postMeta(post, options, detail);
-const visible: SearchCard['visible'] = meta?.visible ?? options.metaOrder.map((id) => ({ id, icon: metaIcons[id], text: '' }));
+const visible: SearchCard['visible'] = meta?.visible ?? options.metaOrder.map((id) => ({ id, text: '' }));
 const { split, simpleMeta, pinned, dateTitle, date } = meta ?? {};
 const newTab = { target: '_blank', rel: 'noopener', title: t('在新标签页打开') };
 ---
@@ -24,7 +29,7 @@ const newTab = { target: '_blank', rel: 'noopener', title: t('在新标签页打
         <Icon name="fa fa-thumb-tack" class="h-3.5 w-3.5" /> {t('置顶')}
       </span>
     )}
-    {visible.map(({ id, text, icon, links }, index) => (
+    {visible.map(({ id, text, links }, index) => (
       <>
         {(template ? !index : (index > 0 || pinned) && index === split) && (
           <span data-meta-break={template || undefined} class="basis-full" aria-hidden="true"></span>
@@ -33,7 +38,7 @@ const newTab = { target: '_blank', rel: 'noopener', title: t('在新标签页打
           <span data-meta-divider={template || undefined} class="post-meta-divider opacity-50" aria-hidden="true">|</span>
         )}
         <span data-field={template ? id : undefined} class={`post-meta-detail post-meta-detail-${id === 'published' ? 'time' : id} inline-flex flex-wrap items-center gap-1`}>
-          <Icon name={'fa fa-' + icon} class="h-3.5 w-3.5" />
+          <Icon name={'fa fa-' + metaIcons[id]} class="h-3.5 w-3.5" />
           {id === 'published' ? (
             <time datetime={date} title={dateTitle}>{text}</time>
           ) : links || (template && (id === 'author' || id === 'categories')) ? (

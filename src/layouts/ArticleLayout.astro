@@ -32,7 +32,7 @@ const banner = cover && options.coverPosition === 'banner'
   banner={banner}
   showToc={options.showToc}
   tocHeadings={headings}
-  isArticle
+  kind="article"
 >
   <Fragment slot="head">
     {hasMath && <link rel="stylesheet" href={katexStyles} />}

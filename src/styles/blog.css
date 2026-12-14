@@ -6,3 +6,14 @@
 @import "./components/banner.css";
 @import "./components/floating.css";
 @import "./components/posts.css";
+
+#leftbar_banner,
+#footer {
+  background: var(--argon-gradient);
+  color: #fff;
+}
+
+html.darkmode #footer {
+  background: var(--argon-surface);
+  color: var(--argon-text-secondary);
+}

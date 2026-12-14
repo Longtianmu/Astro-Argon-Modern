@@ -3,6 +3,7 @@
 import { brandVisibility } from '@/utils/layout.js';
 import { withBase } from '@/utils/url';
 import siteConfig from '@/config';
+import { drawerIds } from '@/components/ui/ids';
 import type { MenuProps } from '@/components/navigation/menu';
 
 import { t } from '@/utils/i18n';
@@ -35,10 +36,10 @@ const compact = noBanner && mode !== 'static';
   >
     <button
       type="button"
-      id="fabtn_open_sidebar" data-requires-script
+      id={drawerIds.toggle} data-requires-script
       class="inline-flex h-10 w-10 cursor-pointer items-center justify-center"
       aria-label={t('打开侧边栏')}
-      aria-controls="leftbar"
+      aria-controls={drawerIds.panel}
       aria-expanded="false"
     >
       <Icon name="fa fa-bars" class="h-4.5 w-4.5" />

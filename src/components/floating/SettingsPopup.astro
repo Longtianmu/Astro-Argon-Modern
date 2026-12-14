@@ -2,7 +2,7 @@
 /** 访客外观偏好，窄屏下从底部打开。 */
 import siteConfig from '@/config';
 import { t } from '@/utils/i18n';
-import { preferenceIds } from '@/scripts/core/preference-keys';
+import { preferenceIds } from '@/components/ui/ids';
 import { filterModes, fontOptions, maxCardRadius, shadowOptions } from '@/config/preferences';
 import Icon from '@/components/ui/Icon.astro';
 
@@ -11,14 +11,15 @@ const { allowUserColorPicker, enableAmoledDark, presetColors, cardRadius } = sit
 
 <div
   id={preferenceIds.settings}
-  data-open="false"
+  popover="auto"
   class="argon-card argon-thin-scrollbar"
   role="dialog"
   aria-label={t('博客设置')}
 >
   <button
     type="button"
-    id="blog-settings-close"
+    id="blog-settings-close" autofocus
+    popovertarget={preferenceIds.settings} popovertargetaction="hide"
     class="absolute top-1.5 right-1.5 flex h-7 w-7 cursor-pointer items-center justify-center"
     aria-label={t('关闭设置')}
   >

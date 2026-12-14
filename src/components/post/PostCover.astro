@@ -18,7 +18,7 @@ const sizes = '(max-width: 900px) 100vw, 900px';
 
 <img
   class={overlay ? 'post-thumbnail' : undefined}
-  data-search-overlay={Astro.props.template || undefined}
+  data-search-image={Astro.props.template || undefined}
   src={src}
   srcset={srcset}
   sizes={srcset && (eager ? sizes : 'auto, ' + sizes)}

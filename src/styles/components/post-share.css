@@ -4,7 +4,7 @@
   min-height: 38px;
 }
 
-#share_container:has(#share[inert]) {
+#share_container:has(#argon-post-share-channels[inert]) {
   height: 38px;
 }
 
@@ -26,7 +26,7 @@
   background: color-mix(in srgb, var(--argon-accent-solid) 85%, black);
 }
 
-#share {
+#argon-post-share-channels {
   width: max-content;
   max-width: 100%;
   margin-left: auto;
@@ -37,14 +37,19 @@
   transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
-#share[inert],
+#share_container .post-action:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+#argon-post-share-channels[inert],
 #share_show[aria-expanded="true"] {
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
 }
 
-#share[inert] {
+#argon-post-share-channels[inert] {
   transform: translateY(50px);
 }
 

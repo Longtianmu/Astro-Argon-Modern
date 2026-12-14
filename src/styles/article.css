@@ -1,6 +1,8 @@
 /* 两种内容源的正文与站长自定义 HTML 共用。 */
 @import "./components/prose.css";
+@import "./components/github-card.css";
 @import "./components/code-math.css";
 @import "./components/shortcodes.css";
+@import "./components/footnotes.css";
 @import "./components/friends.css";
 @import "./components/article-tabs.css";

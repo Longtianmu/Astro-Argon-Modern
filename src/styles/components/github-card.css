@@ -1,0 +1,91 @@
+/* 与原版 Argon 的 GitHub 卡片和短代码共用类名。 */
+.github-info-card {
+  display: block;
+  margin-block: 20px;
+  padding: 20px 25px;
+  background: #24292e;
+  color: #eee;
+  border: 1px solid transparent;
+  border-radius: var(--argon-card-radius);
+  box-shadow: var(--argon-shadow);
+}
+
+.github-info-card a {
+  color: hsl(from var(--themecolor) h s calc(l + 10));
+  border-bottom: none;
+}
+
+.github-info-card a:hover {
+  text-decoration: underline;
+}
+
+.github-info-card-header {
+  margin-bottom: 5px;
+}
+
+.github-info-card-header a {
+  color: inherit;
+}
+
+.github-info-card-name-a {
+  font-size: 20px;
+}
+
+.github-info-card-bottom {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+  opacity: 0.7;
+}
+
+.github-info-card-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 20px;
+  white-space: nowrap;
+}
+
+.github-info-card-mini .github-info-card-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.github-info-card-mini .github-info-card-name-a {
+  flex: none;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 19px;
+}
+
+.github-info-card-mini .github-info-card-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.github-info-card-mini :is(.github-info-card-header, .github-info-card-bottom) {
+  margin: 0;
+}
+
+.github-info-card-mini .github-info-card-meta-forks {
+  display: none;
+}
+
+@media (max-width: 575px) {
+  .github-info-card-mini {
+    padding: 12px;
+  }
+
+  .github-info-card-mini .github-info-card-name-a {
+    font-size: 1rem;
+  }
+}
+
+html.amoled-dark .github-info-card {
+  background: #000;
+  border-color: #222;
+}

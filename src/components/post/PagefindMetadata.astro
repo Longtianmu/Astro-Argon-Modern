@@ -1,0 +1,24 @@
+---
+/** 详情页供 Pagefind 提取的元数据。标题仍直接取自可见的 h1。 */
+import { hasCover, type HeadingItem, type postOptions } from '@/content-sources/display';
+import { searchCard } from '@/content-sources/post-meta';
+import siteConfig from '@/config';
+
+interface Props {
+  post: HeadingItem & { excerpt?: string };
+  page?: boolean;
+  options: ReturnType<typeof postOptions>;
+}
+
+const { post, page = false, options } = Astro.props;
+if (import.meta.env.WORDPRESS || (page && !siteConfig.search.includePages)) return null;
+// 文章使用列表封面，独立页按详情页的封面开关展示。
+const cover = hasCover(options.cover, page) && post.cover;
+const card = searchCard(post, options);
+---
+
+<span hidden data-pagefind-meta="card[data-card]" data-card={encodeURIComponent(JSON.stringify(card))} />
+{options.showExcerpt && post.excerpt && (
+  <span hidden data-pagefind-meta="summary[data-summary]" data-summary={encodeURIComponent(post.excerpt)} />
+)}
+{cover && <span hidden data-pagefind-meta="cover[data-src]" data-src={cover} />}

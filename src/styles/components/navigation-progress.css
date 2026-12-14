@@ -1,0 +1,78 @@
+/* 顶部站内导航进度。与正文阅读进度独立。 */
+#argon-top-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1031;
+  height: 2px;
+  color: rgb(255 255 255 / 67%);
+  pointer-events: none;
+}
+
+#argon-top-progress:not([data-state]) {
+  visibility: hidden;
+}
+
+#argon-top-progress .progress-bar {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform: translateX(-92%);
+}
+
+#argon-top-progress .progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100px;
+  box-shadow: 0 0 10px, 0 0 5px;
+  transform: rotate(3deg) translateY(-4px);
+}
+
+#argon-top-progress .progress-spinner {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-left-color: currentColor;
+  border-radius: 50%;
+}
+
+/* 手机右上角已有搜索按钮，指示器放在按钮左侧，避免覆盖图标。 */
+@media (max-width: 900px) {
+  #argon-top-progress .progress-spinner {
+    right: 55px;
+  }
+}
+
+#argon-top-progress[data-state="loading"] .progress-bar {
+  transform: translateX(-38.2%);
+  transition: transform 0.2s ease;
+}
+
+#argon-top-progress[data-state="waiting"] .progress-bar {
+  transform: translateX(-6%);
+  transition: transform 12s ease-out;
+}
+
+#argon-top-progress[data-state="done"] {
+  opacity: 0;
+  transition: opacity 0.2s ease 0.2s;
+}
+
+#argon-top-progress[data-state="done"] .progress-bar {
+  transform: translateX(0);
+  transition: transform 0.2s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #argon-top-progress[data-state] .progress-spinner {
+    animation: argon-spinner 0.4s linear infinite;
+  }
+}
+
+@keyframes argon-spinner {
+  to { transform: rotate(1turn); }
+}

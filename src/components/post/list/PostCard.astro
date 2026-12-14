@@ -9,29 +9,29 @@ import PostHeader from '../PostHeader.astro';
 import PostMeta from '../PostMeta.astro';
 import PostTags from '../PostTags.astro';
 
-// 搜索页只输出一份惰性模板，逐篇选项由命中项决定。
+// 布局、摘要行数与标签开关是全站设置。搜索模板只为逐篇变化的内容留位置。
 type Props = { post: PostItem; eager: boolean; template?: false } |
   { template: true; post?: never; eager?: never };
 
 const { post, eager = false, template } = Astro.props;
 const options = postOptions(post ?? {});
 const { showExcerpt, excerptLines, showListTags, cardStyle } = options;
-const separateImage = cardStyle !== 'overlay' && hasCover(options.cover, false) ? post?.cover : undefined;
+const separateImage = hasCover(options.cover, false) ? post?.cover : undefined;
 ---
 
 <article class="post post-card argon-card flex scroll-mt-20 flex-col" data-post-card data-style={cardStyle}>
-  {(template || separateImage) && (
+  {cardStyle !== 'overlay' && (template || separateImage) && (
     <a class="list-cover" data-search-cover={template || undefined} href={post && routeHref(post.href)} tabindex="-1" aria-hidden="true">
-      <PostCover src={separateImage} srcset={post?.coverSrcset} eager={eager} />
+      <PostCover src={separateImage} srcset={post?.coverSrcset} eager={eager} template={template} />
     </a>
   )}
   {template ? <PostHeader template /> : <PostHeader post={post} eager={eager} />}
-  {(template || (showExcerpt && post?.excerpt)) && (
+  {showExcerpt && (template || post?.excerpt) && (
     <p class="post-content flex-1" data-search-body={template || undefined}>
-      {template || excerptLines ? <span class="excerpt" data-search-excerpt={template || undefined}
-        style={post && `-webkit-line-clamp: ${excerptLines}`}>{post?.excerpt}</span> : post?.excerpt}
+      {excerptLines ? <span class="excerpt" data-search-excerpt={template || undefined}
+        style={`-webkit-line-clamp: ${excerptLines}`}>{post?.excerpt}</span> : post?.excerpt}
     </p>
   )}
-  {post && cardStyle === 'side' && <PostMeta post={post} options={options} />}
-  {template ? <PostTags template /> : showListTags && <PostTags tags={post.tags} />}
+  {cardStyle === 'side' && (template ? <PostMeta template options={options} /> : <PostMeta post={post} options={options} />)}
+  {showListTags && (template ? <PostTags template /> : <PostTags tags={post.tags} />)}
 </article>

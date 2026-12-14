@@ -4,7 +4,7 @@
  */
 import siteConfig from '@/config';
 import { t } from '@/utils/i18n';
-import { preferenceIds } from '@/scripts/core/preference-keys';
+import { preferenceIds } from '@/components/ui/ids';
 
 import Icon from '@/components/ui/Icon.astro';
 import SettingsPopup from './SettingsPopup.astro';
@@ -49,7 +49,8 @@ const { showSettingsButton, showNightButton, showSideButton } = siteConfig.theme
           class="fabtn argon-card inline-flex cursor-pointer items-center justify-center"
           aria-label={t('博客设置')}
           aria-controls={preferenceIds.settings}
-          aria-expanded="false"
+          popovertarget={preferenceIds.settings}
+          aria-haspopup="dialog"
         >
           <Icon name="fa fa-cog" class="h-3.5 w-3.5" />
         </button>

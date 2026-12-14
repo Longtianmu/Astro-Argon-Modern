@@ -4,6 +4,7 @@
  */
 import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
+import { drawerIds } from '@/components/ui/ids';
 import { placeholders } from '@/config/placeholders';
 import type { MenuProps } from '@/components/navigation/menu';
 
@@ -27,7 +28,7 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, defaultMes
     </div>
     <button
       type="button"
-      id="leftbar-drawer-close" data-requires-script
+      id={drawerIds.close} data-requires-script
       class="-mr-2 ml-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/15 focus-visible:outline-2"
       aria-label={t('关闭侧边栏')}
     >
@@ -52,7 +53,7 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, defaultMes
           role="searchbox"
           inputmode="search"
           enterkeyhint="search"
-          id="leftbar_search_input"
+          id="leftbar_search_input" data-search-input="sidebar"
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
           autocomplete="off"

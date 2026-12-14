@@ -3,7 +3,7 @@
 import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import { postOptions, pageOptions, hasCover, type HeadingItem } from '@/content-sources/display';
-import { searchCard } from '@/content-sources/post-meta';
+import PagefindMetadata from './PagefindMetadata.astro';
 import PostCover from './PostCover.astro';
 import PostMeta from './PostMeta.astro';
 
@@ -19,23 +19,23 @@ const { post, template, detail = false, eager = detail } = Astro.props;
 const options = Astro.props.page ? pageOptions(post?.display) : postOptions(post ?? {});
 const overlay = detail ? options.coverPosition === 'card' || siteConfig.banner.size === 'hide' : options.cardStyle === 'overlay';
 const image = overlay && hasCover(options.cover, detail) ? post?.cover : undefined;
-const searchCover = detail && hasCover(options.cover, Boolean(Astro.props.page)) && post?.cover;
 ---
 
 <header class:list={['post-header', { 'has-cover': image }]}>
-  {post && detail && !import.meta.env.WORDPRESS && <span hidden data-pagefind-meta="card[data-card]" data-card={encodeURIComponent(JSON.stringify(searchCard(post, Astro.props.page)))} />}
-  {post && detail && !import.meta.env.WORDPRESS && options.showExcerpt && post.excerpt && (
-    <span hidden data-pagefind-meta="summary[data-summary]" data-summary={encodeURIComponent(post.excerpt)} />
-  )}
-  {searchCover && <span hidden data-pagefind-meta="cover[data-src]" data-src={searchCover} />}
-  {(template || image) && <PostCover src={image} srcset={post?.coverSrcset} overlay eager={eager} template={template} />}
+  {post && detail && <PagefindMetadata post={post} page={Astro.props.page} options={options} />}
+  {overlay && (template || image) && <PostCover src={image} srcset={post?.coverSrcset} overlay eager={eager} template={template} />}
   <div class="post-heading">
     {detail && post ? (
       <h1 class="post-title" data-pagefind-meta="title"><a href={routeHref(post.href)}>{post.title}</a></h1>
     ) : (
-      <h2 class="post-title"><a data-search-title={template || undefined} href={post && routeHref(post.href)}><span>{post?.title}</span></a></h2>
+      <h2 class="post-title">
+        <a data-search-title={template || undefined} href={post && routeHref(post.href)}>
+          <span data-search-title-text={template || undefined}>{post?.title}</span>
+        </a>
+      </h2>
     )}
-    {template ? <PostMeta template options={options} /> :
-      (detail || options.cardStyle !== 'side') && <PostMeta post={post} detail={detail} options={options} />}
+    {(detail || options.cardStyle !== 'side') && (
+      template ? <PostMeta template options={options} /> : <PostMeta post={post} detail={detail} options={options} />
+    )}
   </div>
 </header>

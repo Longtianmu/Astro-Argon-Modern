@@ -27,14 +27,14 @@ const placeholder = translateDefault(Astro.props.placeholder, defaultMessages.se
   >
     <button
       type="button"
-      id="navbar_search_btn"
+      id="navbar_search_btn" data-search-focus
       aria-label={t('搜索')}
       class="inline-flex h-full w-10 shrink-0 cursor-pointer items-center justify-center transition-opacity hover:opacity-80"
     >
       <Icon name="fa fa-search" class="h-4 w-4" />
     </button>
     <input
-      id="navbar_search_input"
+      id="navbar_search_input" data-search-input="desktop"
       name="q"
       type="text"
       role="searchbox"

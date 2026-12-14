@@ -107,17 +107,6 @@ html.darkmode .argon-night-bg {
   opacity: 1 !important;
 }
 
-#leftbar_banner,
-#footer {
-  background: var(--argon-gradient);
-  color: #fff;
-}
-
-html.darkmode #footer {
-  background: var(--argon-surface);
-  color: var(--argon-text-secondary);
-}
-
 html[data-scroll="instant"] { scroll-behavior: auto; }
 html[data-page-animation="false"]::view-transition-group(*) { animation: none; }
 

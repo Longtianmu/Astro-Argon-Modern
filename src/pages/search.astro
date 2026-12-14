@@ -15,8 +15,6 @@ const homepageData = await getHomepageData();
 const includePages = siteConfig.search.includePages;
 const { showFilters, defaultType, pageFirst } = siteConfig.search;
 const types = pageFirst ? ['page', 'post'] : ['post', 'page'];
-const hasEntries = homepageData.posts.length > 0 || (includePages && !!homepageData.pages?.length);
-const usePagefind = !import.meta.env.WORDPRESS && !import.meta.env.DEV_SERVER && hasEntries;
 const scope = includePages ? t('文章与独立页面') : t('文章').toLowerCase();
 const [prefix, suffix] = t('{query} 的搜索结果').split('{query}');
 const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可以通过{archive}浏览全部文章。').split('{archive}');
@@ -26,7 +24,6 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
   title={`${t('站内搜索')} - ${siteConfig.site.title}`}
   description={t('搜索「{site}」的{scope}。', { site: siteConfig.site.title, scope })}
   data={homepageData.sidebar}
-  isArticle={false}
 >
   <header slot="page-header" class="page-information-card argon-card p-6">
     <h1 class="search-heading text-xl leading-[1.7] wrap-anywhere text-[var(--argon-text-secondary)]">
@@ -56,7 +53,7 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
     </noscript>
   </header>
 
-  <section id="argon-search-page" data-page-size={siteConfig.pagination.pageSize} aria-label={t('站内搜索')} data-use-pagefind={usePagefind || undefined}>
+  <section id="argon-search-page" data-page-size={siteConfig.pagination.pageSize} aria-label={t('站内搜索')}>
     <PostList search />
     <template id="search-pagination"><Pagination template /></template>
     <template id="search-card"><PostCard template /></template>
@@ -107,5 +104,18 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
   @media (forced-colors: active) {
     .search-filter { appearance: auto; }
     .search-filter:checked::before { display: none; }
+  }
+
+  :global(#argon-search-results mark) {
+    background-color: color-mix(in srgb, var(--themecolor) 20%, transparent);
+    color: var(--argon-text);
+    border-radius: 2px;
+  }
+
+  :global(#argon-search-results .has-cover mark) {
+    color: white;
+    background: rgb(0 0 0 / 32%);
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 </style>

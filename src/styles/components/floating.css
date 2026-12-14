@@ -61,7 +61,7 @@
   transition: transform 0.3s, opacity 0.3s;
 }
 
-.fabtn:is(:hover, :focus-visible):not(.fabtn-hidden, [aria-expanded="true"])::before {
+#float_action_buttons:not(:has(:popover-open)) .fabtn:is(:hover, :focus-visible):not(.fabtn-hidden)::before {
   transform: none;
   opacity: 0.7;
 }
@@ -105,26 +105,22 @@
 /* === 访客阅读设置弹出面板 === */
 #fabtn_blog_settings_popup {
   position: fixed;
-  right: 85px;
-  bottom: 35px;
+  inset: auto 85px 35px auto;
+  margin: 0;
+  border: 0;
   width: 350px;
   padding: 45px 26px 27px;
   max-height: calc(100dvh - 70px);
   overflow-y: auto;
   color: var(--argon-text-secondary);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateX(10px);
-  transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
+  transition: opacity 0.3s, transform 0.3s;
 }
 
-#fabtn_blog_settings_popup[data-open="true"] {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: none;
-  transition-property: opacity, transform;
+@starting-style {
+  #fabtn_blog_settings_popup:popover-open {
+    opacity: 0;
+    transform: translateX(10px);
+  }
 }
 
 #blog_setting_body {
@@ -293,18 +289,9 @@ html.darkmode .fabtn {
   color: var(--argon-text-secondary);
 }
 
-#fabtn_toggle_blog_settings_popup[aria-expanded="true"] {
+#float_action_buttons:has(:popover-open) #fabtn_toggle_blog_settings_popup {
   color: white;
   background: var(--argon-accent-solid);
-}
-
-#float_action_buttons:has([data-open="true"]) {
-  z-index: 65;
-}
-
-#float_action_buttons:has([data-open="true"]) .fabtn:not([aria-expanded], .fabtn-hidden) {
-  opacity: 0.25;
-  pointer-events: none;
 }
 
 /* 横屏时按钮上方空间不足，Pickr 的自动定位会把面板放到视口下方。 */
@@ -330,13 +317,13 @@ html.darkmode .fabtn {
 
 /* 小屏预览时，底部开发工具栏会挡住取色器的操作按钮。 */
 @media (max-height: 450px), (max-width: 450px) {
-  body:has(#fabtn_blog_settings_popup[data-open="true"]) astro-dev-toolbar {
+  body:has(#fabtn_blog_settings_popup:popover-open) astro-dev-toolbar {
     display: none;
   }
 }
 
 @media (max-width: 600px) {
-  #float_action_buttons:not(:hover, :has([data-open="true"]), [data-moving]) {
+  #float_action_buttons:not(:hover, :has(:popover-open), [data-moving]) {
     opacity: 0.5;
   }
 }
@@ -348,7 +335,9 @@ html.darkmode .fabtn {
     width: 100%;
     border-radius: var(--argon-card-radius) var(--argon-card-radius) 0 0;
     padding-bottom: calc(27px + env(safe-area-inset-bottom));
-    transform: translateY(15px);
+  }
+  @starting-style {
+    #fabtn_blog_settings_popup:popover-open { transform: translateY(15px); }
   }
 }
 
@@ -363,7 +352,4 @@ html.darkmode .fabtn {
   #fabtn_controls .fabtn { flex-shrink: 0; }
   .theme-color-picker-box { max-height: calc(100dvh - 16px); overflow-y: auto; }
   #fabtn_blog_settings_popup { padding-top: 40px; }
-}
-@media (max-width: 450px) {
-  #fabtn_blog_settings_popup[data-open="true"] { transform: none; }
 }

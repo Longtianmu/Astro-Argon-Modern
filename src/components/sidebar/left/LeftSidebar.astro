@@ -1,5 +1,6 @@
 ---
 import siteConfig from '@/config';
+import { drawerIds } from '@/components/ui/ids';
 import type { MarkdownHeading } from 'astro';
 import type { SidebarData } from '@/content-sources';
 
@@ -31,10 +32,10 @@ const tabs = [
 ];
 ---
 
-<div id="argon-drawer-backdrop" aria-hidden="true"></div>
+<div id={drawerIds.backdrop} aria-hidden="true"></div>
 
 <aside
-  id="leftbar"
+  id={drawerIds.panel}
   class="argon-leftbar argon-thin-scrollbar space-y-2.5"
   aria-label={t('左侧边栏')}
 >

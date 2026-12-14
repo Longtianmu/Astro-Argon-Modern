@@ -37,7 +37,7 @@ const headings = years.flatMap(({ year, months }) => [
   })}
   data={homepageData.sidebar}
   tocHeadings={headings}
-  isArticle={false}
+  kind="archive"
 >
   <ArchiveTimeline years={years} data={homepageData} period={period} />
 </PageLayout>

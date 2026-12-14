@@ -440,64 +440,6 @@ argon-hidden[data-revealed="true"] {
   color: var(--argon-accent-text);
 }
 
-/* === 参考文献与脚注 [ref] === */
-.argon-ref-sup {
-  margin-inline: 0.1rem;
-  font-size: 0.75em;
-}
-
-.argon-ref-link {
-  border-bottom: 0;
-  font-weight: 600;
-}
-
-.argon-references { margin-top: 45px; }
-
-.argon-references-title {
-  margin-bottom: 15px;
-  color: var(--argon-text);
-  font-weight: 600;
-  line-height: 1.5;
-  font-size: 22px;
-}
-
-.argon-prose .argon-references-list {
-  margin: 0;
-  padding-left: 1em;
-  font-size: 14px;
-}
-
-.argon-reference-links {
-  margin-right: 5px;
-  white-space: nowrap;
-}
-
-.argon-reference-links .argon-ref-back:not(:only-child) {
-  vertical-align: super;
-  padding-inline: 3px;
-  line-height: 1;
-}
-
-.argon-ref-sup:focus, .argon-reference-item:focus {
-  outline: 2px solid rgba(var(--themecolor-rgbstr), .4);
-  outline-offset: 2px;
-  background: rgba(var(--themecolor-rgbstr), .1);
-}
-
-.argon-reference-item {
-  border-radius: 4px;
-  transition: background-color 0.25s ease;
-}
-
-.argon-reference-item:target {
-  background-color: rgba(var(--themecolor-rgbstr), 0.14);
-}
-
-.argon-ref-back {
-  border-bottom: 0;
-  font-size: 0.85em;
-}
-
 /* === 原样文本 [noshortcode] 与分隔线 [hr] === */
 .argon-noshortcode {
   padding: 0.12rem 0.35rem;
@@ -513,34 +455,4 @@ argon-hidden[data-revealed="true"] {
   margin-block: 1.75rem;
   border: 0;
   border-top: 1px dashed var(--argon-border);
-}
-
-#argon-note-preview {
-  position: fixed;
-  z-index: 75;
-  width: max-content;
-  max-width: min(22rem, 100vw - 24px);
-  max-height: min(200px, 42dvh);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 8px 12px;
-  border: 1px solid var(--argon-border);
-  box-shadow: 0 6px 32px #0002;
-  color: var(--argon-text);
-  font-size: .9rem;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-
-#argon-note-preview p a { color: var(--argon-accent-text); text-decoration: underline; }
-#argon-note-preview > a { display: inline-block; margin-top: 6px; }
-
-@media (prefers-reduced-motion: no-preference) {
-  #argon-note-preview { transition: opacity 0.3s, display 0.25s allow-discrete; }
-  #argon-note-preview[hidden] { opacity: 0; pointer-events: none; }
-  @starting-style { #argon-note-preview:not([hidden]) { opacity: 0; } }
-}
-
-.post-content :is([data-footnote-ref], [data-footnotes] li, .argon-ref-sup, .argon-reference-item) {
-  scroll-margin-top: max(100px, 45vh);
 }
