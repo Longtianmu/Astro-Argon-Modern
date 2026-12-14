@@ -45,7 +45,7 @@ pinned: false                     # 可选，设为 true 时在首页列表置�
 
 - **检查与发布**　在本机和 CI 中，`npm run check` 与 `npm run build` 只读取 `articleId`。非草稿缺少 ID、格式错误或 ID 重复时会报错。仅检查 ID 可运行 `npm run format:posts -- --check`。请将补写的 ID 随文章一起提交。
 - **改名与导入**　重命名、移动文件或调整分类和日期时保留原 `articleId`。从 WordPress 导入文章时可直接写 `articleId: wp/42`。仅在缺少 `articleId` 且显式运行格式化命令时，脚本才会读取 `wordpress_id: 42` 并沿用该编号。复制旧文写新文章时请删去副本的两个字段。
-- **菜单引用**　`post` 依次按永久 ID、源内 ID、唯一的 `slug` 匹配。建议用永久 ID，这样文章改址后菜单链接仍会自动更新。
+- **菜单引用**　顶栏和侧栏的文章菜单项只填永久 ID，例如 `md/welcome` 或 `wp/42`。文章改址后，菜单会跟随更新。若要直接填写地址，请选择「链接」。
 
 ### 短代码与友链
 
