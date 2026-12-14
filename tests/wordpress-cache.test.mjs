@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { runnerImport } from 'vite';
 import { readWordPressEnv } from '../src/config/wordpress-env.ts';
 import { onRequest, WordPressUnavailable } from '../src/content-sources/wordpress/unavailable.ts';
-import { mediaSecret, testAliases, wordpressOrigin as origin } from './fixtures/config.mjs';
+import { mediaSecret, wordpressOrigin as origin } from './fixtures/config.mjs';
+import { withWordPress } from './fixtures/wordpress-runner.mjs';
 
 const testBindings = { WP_ORIGIN: origin, WP_MEDIA_SECRET: mediaSecret };
 
@@ -53,9 +53,12 @@ function mockStorage(t) {
     },
     async delete(key) { return entries.delete(key); },
   };
-  const original = globalThis.caches;
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'caches');
   globalThis.caches = { async open() { return cache; } };
-  t.after(() => { globalThis.caches = original; });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'caches', original);
+    else delete globalThis.caches;
+  });
 }
 
 function mockWordPress(t) {
@@ -108,38 +111,7 @@ function scenario(name, run, publicWindow = 30, ttl = 60, base = '/') {
     const source = mockWordPress(t);
     const env = { ...testBindings, WP_PUBLIC_WINDOW: String(publicWindow), WP_CACHE_TTL: String(ttl) };
 
-    // 详情渲染会动态导入 HTML 解析器，在 runnerImport 关闭模块环境前完成整个场景。
-    globalThis.runWordPressCacheTest = (wp, config, routes) => run(wp, { ...source, advance, config, routes });
-    t.after(() => { delete globalThis.runWordPressCacheTest; });
-    await runnerImport('virtual:wordpress-cache-test', {
-      base,
-      configFile: false,
-      envDir: false,
-      define: { 'import.meta.env.WORDPRESS': 'true' },
-      resolve: { alias: testAliases },
-      plugins: [{
-        name: 'wordpress-cache-test',
-        resolveId(id) {
-          if (id === 'cloudflare:workers' || id === 'virtual:wordpress-cache-test') return '\0' + id;
-        },
-        load(id) {
-          if (id === '\0cloudflare:workers') return 'export const env = ' + JSON.stringify(env);
-          if (id === '\0virtual:wordpress-cache-test') {
-            return `
-              import * as wp from "@/content-sources/wordpress/index.ts";
-              import config from "@/config";
-              import { getPostPage, getArchivePage, getPostDetail, getPageDetail, getTaxonomyPage } from "@/content-sources";
-              import { postOptions } from "@/content-sources/display";
-              import { postMeta } from "@/content-sources/post-meta";
-              import { GET as search } from "@/pages/search-index.json.ts";
-              await globalThis.runWordPressCacheTest(wp, config, {
-                getPostPage, getArchivePage, getPostDetail, getPageDetail, getTaxonomyPage, search,
-                meta: (post, detail) => postMeta(post, postOptions(post), detail),
-              });`;
-          }
-        },
-      }],
-    });
+    await withWordPress({ base, env }, (wp, config, routes) => run(wp, { ...source, advance, config, routes }));
   });
 }
 
