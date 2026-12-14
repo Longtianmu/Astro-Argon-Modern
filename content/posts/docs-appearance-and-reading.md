@@ -94,7 +94,7 @@ tags:
 Markdown 和 WordPress 共用「文章与阅读」设置。置顶仅影响首页文章列表，分类、标签、时间归档与上下篇均按发布时间排序。
 
 - **分类和标签链接**：在文章详情页点击分类或标签会在新标签页打开，便于回到当前阅读位置；在列表、归档、搜索结果与侧栏中则在当前页浏览。
-- **列表排版**：普通单列与双列对应 `layout.postListColumns` 的 `1` 和 `2`（普通双列在窗口不足 768 px 时回落为单列）。瀑布流按主栏可用宽度（见 `src/scripts/features/masonry.ts`）决定列数并依次填入最短一列：双列瀑布流（`masonry`）≥ 650 px、三列瀑布流（`masonry-3`）≥ 800 px，自适应瀑布流（`masonry-auto`）在 650 px 起排双列、超过 1000 px 排三列；宽屏最大宽度与瀑布流间距分别由 `layout.wideWidth` 与 `layout.masonryGap` 控制。
+- **列表排版**：普通单列与双列对应 `layout.postListColumns` 的 `1` 和 `2`（普通双列在窗口不足 768 px 时回落为单列）。瀑布流按主栏可用宽度（见 `src/utils/layout.js`）决定列数并依次填入最短一列：双列瀑布流（`masonry`）≥ 650 px、三列瀑布流（`masonry-3`）≥ 800 px，自适应瀑布流（`masonry-auto`）在 650 px 起排双列、超过 1000 px 排三列；宽屏最大宽度与瀑布流间距分别由 `layout.wideWidth` 与 `layout.masonryGap` 控制。
 - **封面与卡片**：默认保留封面叠字（`overlay`），可选左图右文（`side`）或上图下标题（`stacked`）。`posts.entryAnimation` 默认关闭，开启后点击标题或封面触发入场动效。详情页可在正文卡片内显示封面或替换顶部横幅。启用自动首图（`posts.autoCover`）后，手写封面或 WordPress 特色图仍优先，未指定时提取正文首张可用图片（跳过遮罩与友链头像）。
 - **自动摘要**：默认截取 175 个字符，设为 0 时仅保留手写摘要。可调整长度（`excerptLength`）、显示行数（`excerptLines`）和短代码保留方式（`text` 或 `omit`）。自动摘要会跳过行内代码与代码块（搜索索引仍可匹配代码）；若版本号、地址等关键信息写在代码里，建议在 `excerpt` 中手写简介。
 - **文章信息**：可分别开关发布时间、更新时间、作者、分类、字数与阅读时长并调整显示顺序（`metaOrder`）；简洁模式（`simpleMeta`）隐藏日期、分类与作者，支持仅在详情页生效（`simpleMetaScope: "detail"`）。独立页面可在「独立页面」分组单独开关封面、分享、作者、发布时间与阅读统计（`pages.*`）。
