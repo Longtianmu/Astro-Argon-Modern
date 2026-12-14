@@ -19,6 +19,7 @@ import { buildOutputIntegration } from './integrations/build-output.ts';
 import { siteConfigPlugin } from './integrations/site-config.ts';
 import { checkPosts } from './integrations/check-posts.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
+import { themeInitScript } from './integrations/theme-init.ts';
 import { siteConfig } from './src/config/index.ts';
 import { siteConfigSchema } from './src/config/schema.ts';
 import { devVarsFile, settingsFile } from './src/config/site-files.ts';
@@ -141,6 +142,7 @@ export default defineConfig({
     ],
     define: {
       'import.meta.env.WORDPRESS': wordpress,
+      'import.meta.env.ARGON_THEME_INIT': JSON.stringify(await themeInitScript(cliCommand === 'dev')),
       'import.meta.env.SITE_TIME_ZONE': JSON.stringify(siteConfig.site.timeZone),
       'import.meta.env.THEME_I18N': JSON.stringify(themeI18n),
     },
