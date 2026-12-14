@@ -22,8 +22,8 @@ import { siteConfig as fileConfig } from './src/config/index.ts';
 import { devVarsFile, projectRoot, settingsFile } from './src/config/site-files.ts';
 import { codeThemes } from '#argon/code-themes';
 import { placeholders } from './src/config/placeholders.ts';
-import { bingRoute } from './src/routes.ts';
-import { themeI18n } from './src/utils/i18n.ts';
+import { bingRoute, wordpressMediaRoute } from './src/routes.ts';
+import { bannerImage } from './src/utils/layout.js';
 
 // 选择适配器早于 Vite 加载环境文件。Astro 的默认模式由命令决定，与 NODE_ENV 无关。
 const { values: { mode }, positionals: [cliCommand] } = parseArgs({
@@ -37,8 +37,7 @@ const siteConfig = resolveSiteConfig(fileConfig, env);
 const publicUrl = new URL(siteConfig.site.url);
 const wordpress = siteConfig.contentSource === 'wordpress';
 const themeInit = await themeInitScript(cliCommand === 'dev');
-const { coverImage, size, transparent } = siteConfig.banner;
-const bingEnabled = coverImage === placeholders.bing && size !== 'hide' && !transparent;
+const bingEnabled = bannerImage(siteConfig.banner).image === placeholders.bing;
 const bingInit = bingEnabled ? await bingInitScript() : { code: '', watchFiles: [] };
 
 export default defineConfig({
@@ -86,13 +85,13 @@ export default defineConfig({
           injectRoute({ pattern: bingRoute, entrypoint: './src/endpoints/bing-banner.ts' });
         }
         injectRoute({
-          pattern: '/wp-media/[expires].[signature]/[...path]',
+          pattern: wordpressMediaRoute + '/[expires].[signature]/[...path]',
           entrypoint: './src/endpoints/wordpress-media.ts',
         });
       },
     },
   } : pagefindIntegration(), buildOutputIntegration(checkTypes)],
-  markdown: markdownConfig(siteConfig),
+  markdown: await markdownConfig(siteConfig, codeThemes),
   vite: {
     build: {
       // 让浏览器按实际字形加载字体，避免将各语种子集内联到公共 CSS。
@@ -118,10 +117,9 @@ export default defineConfig({
     define: {
       'import.meta.env.WORDPRESS': wordpress,
       'import.meta.env.BING_BANNER': bingEnabled,
+      'import.meta.env.WHEEL_SCROLL': ['pulse', 'ease'].includes(siteConfig.theme.smoothScroll),
       __ARGON_BING_INIT__: JSON.stringify(bingInit.code),
       __ARGON_THEME_INIT__: JSON.stringify(themeInit.code),
-      'import.meta.env.SITE_TIME_ZONE': JSON.stringify(siteConfig.site.timeZone),
-      'import.meta.env.THEME_I18N': JSON.stringify(themeI18n),
     },
   },
 });

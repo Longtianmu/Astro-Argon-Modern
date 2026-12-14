@@ -1,52 +1,6 @@
-/** 只读校验所有文章，保留待分配 ID 的原文供显式格式化使用。 */
-import { readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-import { parseFrontmatter } from '@astrojs/markdown-remark';
 import type { AstroIntegration } from 'astro';
-import { globSync } from 'tinyglobby';
-
-import { articleIdPattern } from '../src/utils/article-id.ts';
-
-export function inspectPosts(directory: string) {
-  if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory()) {
-    throw new Error('找不到 Markdown 文章目录，请检查 markdown.postsDir：' + directory);
-  }
-  const files = globSync('**/*.md', { cwd: directory, followSymbolicLinks: false, expandDirectories: false });
-  const seen = new Map<string, string>();
-  const missing = [];
-  for (const name of files.sort()) {
-    const file = join(directory, name);
-    try {
-      const source = readFileSync(file, 'utf8');
-      const { frontmatter: data, rawFrontmatter } = parseFrontmatter(source);
-      if (!rawFrontmatter || typeof data.title !== 'string') throw new Error('缺少文章 Frontmatter 或 title。');
-      if (data.draft !== undefined && typeof data.draft !== 'boolean') throw new Error('draft 必须为布尔值。');
-      const id = data.articleId;
-      if (id === undefined) {
-        if (!data.draft) missing.push({ file, source, data });
-        continue;
-      }
-      if (typeof id !== 'string' || !articleIdPattern.test(id)) {
-        throw new Error('articleId 格式错误，请使用 md/小写标识 或 wp/数字。');
-      }
-      if (seen.has(id)) throw new Error('articleId ' + id + ' 与 ' + seen.get(id) + ' 重复。');
-      seen.set(id, name);
-    } catch (error) {
-      throw new Error(name + '：' + (error instanceof Error ? error.message : error), { cause: error });
-    }
-  }
-  return { missing, seen };
-}
-
-export function checkPosts(directory: string) {
-  const { missing } = inspectPosts(directory);
-  if (missing.length) {
-    throw new Error('以下文章缺少 articleId，请运行 npm run format:posts 并提交改动：\n' +
-      missing.map(({ file }) => file).join('\n'));
-  }
-}
+import { checkPosts } from '../src/node/check-posts.ts';
 
 /** astro check 通过 sync 加载集合。检查和构建都只读，开发时允许先写文章再分配 ID。 */
 export function postChecks(postsDir: string): AstroIntegration {

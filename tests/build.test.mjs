@@ -5,9 +5,12 @@ import { join, resolve, sep } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { buildOutputIntegration, checkPublicFiles, checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
+import { buildOutputIntegration } from '../integrations/build-output.ts';
+import { checkPublicFiles, checkStaticOutput, checkWorkerOutput } from '../src/node/check-output.ts';
 import { readWordPressEnv } from '../src/config/wordpress-env.ts';
+import { resolveContentSource } from '../src/config/content-source.ts';
 import { devVarsFile } from '../src/config/site-files.ts';
+import { editorPayload } from '../scripts/config/config-data.mjs';
 import { appPassword, mediaSecret, wordpressOrigin } from './fixtures/config.mjs';
 
 function temporaryDirectory(t) {
@@ -17,6 +20,21 @@ function temporaryDirectory(t) {
 }
 
 const publicationFiles = ['rss.xml', 'atom.xml', 'sitemap.xml', 'robots.txt'];
+
+test('构建与部署拒绝无效的内容源覆盖，配置器仅提示且保留文件值', () => {
+  const config = { contentSource: 'wordpress' };
+  for (const value of [undefined, 'markdown', 'wordpress', '', 'other']) {
+    const data = editorPayload(config, { CONTENT_SOURCE: value });
+    assert.equal(data.config.contentSource, 'wordpress');
+    if (value === '' || value === 'other') {
+      assert.throws(() => resolveContentSource(config.contentSource, value), /CONTENT_SOURCE/);
+      assert.equal(data.overrides.source, 'invalid');
+    } else {
+      assert.equal(resolveContentSource(config.contentSource, value), value ?? 'wordpress');
+      assert.equal(data.overrides.source, value);
+    }
+  }
+});
 
 test('开发绑定只查指定项目目录，优先使用命名环境文件', (t) => {
   const root = temporaryDirectory(t);
@@ -136,6 +154,21 @@ test('WordPress 检查入口文件和 ASSETS 目录，并拒绝两端的本地�
   }
 });
 
+const settings = { cacheTtl: 60, media: 'auto' };
+
+test('同一组 WordPress 绑定按传入的缓存和媒体策略独立解析', () => {
+  const env = { WP_ORIGIN: wordpressOrigin, WP_MEDIA_SECRET: mediaSecret };
+  const direct = readWordPressEnv(env, { cacheTtl: 0, media: 'direct' });
+  const proxy = readWordPressEnv(env, { cacheTtl: 120, media: 'proxy' });
+  assert.equal(direct.cacheTtl, 0);
+  assert.equal(direct.mediaSecret, undefined);
+  assert.equal(proxy.cacheTtl, 120);
+  assert.equal(proxy.mediaSecret, mediaSecret);
+  assert.equal(readWordPressEnv({ ...env, WP_CACHE_TTL: '17' }, settings).cacheTtl, 17);
+  assert.throws(() => readWordPressEnv({ WP_ORIGIN: wordpressOrigin }, { ...settings, media: 'proxy' }), /WP_MEDIA_SECRET/);
+  assert.deepEqual(readWordPressEnv(env, { cacheTtl: 0, media: 'direct' }), direct);
+});
+
 test('WordPress REST 认证缺项或仅含空白时匿名读取，不影响 Cloudflare Access', () => {
   const access = { id: 'test-access', secret: mediaSecret };
   for (const env of [
@@ -146,14 +179,14 @@ test('WordPress REST 认证缺项或仅含空白时匿名读取，不影响 Clou
   ]) {
     const result = readWordPressEnv({
       WP_ORIGIN: wordpressOrigin, CF_ACCESS_CLIENT_ID: access.id, CF_ACCESS_CLIENT_SECRET: access.secret, ...env,
-    });
+    }, settings);
     assert.equal(result.restAuth, undefined);
     assert.deepEqual(result.access, access);
   }
 });
 
 test('WP_USER 支持应用密码短名，兼容现有 Worker 绑定且只使用本次启用的凭据', () => {
-  const auth = (env) => readWordPressEnv({ WP_ORIGIN: wordpressOrigin, ...env }).restAuth;
+  const auth = (env) => readWordPressEnv({ WP_ORIGIN: wordpressOrigin, ...env }, settings).restAuth;
   const pair = { username: 'reader', password: appPassword };
   const current = { WP_USER: ' reader ', WP_APP_PASSWORD: appPassword };
   const legacy = { WP_USERNAME: 'reader', WP_APP_PASSWORD: appPassword };
@@ -170,7 +203,7 @@ test('WP_USER 支持应用密码短名，兼容现有 Worker 绑定且只使用�
 test('公开源站可匿名访问，未绑定 VPC Service 时 HTTP 仅供本机开发使用', () => {
   const deploy = (env, options) => readWordPressEnv({
     WP_ORIGIN: wordpressOrigin, WP_MEDIA_SECRET: mediaSecret, ...env,
-  }, options);
+  }, { ...settings, ...options });
   assert.equal(deploy({}).access, undefined);
   assert.equal(deploy({ WP_CACHE_TTL: '0' }).cacheTtl, 0);
   assert.throws(() => deploy({ WP_ORIGIN: '' }), /WP_ORIGIN/);
@@ -183,13 +216,13 @@ test('VPC Service 可使用 WordPress 的 HTTP 主机名，缺少绑定或签名
   const env = { WP_ORIGIN: 'http://wordpress.invalid', WP_MEDIA_SECRET: mediaSecret };
   const service = { fetch() { throw new Error('配置阶段不能请求源站'); } };
   const runtime = { ...env, VPC_SERVICE: service };
-  assert.equal(readWordPressEnv(runtime).vpc, service);
-  assert.equal(readWordPressEnv(env, { binding: 'VPC_SERVICE' }).origin.origin, env.WP_ORIGIN);
-  assert.equal(readWordPressEnv({ ...runtime, WP_ORIGIN: 'http://10.0.0.5:8080' }).origin.port, '8080');
-  assert.throws(() => readWordPressEnv(env), /HTTPS/);
-  assert.throws(() => readWordPressEnv({ ...env, VPC_SERVICE: 'true' }), /fetch/);
-  assert.throws(() => readWordPressEnv({ ...env, WP_VPC: service }), /HTTPS/);
-  assert.throws(() => readWordPressEnv({ ...runtime, WP_VPC: service }), /只能配置一个/);
-  assert.throws(() => readWordPressEnv({ ...runtime, WP_MEDIA_SECRET: '' }), /WP_MEDIA_SECRET/);
-  assert.equal(readWordPressEnv({ ...env, WP_ORIGIN: wordpressOrigin, WP_VPC: service }).vpc, service);
+  assert.equal(readWordPressEnv(runtime, settings).vpc, service);
+  assert.equal(readWordPressEnv(env, { ...settings, binding: 'VPC_SERVICE' }).origin.origin, env.WP_ORIGIN);
+  assert.equal(readWordPressEnv({ ...runtime, WP_ORIGIN: 'http://10.0.0.5:8080' }, settings).origin.port, '8080');
+  assert.throws(() => readWordPressEnv(env, settings), /HTTPS/);
+  assert.throws(() => readWordPressEnv({ ...env, VPC_SERVICE: 'true' }, settings), /fetch/);
+  assert.throws(() => readWordPressEnv({ ...env, WP_VPC: service }, settings), /HTTPS/);
+  assert.throws(() => readWordPressEnv({ ...runtime, WP_VPC: service }, settings), /只能配置一个/);
+  assert.throws(() => readWordPressEnv({ ...runtime, WP_MEDIA_SECRET: '' }, settings), /WP_MEDIA_SECRET/);
+  assert.equal(readWordPressEnv({ ...env, WP_ORIGIN: wordpressOrigin, WP_VPC: service }, settings).vpc, service);
 });

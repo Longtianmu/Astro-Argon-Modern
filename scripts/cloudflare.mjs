@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadEnv } from 'vite';
 
-import { checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
+import { checkStaticOutput, checkWorkerOutput } from '../src/node/check-output.ts';
+import { resolveContentSource } from '../src/config/content-source.ts';
 import siteConfig from '../src/config/index.ts';
 import { parseWordPressOrigin, readWordPressEnv } from '../src/config/wordpress-env.ts';
 import { publishPages } from './pages.mjs';
@@ -28,9 +29,7 @@ function run(name, args, options = {}) {
 
 function contentSource() {
   const env = loadEnv('production', process.cwd(), 'CONTENT_SOURCE');
-  const source = env.CONTENT_SOURCE ?? siteConfig.contentSource;
-  if (source !== 'markdown' && source !== 'wordpress') throw new Error('CONTENT_SOURCE 必须是 markdown 或 wordpress。');
-  return source;
+  return resolveContentSource(siteConfig.contentSource, env.CONTENT_SOURCE);
 }
 
 function workerBindings(env, config) {
@@ -42,7 +41,10 @@ function workerBindings(env, config) {
   const legacy = [...(config.vpc_services ?? []), ...other].some(({ binding }) => binding === 'WP_VPC');
   if (service && legacy) throw new Error('VPC_SERVICE 和 WP_VPC 只能配置一个。');
   const binding = service ? 'VPC_SERVICE' : legacy ? 'WP_VPC' : undefined;
-  const { origin, access, restAuth, mediaSecret, cacheTtl, publicWindow } = readWordPressEnv(env, { binding });
+  const { media, cacheTtl: defaultTtl } = siteConfig.wordpress;
+  const { origin, access, restAuth, mediaSecret, cacheTtl, publicWindow } = readWordPressEnv(env, {
+    media, cacheTtl: defaultTtl, binding,
+  });
   const secrets = {};
   if (mediaSecret && env.WP_MEDIA_SECRET) secrets.WP_MEDIA_SECRET = mediaSecret;
   if (access) {

@@ -1,18 +1,21 @@
 /** Node 已用完整目录校验配置。Vite 只传递生效配置和选中的亮暗主题。 */
 import type { Plugin } from 'vite';
+import { resolveContentSource } from '../src/config/content-source.ts';
 import { siteConfigSchema, type SiteConfig } from '../src/config/schema.ts';
+import { themeMessages } from '../src/utils/i18n-messages.ts';
 import type { codeThemes } from '../src/config/selected-code-themes.ts';
 
 const settingsId = '\0virtual:argon-site-config';
+const messagesId = '\0virtual:argon-site-messages';
 const themesId = '\0virtual:argon-code-themes';
 
 /** 构建与 SSR 使用同一份生效配置，配置器仍读写文件值。 */
 export function resolveSiteConfig(config: SiteConfig, env: { SITE_URL?: string; CONTENT_SOURCE?: string }): SiteConfig {
-  const { site, contentSource } = siteConfigSchema.shape;
+  const { site } = siteConfigSchema.shape;
   return {
     ...config,
     site: { ...config.site, url: site.shape.url.parse(env.SITE_URL ?? config.site.url) },
-    contentSource: contentSource.parse(env.CONTENT_SOURCE ?? config.contentSource),
+    contentSource: resolveContentSource(config.contentSource, env.CONTENT_SOURCE),
   };
 }
 
@@ -26,6 +29,7 @@ export function siteConfigPlugin(config: SiteConfig, themes: typeof codeThemes):
     enforce: 'pre',
     resolveId(source) {
       if (source === '#argon/site-config') return settingsId;
+      if (source === '#argon/site-messages') return messagesId;
       if (source === '#argon/code-themes') return themesId;
     },
     load(id, options) {
@@ -35,6 +39,7 @@ export function siteConfigPlugin(config: SiteConfig, themes: typeof codeThemes):
           export const siteLanguage = ${JSON.stringify(config.site.lang)};`;
         return options?.ssr === false ? locale : locale + `export const siteConfig = ${data(config)};`;
       }
+      if (id === messagesId) return `export const siteMessages = ${data(themeMessages(config.site.lang))};`;
       if (id === themesId) return `export const codeThemes = ${data(themes)};`;
     },
   };

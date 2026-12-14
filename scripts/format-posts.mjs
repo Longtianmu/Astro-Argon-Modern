@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { checkPosts } from '../integrations/check-posts.ts';
+import { checkPosts } from '../src/node/check-posts.ts';
 import { formatPosts } from './format-posts.ts';
 import siteConfig from '../src/config/index.ts';
 

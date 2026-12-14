@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 
-import { inspectPosts } from '../integrations/check-posts.ts';
+import { inspectPosts } from '../src/node/check-posts.ts';
 import { wordpressArticleId } from '../src/utils/article-id.ts';
 
 function insertId(source: string, id: string, data: Record<string, unknown>) {
