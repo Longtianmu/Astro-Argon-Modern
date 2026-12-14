@@ -1,5 +1,5 @@
 /** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
-import { preferenceIds, type EffectivePreferences } from '@/config/preferences';
+import { preferenceIds } from '@/config/preferences';
 import { byId } from './core/dom';
 import { initWheelScroll } from './features/wheel';
 import { initArchive } from './features/archive';
@@ -51,14 +51,7 @@ import {
 
 declare global {
   interface Window {
-    __applyArgonPreferences?: (doc?: Document) => void;
     __argonClientInitialized?: boolean;
-    __argonManualMode?: 'dark' | 'light' | null;
-    __argonPreferences?: EffectivePreferences;
-    __argonLocalOverrides?: Record<string, string | null>;
-  }
-  interface WindowEventMap {
-    'argon:state-change': CustomEvent<EffectivePreferences>;
   }
 }
 
@@ -79,7 +72,7 @@ function scheduleScrollUI(): void {
   });
 }
 
-function syncAllPreferenceUI(state = window.__argonPreferences): void {
+function syncAllPreferenceUI(state = window.__argonTheme?.state): void {
   if (!state) return;
   syncSettingsPopupUI(state);
   if (import.meta.env.DEV_SERVER) syncTestPanelUI(state);

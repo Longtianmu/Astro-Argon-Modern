@@ -9,12 +9,12 @@ import { removeLocalStorage, writeLocalStorage } from '../core/storage';
 import { clearTestOverrideKeys } from './test-overrides';
 
 export function applyPreferences(doc: Document = document): void {
-  window.__applyArgonPreferences?.(doc);
+  window.__argonTheme?.apply?.(doc);
 }
 
 let colorPicker: Pickr | undefined;
 
-function syncPickerColor(color = window.__argonPreferences?.primaryColor): void {
+function syncPickerColor(color = window.__argonTheme?.state?.primaryColor): void {
   if (!colorPicker || colorPicker.isOpen() || !color) return;
   if (colorPicker.getSelectedColor() && colorPicker.getColor().toHEXA().toString() === color.toUpperCase()) return;
   colorPicker.setColor(color, true);
@@ -54,7 +54,7 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
     import('@simonwep/pickr'),
     import('@simonwep/pickr/dist/themes/monolith.min.css?inline'),
   ]).catch(() => null);
-  const primary = window.__argonPreferences?.primaryColor;
+  const primary = window.__argonTheme?.state?.primaryColor;
   if (!primary || el !== byId('theme-color-picker')) return;
   if (!assets) return initNativeColorPicker(el, primary);
 
@@ -185,7 +185,7 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
 function setManualMode(mode: 'dark' | 'light' | null) {
   if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('colorMode');
   // 受限存储环境仍在当前文档内生效。
-  window.__argonManualMode = mode;
+  (window.__argonTheme ??= {}).manualMode = mode;
   try {
     if (mode) sessionStorage.setItem(SESSION_KEYS.manualMode, mode);
     else sessionStorage.removeItem(SESSION_KEYS.manualMode);
@@ -259,9 +259,9 @@ export function initSettingsPopup(): void {
       if (nightMode.value === 'amoled') {
         // 原版允许在日间预选夜间背景。只切换这项偏好，随后恢复当前模式的选中状态。
         if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('colorMode');
-        writeLocalStorage(STORAGE_KEYS.amoledDark, String(!window.__argonPreferences?.amoledPref));
+        writeLocalStorage(STORAGE_KEYS.amoledDark, String(!window.__argonTheme?.state?.amoledPref));
       } else if (nightMode.value === 'manual') {
-        setManualMode(window.__argonPreferences?.isDark ? 'dark' : 'light');
+        setManualMode(window.__argonTheme?.state?.isDark ? 'dark' : 'light');
       } else {
         setManualMode(null);
         writeLocalStorage(STORAGE_KEYS.colorMode, nightMode.value);
@@ -294,7 +294,7 @@ export function handleSettingsClick(target: HTMLElement): boolean {
   if (target.closest('#fabtn_side')) {
     const buttons = byId('float_action_buttons')!;
     if (buttons.hasAttribute('data-moving')) return true;
-    const side = window.__argonPreferences?.floatingSide === 'left' ? 'right' : 'left';
+    const side = window.__argonTheme?.state?.floatingSide === 'left' ? 'right' : 'left';
     const move = () => {
       writeLocalStorage(STORAGE_KEYS.floatingSide, side);
       applyPreferences();
@@ -315,7 +315,7 @@ export function handleSettingsClick(target: HTMLElement): boolean {
     return true;
   }
   if (target.closest('#fabtn_night')) {
-    setManualMode(window.__argonPreferences?.isDark ? 'light' : 'dark');
+    setManualMode(window.__argonTheme?.state?.isDark ? 'light' : 'dark');
     applyPreferences();
     return true;
   }

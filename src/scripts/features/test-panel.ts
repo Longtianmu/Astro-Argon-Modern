@@ -111,7 +111,7 @@ export function handleTestPanelClick(target: HTMLElement): boolean {
 
   if (target.closest('#argon-test-drawer-btn')) {
     const isDesktop = window.matchMedia(desktopQuery).matches;
-    if (isDesktop && window.__argonPreferences?.layoutMode !== 'single') {
+    if (isDesktop && window.__argonTheme?.state?.layoutMode !== 'single') {
       updateTestOverrides({ layoutMode: 'single' });
     }
     const nextOpen = !document.documentElement.classList.contains('argon-drawer-open');

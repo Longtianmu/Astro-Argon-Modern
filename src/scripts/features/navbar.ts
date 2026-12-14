@@ -6,7 +6,7 @@ import { byId, markElementBound, queryAll } from '../core/dom';
 export const desktopQuery = '(min-width: 901px)';
 
 function isDrawerModeActive(): boolean {
-  return !window.matchMedia(desktopQuery).matches || window.__argonPreferences?.layoutMode === 'single';
+  return !window.matchMedia(desktopQuery).matches || window.__argonTheme?.state?.layoutMode === 'single';
 }
 
 let restoreBackground: (() => void) | undefined;
@@ -125,7 +125,7 @@ export function initNavbarBreakpointWatcher(): void {
   mq.addEventListener('change', (event) => {
     if (!event.matches) return;
     setMobileMenuOpen(false);
-    if (window.__argonPreferences?.layoutMode !== 'single') setDrawerOpen(false);
+    if (window.__argonTheme?.state?.layoutMode !== 'single') setDrawerOpen(false);
   });
 }
 
