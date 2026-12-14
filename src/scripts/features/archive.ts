@@ -4,16 +4,17 @@ import { byId, queryAll } from '../core/dom';
 
 /** 静态页面在目录初始化前应用 URL 日期。动态页已在服务端选好文章。 */
 export function initArchive() {
-  const timeline = byId('archive-timeline');
-  if (!timeline) return;
-  if (!import.meta.env.WORDPRESS) filterTimeline(timeline);
+  // 正文中也可能存在同名标题，只有归档筛选表单才提供目录范围。
+  const filter = byId<HTMLSelectElement>('archive-date');
+  const timeline = filter?.closest<HTMLElement>('#archive-timeline');
+  if (!filter || !timeline) return;
+  if (!import.meta.env.WORDPRESS) filterTimeline(timeline, filter);
   return { root: timeline, selector: 'h2[id], h3[id]', offset: 100 };
 }
 
-function filterTimeline(timeline: HTMLElement) {
-  const filter = byId<HTMLSelectElement>('archive-date');
+function filterTimeline(timeline: HTMLElement, filter: HTMLSelectElement) {
   const date = new URLSearchParams(location.search).get('date');
-  if (!filter || !date) return;
+  if (!date) return;
 
   const valid = /^\d{4}(?:-\d{2}){0,2}$/.test(date);
   let total = 0;

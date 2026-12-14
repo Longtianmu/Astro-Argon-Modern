@@ -49,3 +49,18 @@ test('脚注异步加载前走原生锚点，触屏预览和回链只处理一�
   assert.equal(history.replaceState.mock.calls[0].arguments[2], '#note');
   assert.equal(window.scrollTo.mock.calls[0].arguments[0].top, 260);
 });
+
+test('正文同名标题不会切换为归档目录，归档按筛选表单的实际位置限定范围', async (t) => {
+  const { module: { initArchive } } = await runnerImport('./src/scripts/features/archive.ts', {
+    configFile: false, envDir: false, resolve: { alias: testAliases },
+  });
+  const heading = {};
+  const timeline = {};
+  let filter;
+  globalThis.document = { getElementById: (id) => id === 'archive-timeline' ? heading : filter };
+  globalThis.location = { search: '' };
+  t.after(() => { delete globalThis.document; delete globalThis.location; });
+  assert.equal(initArchive(), undefined);
+  filter = { closest: (selector) => selector === '#archive-timeline' ? timeline : null };
+  assert.equal(initArchive().root, timeline);
+});
