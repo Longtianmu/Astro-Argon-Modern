@@ -5,15 +5,17 @@ import { routeHref, withBase } from '@/utils/url';
 
 import type { PostItem, ResolvedNavMenuItem, SidebarData, TaxonomyItem } from './types';
 
-/** 优先按永久文章 ID 匹配，同时兼容旧菜单里的源内 ID 和 slug。 */
-function resolvePostTarget(target: string, posts: PostItem[], dynamic: boolean) {
+type MissingTarget = 'skip' | 'error';
+
+/** 菜单文章引用按永久 ID、源内 ID、唯一 slug 的顺序匹配。 */
+function resolvePostTarget(target: string, posts: PostItem[], missingTarget: MissingTarget) {
   const normalized = target.trim();
   const exactById = posts.find((post) => post.articleId === normalized) ?? posts.find((post) => post.id === normalized);
   if (exactById) return exactById;
 
   const matchesBySlug = posts.filter((post) => post.slug === normalized);
   if (matchesBySlug.length === 1) return matchesBySlug[0];
-  if (dynamic) return;
+  if (missingTarget === 'skip') return;
   if (matchesBySlug.length > 1) {
     const matchedIds = matchesBySlug.map((post) => post.articleId ?? post.id).join(', ');
     throw new Error(`菜单引用文章 "${target}" 匹配到多篇文章，请指定其中一个 ID：${matchedIds}。`);
@@ -26,7 +28,7 @@ function resolvePostTarget(target: string, posts: PostItem[], dynamic: boolean) 
 function resolveTaxonomyTarget(target: string, items: TaxonomyItem[]) {
   const raw = target.trim();
   const normalized = raw.toLowerCase();
-  const exact = items.find((item) => item.name.toLowerCase() === normalized) ??
+  const exact = items.find((item) => !item.fallback && item.name.toLowerCase() === normalized) ??
     items.find((item) => item.slug === raw);
   if (exact) return exact;
 
@@ -40,10 +42,8 @@ export function resolveMenus(
   posts: PostItem[],
   categories: TaxonomyItem[],
   tags: TaxonomyItem[],
-  source?: SidebarData['menus'],
+  { missingTarget, source }: { missingTarget: MissingTarget; source?: SidebarData['menus'] },
 ): SidebarData['menus'] {
-  // 动态源可能会独立撤稿或删除分类，因此直接跳过失效引用；静态构建则继续报告配置错误。
-  const dynamic = source !== undefined;
   function resolveItems(items: NavMenuItem[]): ResolvedNavMenuItem[] {
     return items.map(resolveItem).filter((item) => item !== undefined);
   }
@@ -59,7 +59,7 @@ export function resolveMenus(
 
     const { label, icon } = item;
     if ('post' in item) {
-      const post = resolvePostTarget(item.post, posts, dynamic);
+      const post = resolvePostTarget(item.post, posts, missingTarget);
       if (post) return { label, icon, href: routeHref(post.href) };
       return;
     }
@@ -67,7 +67,7 @@ export function resolveMenus(
     const target = category ? item.category : item.tag;
     const term = resolveTaxonomyTarget(target, category ? categories : tags);
     if (term) return { label, icon, href: routeHref(term.href) };
-    if (!dynamic) {
+    if (missingTarget === 'error') {
       throw new Error(`菜单引用${category ? '分类' : '标签'} "${target}" 不存在，请运行 npm run config 检查导航菜单。`);
     }
   }

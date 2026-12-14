@@ -8,11 +8,11 @@ import { fromHtml } from 'hast-util-from-html';
 
 import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
-import { buildExcerptFromPlain, displayTitle } from '@/utils/text';
+import { buildExcerptFromPlain } from '@/utils/text';
 import { pageHref } from '@/routes';
 import { decodeSegment, routeHref, withBase, withBaseSrcset } from '@/utils/url';
 
-import { hasCover, pageOptions } from './display';
+import { displayTitle, hasCover, pageOptions } from './display';
 import { searchCard } from './post-meta';
 import { articleSummary } from './pipeline/summary';
 import type { ArticleMetadata } from './pipeline/render-settings';

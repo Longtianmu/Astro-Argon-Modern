@@ -1,56 +1,73 @@
 /** 统一生成分类、标签和文章的公开地址。 */
 import siteConfig from '@/config';
+import { uncategorizedSlug } from '@/routes';
 import { formatDate } from '@/utils/date';
+import { t } from '@/utils/i18n';
 import { slugify } from '@/utils/slug';
-import { displayTitle } from '@/utils/text';
+import { displayTitle } from './display';
 
 import type { PostItem, SourcePost, TaxonomyItem, TaxonomyRef, Term } from './types';
+
+function termKey(term: Term) {
+  return term.slug ?? term.name.trim().toLowerCase();
+}
 
 /** 固定词条排序规则，站点切换语言后仍给重名短链接分配相同后缀。 */
 function termResolver(terms: Term[], prefix: 'categories' | 'tags') {
   const refs = new Map<string, TaxonomyRef>();
   const used = new Set<string>();
-  const key = (term: Term) => term.slug ?? term.name.trim().toLowerCase();
 
   for (const term of terms.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))) {
     const name = term.name.trim();
-    if (!name || refs.has(key(term))) continue;
+    if (!name || refs.has(termKey(term))) continue;
 
     const base = term.slug ?? slugify(name);
     let slug = base;
     let suffix = 2;
     while (used.has(slug)) slug = `${base}-${suffix++}`;
     used.add(slug);
-    refs.set(key(term), { ...term, name, slug, href: `/${prefix}/${encodeURIComponent(slug)}` });
+    refs.set(termKey(term), { ...term, name, slug, href: `/${prefix}/${encodeURIComponent(slug)}` });
   }
 
   return (items: Term[]) => {
-    const unique = new Set(items.map(key));
+    const unique = new Set(items.map(termKey));
     return Array.from(unique, (id) => refs.get(id)).filter((ref) => ref !== undefined);
   };
 }
 
+function categoryResolver(entries: SourcePost[]) {
+  // 搜索不请求 WordPress 祖先。只有直接分类可以决定无分类文章的显示名。
+  const direct = entries.flatMap((post) => post.categories);
+  const terms = direct.concat(entries.flatMap((post) => post.categoryAncestors ?? []));
+  const isDefault = (term: Term) => term.name.trim() && termKey(term) === uncategorizedSlug;
+  const uncategorized = { name: uncategorizedSlug };
+  const needsDefault = entries.some((post) => !post.categories.some((term) => term.name.trim()));
+  if (needsDefault && !terms.some(isDefault)) terms.push(uncategorized);
+  const resolveCategories = termResolver(terms, 'categories');
+  if (!needsDefault) return { resolveCategories, fallback: [] };
+
+  // 用固定原名分配地址及重名后缀，翻译只用于展示，不能继承同名祖先的源站 ID。
+  const [ref] = resolveCategories([uncategorized]);
+  const fallback: TaxonomyRef = direct.some(isDefault) ? ref
+    : { slug: ref.slug, href: ref.href, name: t('未分类'), fallback: true };
+  return { resolveCategories, fallback: [fallback] };
+}
+
 export function resolvePosts(entries: SourcePost[]): PostItem[] {
-  const uncategorized = { name: '未分类' };
-  const categories = entries.map((post) =>
-    post.categories.some((term) => term.name.trim()) ? post.categories : [uncategorized],
-  );
-  const resolveCategories = termResolver(
-    categories.flat().concat(entries.flatMap((post) => post.categoryAncestors ?? [])),
-    'categories',
-  );
+  const { resolveCategories, fallback } = categoryResolver(entries);
   const resolveTags = termResolver(entries.flatMap((post) => post.tags), 'tags');
   const articles = new Map<string, string>();
   const seen = new Map<string, string>();
 
-  return entries.map((post, index) => {
+  return entries.map((post) => {
     if (post.articleId) {
       if (articles.has(post.articleId)) {
         throw new Error(`文章 "${articles.get(post.articleId)}" 与 "${post.id}" 的 articleId 重复：${post.articleId}`);
       }
       articles.set(post.articleId, post.id);
     }
-    const refs = resolveCategories(categories[index]);
+    const categories = resolveCategories(post.categories);
+    const refs = categories.length ? categories : fallback;
     const categoryAncestors = post.categoryAncestors && resolveCategories(post.categoryAncestors);
     const dateSegment = formatDate(post.publishedAt);
     const path = [refs[0].slug, dateSegment, post.slug].map(encodeURIComponent).join('/');
@@ -108,7 +125,11 @@ export function groupByTerm(posts: PostItem[], key: 'categories' | 'tags'): Taxo
     const refs = key === 'categories' && post.categoryAncestors
       ? post.categories.concat(post.categoryAncestors) : post[key];
     for (const ref of refs) {
-      const group = groups.get(ref.slug) ?? { ...ref, count: 0, posts: [] };
+      const previous = groups.get(ref.slug);
+      // 归档保留真实词条的名称、说明和源站 ID，不受文章排序影响。
+      const group = previous?.fallback && !ref.fallback
+        ? { ...ref, count: previous.count, posts: previous.posts }
+        : previous ?? { ...ref, count: 0, posts: [] };
       if (group.posts.at(-1) === post) continue;
       group.posts.push(post);
       group.count += 1;

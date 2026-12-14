@@ -1,13 +1,13 @@
 /** 在 Markdown 转为 HAST 之前，处理短代码的容器边界与被自动链接拆散的属性。 */
-import type { Link, PhrasingContent, Root, Text } from 'mdast';
+import type { Heading, Link, Paragraph, PhrasingContent, Root, TableCell, Text } from 'mdast';
 import type {} from 'mdast-util-to-hast';
 import { markdownLineEnding } from 'micromark-util-character';
 import type { State, Tokenizer } from 'micromark-util-types';
 import type {} from 'remark-parse';
-import type { Processor } from 'unified';
+import type { Processor, Transformer } from 'unified';
 import { SKIP, visit } from 'unist-util-visit';
 
-import { crossParagraphTags, scanShortcodes } from '../../../utils/shortcodes.ts';
+import { crossParagraphTags, matchPairs, scanShortcodes, type Marker } from '../../../utils/shortcodes.ts';
 
 /** 让独占一行的结束标记中断列表、引用和 GFM 表格。配对仍由 Rehype 统一完成。 */
 const tokenizeEnd: Tokenizer = function (effects, ok, nok) {
@@ -18,7 +18,7 @@ const tokenizeEnd: Tokenizer = function (effects, ok, nok) {
     }
     const line = this.sliceSerialize(effects.exit('data')).trimEnd();
     const [marker] = scanShortcodes(line);
-    if (marker?.kind !== 'close' || marker.raw !== line || !crossParagraphTags.has(marker.tag)) return nok(code);
+    if (marker?.kind !== 'close' || marker.raw !== line || !crossParagraphTags.has(marker.canonical)) return nok(code);
     effects.exit('paragraph');
     return ok(code);
   };
@@ -36,66 +36,135 @@ function isPlainText(node?: PhrasingContent): node is Text {
   return node?.type === 'text' && !node.data?.hName;
 }
 
-/** GFM 可能把紧跟裸网址的 [/hide] 全部或部分包含到链接中。 */
-function splitLinkEnd(link: Link, next?: PhrasingContent) {
-  const [label] = link.children;
-  if (link.children.length !== 1 || !isPlainText(label)) return;
-  if (link.url !== label.value && link.url !== 'http://' + label.value) return;
-  const start = label.value.indexOf('[/');
-  if (start < 0) return;
-  const tail = label.value.slice(start);
-  const [marker] = scanShortcodes(tail + (isPlainText(next) ? next.value : ''));
-  if (marker?.kind !== 'close' || marker.start !== 0) return;
-
-  label.value = label.value.slice(0, start);
-  link.url = link.url.slice(0, -tail.length);
-  if (isPlainText(next)) next.value = tail + next.value;
-  else return tail;
+/** 显式链接和尖括号链接的文字起点在定界符之后。只还原 GFM 自动生成的裸链接。 */
+function bareLabel(node: PhrasingContent): Text | undefined {
+  if (node.type !== 'link' || node.children.length !== 1) return;
+  const [label] = node.children;
+  if (!isPlainText(label) || node.position?.start.offset !== label.position?.start.offset) return;
+  if (node.url === label.value || node.url === 'http://' + label.value) return label;
 }
 
-function restoreShortcodes(nodes: PhrasingContent[]): PhrasingContent[] {
-  const result: PhrasingContent[] = [];
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    if (node.type === 'link') {
-      result.push(node);
-      const tail = splitLinkEnd(node, nodes[i + 1]);
-      if (tail) result.push({ type: 'text', value: tail });
-      continue;
-    }
-    if (!isPlainText(node) || !node.value.includes('[')) {
-      result.push(node);
-      continue;
-    }
+type InlineParent = Paragraph | Heading | TableCell;
+type LinkRepair = { link: Link; split: number };
 
-    let text = node.value;
-    let end = i;
-    for (let j = i + 1; j < nodes.length; j++) {
-      const next = nodes[j];
-      if (next.type === 'link' && next.children.length === 1 && isPlainText(next.children[0])
-        && next.children[0].value === next.url) {
-        text += next.url;
-        continue;
-      }
-      if (!isPlainText(next)) break;
-      text += next.value;
-      if (!next.value.includes(']')) continue;
-      const matched = Array.from(scanShortcodes(text)).some((token) =>
-        token.start < node.value.length && token.end > node.value.length,
-      );
-      if (matched) end = j;
-      break;
+/** 先按连续的文字和裸链接扫描，再按标记范围修复。一个文本节点可以同时包含前一条的结尾和后一条的开头。 */
+function scanParagraph(node: InlineParent, repairs: Map<Marker, LinkRepair[]>) {
+  const nodes = node.children;
+  const markers: Marker[] = [];
+  // 块级 HTML 已由 Markdown 分开。行内 HTML 的起止标签之间也不借用外部的短代码。
+  const closing = new Map<string, number[]>();
+  const htmlEnds = new Map<number, number>();
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const child = nodes[i];
+    if (child.type !== 'html') continue;
+    const tag = child.value.match(/^<(\/?)([\w-]+)\b/);
+    if (!tag) continue;
+    const name = tag[2].toLowerCase();
+    const ends = closing.get(name) ?? [];
+    if (tag[1]) {
+      ends.push(i);
+      closing.set(name, ends);
+    } else if (ends.length && !child.value.endsWith('/>')) {
+      htmlEnds.set(i, ends.pop()!);
     }
-    result.push(end === i ? node : { type: 'text', value: text });
-    i = end;
   }
-  return result;
+  for (let i = 0; i < nodes.length;) {
+    let text = '';
+    const links: { node: Link; start: number; end: number }[] = [];
+    while (i < nodes.length) {
+      const child = nodes[i];
+      if (isPlainText(child)) {
+        text += child.value;
+      } else {
+        const label = bareLabel(child);
+        if (child.type !== 'link' || !label) break;
+        links.push({ node: child, start: text.length, end: text.length + label.value.length });
+        text += label.value;
+      }
+      i++;
+    }
+    i = (htmlEnds.get(i) ?? i) + 1;
+    if (!text.includes('[')) continue;
+    let index = 0;
+    for (const marker of scanShortcodes(text)) {
+      while (links[index]?.end <= marker.start) index++;
+      const link = links[index];
+      if (link && link.start <= marker.start) {
+        // 网址本身可能含有类似短代码的方括号。只有已配对的结束标记能从网址尾部拆出。
+        if (marker.kind !== 'close' || marker.start === link.start) continue;
+        repairs.set(marker, [{ link: link.node, split: marker.start - link.start }]);
+      } else {
+        const attributes: LinkRepair[] = [];
+        // GFM 可能将结束括号及紧随的中文或下一条短代码也划入同一网址。
+        while (links[index]?.start < marker.end) {
+          attributes.push({ link: links[index++].node, split: 0 });
+        }
+        if (attributes.length) repairs.set(marker, attributes);
+      }
+      markers.push(marker);
+    }
+  }
+  return markers;
 }
 
-export function remarkArgonShortcodes(this: Processor) {
+function restoreShortcodes(tree: Root) {
+  const groups = new Map<object, Marker[]>();
+  const endings = new Map<Marker, number>();
+  const repairs = new Map<Marker, LinkRepair[]>();
+  visit(tree, (node, _, parent) => {
+    if (node.type !== 'paragraph' && node.type !== 'heading' && node.type !== 'tableCell') return;
+    if (!node.children.some((child) => isPlainText(child) && child.value.includes('[') ||
+        bareLabel(child)?.value.includes('[/'))) return;
+    const markers = scanParagraph(node, repairs);
+    for (const marker of markers) {
+      const scope = node.type === 'paragraph' && parent && crossParagraphTags.has(marker.canonical) ? parent : node;
+      const group = groups.get(scope) ?? [];
+      group.push(marker);
+      groups.set(scope, group);
+    }
+    const [last] = markers;
+    if (last?.kind === 'close' && markers.length === 1 && crossParagraphTags.has(last.canonical) &&
+        node.type === 'paragraph' && node.children.length === 1 && isPlainText(node.children[0]) &&
+        node.children[0].value.trim() === last.raw && node.position?.start.offset !== undefined) {
+      endings.set(last, node.position.start.offset);
+    }
+  });
+
+  const changes = new Map<Link, number>();
+  for (const markers of groups.values()) {
+    const pairs = matchPairs(markers);
+    const closes = new Set(pairs.values());
+    for (const marker of markers) {
+      if (marker.kind !== 'single' && !pairs.has(marker) && !closes.has(marker)) continue;
+      endings.delete(marker);
+      for (const { link, split } of repairs.get(marker) ?? []) changes.set(link, split);
+    }
+  }
+  if (changes.size) visit(tree, 'link', (link, index, parent) => {
+    const start = changes.get(link);
+    if (start === undefined || !parent || index === undefined) return;
+    const label = link.children[0] as Text;
+    if (!start) {
+      parent.children[index] = label;
+    } else {
+      const tail = label.value.slice(start);
+      label.value = label.value.slice(0, start);
+      link.url = link.url.slice(0, -tail.length);
+      parent.children.splice(index + 1, 0, { type: 'text', value: tail });
+    }
+  });
+  return new Set(endings.values());
+}
+
+export function remarkArgonShortcodes(this: Processor): Transformer<Root, Root> {
   const data = this.data();
   const extensions = (data.micromarkExtensions ??= []);
-  extensions.push({ flow: { ['['.charCodeAt(0)]: { tokenize: tokenizeEnd } } });
+  let literalEnds: Set<number> | undefined;
+  const tokenize: Tokenizer = function (effects, ok, nok) {
+    if (literalEnds?.has(this.now().offset)) return nok;
+    return tokenizeEnd.call(this, effects, ok, nok);
+  };
+  extensions.push({ flow: { ['['.charCodeAt(0)]: { tokenize } } });
 
   // 只记录 Markdown 实际消费的转义。代码、成对的反斜杠和 URL 不需要再猜测原始位置。
   const escaped = new WeakMap<Text, number[]>();
@@ -136,12 +205,17 @@ export function remarkArgonShortcodes(this: Processor) {
   // GFM 可能在裸网址处替换整段文本节点，须在它之前使用原节点记录的转义位置。
   handlers.unshift({ transforms: [protectEscapes] });
 
-  return (tree: Root): void => {
-    visit(tree, (node) => {
-      if (node.type !== 'paragraph' && node.type !== 'heading' && node.type !== 'tableCell') return;
-      if (node.children.some((child) => child.type === 'link')) {
-        node.children = restoreShortcodes(node.children);
-      }
-    });
+  return (tree, file) => {
+    const unmatched = restoreShortcodes(tree);
+    if (!unmatched.size) return tree;
+    // 仅在孤立结束行可能打断引用、列表或表格时，用原生语法重新解析该文件。
+    literalEnds = unmatched;
+    try {
+      const restored = this.parse(file) as Root;
+      restoreShortcodes(restored);
+      return restored;
+    } finally {
+      literalEnds = undefined;
+    }
   };
 }

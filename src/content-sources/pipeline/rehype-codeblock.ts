@@ -126,20 +126,25 @@ export function argonCodeblockTransformer(options = renderSettings()) {
   };
 }
 
-/** 识别旧版 pre.code、带语言的 HTML 和 Gutenberg 代码，普通预格式化内容保持原样。 */
-export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight, options = renderSettings()) {
+interface CodeBlockOptions {
+  highlightCode?: typeof highlight;
+  settings?: ReturnType<typeof renderSettings>;
+  marked?: boolean;
+}
+
+/** 仅处理语义化代码块、显式语言标记和内容源已识别的代码。 */
+export function renderCodeBlock(pre: Element, { highlightCode, settings = renderSettings(), marked }: CodeBlockOptions) {
   const language = extractCodeLanguage(pre).toLowerCase();
   const classes = pre.properties.className ?? [];
   if (classes.includes('no-hljs') || classes.includes('astro-code') ||
     pre.children.some((child) => child.type === 'element' && child.tagName === 'code' &&
       child.properties.className?.includes('no-hljs'))) return pre;
-  const marked = classes.includes('code') || classes.includes('wp-block-code') ||
-    pre.children.some((node) => node.type === 'element' && node.tagName === 'code');
-  if (language === 'text' && !marked) return pre;
-  if (!options.codeStyle && !options.codeHighlight) return pre;
+  if (language === 'text' && !marked &&
+      !pre.children.some((node) => node.type === 'element' && node.tagName === 'code')) return pre;
+  if (!settings.codeStyle && !settings.codeHighlight) return pre;
   const code = toText(pre);
-  const highlighted = options.codeHighlight ? highlightCode?.(code, language) : undefined;
-  if (!options.codeStyle && !highlighted) return pre;
+  const highlighted = settings.codeHighlight ? highlightCode?.(code, language) : undefined;
+  if (!settings.codeStyle && !highlighted) return pre;
   const block = highlighted ?? h('pre', { tabIndex: 0 }, [
     h('code', {}, code.split('\n').flatMap((line, index, lines) => {
       // 围栏未高亮时 Markdown 会补一个结尾换行。保留原文，但不为它再绘制一行行号。
@@ -151,11 +156,11 @@ export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight, 
   block.properties.class = 'astro-code';
   block.properties.dataLanguage = language;
   block.properties.id = pre.properties.id;
-  return options.codeStyle ? wrapCodeblock(block, options) : block;
+  return settings.codeStyle ? wrapCodeblock(block, settings) : block;
 }
 
 /** 已高亮围栏跳过二次转换，手写 HTML 和关闭高亮的围栏共用此处理。 */
-export function rehypeArticleMedia(highlighter: typeof highlight, options = renderSettings()) {
+export function rehypeArticleMedia(highlightCode: typeof highlight, settings = renderSettings()) {
   return (tree: Root) => {
     const blocks: Element[] = [];
     visit(tree, 'element', (node) => {
@@ -164,10 +169,10 @@ export function rehypeArticleMedia(highlighter: typeof highlight, options = rend
         blocks.push(node);
         return SKIP;
       }
-      if (node.tagName === 'img') applyImageLoading(node.properties, options.lazyImages);
+      if (node.tagName === 'img') applyImageLoading(node.properties, settings.lazyImages);
     });
     for (const pre of blocks) {
-      const block = renderCodeBlock(pre, highlighter, options);
+      const block = renderCodeBlock(pre, { highlightCode, settings });
       if (block !== pre) Object.assign(pre, block);
     }
   };

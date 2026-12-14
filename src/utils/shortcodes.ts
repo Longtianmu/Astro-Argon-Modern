@@ -1,16 +1,21 @@
-/** 仅处理短代码文本语法，供 Markdown 和 WordPress 共用。 */
+/** 两种来源共用语法。别名保留原名配对，渲染时使用同一个组件。 */
+const aliases = new Map([
+  ['fold', 'collapse'], ['spoiler', 'hidden'], // Argon 原版别名
+  ['hide', 'hidden'], ['todo', 'checkbox'],   // 本站简写
+]);
 const single = new Set(['br', 'hr', 'post_time', 'post_modified_time', 'github', 'video', 'audio', 'friend', 'hide_reading_time']);
 export const crossParagraphTags = new Set([
-  'collapse', 'fold', 'alert', 'admonition', 'warning', 'timeline', 'sfriendlinks', 'friendlinks',
-  'hidden', 'hide', 'spoiler', 'noshortcode', 'progressbar', 'tabs', 'tab',
+  'collapse', 'alert', 'admonition', 'warning', 'timeline', 'sfriendlinks', 'friendlinks',
+  'hidden', 'noshortcode', 'progressbar', 'tabs', 'tab',
 ]);
 const tags = new Set([
-  ...single, ...crossParagraphTags, 'label', 'checkbox', 'todo', 'ref', 'timeline_item',
+  ...single, ...crossParagraphTags, 'label', 'checkbox', 'ref', 'timeline_item',
 ]);
 
 export interface Marker {
   type: 'marker';
   tag: string;
+  canonical: string;
   kind: 'open' | 'close' | 'single';
   raw: string;
   attributes: string;
@@ -46,7 +51,8 @@ export function* scanShortcodes(input: string): Generator<Marker> {
   let match: RegExpExecArray | null;
   while ((match = name.exec(input))) {
     const tag = match[2].toLowerCase();
-    if (!tags.has(tag)) continue;
+    const canonical = aliases.get(tag) ?? tag;
+    if (!tags.has(canonical)) continue;
     const bracket = closingBracket(input, name.lastIndex);
     if (bracket < 0) continue;
     const attributes = input.slice(name.lastIndex, bracket).trim();
@@ -60,6 +66,7 @@ export function* scanShortcodes(input: string): Generator<Marker> {
     yield {
       type: 'marker',
       tag,
+      canonical,
       kind: match[1] ? 'close' : single.has(tag) ? 'single' : 'open',
       attributes: single.has(tag) ? attributes.replace(/\/$/, '') : attributes,
       raw: input.slice(match.index, end),

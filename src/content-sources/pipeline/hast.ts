@@ -20,7 +20,7 @@ export function textNode(value: string): Text {
 export function wrapTables(tree: Root) {
   visit(tree, 'element', (node, index, parent) => {
     if (node.tagName !== 'table' || !parent || index === undefined) return;
-    if (parent.type === 'element' && parent.properties.className?.includes('wp-block-table')) return;
+    if (parent.type === 'element' && parent.properties.className?.includes('argon-table-scroll')) return;
     parent.children[index] = h('div', { className: ['argon-table-scroll'] }, [node]);
   });
 }
@@ -31,7 +31,7 @@ export function isBlock(node: ElementContent): boolean {
 }
 
 export function isSpoiler(node: Element): boolean {
-  return node.tagName === 'argon-hidden' || Boolean(node.properties.className?.includes('argon-hidden-text'));
+  return node.tagName === 'argon-hidden';
 }
 
 const nonTextTags = new Set(['style', 'script', 'noscript', 'iframe', 'annotation', 'template']);
@@ -48,7 +48,7 @@ export function firstArticleImage(tree: Root): string | undefined {
   visit(tree, 'element', (node) => {
     const props = node.properties;
     if (skipInText(node) || ['pre', 'code'].includes(node.tagName) ||
-      props.className?.some((name) => ['argon-friend-avatar', 'avatar', 'emoji', 'argon-references', 'wp-smiley'].includes(name)) ||
+      props.className?.some((name) => ['argon-friend-avatar', 'avatar', 'emoji', 'argon-references'].includes(name)) ||
       'dataNoPreview' in props || 'dataFootnotes' in props) return SKIP;
     if (node.tagName !== 'img' || typeof props.src !== 'string') return;
     const src = props.src.trim();

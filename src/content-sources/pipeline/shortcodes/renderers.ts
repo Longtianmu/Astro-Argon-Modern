@@ -46,12 +46,13 @@ export function createIconNode(rawName?: string): Element | null {
 }
 
 function resolveCollapseMeta(attrs: Record<string, string>): {
-  color: ShortcodeColor;
+  color: ShortcodeColor | 'grey' | 'none';
   isOpen: boolean;
   title: string;
   headerChildren: ElementContent[];
 } {
-  const color = normalizeShortcodeColor(attrs.color, 'indigo');
+  const value = attrs.color?.toLowerCase();
+  const color = value === 'grey' || value === 'none' ? value : normalizeShortcodeColor(value);
   const isOpen =
     attrs.open !== undefined
       ? parseBooleanAttr(attrs.open, false)
@@ -78,11 +79,13 @@ export function renderCollapseHast(
   innerChildren: ElementContent[],
 ): Element {
   const { color, isOpen, headerChildren } = resolveCollapseMeta(attrs);
+  const className = ['argon-collapse', `argon-sc-${color}`];
+  if (parseBooleanAttr(attrs.showleftborder)) className.push('argon-collapse-bordered');
 
   return h(
     'argon-collapse',
     {
-      className: ['argon-collapse', `argon-sc-${color}`],
+      className,
       dataOpen: isOpen ? 'true' : 'false',
     },
     [

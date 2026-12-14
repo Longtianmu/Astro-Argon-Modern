@@ -62,7 +62,11 @@ async function buildHomepageData(): Promise<HomepageData> {
       recentPosts: chronological
         .slice(0, siteConfig.rightbar.recentPostsCount)
         .map(({ title, href, dateSegment }) => ({ title, href, dateSegment })),
-      menus: resolveMenus(siteConfig, posts, categories, tags, index.menus),
+      menus: resolveMenus(siteConfig, posts, categories, tags, {
+        // 源站可独立撤稿，即使用本地菜单也要跳过失效引用。静态构建仍报告配置错误。
+        missingTarget: import.meta.env.WORDPRESS ? 'skip' : 'error',
+        source: index.menus,
+      }),
     },
   };
 }
@@ -187,17 +191,14 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
   return entries;
 }
 
-// 旧链接查询只使用最终未命中的目录，重读过正文时不再沿用第一次的路由。
-function missingDetail(routes?: ContentRoutes) {
-  return { found: false as const, routes };
-}
+const missingDetail = { found: false } as const;
 
 export function getPostDetail(pathname: string, initial: { data?: HomepageData; index?: number }) {
   const path = normalizePath(withoutBase(pathname));
   return readWithIndex(initial, async (data, match) => {
     const index = match?.index ?? data.chronological.findIndex((post) => normalizePath(post.href) === path);
     const entry = data.chronological[index];
-    if (!entry) return missingDetail(data);
+    if (!entry) return missingDetail;
     const source = await loadSource();
     const related = relatedPosts(entry, data.chronological, siteConfig.posts.relatedCount);
     const body = await source.renderPost(entry, data, related);
@@ -209,17 +210,17 @@ export function getPostDetail(pathname: string, initial: { data?: HomepageData; 
 
 export async function getPageDetail(pathname: string, initial: { data?: HomepageData; target?: PageItem }) {
   const path = normalizePath(withoutBase(pathname));
-  if (path.includes('/', 1) && !path.startsWith('/pages/')) return missingDetail();
+  if (path.includes('/', 1) && !path.startsWith('/pages/')) return missingDetail;
   return readWithIndex(initial, async (data, match) => {
     if (!data.pages) throw new ContentUnavailable('暂时无法读取独立页面目录。');
     const target = match?.target ?? data.pages.find((item) =>
       path === '/' ? item.frontPage : normalizePath(item.href) === path,
     );
-    if (!target) return missingDetail(data);
+    if (!target) return missingDetail;
     const source = await loadSource();
     const page = await source.renderPage(target.id, data);
     if (page === null) return null;
-    if (!page) return missingDetail(data);
+    if (!page) return missingDetail;
     return { found: true as const, page, sidebar: data.sidebar, frontPage: target.frontPage };
   });
 }

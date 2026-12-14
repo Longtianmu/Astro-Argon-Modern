@@ -20,6 +20,7 @@ const markdown = await createMarkdownProcessor({
   remarkPlugins: [shortcodes.remarkArgonShortcodes],
   rehypePlugins: [rehypeRaw, shortcodes.rehypeArgonShortcodes],
 });
+const nativeMarkdown = await createMarkdownProcessor({ smartypants: false, rehypePlugins: [rehypeRaw] });
 const dates = { publishedAt: new Date('2025-12-31T16:00:00Z') };
 
 test('同名短代码图标可独立修改，别名共享解析结果且未知名称保留原回退', async () => {
@@ -40,12 +41,55 @@ const sources = {
   WordPress: (input) => wordpress.parseArticle(input, wordpressOrigin + '/post/', dates, { posts: [] }).html,
 };
 
+test('Markdown 未配对的结束行、链接、代码和手写 HTML 按原生解析器输出', async () => {
+  for (const source of [
+    '> 引用\n[/hidden]\n仍是引用',
+    '- 第一行\n[/fold]\n第二行',
+    '| 表头 |\n| --- |\n| 单元格 |\n[/alert]\n下一行',
+    'https://example.com/abc[/hidden]def',
+    '[ref]注释\n\nhttps://example.com/abc[/ref]def',
+    '<span>[hidden]</span>\n\nhttps://example.com/abc[/hidden]def',
+    '[https://example.com/abc[/hidden]def](https://example.com/abc[/hidden]def)',
+    '[标题 [ref]注[/ref]](/a) ![说明 [br]](/image.png)',
+    '[hidden](/a) [br][site]\n\n[site]: /post',
+    '## 标题[hr]x',
+    '<div class="collapse-block"><span class="collapse-block-title">[br]</span></div>',
+    '<span class="argon-hidden-text">[label]内容[/label]</span>',
+    '<ol class="reference-list"><li>[ref]原文[/ref]</li></ol>',
+    '<textarea>[hr]</textarea>',
+    '<code><span class="argon-hidden-text">示例</span></code>',
+    '`[alert]`\n\n> 内容\n[/alert]\n结尾',
+    '```txt\n[collapse]\n```\n\n- 行\n[/collapse]\n续行',
+  ]) {
+    assert.equal(await sources.Markdown(source), (await nativeMarkdown.render(source)).code, source);
+  }
+});
+
+test('Markdown 视频可紧跟正文、放在遮罩里，或写在两个手写标签之间', async () => {
+  const video = '[video url="https://example.org/1.mp4"/]';
+  const html = await sources.Markdown('<span>前</span> ' + video + '中文 <span>后</span>\n\n[hidden]' + video + '[/hidden]');
+  assert.match(html, /<span>前<\/span>.*<video .*中文.*<span>后<\/span>/s);
+  assert.match(html, /<argon-hidden .*<video .*<\/argon-hidden>/s);
+  assert.doesNotMatch(html, /\[video|<a /);
+});
+
+test('Markdown 配对遮罩能包住列表、引用、GFM 表格和网址，结尾不吞掉后文', async () => {
+  for (const block of ['- 列表', '> 引用', '| 表头 |\n| --- |\n| 表格 |', 'https://example.com']) {
+    const html = await sources.Markdown('[spoiler]\n\n' + block + '\n[/spoiler]\n后文');
+    assert.match(html, /<argon-hidden [^>]*data-pagefind-ignore=.*<\/(?:ul|blockquote|table|p)>.*<\/argon-hidden>\s*<p>后文<\/p>/s);
+    assert.equal(summary.articleSummary(fromHtml(html, { fragment: true }), true).plainText, '后文');
+  }
+});
+
 for (const [name, render] of Object.entries(sources)) {
-  test(name + ' 新旧遮罩共用背景、提示、键盘交互及检索排除标记', async () => {
-    for (const source of [
+  const paragraphs = (...items) => name === 'Markdown' ? items.join('\n\n') : items.map((s) => '<p>' + s + '</p>').join('');
+  test(name + ' 遮罩保留背景、提示、键盘交互及检索排除标记', async () => {
+    const inputs = ['[hidden type="background" tip="提示"]谜底[/hidden]'];
+    if (name === 'WordPress') inputs.push(
       '<span class="argon-hidden-text argon-hidden-text-background" title="提示">谜底</span>',
       '<argon-hidden class="argon-hidden-background" title="提示">谜底</argon-hidden>',
-    ]) {
+    );
+    for (const source of inputs) {
       const html = await render(source);
       assert.match(html, /<argon-hidden [^>]*class="argon-hidden argon-hidden-background"/);
       for (const attr of ['data-pagefind-ignore', 'data-revealed="false"', 'role="button"', 'aria-pressed="false"', 'tabindex="0"', 'title="提示"']) {
@@ -53,6 +97,23 @@ for (const [name, render] of Object.entries(sources)) {
       }
       assert.match(html, /<span>谜底<\/span><\/argon-hidden>/);
     }
+  });
+
+  test(name + ' 别名与标准写法输出一致，开始和结束标签须同名', async () => {
+    for (const [alias, tag] of [['todo', 'checkbox'], ['hide', 'hidden'], ['spoiler', 'hidden'], ['fold', 'collapse']]) {
+      const paired = (key) => '[' + key + ']示例[/' + key + ']';
+      assert.equal(await render(paired(alias)), await render(paired(tag)));
+      const mixed = '[' + alias + ']示例[/' + tag + ']';
+      assert.ok((await render(mixed)).includes(mixed));
+    }
+  });
+
+  test(name + ' 连写多个媒体短码仍保留各自的网址和属性', async () => {
+    const urls = [1, 2, 3].map((n) => 'https://example.org/' + n + '.mp4');
+    const html = await render('[/hidden]\n\n' + urls.map((url) => '[video url="' + url + '" width="320"/]').join('\n'));
+    assert.deepEqual([...html.matchAll(/<video [^>]*src="([^"]+)"/g)].map((m) => m[1]), urls);
+    assert.equal(html.match(/width="320"/g)?.length, 3);
+    assert.doesNotMatch(html, /\[video|<a /);
   });
 
   test(name + ' 进度值缺省为 100，保留小数且限定范围，时间线分行与星期格式一致', async () => {
@@ -75,13 +136,21 @@ for (const [name, render] of Object.entries(sources)) {
     assert.doesNotMatch(html, /\[\/?collapse/);
   });
 
+  test(name + ' 折叠面板支持原版灰色、透明和左边框设置，保留展开简写', async () => {
+    const grey = await render('[fold color="grey" collapsed="false" showleftborder="true"]正文[/fold]');
+    assert.match(grey, /class="argon-collapse argon-sc-grey argon-collapse-bordered" data-open="true"/);
+    const plain = await render('[collapse color="none" open showleftborder="false"]正文[/collapse]');
+    assert.match(plain, /class="argon-collapse argon-sc-none" data-open="true"/);
+    assert.match(await render('[collapse]内容[/collapse]'), /class="argon-collapse argon-sc-indigo" data-open="false"/);
+  });
+
   test(name + ' 在不同段落配对容器并保护代码、原文和重复脚注', async () => {
-    const html = await render([
-      '<p>[alert]前</p>',
-      '<p>[alert]内部[/alert]</p>',
-      '<p><code>[hr]</code>[noshortcode][hr][/noshortcode]</p>',
-      '<p>后[/alert]尾[ref id="a"]注释[/ref][ref id="a"][/ref]</p>',
-    ].join(''));
+    const html = await render(paragraphs(
+      '[alert]前',
+      '[alert]内部[/alert]',
+      '<code>[hr]</code>[noshortcode][hr][/noshortcode]',
+      '后[/alert]尾[ref id="a"]注释[/ref][ref id="a"][/ref]',
+    ));
     assert.equal(html.match(/class="argon-alert /g)?.length, 2);
     assert.equal(html.match(/\[hr\]/g)?.length, 2);
     assert.match(html, /后.*尾/s);
@@ -90,12 +159,12 @@ for (const [name, render] of Object.entries(sources)) {
   });
 
   test(name + ' 强调框按需显示标题和图标，保留提示框、警告框和正文结构', async () => {
-    const html = await render([
-      '<p>开始[admonition]<strong>重点</strong>[/admonition]</p>',
-      '<p>[admonition type="info" title="说明" icon="fa fa-bell"]第一段</p>',
-      '<p>第二段[alert color="green"]嵌套[/alert][/admonition]结束</p>',
-      '<p>[warning]注意[/warning]</p>',
-    ].join(''));
+    const html = await render(paragraphs(
+      '开始[admonition]<strong>重点</strong>[/admonition]',
+      '[admonition type="info" title="说明" icon="fa fa-bell"]第一段',
+      '第二段[alert color="green"]嵌套[/alert][/admonition]结束',
+      '[warning]注意[/warning]',
+    ));
     assert.match(html, /<p>开始<\/p><div class="admonition admonition-primary argon-admonition" role="note"><div class="admonition-body"><p><strong>重点<\/strong><\/p>/);
     assert.match(html, /admonition-info argon-admonition" role="note"><div class="admonition-title"><i><svg[^>]*aria-hidden="true".*?<\/i>说明<\/div>/s);
     assert.match(html, /<p>第一段<\/p>\s*<p>第二段<\/p>\s*<div class="argon-alert argon-sc-green".*嵌套.*<p>结束<\/p>/s);
@@ -280,6 +349,11 @@ test('WordPress 保留旧折叠框交互和 wpautop 分段的隐藏内容', () =
   );
   assert.match(html, /<details class="collapse-block"><summary[^>]*>标题<\/summary>/);
   assert.match(html, /<argon-hidden[^>]*><p>内容<\/p><\/argon-hidden>/);
+});
+
+test('WordPress 源站 HTML 的链接文字仍可包含行内徽章', () => {
+  const html = sources.WordPress('<p><a href="/notes">[label]说明[/label]</a></p>');
+  assert.match(html, /<a href="\/notes"><span class="argon-label [^"]*">说明<\/span><\/a>/);
 });
 
 test('WordPress 保留 Argon 已渲染的友链、懒加载头像和附加链接，过滤无关类和远程样式', () => {

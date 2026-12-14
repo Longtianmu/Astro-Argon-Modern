@@ -1,11 +1,52 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createMarkdownProcessor, rehypeHeadingIds } from '@astrojs/markdown-remark';
+import { fromHtml } from 'hast-util-from-html';
 import rehypeRaw from 'rehype-raw';
+import { runnerImport } from 'vite';
+import { wrapTables } from '../src/content-sources/pipeline/hast.ts';
 import { rehypeHeadingOutline, rehypeRestoreArticle } from '../src/content-sources/pipeline/rehype-headings.ts';
 import { markdownSettings, renderSettings } from '../src/content-sources/pipeline/render-settings.ts';
 import { rehypeArticleMedia } from '../src/content-sources/pipeline/rehype-codeblock.ts';
 import defaults from '../src/config/site.defaults.json' with { type: 'json' };
+import { testAliases } from './fixtures/config.mjs';
+
+const vite = { configFile: false, envDir: false, resolve: { alias: testAliases } };
+const { module: shortcodes } = await runnerImport('./src/content-sources/pipeline/shortcodes/index.ts', vite);
+const { module: summary } = await runnerImport('./src/content-sources/pipeline/summary.ts', vite);
+
+test('Markdown 将旧主题和 Gutenberg 类名当作普通 HTML，保留文字和首图', async () => {
+  const processor = await createMarkdownProcessor({
+    syntaxHighlight: false,
+    remarkPlugins: [shortcodes.remarkArgonShortcodes],
+    rehypePlugins: [
+      rehypeRaw, shortcodes.rehypeArgonShortcodes, () => wrapTables,
+      () => rehypeArticleMedia(undefined, renderSettings(defaults)),
+    ],
+  });
+  const { code, metadata } = await processor.render(
+    '<div class="collapse-block"><span class="collapse-block-title">标题</span></div>' +
+    '<span class="argon-hidden-text"><img class="wp-smiley" src="/mark.jpg">文字</span>' +
+    '<ol class="reference-list"><li>注</li></ol><pre class="wp-block-code">文本</pre>' +
+    '<figure class="wp-block-table"><table><tr><td>表</td></tr></table></figure>',
+  );
+  assert.match(code, /<div class="collapse-block"><span class="collapse-block-title">标题<\/span><\/div>/);
+  assert.match(code, /<span class="argon-hidden-text">/);
+  assert.match(code, /<ol class="reference-list">/);
+  assert.match(code, /<pre class="wp-block-code">文本<\/pre>/);
+  assert.match(code, /<figure class="wp-block-table"><div class="argon-table-scroll"><table>/);
+  assert.equal(metadata.frontmatter.argonFirstImage, '/mark.jpg');
+  assert.match(summary.articleSummary(fromHtml(code, { fragment: true })).plainText, /文字/);
+});
+
+test('Markdown 渲染树排除 hidden 和忽略区域中的脚注', () => {
+  const root = fromHtml('<p>导言<span hidden>备注[ref]隐藏脚注[/ref]</span></p>' +
+    '<p data-pagefind-ignore>旁注[ref]忽略脚注[/ref]</p>', { fragment: true });
+  shortcodes.rehypeArgonShortcodes()(root);
+  const { metrics, plainText } = summary.articleSummary(root, true);
+  assert.equal(plainText, '导言');
+  assert.equal(metrics.wordCount, 2);
+});
 
 test('预渲染选项逐一参与集合缓存摘要，逐篇规则只取首图开关', () => {
   const config = structuredClone(defaults);

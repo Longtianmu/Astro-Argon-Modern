@@ -12,6 +12,8 @@ export interface Term {
 }
 
 export interface TaxonomyRef extends Term {
+  /** 系统补出的分类只有 slug 稳定，显示名会随站点语言变化。 */
+  fallback?: true;
   slug: string;
   href: string;
 }
