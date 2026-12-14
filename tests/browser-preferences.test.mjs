@@ -47,6 +47,10 @@ test('首屏脚本同步设置主题、跨午夜恢复、换页前应用且不�
   const { code, watchFiles } = await themeInitScript(false);
   assert.ok(watchFiles.some((file) => file.endsWith('theme-init.ts')));
   assert.ok(watchFiles.some((file) => file.endsWith('preferences.ts')));
+  assert.doesNotMatch(code, /argon-dev-|argon-test-switcher/);
+  const development = await themeInitScript(true);
+  assert.match(development.code, /argon-dev-primary-color/);
+  assert.match(development.code, /argon-dev-test-overrides/);
   assert.equal(process.env.NODE_ENV, nodeEnv);
   const cfg = {
     ...defaults.theme, defaultColorMode: 'schedule', nightStart: '22:00', nightEnd: '07:00',
@@ -79,6 +83,8 @@ test('首屏脚本同步设置主题、跨午夜恢复、换页前应用且不�
   time = '07:00';
   window.dispatchEvent(new Event('pageshow'));
   assert.equal(window.__argonTheme.state.isDark, false);
+  window.dispatchEvent(Object.assign(new Event('storage'), { key: 'argon-dev-primary-color' }));
+  assert.equal(changes, 1);
   window.dispatchEvent(Object.assign(new Event('storage'), { key: 'argon-font' }));
   assert.equal(changes, 2);
   window.__argonTheme.memory = { 'argon-font': 'serif' };

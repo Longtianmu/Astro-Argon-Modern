@@ -2,7 +2,7 @@
 import type Pickr from '@simonwep/pickr';
 
 import { t } from '../../utils/i18n.ts';
-import { preferenceIds, SESSION_KEYS, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
+import { preferenceIds, previewKeys, SESSION_KEYS, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
 import { hexToRgb } from '@/utils/color';
 import { byId, markElementBound, queryAll, setButtonActive } from '../core/dom';
 import { removeLocalStorage, writeLocalStorage } from '../core/storage';
@@ -24,7 +24,7 @@ function syncPickerColor(color = window.__argonTheme?.state?.primaryColor): void
 function setPrimaryColor(color?: string): void {
   if (color) writeLocalStorage(STORAGE_KEYS.primaryColor, color);
   else removeLocalStorage(STORAGE_KEYS.primaryColor);
-  if (import.meta.env.DEV_SERVER) removeLocalStorage(STORAGE_KEYS.testPrimaryColor);
+  if (import.meta.env.DEV_SERVER) removeLocalStorage(previewKeys.primaryColor);
   applyPreferences();
 }
 

@@ -1,5 +1,5 @@
 /** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
-import { preferenceIds } from '@/config/preferences';
+import { preferenceIds, previewIds } from '@/config/preferences';
 import { byId } from './core/dom';
 import { initWheelScroll } from './features/wheel';
 import { expandArticleAnchor, initArticleReferences } from './features/article-anchor';
@@ -121,10 +121,10 @@ function closePopupsOnOutsideClick(target: HTMLElement): void {
   }
 
   if (!import.meta.env.DEV_SERVER) return;
-  const testPanel = byId(preferenceIds.testPanel);
+  const testPanel = byId(previewIds.panel);
   if (
     testPanel?.getAttribute('data-open') === 'true' &&
-    !target.closest(`#${preferenceIds.testPanel}, #${preferenceIds.testToggle}`)
+    !target.closest(`#${previewIds.panel}, #${previewIds.toggle}`)
   ) {
     setTestPanelOpen(false);
   }

@@ -1,5 +1,5 @@
 /** 首帧、站内换页和恢复时共用同一偏好快照。此入口由构建集成内联，不发起请求。 */
-import { SESSION_KEYS, STORAGE_KEYS } from '../config/preferences.ts';
+import { previewKeys, SESSION_KEYS, STORAGE_KEYS } from '../config/preferences.ts';
 import { hexToRgb } from '../utils/color.js';
 import { resolvePreferences, type ThemeDefaults } from './core/preferences';
 import { readLocalStorage, writeLocalStorage, writeSessionStorage } from './core/storage';
@@ -12,12 +12,12 @@ function initialize(cfg: ThemeDefaults) {
     const dev = import.meta.env.DEV_SERVER && cfg.enableTestSwitcher;
     const overrides = dev ? readTestOverrides() : undefined;
     // 兼容旧版测试面板只存在当前标签页的预览色。
-    if (overrides && typeof overrides.primaryColor === 'string') {
-      if (!readLocalStorage(STORAGE_KEYS.testPrimaryColor)) {
-        writeLocalStorage(STORAGE_KEYS.testPrimaryColor, overrides.primaryColor);
+    if (import.meta.env.DEV_SERVER && overrides && typeof overrides.primaryColor === 'string') {
+      if (!readLocalStorage(previewKeys.primaryColor)) {
+        writeLocalStorage(previewKeys.primaryColor, overrides.primaryColor);
       }
       delete overrides.primaryColor;
-      writeSessionStorage(SESSION_KEYS.testOverrides, overrides);
+      writeSessionStorage(previewKeys.overrides, overrides);
     }
     let manual = theme.manualMode;
     if (manual === undefined) {
@@ -37,7 +37,7 @@ function initialize(cfg: ThemeDefaults) {
         cardRadius: readLocalStorage(STORAGE_KEYS.cardRadius),
         floatingSide: cfg.showSideButton ? readLocalStorage(STORAGE_KEYS.floatingSide) : null,
         primaryColor: cfg.allowUserColorPicker ? readLocalStorage(STORAGE_KEYS.primaryColor) : null,
-        testPrimaryColor: dev ? readLocalStorage(STORAGE_KEYS.testPrimaryColor) : null,
+        testPrimaryColor: dev ? readLocalStorage(previewKeys.primaryColor) : null,
       },
     });
   }
@@ -88,6 +88,7 @@ function initialize(cfg: ThemeDefaults) {
   document.addEventListener('visibilitychange', watchClock);
   watchClock();
   const keys = new Set<string>(Object.values(STORAGE_KEYS));
+  if (import.meta.env.DEV_SERVER && cfg.enableTestSwitcher) keys.add(previewKeys.primaryColor);
   window.addEventListener('storage', ({ key }) => {
     if (key === null || keys.has(key)) apply();
   });

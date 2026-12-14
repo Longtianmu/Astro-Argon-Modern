@@ -1,6 +1,6 @@
 /** 只在开发服务器中使用，避免设置面板与测试面板互相导入。 */
 import { readSessionStorage, removeSessionStorage, writeSessionStorage } from '../core/storage';
-import { SESSION_KEYS, type EffectivePreferences } from '../../config/preferences.ts';
+import { previewKeys, type EffectivePreferences } from '../../config/preferences.ts';
 
 export interface TestOverrides {
   primaryColor?: string;
@@ -16,7 +16,7 @@ export interface TestOverrides {
 }
 
 export function readTestOverrides(): TestOverrides {
-  const value = readSessionStorage<TestOverrides | null>(SESSION_KEYS.testOverrides, null);
+  const value = readSessionStorage<TestOverrides | null>(previewKeys.overrides, null);
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
@@ -33,8 +33,8 @@ export function clearTestOverrideKeys(...keys: Array<keyof TestOverrides>): void
   if (!changed) return;
 
   if (Object.keys(current).length === 0) {
-    removeSessionStorage(SESSION_KEYS.testOverrides);
+    removeSessionStorage(previewKeys.overrides);
   } else {
-    writeSessionStorage(SESSION_KEYS.testOverrides, current);
+    writeSessionStorage(previewKeys.overrides, current);
   }
 }

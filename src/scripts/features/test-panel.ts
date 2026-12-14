@@ -1,6 +1,6 @@
 /** 左下角开发测试切换面板。主题色在标签页之间共享，其他预览项仅在当前标签页生效。 */
 
-import { preferenceIds, SESSION_KEYS, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
+import { previewIds, previewKeys, type EffectivePreferences } from '@/config/preferences';
 import {
   byId,
   markElementBound,
@@ -20,26 +20,26 @@ import { applyPreferences } from './theme';
 
 function updateTestOverrides(patch: Partial<TestOverrides>): void {
   const next = { ...readTestOverrides(), ...patch };
-  writeSessionStorage(SESSION_KEYS.testOverrides, next);
+  writeSessionStorage(previewKeys.overrides, next);
   applyPreferences();
 }
 
 function previewPrimaryColor(color: string): void {
-  writeLocalStorage(STORAGE_KEYS.testPrimaryColor, color);
+  writeLocalStorage(previewKeys.primaryColor, color);
   applyPreferences();
 }
 
 /** 清除开发预览，恢复访客偏好。 */
 function resetTestOverrides(): void {
-  removeLocalStorage(STORAGE_KEYS.testPrimaryColor);
-  removeSessionStorage(SESSION_KEYS.testOverrides);
+  removeLocalStorage(previewKeys.primaryColor);
+  removeSessionStorage(previewKeys.overrides);
   setDrawerOpen(false);
   applyPreferences();
 }
 
 export function setTestPanelOpen(open: boolean): void {
-  const panel = byId(preferenceIds.testPanel);
-  const button = byId(preferenceIds.testToggle);
+  const panel = byId(previewIds.panel);
+  const button = byId(previewIds.toggle);
   if (!panel) return;
 
   panel.setAttribute('data-open', String(open));
@@ -48,7 +48,7 @@ export function setTestPanelOpen(open: boolean): void {
 
 /** 将已生效的偏好同步到开发测试面板。 */
 export function syncTestPanelUI(state: EffectivePreferences): void {
-  const panel = byId(preferenceIds.testPanel);
+  const panel = byId(previewIds.panel);
   if (!panel) return;
 
   const selections = {
@@ -82,7 +82,7 @@ export function syncTestPanelUI(state: EffectivePreferences): void {
 }
 
 export function initTestPanel(): void {
-  if (!byId(preferenceIds.testPanel)) return;
+  if (!byId(previewIds.panel)) return;
 
   const testColorInput = byId<HTMLInputElement>('argon-test-color-input');
   if (!markElementBound(testColorInput)) return;
@@ -96,10 +96,10 @@ export function initTestPanel(): void {
 
 /** 处理测试面板内点击（点击面板外部自动关闭由 main.ts 统一调度）。 */
 export function handleTestPanelClick(target: HTMLElement): boolean {
-  const testPanel = byId(preferenceIds.testPanel);
+  const testPanel = byId(previewIds.panel);
   if (!testPanel) return false;
 
-  if (target.closest(`#${preferenceIds.testToggle}`)) {
+  if (target.closest(`#${previewIds.toggle}`)) {
     setTestPanelOpen(testPanel.getAttribute('data-open') !== 'true');
     return true;
   }

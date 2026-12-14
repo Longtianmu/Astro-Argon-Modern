@@ -4,7 +4,7 @@
  */
 import siteConfig from '@/config';
 import {
-  colorModes, filterModes, fontOptions, layoutOptions, postListOptions, preferenceIds, shadowOptions,
+  colorModes, filterModes, fontOptions, layoutOptions, postListOptions, previewIds, shadowOptions,
 } from '@/config/preferences';
 
 import Icon from '@/components/ui/Icon.astro';
@@ -70,7 +70,7 @@ const radiusOptions = ['0', '4', '6', '12', '18'].map((v) => ({
       }
     </style>
     <div
-      id={preferenceIds.testPanel}
+      id={previewIds.panel}
       data-open="false"
       class="argon-card argon-thin-scrollbar max-h-[calc(100vh-5.5rem)] w-[316px] max-w-[calc(100vw-2.5rem)] overflow-y-auto p-4 shadow-2xl"
       role="dialog"
@@ -172,11 +172,11 @@ const radiusOptions = ['0', '4', '6', '12', '18'].map((v) => ({
 
     <button
       type="button"
-      id={preferenceIds.testToggle}
+      id={previewIds.toggle}
       class="argon-card inline-flex h-9 cursor-pointer items-center gap-1.5 px-3 text-xs font-semibold text-[var(--argon-text-secondary)] shadow-md transition-colors hover:text-[var(--themecolor)]"
       aria-label="展开开发测试面板"
       aria-expanded="false"
-      aria-controls={preferenceIds.testPanel}
+      aria-controls={previewIds.panel}
       title="展开开发测试面板"
     >
       <Icon name="fa fa-sliders" class="h-3.5 w-3.5 text-[var(--themecolor)]" />
