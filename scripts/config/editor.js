@@ -511,7 +511,7 @@ async function init() {
   for (const radio of form.querySelectorAll('[name="banner.gradient"]')) {
     radio.nextElementSibling.style.background = gradients[radio.value];
   }
-  setupImages();
+  setupImages(() => ({ source: overrides.source ?? draft.contentSource, lang: draft.site.lang }));
   window.addEventListener('argon:image-preview', applyAppearance);
   idPattern = new RegExp(data.articleIdPattern);
   choices($('#color-modes'), 'theme.defaultColorMode', data.colorModes);

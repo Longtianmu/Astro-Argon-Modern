@@ -102,7 +102,7 @@ function createPicker() {
   };
 }
 
-export function setupImages() {
+export function setupImages(bingSettings) {
   if (fields.size) return;
   const pick = createPicker();
   for (const key of ['banner.coverImage', 'theme.dayBgImage', 'theme.nightBgImage', 'navbar.logo', 'site.author.avatar', 'posts.donation.qrCode']) {
@@ -123,11 +123,16 @@ export function setupImages() {
         preview.disabled = true;
         error.textContent = '正在获取必应每日一图…';
         try {
-          const { bingImageUrl } = await import('../../src/utils/bing.js');
-          const url = await bingImageUrl();
+          const response = await fetch('/api/bing-preview', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bingSettings()),
+          });
+          if (!response.ok) throw new Error();
+          const { url } = await response.json();
           if (input.value.trim() !== value) return;
           if (!url) throw new Error();
           bingPreview = url;
+          error.textContent = '';
         } catch {
           if (input.value.trim() === value) error.textContent = '无法获取必应每日一图，请稍后重试。';
           return;
@@ -168,7 +173,7 @@ export function updateImages() {
   for (const [input, { thumb, preview, clear, error }] of fields) {
     const value = input.value.trim();
     const src = imagePreviewUrl(value, input.name);
-    preview.hidden = !!src || !(isBingBanner(input.name, value) || remoteUrl(value));
+    preview.hidden = !isBingBanner(input.name, value) && (!!src || !remoteUrl(value));
     clear.hidden = !value || input.required;
     if (thumb.getAttribute('src') === src) continue;
     error.textContent = '';

@@ -12,6 +12,7 @@ import { siteConfigSchema } from '../../src/config/schema.ts';
 import { codeThemeOptions } from '../../src/config/code-theme-catalog.ts';
 import { codePalettes } from '../../src/config/code-theme-settings.ts';
 import { gradients } from '../../src/config/gradients.ts';
+import { bingUrl, requestBingImage } from '../../src/utils/bing.js';
 import { devVarsFile, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
 import { colorModes, layoutOptions, maxCardRadius, postListOptions } from '../../src/config/preferences.ts';
 
@@ -24,7 +25,6 @@ const assets = new Map([
   ['/code-palettes.css', ['code-palettes.css', 'text/css']],
   ['/images.css', ['images.css', 'text/css']],
   ['/images.js', ['images.js', 'text/javascript']],
-  ['/src/utils/bing.js', ['../../src/utils/bing.js', 'text/javascript']],
   ['/lists.css', ['lists.css', 'text/css']],
   ['/reading.js', ['reading.js', 'text/javascript']],
   ['/lists.js', ['lists.js', 'text/javascript']],
@@ -100,7 +100,7 @@ export function createConfigServer({
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' https://bingwallpaper.microsoft.com/api/BWC/getHPImages; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     function json(status, data) {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(data));
@@ -130,7 +130,7 @@ export function createConfigServer({
         res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'");
         return createReadStream(file).on('error', () => res.destroy()).pipe(res);
       }
-      const preview = req.url === '/api/code-preview' && req.method === 'POST';
+      const preview = req.method === 'POST' && (req.url === '/api/code-preview' || req.url === '/api/bing-preview');
       if (!preview && req.url !== '/api/config') return json(404, { error: '找不到页面。' });
       const { CONTENT_SOURCE, WP_CACHE_TTL } = readEnv();
       const source = siteConfigSchema.shape.contentSource.optional().safeParse(CONTENT_SOURCE);
@@ -160,6 +160,13 @@ export function createConfigServer({
         input = JSON.parse(body);
       } catch {
         return json(400, { error: '配置不是有效的 JSON。' });
+      }
+      if (preview && req.url === '/api/bing-preview') {
+        const lang = siteConfigSchema.shape.site.shape.lang.safeParse(input?.lang);
+        const source = siteConfigSchema.shape.contentSource.safeParse(input?.source);
+        if (!lang.success || !source.success) return json(422, { error: '请检查站点语言和内容源。' });
+        const id = await requestBingImage(source.data === 'wordpress' ? lang.data : undefined);
+        return json(id ? 200 : 502, { url: bingUrl(id) });
       }
       if (preview) {
         const type = input?.type;
