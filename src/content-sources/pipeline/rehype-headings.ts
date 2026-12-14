@@ -15,17 +15,29 @@ export function visitPublicHeadings(article: Root, collect: (node: Element, text
   });
 }
 
-/** Astro 会为标题生成唯一 ID；通过共享引用将 ID 写回原节点，同时保留正文中的完整标题与图片。 */
+/** 仅用公开文本生成锚点，保留原始标题节点以便恢复富文本与图片。 */
 export function rehypeHeadingOutline() {
   return (article: Root) => {
     const children: Element[] = [];
+    const targets: Element[] = [];
     visitPublicHeadings(article, (node, text) => {
-      children.push(h(node.tagName, node.properties, [textNode(text)]));
+      targets.push(node);
+      children.push(h(node.tagName, { id: node.properties.id }, [textNode(text)]));
     });
-    return { type: 'root' as const, children, article };
+    return { type: 'root' as const, children, article, targets };
   };
 }
 
 export function rehypeRestoreArticle() {
-  return (outline: Root & { article?: Root }) => outline.article;
+  return (outline: Root & { article?: Root; targets?: Element[] }) => {
+    const { article, targets, children } = outline;
+    if (!article || !targets || targets.length !== children.length) throw new Error('标题大纲与正文不一致。');
+    for (const [i, heading] of children.entries()) {
+      if (heading.type !== 'element' || typeof heading.properties.id !== 'string') {
+        throw new Error('未能取得 Astro 生成的标题锚点。');
+      }
+      targets[i].properties.id = heading.properties.id;
+    }
+    return article;
+  };
 }
