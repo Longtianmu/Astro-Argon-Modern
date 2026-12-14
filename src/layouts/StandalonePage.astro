@@ -3,11 +3,11 @@
 import siteConfig from '@/config';
 import type { getPageDetail } from '@/content-sources';
 import katexStyles from 'katex/dist/katex.min.css?url';
-import '@/styles/components/post-actions.css';
 import { hasCover, pageOptions } from '@/content-sources/display';
 import { t } from '@/utils/i18n';
 import { parseHttpUrl, routeHref, withoutBase } from '@/utils/url';
 import PostHeader from '@/components/post/PostHeader.astro';
+import ArticleBody from '@/components/post/ArticleBody.astro';
 import PostShare from '@/components/post/detail/PostShare.astro';
 import PageLayout from './PageLayout.astro';
 
@@ -41,7 +41,7 @@ const banner = cover && options.coverPosition === 'banner'
     <PostHeader post={{ ...page, href: withoutBase(Astro.url.pathname) }} detail page />
     {siteConfig.search.includePages && page.excerpt && <p class="sr-only" aria-hidden="true">{page.excerpt}</p>}
     <div class="post-content argon-prose">
-      {'html' in page ? <Fragment set:html={page.html} /> : <page.Content />}
+      <ArticleBody body={page} />
     </div>
   </article>
   {options.showShare && <PostShare title={page.title} excerpt={page.excerpt} />}

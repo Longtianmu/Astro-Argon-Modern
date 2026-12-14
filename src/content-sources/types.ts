@@ -1,5 +1,5 @@
 /** 内容源、路由和组件共用的数据结构。 */
-import type { DisplayOptions } from '@/config/schema';
+import type { DisplayOptions, SiteConfig } from '@/config/schema';
 import type { ReadingMetrics } from '@/utils/text';
 
 /** WordPress 提供固定别名（slug），Markdown 按词条名称生成。 */
@@ -61,9 +61,29 @@ export interface PageItem {
   href: string;
 }
 
+/** Pagefind 和 JSON 搜索索引共享的可序列化卡片字段。 */
+type CardLink = Pick<TaxonomyRef, 'name' | 'href'>;
+export interface SearchCard {
+  cardStyle: SiteConfig['posts']['cardStyle'];
+  showExcerpt: boolean;
+  excerptLines: number;
+  tags?: CardLink[];
+  visible: {
+    id: SiteConfig['posts']['metaOrder'][number];
+    icon: string;
+    text: string;
+    links?: CardLink[];
+  }[];
+  split: number;
+  simpleMeta: boolean;
+  dateTitle?: string;
+  date?: string;
+  pinned?: boolean;
+}
+
 /** 独立页与文章共用搜索结果展示，独立页不参与文章排序、归档和统计。 */
 export interface SearchEntry {
-  card?: import('./post-meta').SearchCard;
+  card?: SearchCard;
   type: 'post' | 'page';
   articleId?: string;
   cover?: string;

@@ -9,10 +9,12 @@ import { ContentUnavailable } from './errors';
 import { resolveMenus } from './menus';
 import { groupByTerm, relatedPosts } from './taxonomy';
 import type { ContentRoutes, HomepageData, PageItem, PostItem, SearchEntry, SearchPage, TaxonomyItem } from './types';
+import type { ContentSourceAdapter } from './adapter';
 
 export type * from './types';
+export type { ArticleBody } from './adapter';
 
-function loadSource() {
+function loadSource(): Promise<ContentSourceAdapter> {
   return import.meta.env.WORDPRESS ? import('./wordpress') : import('./markdown');
 }
 
@@ -81,7 +83,7 @@ async function listPosts(entries: PostItem[], page: number) {
   const { pageSize } = siteConfig.pagination;
   const visible = entries.slice((page - 1) * pageSize, page * pageSize);
   const source = await loadSource();
-  const posts = 'loadPreviews' in source ? await source.loadPreviews(visible) : visible;
+  const posts = source.loadPreviews ? await source.loadPreviews(visible) : visible;
   if (posts.length !== visible.length) return null;
   return { posts, totalPages: Math.ceil(entries.length / pageSize) };
 }
@@ -125,7 +127,7 @@ export function getTaxonomyPage(
 async function publicationIndex(includePages: boolean): Promise<ContentRoutes> {
   if (!import.meta.env.WORDPRESS && !import.meta.env.DEV_SERVER) return getHomepageData();
   const source = await loadSource();
-  return 'loadPublicationIndex' in source
+  return source.loadPublicationIndex
     ? source.loadPublicationIndex(includePages)
     : source.loadIndex({ includeDrafts: false });
 }
@@ -136,7 +138,7 @@ export async function getFeedPosts(): Promise<PostItem[]> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const index = await publicationIndex(false);
     const latest = newestFirst(index.posts).slice(0, 20);
-    if (!('loadPreviews' in source)) return latest;
+    if (!source.loadPreviews) return latest;
     const posts = await source.loadPreviews(latest);
     if (posts.length === latest.length) return posts;
   }
@@ -154,7 +156,7 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
   const source = await loadSource();
   let posts: PostItem[];
   let pages: SearchPage[] = [];
-  if ('loadSearchPosts' in source) {
+  if (source.loadSearchPosts) {
     [posts, pages] = await Promise.all([
       source.loadSearchPosts(),
       siteConfig.search.includePages ? source.loadSearchPages().catch((error) => {
@@ -202,7 +204,7 @@ export function getPostDetail(pathname: string, initial: { data?: HomepageData; 
     const body = await source.renderPost(entry, data, related);
     if (!body) return null;
     const adjacent = { prev: data.chronological[index + 1], next: data.chronological[index - 1] };
-    return { body, adjacent, related: 'related' in body ? body.related : related, sidebar: data.sidebar };
+    return { body, adjacent, related: body.related ?? related, sidebar: data.sidebar };
   });
 }
 

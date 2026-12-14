@@ -6,6 +6,8 @@ import { formatDate, formatPhpDate } from '@/utils/date';
 import { estimateReading } from '@/utils/text';
 import { authorHref } from './archives';
 import { pageOptions, postOptions, type HeadingItem } from './display';
+import type { SearchCard } from './types';
+export type { SearchCard } from './types';
 
 export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptions>, detail = false) {
   const { categories } = post;
@@ -59,11 +61,9 @@ export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptio
   return { visible, split, simpleMeta, ...time, pinned: post.pinned };
 }
 
-export function searchCard(post: HeadingItem, page = false) {
+export function searchCard(post: HeadingItem, page = false): SearchCard {
   const options = page ? pageOptions(post.display) : postOptions(post);
   const { cardStyle, showExcerpt, excerptLines, showListTags } = options;
   const tags = showListTags ? post.tags?.map(({ name, href }) => ({ name, href: routeHref(href) })) : undefined;
   return { cardStyle, showExcerpt, excerptLines, tags, ...postMeta(post, options) };
 }
-
-export type SearchCard = ReturnType<typeof searchCard>;

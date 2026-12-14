@@ -5,9 +5,9 @@ import { getHomepageData, getPostDetail, type HomepageData } from '@/content-sou
 import { hasCover, postOptions } from '@/content-sources/display';
 import { parseHttpUrl } from '@/utils/url';
 import katexStyles from 'katex/dist/katex.min.css?url';
-import '@/styles/components/post-actions.css';
 
 import PageLayout from '@/layouts/PageLayout.astro';
+import ArticleBody from '@/components/post/ArticleBody.astro';
 import ArticleContent from '@/components/post/detail/ArticleContent.astro';
 import PostShare from '@/components/post/detail/PostShare.astro';
 import AdjacentPosts from '@/components/post/detail/AdjacentPosts.astro';
@@ -56,7 +56,7 @@ const banner = cover && options.coverPosition === 'banner'
     {post.updatedAt && <meta property="article:modified_time" content={post.updatedAt.toISOString()} />}
   </Fragment>
   <ArticleContent post={{ ...post, metrics: body.metrics, excerpt: body.excerpt }}>
-    {'html' in body ? <Fragment set:html={body.html} /> : <body.Content />}
+    <ArticleBody body={body} />
   </ArticleContent>
   {options.showShare && <PostShare title={post.title} excerpt={body.excerpt} />}
   {siteConfig.posts.showAdjacent && <AdjacentPosts adjacent={adjacent} />}

@@ -1,0 +1,12 @@
+---
+/** 保留 Astro 的原生正文组件，远程内容只接受适配器已经清理的 HTML。 */
+import type { ArticleBody } from '@/content-sources';
+
+interface Props {
+  body: ArticleBody;
+}
+
+const { body } = Astro.props;
+---
+
+{'html' in body ? <Fragment set:html={body.html} /> : <body.Content />}
