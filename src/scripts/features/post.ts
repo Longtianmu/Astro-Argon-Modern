@@ -1,6 +1,6 @@
-/** 文章详情页交互：过时提醒倒计时、分享弹窗（含本地微信二维码）与赞赏切换。 */
+/** 文章详情页的过时提醒与可选控件。 */
 import { t } from '../../utils/i18n.ts';
-import { byId, markElementBound } from '../core/dom';
+import { byId, copyField, markElementBound, queryAll } from '../core/dom';
 
 /** 天数按完整的 24 小时计算，超过阈值的次日才提示。 */
 export function outdatedMessage(notice: DOMStringMap, article: DOMStringMap, now = Date.now()) {
@@ -55,95 +55,53 @@ function showOutdatedNotice(): void {
   updateTimer();
 }
 
-/** 展开分享栏后才加载编码器，二维码和分享链接使用同一篇文章的公开地址。 */
-async function renderWechatCode(panel: HTMLElement): Promise<void> {
-  const image = panel.querySelector('img')!;
-  try {
-    const { renderSVG } = await import('uqr');
-    const svg = renderSVG(panel.dataset.url!, { border: 4, pixelSize: 1 });
-    image.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
-  } catch {
-    image.alt = t('二维码生成失败，请复制链接');
-  }
-}
-
-function initCopyLink(): void {
-  const dialog = byId<HTMLDialogElement>('post-share');
-  if (!markElementBound(dialog)) return;
-
-  const url = byId<HTMLInputElement>('post-share-url')!;
-  const status = byId('post-share-status')!;
-  const native = byId('post-share-native')!;
-  let actionId = 0;
-  let timer: ReturnType<typeof setTimeout>;
-  function resetStatus(): number {
-    clearTimeout(timer);
-    status.textContent = '';
-    return ++actionId;
-  }
-  const isCurrent = (id: number) => id === actionId && dialog.open && dialog.isConnected;
-
-  // 关闭或重试后，旧的剪贴板请求不能覆盖提示或抢走焦点。
-  dialog.addEventListener('beforetoggle', resetStatus);
-  dialog.addEventListener('close', () => {
-    if (!dialog.open) resetStatus();
-  });
-  url.addEventListener('click', () => url.select());
-  byId('post-share-copy')!.addEventListener('click', async () => {
-    if (!dialog.open) dialog.show();
-    const id = resetStatus();
-    url.value = document.URL;
-    url.hidden = true;
-    native.hidden = true;
-    status.textContent = t('正在复制链接…');
-    try {
-      await navigator.clipboard.writeText(url.value);
-      if (!isCurrent(id)) return;
-      status.textContent = t('链接已复制');
-      timer = setTimeout(() => dialog.close(), 5000);
-    } catch {
-      if (!isCurrent(id)) return;
-      url.hidden = false;
-      native.hidden = typeof navigator.share !== 'function';
-      url.focus();
-      url.select();
-      status.textContent = t('已选中链接，请手动复制');
-    }
-  });
-
-  native.addEventListener('click', async () => {
-    const id = ++actionId;
-    try {
-      await navigator.share({ title: document.title, url: url.value });
-      if (isCurrent(id)) dialog.close();
-    } catch (error) {
-      if (!isCurrent(id) || (error instanceof DOMException && error.name === 'AbortError')) return;
-      status.textContent = t('系统分享不可用，请复制链接');
-    }
-  });
-}
-
-export function initPost(): void {
-  showOutdatedNotice();
-  initCopyLink();
+/** 分享栏在文末，鼠标移入或键盘聚焦时再预取复制链接、二维码等交互。 */
+function bindShare(): void {
   const trigger = byId('share_show');
-  if (!markElementBound(trigger)) return;
-
-  const channels = byId('share')!;
-  const wechat = byId('share_wechat');
-  const panel = byId('wechat-qrcode');
-  trigger.addEventListener('click', (event) => {
+  const panelId = trigger?.getAttribute('aria-controls');
+  const channels = panelId && byId(panelId);
+  if (!channels || !markElementBound(trigger)) return;
+  const buttons = queryAll<HTMLButtonElement>('button', channels);
+  const load = () => import('./post-share').catch(() => null);
+  if (buttons.length) {
+    const prefetch = () => { void load(); };
+    trigger.addEventListener('pointerenter', prefetch, { once: true });
+    trigger.addEventListener('focus', prefetch, { once: true });
+  }
+  trigger.addEventListener('click', async (event) => {
+    // 链接立即可用。只在模块到达前禁用需要脚本的按钮。
+    const keyboard = event.detail === 0 && document.activeElement === trigger;
+    for (const button of buttons) button.disabled = true;
     trigger.setAttribute('aria-expanded', 'true');
     channels.inert = false;
-    if (event.detail === 0) channels.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true });
-    if (panel) void renderWechatCode(panel);
+    if (keyboard) channels.focus({ preventScroll: true });
+    if (buttons.length) {
+      channels.setAttribute('aria-busy', 'true');
+      const module = await load();
+      if (!trigger.isConnected) return;
+      if (module) {
+        module.initPostShare();
+        for (const button of buttons) button.disabled = false;
+      } else {
+        for (const button of buttons) button.remove();
+        channels.append(copyField(document.URL, t('文章链接')));
+      }
+      channels.removeAttribute('aria-busy');
+    }
+    if (keyboard && document.activeElement === channels) {
+      channels.querySelector<HTMLElement>('button, a, input')?.focus({ preventScroll: true });
+    }
   }, { once: true });
+}
 
-  // 触屏和键盘使用原生 popover 的点击、外部关闭和 Escape 行为。
-  if (!wechat || !panel) return;
-  wechat.addEventListener('pointerenter', (event) => {
-    if (event.pointerType !== 'mouse') return;
-    panel.showPopover();
-    wechat.addEventListener('pointerleave', () => panel.hidePopover(), { once: true });
-  });
+/** 提醒可能改变排版，先同步处理。切页时丢弃尚未加载完的预览操作。 */
+export function initPost(): void {
+  showOutdatedNotice();
+  bindShare();
+  const viewer = byId('argon-image-viewer');
+  if (viewer && document.querySelector('#argon-article-body .post-content img')) {
+    void import('./image-viewer').then(({ initImageViewer }) => {
+      if (viewer.isConnected) initImageViewer();
+    }).catch((error) => console.warn('无法加载图片预览', error));
+  }
 }

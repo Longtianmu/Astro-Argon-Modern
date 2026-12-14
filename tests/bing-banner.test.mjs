@@ -2,8 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { runnerImport } from 'vite';
+import { siteConfigPlugin } from '../integrations/site-config.ts';
 import { bingInitScript } from '../integrations/theme-init.ts';
 import { bingUrl, createBingSource, requestBingImage } from '../src/utils/bing.js';
+
+const config = {
+  configFile: false, envDir: false, base: '/blog/',
+  plugins: [siteConfigPlugin({ site: { lang: 'zh-CN', timeZone: 'Asia/Kathmandu' } }, {})],
+};
 
 const wallpaper = (name) => Response.json({
   images: [{ urlbase: 'https://www.bing.com/th?id=OHR.' + name + '_UHD.jpg&w=3840&h=2400' }],
@@ -12,6 +18,8 @@ const wallpaper = (name) => Response.json({
 test('首帧脚本只恢复合法的旧图，无网络请求和轮询，已显示的图片保持不变', async () => {
   const { code, watchFiles } = await bingInitScript();
   assert.ok(watchFiles.some((file) => file.endsWith('/utils/bing.js')));
+  assert.ok(watchFiles.some((file) => file.endsWith('/core/bing-cache.ts')));
+  assert.ok(!watchFiles.some((file) => /\/src\/(?:scripts\/features\/|config\/|utils\/url\.ts|routes\.ts)/.test(file)));
   assert.doesNotMatch(code, /<\/script|fetch\(|setInterval|bingwallpaper|HPImageArchive/i);
   const image = { hidden: true, hasAttribute: (name) => name === 'src' && Boolean(image.src) };
   const storage = new Map();
@@ -39,7 +47,7 @@ test('首帧脚本只恢复合法的旧图，无网络请求和轮询，已显�
 
 test('未启用必应横幅时跳过页面初始化', async () => {
   const { module: { initBingBanner } } = await runnerImport('./src/scripts/features/bing-banner.ts', {
-    configFile: false, envDir: false, define: { 'import.meta.env.BING_BANNER': 'false' },
+    ...config, define: { 'import.meta.env.BING_BANNER': 'false' },
   });
   initBingBanner();
 });
@@ -93,19 +101,23 @@ test('每日一图遇到断网、错误响应或非必应地址时不缓存失�
   assert.equal(await current(), 'OHR.Retry');
 });
 
-test('打开中的横幅跨日后等待新图解码再切换，失败保留旧图，离开页面停止检查', async (t) => {
+test('子目录横幅按站点时区跨日换图，解码失败保留旧图，离开页面停止检查', async (t) => {
   const { module: { initBingBanner } } = await runnerImport('./src/scripts/features/bing-banner.ts', {
-    configFile: false, envDir: false,
-    define: { 'import.meta.env.BING_BANNER': 'true', 'import.meta.env.SITE_TIME_ZONE': '"Asia/Shanghai"' },
+    ...config, define: { 'import.meta.env.BING_BANNER': 'true', 'import.meta.env.WORDPRESS': 'true' },
   });
-  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.parse('2026-12-13T15:59:30Z') });
+  // 加德满都比 UTC 早 5 小时 45 分钟。此时切换站点日期，UTC 和出厂时区仍在同一小时。
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.parse('2026-12-13T18:14:30Z') });
   const first = bingUrl('OHR.First');
   const image = {
     parentElement: { dataset: { bing: 'true' } }, isConnected: true,
     hasAttribute: (key) => key === 'src', src: first, hidden: false,
   };
   let calls = 0;
-  t.mock.method(globalThis, 'fetch', async () => wallpaper(['First', 'Second', 'Broken'][calls++]));
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    requests.push(url);
+    return Response.json({ id: 'OHR.' + ['First', 'Second', 'Broken'][calls++] });
+  });
   const ready = Promise.withResolvers();
   const flush = () => new Promise((resolve) => setImmediate(resolve));
   globalThis.Image = class {
@@ -129,6 +141,7 @@ test('打开中的横幅跨日后等待新图解码再切换，失败保留旧�
   });
   initBingBanner();
   await flush();
+  assert.deepEqual(requests, ['/blog/_argon/bing.json']);
   assert.equal(calls, 1);
   t.mock.timers.tick(60_000);
   await flush();

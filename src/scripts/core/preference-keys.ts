@@ -16,18 +16,8 @@ export const SESSION_KEYS = {
   collapsed: 'argon-buttons-collapsed',
 } as const;
 
-export const preferenceIds = {
-  settings: 'fabtn_blog_settings_popup',
-  settingsToggle: 'fabtn_toggle_blog_settings_popup',
-} as const;
-
 // 开发预览单独编译，生产环境的跨标签页监听不收集这些键。
 export const previewKeys = {
   primaryColor: 'argon-dev-primary-color',
   overrides: 'argon-dev-test-overrides',
-} as const;
-
-export const previewIds = {
-  panel: 'argon-test-switcher-panel',
-  toggle: 'argon-test-switcher-btn',
 } as const;

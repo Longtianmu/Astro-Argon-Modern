@@ -1,6 +1,7 @@
 /** 代码块工具栏：复制、行号、换行、折叠与顶层全屏查看。 */
 
 import { t } from '../../utils/i18n.ts';
+import { layoutBreakpoints } from '../../utils/viewport.js';
 import { markElementBound, queryAll } from '../core/dom';
 
 type CopyFeedback = { originalTitle: string; timer?: number };
@@ -17,7 +18,7 @@ function setWrap(block: HTMLElement, wrapped: boolean): void {
 /** 只监听一次断点变化，页面切换后按当前文档查找尚未手动切换的代码块。 */
 function initMobileWrap(block: HTMLElement): void {
   if (!narrowScreen) {
-    narrowScreen = window.matchMedia('(width < 768px)');
+    narrowScreen = window.matchMedia(`(width < ${layoutBreakpoints.tablet}px)`);
     narrowScreen.addEventListener('change', ({ matches }) => {
       for (const current of queryAll('.argon-codeblock[data-wrap-mobile]')) setWrap(current, matches);
     });
@@ -146,7 +147,7 @@ export function initCodeblocks(): void {
     if (!markElementBound(block)) continue;
     if (block.dataset.wrapMobile !== undefined) initMobileWrap(block);
 
-    // 在交互前建立读屏提示区，旧版缓存的 Markdown 代码块也能直接使用。
+    // 先建立读屏提示区，复制完成后再更新文字，让辅助技术能感知状态变化。
     const header = block.querySelector('.argon-code-header-left');
     if (header) {
       const status = document.createElement('span');

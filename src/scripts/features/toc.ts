@@ -1,6 +1,8 @@
-/** 文章目录、滚动高亮和侧栏标签页。 */
+/** 文章目录与滚动高亮。 */
 import { decodeSegment } from '@/utils/url';
-import { byId, markElementBound, queryAll } from '../core/dom';
+import { revealTocLink } from '../core/sidebar';
+import { byId, queryAll } from '../core/dom';
+import { inClosedSection } from './article-visibility';
 import { bindArticleLink, expandArticleAnchor } from './article-anchor';
 
 interface TocScope {
@@ -27,23 +29,6 @@ export function updateActiveTocHeading(slug: string | undefined): void {
       revealTocLink(link);
     } else link.removeAttribute('aria-current');
   });
-}
-
-/** 只移动目录的滚动区域，避免 scrollIntoView 把正文带回侧栏顶部。 */
-function revealTocLink(link: HTMLElement): void {
-  const panel = document.documentElement.classList.contains('argon-drawer-open')
-    ? byId('leftbar') : byId('leftbar_pane_catalog');
-  if (!link.getClientRects().length || !panel?.clientHeight || panel.scrollHeight <= panel.clientHeight) return;
-  const bounds = panel.getBoundingClientRect();
-  const item = link.getBoundingClientRect();
-  if (item.top < bounds.top || item.bottom > bounds.bottom) {
-    panel.scrollTop += item.top - bounds.top - (bounds.height - item.height) / 2;
-  }
-}
-
-export function revealCurrentTocLink(): void {
-  const link = byId('leftbar_pane_catalog')?.querySelector<HTMLElement>('[data-toc-link][aria-current]');
-  if (link) revealTocLink(link);
 }
 
 /** 仅保留指向正文标题的链接，按相同顺序保存链接与标题。 */
@@ -85,8 +70,7 @@ export function measureActiveTocHeading(): string | undefined {
   const threshold = nearBottom ? window.innerHeight * 0.85 : activeOffset;
   let activeHeading: HTMLElement | undefined;
   for (const heading of cachedHeadings) {
-    if (heading.closest('[hidden]')) continue;
-    if (heading.closest('details:not([open]), argon-collapse[data-open="false"]')) continue;
+    if (inClosedSection(heading)) continue;
     if (activeHeading && heading.getBoundingClientRect().top > threshold) break;
     activeHeading = heading;
   }
@@ -94,7 +78,7 @@ export function measureActiveTocHeading(): string | undefined {
 }
 
 /** 锚点定位独立于目录显示；即使隐藏目录或限制层级，跳转时仍能展开对应的折叠内容。 */
-function revealHashHeading(): void {
+export function revealHashHeading(): void {
   const target = expandArticleAnchor(document, window.location.hash);
   if (target && (target.matches(headingSelector) || target.id !== decodeSegment(window.location.hash.slice(1)))) {
     target.scrollIntoView();
@@ -110,50 +94,6 @@ export function initArticleToc(restoringHistory: boolean, scope?: TocScope): voi
 
   for (const link of links) bindArticleLink(link);
 
-  window.addEventListener('hashchange', revealHashHeading);
   // 前进、后退由 Astro 恢复离开前的阅读位置，可能已经远离原锚点。
   if (!restoringHistory) revealHashHeading();
-}
-
-export function initSidebarTabs(): void {
-  const leftbarTabs = byId('leftbar_part2_inner_nav');
-  if (!markElementBound(leftbarTabs)) return;
-
-  const catalog = byId('leftbar_pane_catalog');
-  if (catalog) {
-    const observer = new ResizeObserver(revealCurrentTocLink);
-    observer.observe(catalog);
-    document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
-  }
-  const tabs = queryAll<HTMLButtonElement>('[data-leftbar-tab]', leftbarTabs);
-  const panels = queryAll<HTMLElement>('#leftbar_part2 [data-leftbar-panel]');
-
-  tabs.forEach((tab, index) => {
-    tab.addEventListener('keydown', (event) => {
-      const targets: Record<string, number> = {
-        ArrowLeft: (index + tabs.length - 1) % tabs.length,
-        ArrowRight: (index + 1) % tabs.length,
-        Home: 0,
-        End: tabs.length - 1,
-      };
-      const next = tabs[targets[event.key]];
-      if (!next) return;
-      event.preventDefault();
-      next.focus();
-      next.click();
-    });
-    tab.addEventListener('click', () => {
-      const target = tab.getAttribute('data-leftbar-tab');
-      tabs.forEach((item) => {
-        const selected = item.getAttribute('data-leftbar-tab') === target;
-        item.setAttribute('aria-selected', String(selected));
-        item.tabIndex = selected ? 0 : -1;
-      });
-
-      panels.forEach((panel) => {
-        panel.classList.toggle('hidden', panel.getAttribute('data-leftbar-panel') !== target);
-      });
-      if (target === 'catalog') revealCurrentTocLink();
-    });
-  });
 }

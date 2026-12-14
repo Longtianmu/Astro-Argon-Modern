@@ -1,24 +1,22 @@
 /** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
-import { preferenceIds, previewIds } from './core/preference-keys';
+import { preferenceIds, previewIds } from '@/components/ui/ids';
 import { byId } from './core/dom';
 import { initWheelScroll } from './features/wheel';
 import { expandArticleAnchor, initArticleReferences } from './features/article-anchor';
 import { initArchive } from './features/archive';
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
-import { initSidebarQuotation } from './features/sidebar';
+import { handleDrawerClick, initDrawer, setDrawerOpen } from './features/drawer';
+import { initSidebarQuotation, initSidebarTabs } from './features/sidebar';
 import { initBingBanner } from './features/bing-banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
 import {
   closeDesktopMenu,
-  handleDrawerClick,
   initNavbar,
   initNavbarBreakpointWatcher,
   measureNavbarScroll,
-  setDrawerOpen,
   setMobileMenuOpen,
   updateNavbarScroll,
 } from './features/navbar';
-import { initNavigationProgress } from './features/navigation-progress';
 import { destroyReading, initReading } from './features/reading';
 import { initPost } from './features/post';
 import {
@@ -35,16 +33,14 @@ import {
   syncTestPanelUI,
 } from './features/test-panel';
 import {
-  closeColorPicker,
   destroyColorPicker,
   handleSettingsClick,
   initSettingsPopup,
-  setSettingsPopupOpen,
   syncSettingsPopupUI,
 } from './features/theme';
 import {
   initArticleToc,
-  initSidebarTabs,
+  revealHashHeading,
   measureActiveTocHeading,
   updateActiveTocHeading,
 } from './features/toc';
@@ -81,7 +77,6 @@ function syncAllPreferenceUI(state = window.__argonTheme?.state): void {
 /** 在每次页面加载或视图过渡完成后初始化当前页面的交互组件 */
 function initPageFeatures(restoredScrollY?: number): void {
   setDrawerOpen(false);
-  setSettingsPopupOpen(false);
   syncAllPreferenceUI();
   initBingBanner();
   void initBannerTyping();
@@ -93,11 +88,9 @@ function initPageFeatures(restoredScrollY?: number): void {
   const archive = initArchive();
   initArticleToc(restoredScrollY !== undefined, archive);
   void initArticleReferences();
-  if (byId('argon-image-viewer') && document.querySelector('#argon-article-body .post-content img')) {
-    void import('./features/image-viewer').then(({ initImageViewer }) => initImageViewer());
-  }
   void initSearchAndFilter(restoredScrollY);
   initNavbar();
+  initDrawer();
   initSidebarTabs();
   void initSidebarQuotation();
   initSettingsPopup();
@@ -105,19 +98,11 @@ function initPageFeatures(restoredScrollY?: number): void {
   scheduleScrollUI();
 }
 
-/** 点击弹窗外部区域时关闭已打开的设置弹窗或开发测试面板 */
+/** 关闭菜单或开发测试面板，设置面板由原生 popover 处理 */
 function closePopupsOnOutsideClick(target: HTMLElement): void {
   closeDesktopMenu(target);
   if (target.id === 'navbar-mobile-panel') {
     setMobileMenuOpen(false);
-  }
-
-  const settingsPopup = byId(preferenceIds.settings);
-  if (
-    settingsPopup?.getAttribute('data-open') === 'true' &&
-    !target.closest(`#${preferenceIds.settings}, #${preferenceIds.settingsToggle}, .theme-color-picker-box`)
-  ) {
-    setSettingsPopupOpen(false);
   }
 
   if (!import.meta.env.DEV_SERVER) return;
@@ -144,8 +129,8 @@ function bootstrapClient(): void {
     returnFrom = 0;
   });
   initNavbarBreakpointWatcher();
-  initNavigationProgress();
-  initWheelScroll();
+  window.addEventListener('hashchange', revealHashHeading);
+  if (import.meta.env.WHEEL_SCROLL) initWheelScroll();
   window.addEventListener('scroll', scheduleScrollUI, { passive: true });
   window.addEventListener('resize', scheduleScrollUI);
   window.addEventListener('argon:state-change', (event) => {
@@ -173,7 +158,7 @@ function bootstrapClient(): void {
     exitFullscreenCodeblock();
     setMobileMenuOpen(false);
     setDrawerOpen(false);
-    setSettingsPopupOpen(false);
+    byId(preferenceIds.settings)?.hidePopover();
     if (import.meta.env.DEV_SERVER) setTestPanelOpen(false);
   });
   const onLoad = () => {
@@ -204,10 +189,10 @@ function bootstrapClient(): void {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.isComposing || document.querySelector('dialog[open]') || closeColorPicker()) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing ||
+      document.querySelector('dialog[open], :popover-open')) return;
     closeDesktopMenu();
     setDrawerOpen(false);
-    setSettingsPopupOpen(false);
     if (import.meta.env.DEV_SERVER) setTestPanelOpen(false);
   });
 }

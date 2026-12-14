@@ -126,6 +126,7 @@ test('正式首屏裁剪开发覆盖逻辑，同步设置主题、跨午夜恢�
   const { code, watchFiles } = await themeInitScript(false);
   assert.ok(watchFiles.some((file) => file.endsWith('theme-init.ts')));
   assert.ok(watchFiles.some((file) => file.endsWith('preferences.ts')));
+  assert.equal(watchFiles.some((file) => file.includes('/scripts/features/')), false);
   assert.doesNotMatch(code, /argon-dev-|argon-test-switcher|enableTestSwitcher|\.overrides\b/);
   assert.equal(process.env.NODE_ENV, nodeEnv);
   // 即使模板误传开发开关，正式脚本也不访问预览存储。

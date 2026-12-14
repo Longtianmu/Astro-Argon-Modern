@@ -1,7 +1,7 @@
 /** 只在开发服务器中使用，避免设置面板与测试面板互相导入。 */
-import { readLocalStorage, readSessionStorage, removeSessionStorage, writeSessionStorage } from '../core/storage';
-import { previewKeys } from '../core/preference-keys';
-import type { EffectivePreferences } from '../core/preferences';
+import { readLocalStorage, readSessionStorage, removeSessionStorage, writeSessionStorage } from './storage';
+import { previewKeys } from './preference-keys';
+import type { EffectivePreferences } from './preferences';
 
 export interface TestOverrides {
   layoutMode?: string;

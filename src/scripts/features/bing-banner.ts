@@ -1,34 +1,18 @@
 /** 前台按站点时区核对换图，返回后台标签或浏览器历史页时立即补查。 */
+import { siteTimeZone } from '#argon/site-config';
 import { bingRoute } from '../../routes.ts';
 import { bingUrl, createBingSource } from '../../utils/bing.js';
 import { routeHref } from '../../utils/url';
+import { bingBannerImage, bingStorageKey } from '../core/bing-cache';
 
-const storageKey = 'argon-bing-wallpaper';
 let source: ReturnType<typeof createBingSource> | undefined;
-
-function bannerImage() {
-  return document.querySelector<HTMLImageElement>('#banner > img[data-bing]');
-}
-
-/** 仅在整页载入时恢复旧图，保留站内切换时已加载的图片。 */
-export function restoreBingBanner() {
-  const image = bannerImage();
-  if (!image || image.hasAttribute('src')) return;
-  try {
-    const url = bingUrl(JSON.parse(sessionStorage.getItem(storageKey) || 'null')?.id);
-    if (!url) return;
-    image.onload = () => { image.hidden = false; };
-    image.src = url;
-  } catch { /* 禁用存储或缓存损坏时等待正常取图。 */ }
-}
 
 export function initBingBanner() {
   if (!import.meta.env.BING_BANNER) return;
-  const image = bannerImage();
+  const image = bingBannerImage();
   if (!image) return;
   const banner = image.parentElement!;
-  const current = source ??= createBingSource(import.meta.env.SITE_TIME_ZONE,
-    import.meta.env.WORDPRESS ? routeHref(bingRoute) : undefined);
+  const current = source ??= createBingSource(siteTimeZone, import.meta.env.WORDPRESS ? routeHref(bingRoute) : undefined);
   const controller = new AbortController();
   const { signal } = controller;
   let busy = false;
@@ -57,7 +41,7 @@ export function initBingBanner() {
       image.hidden = false;
       banner.dataset.bing = 'true';
       try {
-        sessionStorage.setItem(storageKey, JSON.stringify({ id }));
+        sessionStorage.setItem(bingStorageKey, JSON.stringify({ id }));
       } catch { /* 禁用存储不影响显示。 */ }
     } catch {
       if (!signal.aborted && image.hidden) delete banner.dataset.bing;

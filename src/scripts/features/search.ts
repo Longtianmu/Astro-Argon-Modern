@@ -1,41 +1,53 @@
 /** 全站搜索框和导航。仅在搜索页有关键词时加载检索器及卡片模板逻辑。 */
-import { navigate } from 'astro:transitions/client';
 import { t } from '../../utils/i18n.ts';
 import { routeHref } from '@/utils/url';
-import { byId, markElementBound } from '../core/dom';
-import { setDrawerOpen, setMobileMenuOpen } from './navbar';
+import { byId, markElementBound, queryAll } from '../core/dom';
+import { setDrawerOpen } from './drawer';
+import { setMobileMenuOpen } from './navbar';
 
-const inputIds = ['navbar_search_input', 'navbar_mobile_search_input', 'leftbar_search_input'];
 let activeSearch: AbortController | undefined;
+let pendingNavigation: URL | undefined;
 
 export function destroySearch(): void {
+  pendingNavigation = undefined;
   activeSearch?.abort();
   activeSearch = undefined;
 }
 
 /** 关键词和筛选条件写入地址，让前进、后退和刷新都能恢复当前结果。 */
-function searchNavigate(url: URL): void {
+async function searchNavigate(url: URL): Promise<void> {
   url.searchParams.delete('page');
   url.hash = '';
   if (document.documentElement.dataset.navigation === 'document') {
     location.assign(url);
     return;
   }
-  void navigate(url.href).catch(() => location.assign(url));
+  // 文档导航不执行 Astro 路由模块。加载期间重复提交同一地址只处理一次。
+  if (pendingNavigation?.href === url.href) return;
+  pendingNavigation = url;
+  try {
+    const { navigate } = await import('astro:transitions/client');
+    if (pendingNavigation === url) await navigate(url.href);
+  } catch {
+    // 新提交或切页已使旧任务失效，此时不能再回退到旧地址。
+    if (pendingNavigation === url) location.assign(url);
+  } finally {
+    if (pendingNavigation === url) pendingNavigation = undefined;
+  }
 }
 
 function bindSearchInputs(query: string): void {
-  for (const id of inputIds) {
-    const input = byId<HTMLInputElement>(id);
+  for (const input of queryAll<HTMLInputElement>('[data-search-input]')) {
     if (!markElementBound(input)) continue;
     input.value = query;
-    if (id === 'navbar_search_input') {
-      byId('navbar_search_btn')?.addEventListener('click', () => {
+    const role = input.dataset.searchInput;
+    if (role === 'desktop') {
+      input.form?.querySelector('[data-search-focus]')?.addEventListener('click', () => {
         input.focus();
         input.select();
       });
     }
-    if (id === 'leftbar_search_input') {
+    if (role === 'sidebar') {
       input.addEventListener('focus', () => input.select());
     }
 
@@ -54,12 +66,12 @@ function bindSearchInputs(query: string): void {
       if (composing) return;
       const word = input.value.trim();
       input.blur();
-      if (id === 'navbar_mobile_search_input') setMobileMenuOpen(false);
+      if (role === 'mobile') setMobileMenuOpen(false);
       if (!word) return;
       setDrawerOpen(false);
       const url = byId('argon-search-page') ? new URL(location.href) : new URL(routeHref('/search'), location.href);
       url.searchParams.set('q', word);
-      searchNavigate(url);
+      return searchNavigate(url);
     });
   }
 }
@@ -90,7 +102,7 @@ export async function initSearchAndFilter(restoredScrollY?: number): Promise<voi
     filter.addEventListener('change', () => {
       const url = new URL(location.href);
       url.searchParams.set('post_type', checked().join(',') || 'none');
-      searchNavigate(url);
+      return searchNavigate(url);
     });
   }
   const number = Number(params.get('page'));

@@ -21,6 +21,7 @@ function navigation(t) {
     delete globalThis.document;
   });
   initNavigationProgress();
+  initNavigationProgress();
   function start(options = {}) {
     const controller = new AbortController();
     const request = Promise.withResolvers();
@@ -90,6 +91,7 @@ test('只为真实前进导航发入场通知，取消和加载失败都会撤�
   assert.equal(signals.length, 0);
   const push = () => start({ sourceElement, navigationType: 'push' });
   const aborted = push();
+  assert.equal(signals.length, 1);
   assert.equal(signals[0].aborted, false);
   aborted.controller.abort();
   assert.equal(signals[0].aborted, true);

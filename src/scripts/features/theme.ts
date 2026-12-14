@@ -2,12 +2,13 @@
 import type Pickr from '@simonwep/pickr';
 
 import { t } from '../../utils/i18n.ts';
-import { preferenceIds, previewKeys, SESSION_KEYS, STORAGE_KEYS } from '../core/preference-keys';
+import { preferenceIds } from '@/components/ui/ids';
+import { previewKeys, SESSION_KEYS, STORAGE_KEYS } from '../core/preference-keys';
 import type { EffectivePreferences } from '../core/preferences';
 import { hexToRgb } from '@/utils/color';
 import { byId, markElementBound, queryAll, setButtonActive } from '../core/dom';
 import { removeLocalStorage, writeLocalStorage } from '../core/storage';
-import { clearTestOverrideKeys } from './test-overrides';
+import { clearTestOverrideKeys } from '../core/test-overrides';
 
 export function applyPreferences(doc: Document = document): void {
   window.__argonTheme?.apply?.(doc);
@@ -49,7 +50,7 @@ function initNativeColorPicker(el: HTMLElement, color: string): void {
   el.append(input, reset);
 }
 
-/** 取色器挂在 body 下，以免被设置面板的滚动区域裁切。 */
+/** 取色器放在同一个弹出层内，避免点击色盘被浏览器判定为外部点击。 */
 async function initColorPicker(el: HTMLElement): Promise<void> {
   const assets = await Promise.all([
     import('@simonwep/pickr'),
@@ -66,6 +67,7 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
   document.head.prepend(style);
   const picker = module.default.create({
     el,
+    container: byId(preferenceIds.settings)!,
     theme: 'monolith',
     appClass: 'theme-color-picker-box',
     position: 'top-end',
@@ -115,32 +117,9 @@ async function initColorPicker(el: HTMLElement): Promise<void> {
   colorPicker = picker;
 }
 
-export function closeColorPicker(): boolean {
-  if (!colorPicker?.isOpen()) return false;
-  colorPicker.hide();
-  return true;
-}
-
 export function destroyColorPicker(): void {
   colorPicker?.destroyAndRemove();
   colorPicker = undefined;
-}
-
-export function setSettingsPopupOpen(open: boolean): void {
-  const popup = byId(preferenceIds.settings);
-  if (!popup) return;
-  const trigger = byId(preferenceIds.settingsToggle);
-  popup.setAttribute('data-open', String(open));
-  trigger?.setAttribute('aria-expanded', String(open));
-  if (open) {
-    popup.scrollTop = 0;
-    byId('blog-settings-close')?.focus({ preventScroll: true });
-    const el = byId('theme-color-picker');
-    if (markElementBound(el)) void initColorPicker(el);
-  } else {
-    if (popup.contains(document.activeElement)) trigger?.focus({ preventScroll: true });
-    colorPicker?.hide();
-  }
 }
 
 export function syncSettingsPopupUI(state: EffectivePreferences): void {
@@ -212,7 +191,7 @@ function initToolbarCollapse() {
     event.preventDefault();
     event.stopPropagation();
     if (event instanceof KeyboardEvent && event.repeat) return;
-    setSettingsPopupOpen(false);
+    byId(preferenceIds.settings)?.hidePopover();
     collapsed = !collapsed;
     update(collapsed);
     try { sessionStorage.setItem(SESSION_KEYS.collapsed, String(collapsed)); } catch { /* 只保留到本页关闭。 */ }
@@ -234,24 +213,27 @@ function initToolbarCollapse() {
   });
 }
 
-function keepSettingsFocus(event: KeyboardEvent) {
-  if (event.key !== 'Tab') return;
-  const popup = byId(preferenceIds.settings);
-  if (popup?.dataset.open !== 'true') return;
-  const root = colorPicker?.isOpen() ? document.querySelector('.theme-color-picker-box') : popup;
-  if (!root) return;
-  const items = queryAll('button, input, select, a[href], [tabindex]', root)
-    .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
-  const first = items[0];
-  const last = items.at(-1);
-  if (root.contains(document.activeElement) && document.activeElement !== (event.shiftKey ? first : last)) return;
-  event.preventDefault();
-  (event.shiftKey ? last : first)?.focus();
-}
-
 export function initSettingsPopup(): void {
   initToolbarCollapse();
-  document.addEventListener('keydown', keepSettingsFocus);
+  const popup = byId(preferenceIds.settings);
+  if (markElementBound(popup)) {
+    popup.addEventListener('beforetoggle', (event) => {
+      if (event.newState === 'closed') {
+        colorPicker?.hide();
+        return;
+      }
+      popup.scrollTop = 0;
+      const el = byId('theme-color-picker');
+      if (markElementBound(el)) void initColorPicker(el);
+    });
+    // 先关闭取色器，下一次 Escape 再由浏览器关闭设置。
+    popup.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !event.isComposing && colorPicker?.isOpen()) {
+        event.preventDefault();
+        colorPicker.hide();
+      }
+    });
+  }
   const nightMode = byId<HTMLSelectElement>('argon-night-mode');
   const darkSwitch = byId<HTMLInputElement>('blog_setting_darkmode_switch');
   const radius = byId<HTMLInputElement>('blog_setting_card_radius');
@@ -286,12 +268,6 @@ export function initSettingsPopup(): void {
 }
 
 export function handleSettingsClick(target: HTMLElement): boolean {
-  const popup = byId(preferenceIds.settings);
-  if (target.closest(`#${preferenceIds.settingsToggle}, #blog-settings-close`) && popup) {
-    setSettingsPopupOpen(popup.dataset.open !== 'true');
-    return true;
-  }
-
   if (target.closest('#fabtn_side')) {
     const buttons = byId('float_action_buttons')!;
     if (buttons.hasAttribute('data-moving')) return true;

@@ -1,4 +1,5 @@
 /** 按打开时的可见顺序建立相册，折叠区、其他标签页和未揭开的剧透不进入预览。 */
+import { inClosedSection } from './article-visibility';
 import { t } from '../../utils/i18n.ts';
 import { byId, markElementBound, queryAll } from '../core/dom';
 
@@ -170,7 +171,7 @@ export function initImageViewer(): void {
   function open(image: HTMLImageElement) {
     if (dialog!.open) return;
     gallery = singleZoom ? [image] : images.filter((item) => item === image || (item.getClientRects().length &&
-      !item.closest('[hidden], details:not([open]), argon-collapse[data-open="false"], argon-hidden:not([data-revealed="true"])')));
+      !inClosedSection(item) && !item.closest('argon-hidden:not([data-revealed="true"])')));
     const single = gallery.length < 2;
     control('prev').hidden = control('next').hidden = control('thumbs').hidden = single;
     lastWheel = -Infinity;

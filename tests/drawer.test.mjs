@@ -5,7 +5,7 @@ import { isolateBackground } from '../src/scripts/core/isolate.ts';
 test('没有移动菜单或复用已绑定的顶栏时，新抽屉仍独立绑定一次链接收起事件', async (t) => {
   const { runnerImport } = await import('vite');
   const { testAliases } = await import('./fixtures/config.mjs');
-  const { module: { initNavbar } } = await runnerImport('./src/scripts/features/navbar.ts', {
+  const { module: { initDrawer } } = await runnerImport('./src/scripts/features/drawer.ts', {
     configFile: false, envDir: false, resolve: { alias: testAliases },
   });
   globalThis.Element = class extends EventTarget {
@@ -27,15 +27,15 @@ test('没有移动菜单或复用已绑定的顶栏时，新抽屉仍独立绑�
   });
   function clickLink() {
     elements.leftbar = new Element();
-    initNavbar();
-    initNavbar();
+    initDrawer();
+    initDrawer();
     elements.leftbar.dispatchEvent(new Event('click'));
     assert.equal(elements.leftbar.closest.mock.callCount(), 1);
   }
   clickLink();
   elements['navbar-mobile-panel'] = new Element();
   elements['navbar-mobile-toggle'] = new Element();
-  initNavbar();
+  initDrawer();
   clickLink();
   assert.deepEqual(toggle.mock.calls.map(({ arguments: args }) => args), [
     ['argon-drawer-open', false], ['argon-drawer-open', false],

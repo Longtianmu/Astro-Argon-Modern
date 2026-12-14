@@ -21,3 +21,13 @@ export function markElementBound(element: HTMLElement | null): element is HTMLEl
 export function setButtonActive(button: HTMLButtonElement, active: boolean): void {
   button.setAttribute('aria-pressed', String(active));
 }
+
+/** 增强功能不可用时，提供可选中并手动复制的文本。 */
+export function copyField(value: string, label: string): HTMLInputElement {
+  const input = document.createElement('input');
+  input.readOnly = true;
+  input.value = value;
+  input.setAttribute('aria-label', label);
+  input.addEventListener('focus', () => input.select());
+  return input;
+}

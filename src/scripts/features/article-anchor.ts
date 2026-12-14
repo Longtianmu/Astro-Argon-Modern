@@ -1,7 +1,7 @@
 /** 目录、正文引用和脚注回链共用一个定位入口。预览脚本未加载时仍能原生跳转。 */
 import { decodeSegment } from '@/utils/url';
 import { markElementBound, queryAll } from '../core/dom';
-import { expandAncestorCollapse } from './shortcodes';
+import { expandAncestorCollapse } from './article-visibility';
 import { scrollToReadingPosition } from './scroll-progress';
 
 /** 在 Astro 恢复滚动位置前，先在待换入的文档中展开正文锚点的折叠祖先。 */

@@ -1,5 +1,6 @@
-/** 静态站点优先使用 Pagefind，开发和 WordPress 模式使用 JSON 索引。 */
-import type { SearchEntry } from '@/content-sources';
+/** 生产、开发和 WordPress 共用字面检索。Pagefind 的分词命中不能保证子串结果完整。 */
+import type { SearchCard, SearchEntry } from '@/content-sources';
+import { searchIndexFile } from '@/routes';
 import { quantity, t } from '../../utils/i18n.ts';
 import { paginationItems } from '@/utils/pagination';
 import { parseHttpUrl, routeHref } from '@/utils/url';
@@ -9,65 +10,16 @@ function pageSize() {
   return Number(byId('argon-search-page')?.dataset.pageSize) || 30;
 }
 
-interface SearchResultItem {
-  title: string;
-  url: string;
-  excerpt: string;
-  /** JSON 索引使用纯文本和高亮正则，Pagefind 自带高亮标记。 */
-  highlight?: RegExp;
-  titleHighlight?: RegExp;
-  card?: SearchEntry['card'];
-  cover?: string;
-}
-
-interface PagefindHit {
-  data: () => Promise<{
-    url: string;
-    excerpt: string;
-    meta?: { title?: string; cover?: string; card?: string; summary?: string };
-  }>;
-}
-
-interface PagefindModule {
-  options: (settings: { baseUrl: string }) => Promise<void>;
-  init?: () => Promise<void>;
-  search: (query: string, options?: { filters: { type: string } }) => Promise<{
-    results: PagefindHit[];
-  }>;
-}
-
-let cachedPagefind: PagefindModule | null | undefined;
 let cachedIndex: SearchEntry[] | undefined;
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-async function loadPagefind(): Promise<PagefindModule | null> {
-  if (!byId('argon-search-page')?.hasAttribute('data-use-pagefind')) return null;
-  if (cachedPagefind !== undefined) {
-    return cachedPagefind;
-  }
-
-  try {
-    const pfUrl = routeHref('/pagefind/pagefind.js');
-    const mod = (await import(/* @vite-ignore */ pfUrl)) as PagefindModule;
-    await mod.options({ baseUrl: routeHref('/') });
-    if (typeof mod.init === 'function') {
-      await mod.init();
-    }
-    cachedPagefind = mod;
-    return mod;
-  } catch {
-    cachedPagefind = null;
-    return null;
-  }
-}
-
 /** 仅缓存静态站已完成的请求，换页取消的请求不能被下一页复用。 */
-async function loadFallbackIndex(signal: AbortSignal): Promise<SearchEntry[]> {
+async function loadSearchIndex(signal: AbortSignal): Promise<SearchEntry[]> {
   if (!import.meta.env.WORDPRESS && cachedIndex) return cachedIndex;
-  const response = await fetch(routeHref('/search-index.json'), { signal });
+  const response = await fetch(routeHref('/' + searchIndexFile), { signal });
   if (!response.ok) throw new Error(t('搜索索引加载失败（HTTP {status}）', { status: response.status }));
   const entries: SearchEntry[] = await response.json();
   if (!Array.isArray(entries)) throw new Error('Invalid search index');
@@ -87,35 +39,18 @@ function snippet(entry: SearchEntry, pattern: RegExp): string {
   return `${start ? '...' : ''}${source.slice(start, end)}${end < source.length ? '...' : ''}`;
 }
 
-function appendHighlight(parent: HTMLElement, text: string): void {
-  const mark = document.createElement('mark');
-  mark.textContent = text;
-  parent.append(mark);
+function appendSnippet(parent: HTMLElement, text: string, highlight: RegExp): void {
+  let cursor = 0;
+  for (const match of text.matchAll(highlight)) {
+    const mark = document.createElement('mark');
+    mark.textContent = match[0];
+    parent.append(text.slice(cursor, match.index), mark);
+    cursor = match.index + match[0].length;
+  }
+  parent.append(text.slice(cursor));
 }
 
-function appendSnippet(parent: HTMLElement, { excerpt, highlight }: SearchResultItem): void {
-  if (highlight) {
-    let cursor = 0;
-    for (const match of excerpt.matchAll(highlight)) {
-      parent.append(excerpt.slice(cursor, match.index));
-      appendHighlight(parent, match[0]);
-      cursor = match.index + match[0].length;
-    }
-    parent.append(excerpt.slice(cursor));
-    return;
-  }
-
-  // Pagefind 返回的摘要已转义，用惰性 template 解码实体，只保留文本和高亮标记。
-  const template = document.createElement('template');
-  template.innerHTML = excerpt;
-  for (const node of template.content.childNodes) {
-    const text = node.textContent ?? '';
-    if (node.nodeName === 'MARK') appendHighlight(parent, text);
-    else if (node.nodeType === Node.TEXT_NODE) parent.append(text);
-  }
-}
-
-function searchWithFallback(index: SearchEntry[], query: string, type: string): SearchResultItem[] {
+function searchIndex(index: SearchEntry[], query: string, type: string) {
   const tokens = new Set(query.toLowerCase().split(/\s+/));
   // 短英文词按完整单词匹配，避免把代码里的 build 匹配到 UI；中文和长词保留子串匹配。
   const patterns = [...tokens]
@@ -123,24 +58,13 @@ function searchWithFallback(index: SearchEntry[], query: string, type: string): 
     .map((term) => /^[a-z]{1,2}$/.test(term) ? `\\b${term}\\b` : escapeRegExp(term));
   const terms = patterns.map((pattern) => new RegExp(pattern, 'i'));
   const highlight = new RegExp(patterns.join('|'), 'gi');
-  const matched: SearchResultItem[] = [];
-  for (const entry of index) {
-    if (type && entry.type !== type) continue;
+  const matches = index.filter((entry) => {
+    if (type && entry.type !== type) return false;
     // 避免为每个关键词重复拼接整篇正文。
     const fields = [entry.title, entry.excerpt, ...entry.categories, ...entry.tags, entry.plainText];
-    if (!terms.every((pattern) => fields.some((field) => pattern.test(field)))) continue;
-
-    matched.push({
-      title: entry.title,
-      url: entry.href,
-      cover: entry.cover,
-      excerpt: snippet(entry, highlight),
-      highlight,
-      card: entry.card,
-    });
-  }
-
-  return matched;
+    return terms.every((pattern) => fields.some((field) => pattern.test(field)));
+  });
+  return { matches, highlight };
 }
 
 function setHref(link: HTMLAnchorElement, href: string) {
@@ -156,8 +80,9 @@ function required<T extends HTMLElement = HTMLElement>(root: ParentNode, selecto
 }
 
 /** 字段、分隔符和图标来自 PostMeta。索引只决定可见内容和顺序。 */
-function fillMeta(meta: HTMLElement, card: SearchResultItem['card']) {
-  if (!card || (!card.pinned && !card.visible.length)) return meta.remove();
+function fillMeta(meta: HTMLElement, card: SearchCard) {
+  // 索引条目缺少展示信息时仍可展示标题和链接。
+  if (!card || !Array.isArray(card.visible) || (!card.pinned && !card.visible.length)) return meta.remove();
   const fields = new Map(Array.from(meta.querySelectorAll<HTMLElement>('[data-field]'), (field) => [field.dataset.field, field]));
   const divider = required(meta, '[data-meta-divider]');
   const lineBreak = required(meta, '[data-meta-break]');
@@ -189,48 +114,35 @@ function fillMeta(meta: HTMLElement, card: SearchResultItem['card']) {
   });
 }
 
-/** 只克隆本站卡片模板，命中内容按文本和 mark 节点写入。 */
-function buildResultCard(item: SearchResultItem): HTMLElement {
+/** 布局已经由 PostCard 确定。只填充当前结果的内容，移除没有数据的插槽。 */
+function buildResultCard(item: SearchEntry, highlight: RegExp): HTMLElement {
   const { card } = item;
-  const style = card?.cardStyle ?? 'overlay';
   const template = required<HTMLTemplateElement>(document, '#search-card');
   const article = required(template.content, '[data-post-card]').cloneNode(true) as HTMLElement;
-  article.dataset.style = style;
-  const header = required(article, 'header');
   const cover = item.cover && parseHttpUrl(item.cover, location.href);
-  const separate = required<HTMLAnchorElement>(article, '[data-search-cover]');
-  const overlay = required<HTMLImageElement>(header, '[data-search-overlay]');
-  if (cover && style === 'overlay') {
-    overlay.src = cover.href;
-    header.classList.add('has-cover');
-  } else overlay.remove();
-  if (cover && style !== 'overlay') {
-    setHref(separate, item.url);
-    required<HTMLImageElement>(separate, 'img').src = cover.href;
-  } else separate.remove();
+  const image = required<HTMLImageElement>(article, '[data-search-image]');
+  const separate = article.querySelector<HTMLAnchorElement>('[data-search-cover]');
+  if (cover) {
+    image.src = cover.href;
+    if (separate) setHref(separate, item.href);
+    else required(article, 'header').classList.add('has-cover');
+  } else (separate ?? image).remove();
 
-  const link = required<HTMLAnchorElement>(header, '[data-search-title]');
-  setHref(link, item.url);
-  const title = required(link, 'span');
-  const highlight = item.titleHighlight ?? item.highlight;
-  if (highlight) appendSnippet(title, { ...item, excerpt: item.title || item.url, highlight });
-  else title.textContent = item.title || item.url;
+  const link = required<HTMLAnchorElement>(article, '[data-search-title]');
+  setHref(link, item.href);
+  const title = required(link, '[data-search-title-text]');
+  appendSnippet(title, item.title || item.href, highlight);
 
-  const body = required(article, '[data-search-body]');
-  const meta = required(header, '[data-search-meta]');
-  if (style === 'side') body.after(meta);
-  fillMeta(meta, card);
-  if (card?.showExcerpt === false || !item.excerpt) body.remove();
-  else if (card?.excerptLines) {
-    const excerpt = required(body, '[data-search-excerpt]');
-    excerpt.style.webkitLineClamp = String(card.excerptLines);
-    appendSnippet(excerpt, item);
-  } else {
-    body.replaceChildren();
-    appendSnippet(body, item);
+  fillMeta(required(article, '[data-search-meta]'), card);
+  const body = article.querySelector<HTMLElement>('[data-search-body]');
+  if (body) {
+    const text = snippet(item, highlight);
+    if (text) appendSnippet(body.querySelector<HTMLElement>('[data-search-excerpt]') ?? body, text, highlight);
+    else body.remove();
   }
 
-  const tags = required(article, '[data-search-tags]');
+  const tags = article.querySelector<HTMLElement>('[data-search-tags]');
+  if (!tags) return article;
   if (!card?.tags?.length) tags.remove();
   else {
     const anchor = required<HTMLAnchorElement>(tags, 'a');
@@ -243,25 +155,6 @@ function buildResultCard(item: SearchResultItem): HTMLElement {
     }
   }
   return article;
-}
-
-async function resolvePagefindItems(hits: PagefindHit[], query: string): Promise<SearchResultItem[]> {
-  const resolved = await Promise.all(hits.map((hit) => hit.data()));
-  const titleHighlight = new RegExp(escapeRegExp(query), 'gi');
-  return resolved.map(({ meta, url, excerpt }) => {
-    const title = meta?.title || url;
-    const summary = meta?.summary && decodeURIComponent(meta.summary);
-    const useSummary = summary && (title.search(titleHighlight) >= 0 || summary.search(titleHighlight) >= 0);
-    return {
-      titleHighlight,
-      title,
-      cover: meta?.cover,
-      card: meta?.card ? JSON.parse(decodeURIComponent(meta.card)) : undefined,
-      url,
-      excerpt: useSummary ? summary : excerpt || '',
-      highlight: useSummary ? titleHighlight : undefined,
-    };
-  });
 }
 
 function renderPagination(current: number, total: number): void {
@@ -297,56 +190,9 @@ export async function executeSearchPageQuery(
   const summary = byId('argon-search-summary');
   const empty = byId('argon-search-empty');
   if (!results || !summary || !empty) return;
-  const size = pageSize();
-  const pageRange = (total: number) => {
-    const pages = Math.ceil(total / size);
-    const page = Math.max(1, Math.min(requestedPage, pages));
-    return { pages, page, start: (page - 1) * size, end: page * size };
-  };
-
-  const show = (items: SearchResultItem[], total: number) => {
-    if (signal.aborted) return;
-    const { page, pages } = pageRange(total);
-    summary.textContent = quantity(total, '个结果');
-    empty.hidden = total > 0;
-    if (!total && type === 'none') {
-      const hint = byId('argon-search-hint');
-      if (hint) hint.textContent = t('似乎没有勾选任何分类');
-    }
-    results.replaceChildren(...items.map(buildResultCard));
-    renderPagination(page, pages);
-    if (restoredScrollY !== undefined) {
-      window.scrollTo({ top: restoredScrollY, behavior: 'instant' });
-    }
-  };
-
-  if (type === 'none') {
-    show([], 0);
-    return;
-  }
-  // Pagefind 适合连续的中日韩文本。英文子串、带符号的标识符和多词查询按 JSON 索引匹配。
-  const pagefind = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+$/u.test(query)
-    ? await loadPagefind()
-    : null;
-  if (signal.aborted) return;
-  if (pagefind) {
-    let result: { items: SearchResultItem[]; total: number } | undefined;
-    try {
-      const { results: hits } = await pagefind.search('"' + query + '"', type ? { filters: { type } } : undefined);
-      if (signal.aborted) return;
-      // 只加载当前页分片。仅查询或分片出错、空命中时通过完整索引复核。
-      if (hits.length) {
-        const { start, end } = pageRange(hits.length);
-        result = { items: await resolvePagefindItems(hits.slice(start, end), query), total: hits.length };
-      }
-    } catch {
-      if (signal.aborted) return;
-    }
-    if (result) return show(result.items, result.total);
-  }
   let index: SearchEntry[];
   try {
-    index = await loadFallbackIndex(signal);
+    index = type === 'none' ? [] : await loadSearchIndex(signal);
   } catch {
     if (signal.aborted) return;
     summary.textContent = t('搜索服务暂时不可用，请刷新页面后重试');
@@ -357,7 +203,19 @@ export async function executeSearchPageQuery(
     return;
   }
   if (signal.aborted) return;
-  const fallback = searchWithFallback(index, query, type);
-  const { start, end } = pageRange(fallback.length);
-  show(fallback.slice(start, end), fallback.length);
+  const { matches, highlight } = searchIndex(index, query, type);
+  summary.textContent = quantity(matches.length, '个结果');
+  empty.hidden = matches.length > 0;
+  if (type === 'none') {
+    const hint = byId('argon-search-hint');
+    if (hint) hint.textContent = t('似乎没有勾选任何分类');
+  }
+  // 只为当前页生成摘要和高亮节点。
+  const size = pageSize();
+  const pages = Math.ceil(matches.length / size);
+  const page = Math.max(1, Math.min(requestedPage, pages));
+  const items = matches.slice((page - 1) * size, page * size);
+  results.replaceChildren(...items.map((item) => buildResultCard(item, highlight)));
+  renderPagination(page, pages);
+  if (restoredScrollY !== undefined) window.scrollTo({ top: restoredScrollY, behavior: 'instant' });
 }

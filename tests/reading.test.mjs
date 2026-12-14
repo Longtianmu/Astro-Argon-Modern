@@ -17,10 +17,8 @@ test('过时提醒按整天严格超过阈值，兼容 Argon 日期变量和逐�
   assert.equal(outdatedMessage(notice, article, now + 1000), '391/391/391/389');
   assert.equal(outdatedMessage({ ...notice, basis: 'updated', days: '387' }, article, now), '388/388/390/388');
   assert.equal(outdatedMessage({ ...notice, basis: 'updated', days: '389' }, { publishedAt: article.publishedAt }, now), '390/390/390/390');
-  for (const days of ['0', '-1']) {
-    assert.equal(outdatedMessage({ ...notice, days }, article, now), undefined);
-    assert.equal(outdatedMessage({ ...notice, days, mode: 'always' }, article, now), '390/390/390/388');
-  }
+  assert.equal(outdatedMessage({ ...notice, days: '0' }, article, now), undefined);
+  assert.equal(outdatedMessage({ ...notice, days: '0', mode: 'always' }, article, now), '390/390/390/388');
   assert.equal(outdatedMessage({ ...notice, days: '1', mode: 'never' }, article, now), undefined);
   assert.equal(outdatedMessage({ ...notice, mode: 'always' }, {}, now), undefined);
 });

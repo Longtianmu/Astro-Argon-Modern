@@ -1,5 +1,5 @@
 /** 只接收首屏需要的展示选项。传入已读取的偏好、时钟和系统状态，方便独立验证。 */
-import type { SiteConfig } from '../../config/schema.ts';
+import type { ThemeDefaults } from '../../config/theme-defaults.ts';
 import {
   colorModes, filterModes, fontOptions, layoutOptions, maxCardRadius, postListOptions, shadowOptions,
   type ColorMode, type LayoutMode,
@@ -22,15 +22,6 @@ export type EffectivePreferences = Readonly<{
   filter: (typeof filterModes)[number]['value'];
   primaryColor: string;
 }>;
-
-export type ThemeDefaults = Pick<SiteConfig['theme'], 'frostedGlass' | 'cardRadius' | 'primaryColor' |
-  'defaultColorMode' | 'nightStart' | 'nightEnd' | 'showSideButton' | 'defaultFont' | 'cardShadow' |
-  'enableAmoledDark' | 'defaultAmoled' | 'allowUserColorPicker'> & {
-  layoutMode: LayoutMode;
-  postColumns: EffectivePreferences['postColumns'];
-  showBannerWave: boolean;
-  enableTestSwitcher?: boolean;
-};
 
 declare global {
   interface Window {

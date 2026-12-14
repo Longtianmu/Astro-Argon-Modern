@@ -6,15 +6,17 @@ import rehypeRaw from 'rehype-raw';
 
 import { announcementSettings, brandVisibility, masonryColumns } from '../src/utils/layout.js';
 import { isNightTime } from '../src/utils/appearance.js';
-import { spaceCjk } from '../src/scripts/features/reading.ts';
 import { paginationItems } from '../src/utils/pagination.ts';
 import { formatPhpDate } from '../src/utils/date.ts';
 import { codeThemes, highlight } from '../src/content-sources/pipeline/highlight.ts';
-import { argonCodeblockTransformer, rehypeArticleMedia } from '../src/content-sources/pipeline/rehype-codeblock.ts';
+import { argonCodeblockTransformer } from '../src/content-sources/pipeline/rehype-codeblock.ts';
+import { rehypeArticleMedia } from '../src/content-sources/pipeline/rehype-media.ts';
+import { createRenderContext } from '../src/content-sources/pipeline/render-settings.ts';
+import siteConfig from '../src/config/index.ts';
 import { testAliases } from './fixtures/config.mjs';
 
 const vite = { configFile: false, envDir: false, resolve: { alias: testAliases } };
-const { module: { postOptions } } = await runnerImport('./src/content-sources/display.ts', vite);
+const { module: { pageOptions, postOptions } } = await runnerImport('./src/content-sources/display.ts', vite);
 const { module: { postMeta, searchCard } } = await runnerImport('./src/content-sources/post-meta.ts', vite);
 const { module: { relatedPosts } } = await runnerImport('./src/content-sources/taxonomy.ts', vite);
 const { module: { archiveCollections, authorHref, dateHref, homePosts } } =
@@ -86,7 +88,7 @@ test('搜索与归档共用分页窗口，首尾不产生越界链接', () => {
 
 test('WordPress 搜索卡片跳过无效日期，保留其他元数据', () => {
   const display = { showPublished: true, showUpdated: true, showAuthor: true };
-  const blank = searchCard({ ...post, display, publishedAt: new Date(''), updatedAt: new Date('') }, true);
+  const blank = searchCard({ ...post, display, publishedAt: new Date(''), updatedAt: new Date('') }, pageOptions(display));
   assert.equal(blank.date, undefined);
   assert.ok(!ids(blank).includes('published'));
   assert.ok(ids(blank).includes('author'));
@@ -128,15 +130,14 @@ test('日期格式按站点时区跨年、ISO 周及英文星期计算，保留�
   assert.equal(formatPhpDate('2025-11-12T04:00:00Z', 'Y D l F M jS'), '2025 Wed Wednesday November Nov 12th');
   assert.equal(formatPhpDate('2020-12-31T16:00:00Z', 'Y-m-d o-W N z g:i A P'), '2021-01-01 2020-53 5 0 12:00 AM +08:00');
   assert.equal(formatPhpDate('2024-02-29', 'L t \\D D'), '1 29 D Thu');
-  assert.equal(spaceCjk('用Argon写博客，2025年拍摄了12张照片。'), '用 Argon 写博客，2025 年拍摄了 12 张照片。');
-  assert.equal(spaceCjk('含有 HTML5 的文章。'), '含有 HTML5 的文章。');
 });
 
 test('手写 HTML 与围栏代码各包装一次，保留纯 pre、禁用标记、图片尺寸与首屏加载声明', async () => {
+  const render = createRenderContext(siteConfig);
   const markdown = await createMarkdownProcessor({
     smartypants: false,
-    rehypePlugins: [rehypeRaw, () => rehypeArticleMedia(highlight)],
-    shikiConfig: { themes: codeThemes, defaultColor: false, transformers: [argonCodeblockTransformer()] },
+    rehypePlugins: [rehypeRaw, () => rehypeArticleMedia(highlight, render)],
+    shikiConfig: { themes: codeThemes, defaultColor: false, transformers: [argonCodeblockTransformer(render)] },
   });
   const { code } = await markdown.render([
     '<pre class="code" id="old">one\ntwo</pre>',

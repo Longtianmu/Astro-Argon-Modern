@@ -1,37 +1,7 @@
-/** 短代码交互、仓库信息、日期补全和脚注跳转。 */
-import { t } from '../../utils/i18n.ts';
-import { parseHttpUrl } from '@/utils/url';
+/** 折叠、隐藏内容、选项卡与日期补全。 */
 import { byId, markElementBound, queryAll } from '../core/dom';
-import { readSessionStorage, writeSessionStorage } from '../core/storage';
-import { initArticleTabs, revealArticleTab } from './article-tabs';
-
-interface GithubRepoCache {
-  description: string;
-  stars: number | string;
-  forks: number | string;
-  homepage?: string;
-}
-
-/** 仅更新直属子元素的开关状态，嵌套折叠块保留各自状态。 */
-function setCollapseOpen(block: HTMLElement, open: boolean, fromAnchor = false): void {
-  block.dataset.open = String(open);
-  block.toggleAttribute('data-anchor-open', fromAnchor);
-  block.querySelector(':scope > .argon-collapse-header')?.setAttribute('aria-expanded', String(open));
-  const body = block.querySelector<HTMLElement>(':scope > .argon-collapse-body');
-  if (body) body.inert = !open;
-}
-
-/** 目录与脚注的目标可能同时位于原生 details 和短代码折叠块内。 */
-export function expandAncestorCollapse(target: HTMLElement): void {
-  if (target.matches('.argon-tab, .argon-tab-list > button')) revealArticleTab(target);
-  for (let current = target.parentElement; current; current = current.parentElement) {
-    if (current.classList.contains('argon-tab')) revealArticleTab(current);
-    if (current instanceof HTMLDetailsElement) current.open = true;
-    if (current.localName === 'argon-collapse' && current.dataset.open !== 'true') {
-      setCollapseOpen(current, true, true);
-    }
-  }
-}
+import { initArticleTabs } from './article-tabs';
+import { setCollapseOpen } from './article-visibility';
 
 function registerShortcodeElements(): void {
   if (typeof customElements === 'undefined') return;
@@ -79,92 +49,9 @@ function registerShortcodeElements(): void {
     customElements.define('argon-hidden', ArgonHiddenElement);
   }
 
-  if (!customElements.get('argon-github')) {
-    class ArgonGithubElement extends HTMLElement {
-      connectedCallback(): void {
-        if (!markElementBound(this)) return;
-        // Argon PHP 会在服务端把统计数据写入属性，Gutenberg 区块则只输出仓库名和空占位。
-        if (this.dataset.getdata === 'backend') {
-          const { description, homepage, stars, forks } = this.dataset;
-          if (stars || forks || description || homepage) {
-            this.applyRepoStats({ description: description ?? '', homepage, stars: stars ?? '-', forks: forks ?? '-' });
-            return;
-          }
-        }
-
-        const author = this.dataset.author?.trim();
-        const project = this.dataset.project?.trim();
-        if (!author || !project) return;
-
-        const description = this.querySelector('.github-info-card-description');
-        if (description && !description.textContent.trim()) description.textContent = 'Loading...';
-        void this.populateRepoStats(author, project);
-      }
-
-      private applyRepoStats(data: GithubRepoCache): void {
-        const descEl = this.querySelector('.github-info-card-description');
-        const starsEl = this.querySelector('.github-info-card-stars');
-        const forksEl = this.querySelector('.github-info-card-forks');
-
-        if (descEl) {
-          descEl.textContent = data.description;
-          const homepage = parseHttpUrl(data.homepage);
-          if (homepage && !descEl.closest('a')) {
-            const link = document.createElement('a');
-            link.href = homepage.href;
-            link.textContent = homepage.href;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            descEl.append(' ', link);
-          }
-        }
-        if (starsEl) starsEl.textContent = String(data.stars);
-        if (forksEl) forksEl.textContent = String(data.forks);
-      }
-
-      private async populateRepoStats(author: string, project: string): Promise<void> {
-        const cacheKey = `argon_gh_${author}/${project}`;
-        const cached = readSessionStorage<GithubRepoCache | null>(cacheKey, null);
-        if (cached) {
-          this.applyRepoStats(cached);
-          return;
-        }
-
-        const controller = new AbortController();
-        const timer = window.setTimeout(() => controller.abort(), 10000);
-
-        try {
-          const repo = `${encodeURIComponent(author)}/${encodeURIComponent(project)}`;
-          const response = await fetch(`https://api.github.com/repos/${repo}`, {
-            signal: controller.signal,
-            headers: { Accept: 'application/vnd.github+json' },
-          });
-          if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
-
-          const json = (await response.json()) as {
-            description?: string | null;
-            homepage?: string | null;
-            stargazers_count?: number;
-            forks_count?: number;
-          };
-
-          const payload: GithubRepoCache = {
-            description: json.description || '',
-            homepage: json.homepage || '',
-            stars: Number(json.stargazers_count ?? 0),
-            forks: Number(json.forks_count ?? 0),
-          };
-          writeSessionStorage(cacheKey, payload);
-          this.applyRepoStats(payload);
-        } catch {
-          // 仓库链接始终可用，网络异常时结束加载状态。
-          this.applyRepoStats({ description: t('获取 Repo 信息失败'), stars: '-', forks: '-' });
-        } finally {
-          window.clearTimeout(timer);
-        }
-      }
-    }
-    customElements.define('argon-github', ArgonGithubElement);
+  if (!customElements.get('argon-github') && document.querySelector('argon-github')) {
+    void import('./github-card').then(({ registerGithubCard }) => registerGithubCard())
+      .catch((error) => console.warn('无法加载仓库信息，仍可直接访问仓库链接', error));
   }
 }
 

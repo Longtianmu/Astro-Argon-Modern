@@ -1,9 +1,10 @@
 /** 首帧、站内换页和恢复时共用同一偏好快照。此入口由构建集成内联，不发起请求。 */
 import { previewKeys, SESSION_KEYS, STORAGE_KEYS } from './core/preference-keys';
 import { hexToRgb } from '../utils/color.js';
-import { resolvePreferences, type PreferenceInput, type ThemeDefaults } from './core/preferences';
+import type { ThemeDefaults } from '../config/theme-defaults.ts';
+import { resolvePreferences, type PreferenceInput } from './core/preferences';
 import { readLocalStorage } from './core/storage';
-import { readPreview } from './features/test-overrides';
+import { readPreview } from './core/test-overrides';
 
 function initialize(cfg: ThemeDefaults) {
   const theme: NonNullable<Window['__argonTheme']> = window.__argonTheme ??= {};

@@ -1,5 +1,4 @@
 /** 顶部进度条和右上角加载圈共用一次导航的生命周期，不参与正文布局。 */
-import { byId } from '../core/dom';
 
 declare global {
   interface HTMLElementEventMap {
@@ -8,8 +7,10 @@ declare global {
 }
 
 export function initNavigationProgress(): void {
-  const indicator = byId('argon-top-progress');
-  if (!indicator) return;
+  // 此元素随 ClientRouter 保留，404 直达也能独立运行。
+  const indicator = document.getElementById('argon-top-progress');
+  if (!indicator || indicator.dataset.bound) return;
+  indicator.dataset.bound = 'true';
 
   let current: AbortSignal | undefined;
   let timer: number | undefined;

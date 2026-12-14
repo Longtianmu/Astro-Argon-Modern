@@ -30,7 +30,8 @@ test('加载完成后移除占位图，失败或已缓存时不播放过渡', (t
     const failed = image(0);
     const cached = image(300, true);
     globalThis.document = {
-      documentElement: { dataset: { lazyPlaceholder: 'loader11', lazyEffect } },
+      documentElement: { dataset: { pangu: 'true', lazyPlaceholder: 'loader11', lazyEffect } },
+      createTreeWalker: () => assert.fail('开启中西文间距也不应遍历或修改正文文本'),
       querySelector: () => ({ querySelectorAll: () => [pending, failed, cached] }),
     };
     initReading();

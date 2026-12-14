@@ -1,6 +1,7 @@
 /** 左下角开发测试切换面板。主题色在标签页之间共享，其他预览项仅在当前标签页生效。 */
 
-import { previewIds, previewKeys } from '../core/preference-keys';
+import { previewIds } from '@/components/ui/ids';
+import { previewKeys } from '../core/preference-keys';
 import type { EffectivePreferences } from '../core/preferences';
 import {
   byId,
@@ -15,8 +16,9 @@ import {
   writeSessionStorage,
 } from '../core/storage';
 
-import { readTestOverrides, type TestOverrides } from './test-overrides';
-import { desktopQuery, setDrawerOpen } from './navbar';
+import { readTestOverrides, type TestOverrides } from '../core/test-overrides';
+import { desktopQuery, isDrawerOpen } from '../core/sidebar';
+import { setDrawerOpen } from './drawer';
 import { applyPreferences } from './theme';
 
 function updateTestOverrides(patch: Partial<TestOverrides>): void {
@@ -115,7 +117,7 @@ export function handleTestPanelClick(target: HTMLElement): boolean {
     if (isDesktop && window.__argonTheme?.state?.layoutMode !== 'single') {
       updateTestOverrides({ layoutMode: 'single' });
     }
-    const nextOpen = !document.documentElement.classList.contains('argon-drawer-open');
+    const nextOpen = !isDrawerOpen();
     setDrawerOpen(nextOpen);
     if (nextOpen) {
       setTestPanelOpen(false);
