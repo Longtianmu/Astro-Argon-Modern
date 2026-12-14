@@ -94,14 +94,63 @@ function bindShare(): void {
   }, { once: true });
 }
 
+/** 正文图片初始即具备缩放手型与无障碍语义，仅在悬停、聚焦或激活时加载灯箱。 */
+function bindImageViewer(): void {
+  const viewer = byId<HTMLDialogElement>('argon-image-viewer');
+  if (!viewer || viewer.dataset.previewBound === 'true') return;
+  viewer.dataset.previewBound = 'true';
+  const images = queryAll<HTMLImageElement>('#argon-article-body .post-content img').filter((image) =>
+    !image.closest('a, button, summary, [role="button"], [data-no-preview], .argon-friend-avatar'));
+  if (!images.length) return;
+
+  let swapped = false;
+  let open: ((image: HTMLImageElement) => void) | undefined;
+  let loading: Promise<((image: HTMLImageElement) => void) | undefined> | undefined;
+  let pending: HTMLImageElement | undefined;
+  const load = () => (loading ??= import('./image-viewer')
+    .then(({ initImageViewer }) => (!swapped && viewer.isConnected ? (open = initImageViewer(images)) : undefined))
+    .catch((error) => {
+      loading = undefined;
+      console.warn('无法加载图片预览', error);
+      return undefined;
+    }));
+  const prefetch = () => {
+    if (!swapped && viewer.isConnected) void load();
+  };
+  const activate = async (image: HTMLImageElement) => {
+    if (swapped) return;
+    if (open) return open(image);
+    const waiting = Boolean(pending);
+    pending = image;
+    if (waiting) return;
+    const ready = await load();
+    const target = pending;
+    pending = undefined;
+    if (ready && !swapped && viewer.isConnected && target?.isConnected) ready(target);
+  };
+  document.addEventListener('astro:before-swap', () => {
+    swapped = true;
+    pending = undefined;
+  }, { once: true });
+  for (const image of images) {
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-haspopup', 'dialog');
+    image.setAttribute('aria-label', image.alt ? t('查看大图：{alt}', { alt: image.alt }) : t('查看大图'));
+    image.addEventListener('pointerenter', prefetch, { once: true });
+    image.addEventListener('focus', prefetch, { once: true });
+    image.addEventListener('click', () => { void activate(image); });
+    image.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (!event.repeat) void activate(image);
+    });
+  }
+}
+
 /** 提醒可能改变排版，先同步处理。切页时丢弃尚未加载完的预览操作。 */
 export function initPost(): void {
   showOutdatedNotice();
   bindShare();
-  const viewer = byId('argon-image-viewer');
-  if (viewer && document.querySelector('#argon-article-body .post-content img')) {
-    void import('./image-viewer').then(({ initImageViewer }) => {
-      if (viewer.isConnected) initImageViewer();
-    }).catch((error) => console.warn('无法加载图片预览', error));
-  }
+  bindImageViewer();
 }

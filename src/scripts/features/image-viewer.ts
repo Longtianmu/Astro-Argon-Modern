@@ -1,9 +1,9 @@
 /** 按打开时的可见顺序建立相册，折叠区、其他标签页和未揭开的剧透不进入预览。 */
 import { inClosedSection } from './article-visibility';
 import { t } from '../../utils/i18n.ts';
-import { byId, markElementBound, queryAll } from '../core/dom';
+import { byId, markElementBound } from '../core/dom';
 
-export function initImageViewer(): void {
+export function initImageViewer(images: readonly HTMLImageElement[]): ((image: HTMLImageElement) => void) | undefined {
   const dialog = byId<HTMLDialogElement>('argon-image-viewer');
   if (!dialog || !markElementBound(dialog)) return;
   const stage = dialog.querySelector<HTMLElement>('.viewer-stage')!;
@@ -39,8 +39,6 @@ export function initImageViewer(): void {
   const counter = dialog.querySelector<HTMLElement>('[data-counter]')!;
   const caption = dialog.querySelector<HTMLElement>('[data-caption]')!;
   const control = (action: string) => dialog.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!;
-  const images = queryAll<HTMLImageElement>('#argon-article-body .post-content img').filter((image) =>
-    !image.closest('a, button, summary, [role="button"], [data-no-preview], .argon-friend-avatar'));
   let gallery: HTMLImageElement[] = [];
   let index = 0;
   let scale = 1;
@@ -380,16 +378,5 @@ export function initImageViewer(): void {
     if (dialog.open) cleanup();
   }, { once: true });
 
-  for (const image of images) {
-    image.tabIndex = 0;
-    image.setAttribute('role', 'button');
-    image.setAttribute('aria-haspopup', 'dialog');
-    image.setAttribute('aria-label', image.alt ? t('查看大图：{alt}', { alt: image.alt }) : t('查看大图'));
-    image.addEventListener('click', () => open(image));
-    image.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      open(image);
-    });
-  }
+  return open;
 }
