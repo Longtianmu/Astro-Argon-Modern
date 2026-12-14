@@ -1,7 +1,6 @@
 /** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
 import { preferenceIds, previewIds } from '@/components/ui/ids';
 import { byId } from './core/dom';
-import { initWheelScroll } from './features/wheel';
 import { expandArticleAnchor, initArticleReferences } from './features/article-anchor';
 import { initArchive } from './features/archive';
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
@@ -130,7 +129,6 @@ function bootstrapClient(): void {
   });
   initNavbarBreakpointWatcher();
   window.addEventListener('hashchange', revealHashHeading);
-  if (import.meta.env.WHEEL_SCROLL) initWheelScroll();
   window.addEventListener('scroll', scheduleScrollUI, { passive: true });
   window.addEventListener('resize', scheduleScrollUI);
   window.addEventListener('argon:state-change', (event) => {

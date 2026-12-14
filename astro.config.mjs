@@ -117,7 +117,6 @@ export default defineConfig({
     define: {
       'import.meta.env.WORDPRESS': wordpress,
       'import.meta.env.BING_BANNER': bingEnabled,
-      'import.meta.env.WHEEL_SCROLL': ['pulse', 'ease'].includes(siteConfig.theme.smoothScroll),
       __ARGON_BING_INIT__: JSON.stringify(bingInit.code),
       __ARGON_THEME_INIT__: JSON.stringify(themeInit.code),
     },

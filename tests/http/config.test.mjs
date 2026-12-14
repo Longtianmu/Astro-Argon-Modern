@@ -188,7 +188,7 @@ test('保存后可重新读取配置，旧标签页不能覆盖新版本', async
 
 test('保存未启用的功能时保留其参数、首页排除项和逐篇偏好', async (t) => {
   const { config, read, save, url } = await setup(t);
-  Object.assign(config.theme, { clientNavigation: false, pageAnimation: false, smoothScroll: 'pulse' });
+  Object.assign(config.theme, { clientNavigation: false, pageAnimation: false, smoothScroll: 'instant' });
   Object.assign(config.banner, { size: 'hide', height: 477, enableTyping: false, typingInterval: 175 });
   Object.assign(config.navbar, { mask: true, enableSearch: false, collapseSearch: false });
   Object.assign(config.layout, { postListColumns: 'masonry-auto', masonryGap: 0, wideWidth: 1800 });
@@ -209,6 +209,7 @@ test('拒绝无效配置和格式错误的请求，保留原文件', async (t) =
   const { read, config, save } = await setup(t);
   const original = read();
   assert.equal((await save({ ...config, pagination: { pageSize: 0 } })).status, 422);
+  assert.equal((await save({ ...config, theme: { ...config.theme, smoothScroll: 'pulse' } })).status, 422);
   assert.equal((await save({ ...config, site: { ...config.site, timeZone: 'Mars/Olympus' } })).status, 422);
   assert.equal((await save({ ...config, leftbar: { ...config.leftbar, archiveUrl: 'file:///tmp/' } })).status, 422);
   assert.equal((await save({ ...config, unknown: true })).status, 422);

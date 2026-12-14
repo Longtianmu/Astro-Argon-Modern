@@ -258,7 +258,7 @@ export const siteConfigSchema = z.strictObject({
     scrollAfterNavigation: z.boolean().default(false),
     clientNavigation: z.boolean().default(true),
     pageAnimation: z.boolean().default(true),
-    smoothScroll: z.enum(['native', 'instant', 'ease', 'pulse']).default('native'),
+    smoothScroll: z.enum(['native', 'instant']).default('native'),
     collapseButtons: z.boolean().default(false),
     nightStart: clockTime.default('22:00'),
     nightEnd: clockTime.default('07:00'),

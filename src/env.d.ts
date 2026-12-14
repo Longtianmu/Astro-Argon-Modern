@@ -6,7 +6,6 @@ interface ImportMetaEnv {
   readonly DEV_SERVER: boolean;
   readonly WORDPRESS: boolean;
   readonly BING_BANNER: boolean;
-  readonly WHEEL_SCROLL: boolean;
   readonly WORDPRESS_DEV_SOURCE?: 'vite' | 'wrangler';
 }
 
