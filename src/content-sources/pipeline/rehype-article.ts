@@ -1,8 +1,7 @@
-/** Markdown 正文的处理顺序同时决定详情字数、脚注可见性和封面候选。 */
+/** Markdown 正文短代码展开、遮罩脚注可见性整理与封面首图提取。 */
 import type { Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 
-import { argonCounts } from './argon-counts.ts';
 import { withArticleMetadata } from './article-metadata.ts';
 import { firstArticleImage, skipInText } from './hast.ts';
 import type { ShortcodeOptions, Translate } from './render-settings.ts';
@@ -42,13 +41,11 @@ export function rehypeArticle(options: ShortcodeOptions) {
     const astro = file?.data?.astro;
     const fields = astro?.frontmatter;
     prepareMarkdownShortcodes(root, typeof file?.value === 'string' ? file.value : '');
-    // 原版详情页统计展开前的文字。脚注则必须等遮罩展开后才能判断可见性。
-    const sourceCounts = fields && argonCounts(root);
     expandArgonShortcodes(root, fields ?? {}, options);
     prepareFootnotes(root, options.t);
     // Astro 即将把本地图像路径替换为内部标记，先记录原始 src。
-    if (astro && fields && sourceCounts) {
-      astro.frontmatter = withArticleMetadata(fields, { sourceCounts, firstImage: firstArticleImage(root) });
+    if (astro && fields) {
+      astro.frontmatter = withArticleMetadata(fields, { firstImage: firstArticleImage(root) });
     }
   };
 }

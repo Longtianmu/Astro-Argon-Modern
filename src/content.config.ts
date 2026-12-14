@@ -41,7 +41,7 @@ function markdownFiles(base: string) {
       // 时间短代码与首图候选均在集合加载时确定，配置切换时需重新解析缓存条目。
       // 解析规则更新后旧的正文 HTML 也须重建，即使原文和设置均未改变。
       const render = markdownSettings(siteConfig);
-      const settings = context.generateDigest({ renderer: 4, settings: render });
+      const settings = context.generateDigest({ renderer: 5, settings: render });
       return files.load({
         ...context,
         generateDigest: (contents) => context.generateDigest({ contents, settings }),

@@ -257,28 +257,30 @@ test('检索可收录行内代码和整段代码，摘要和阅读统计保持�
   const tree = fromHtml(html, { fragment: true });
   const result = articleSummary(tree, siteConfig.posts, true);
   assert.equal(result.plainText, '正文 sampleId runExample()');
-  assert.equal(result.text, '正文');
+  assert.equal(result.text, '正文 sampleId');
+  assert.equal(result.excerptText, '正文');
   assert.deepEqual(result.metrics, articleSummary(tree, siteConfig.posts).metrics);
 });
 
-test('Argon 正文按展开前的短代码计数，列表只计上标并保留行内格式的分词边界', async () => {
-  const { code, metadata } = await markdown.render('前[ref]一<strong>二</strong>[/ref]后', { frontmatter: {} });
-  const { metrics } = articleSummary(fromHtml(code, { fragment: true }), siteConfig.posts);
-  assert.deepEqual(readArticleMetadata(metadata).sourceCounts, { han: 4, words: 6, lines: 0 });
-  assert.deepEqual(metrics.argon.list, { han: 2, words: 3, lines: 0 });
-  assert.equal(metrics.wordCount, 4);
+test('展开后的脚注去重计数，上标、回链和参考标题不计入阅读字数', async () => {
+  const { code, metadata } = await markdown.render('前[ref id="n"]一<strong>二</strong>[/ref]中[ref id="n"][/ref]后', { frontmatter: {} });
+  const { metrics, plainText } = articleSummary(fromHtml(code, { fragment: true }), siteConfig.posts);
+  assert.equal('sourceCounts' in (readArticleMetadata(metadata) ?? {}), false);
+  assert.equal('argon' in metrics, false);
+  assert.equal(plainText, '前 中 后 一二');
+  assert.equal(metrics.wordCount, 5);
 });
 
-test('汉字、单词和代码行分别按设定速度估算阅读时长，不影响总字数', () => {
+test('汉字、单词和代码块分别统计词元与代码行阅读时长', () => {
   const text = '文'.repeat(120) + ' example'.repeat(20);
-  const code = 'line();\n'.repeat(4);
+  const code = 'const total = compute(1, 2);\n'.repeat(4);
   const tree = fromHtml(`<p>${text}</p><pre><code>${code}</code></pre>`, { fragment: true });
-  const { argon, ...metrics } = articleSummary(tree, siteConfig.posts).metrics;
-  assert.deepEqual(argon.list, { han: 120, words: 21, lines: 4 });
-  assert.deepEqual(metrics, readingMetrics(text, 4, siteConfig.posts.readingSpeed));
-  assert.equal(metrics.wordCount, 144);
-  assert.deepEqual(readingMetrics(text, 4, { han: 240, words: 80, lines: 32 }), {
-    wordCount: 144,
+  const { metrics } = articleSummary(tree, siteConfig.posts);
+  assert.equal('argon' in metrics, false);
+  assert.deepEqual(metrics, readingMetrics(text, [code], siteConfig.posts.readingSpeed));
+  assert.equal(metrics.wordCount, 160);
+  assert.deepEqual(readingMetrics(text, [code], { han: 240, words: 80, lines: 32 }), {
+    wordCount: 160,
     readingMinutes: 0.5 + 0.25 + 0.125,
   });
 });

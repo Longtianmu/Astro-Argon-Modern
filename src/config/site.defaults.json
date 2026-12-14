@@ -90,7 +90,6 @@
     "showUpdated": true,
     "showWordCount": true,
     "showReadingTime": true,
-    "argonCounting": true,
     "readingSpeed": {
       "han": 300,
       "words": 160,

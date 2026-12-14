@@ -211,7 +211,6 @@ export const siteConfigSchema = z.strictObject({
     showUpdated: z.boolean().default(true),
     showWordCount: z.boolean().default(true),
     showReadingTime: z.boolean().default(true),
-    argonCounting: z.boolean().default(true),
     readingSpeed: z.strictObject({
       han: z.number().int().positive().default(300),
       words: z.number().int().positive().default(160),

@@ -214,8 +214,8 @@ test('脚注中的富文本和代码保留可见部分，子节点的排除标�
     '<a class="reference-link" href="#ref_1">[1]</a></sup></p>' +
     '<pre><code data-pagefind-ignore>备注</code></pre>' +
     '<pre><code><span hidden>隐藏的代码</span>run()<br>return <span data-pagefind-ignore>备注</span>42</code></pre>');
-  assert.equal(result.metrics.wordCount, 6);
-  assert.equal(result.plainText, '导言 脚注 run() return 42 sampleId');
+  assert.equal(result.metrics.wordCount, 8);
+  assert.equal(result.plainText, '导言 脚注 sampleId run() return 42');
   assert.match(result.html, /<strong>脚注<\/strong>.*备注.*<code>sampleId<\/code>/s);
   assert.doesNotMatch(result.html, /隐藏的脚注|隐藏的代码/);
   assert.doesNotMatch(result.excerpt, /备注|sampleId|run\(\)/);

@@ -13,13 +13,13 @@ function cacheKey(name: CacheKey) {
   key.searchParams.set('zone', siteConfig.site.timeZone);
   // 空标题和短代码的缺省文案已写入目录或检索文本，切换语言后需重新提取。
   if (!name.startsWith('body/')) key.searchParams.set('lang', siteConfig.site.lang);
-  const { han, words, lines } = siteConfig.posts.readingSpeed;
-  key.searchParams.set('reading', [han, words, lines, siteConfig.posts.argonCounting].join('-'));
   key.searchParams.set('ttl', String(indexTtl));
   key.searchParams.set('mode', reuseBodies ? 'window' : 'strict');
   if (name === 'search' || name.startsWith('texts/')) {
-    // 行内代码分词与引用截断已更新，只刷新提取出的文本和统计。
-    key.searchParams.set('metrics', '2');
+    const { han, words, lines } = siteConfig.posts.readingSpeed;
+    // 统一阅读统计与公式清洗规则已更新，只刷新提取出的文本和统计。
+    key.searchParams.set('metrics', '3');
+    key.searchParams.set('reading', [han, words, lines].join('-'));
     key.searchParams.set('excerpt', siteConfig.posts.excerptLength + '-' + siteConfig.posts.excerptShortcodes);
   }
   if (name.startsWith('body/') && name.includes('/page/')) {

@@ -97,15 +97,13 @@ test('WordPress 搜索卡片跳过无效日期，保留其他元数据', () => {
   assert.ok(!valid.dateTitle.includes('编辑于'));
 });
 
-test('隐藏阅读时长可覆盖整行或只隐藏时间，字数分别取列表与详情口径', () => {
-  const counts = (han) => ({ han, words: 0, lines: 0 });
-  const hidden = { ...post, metrics: { ...post.metrics, hideReadingTime: true,
-    argon: { list: counts(20), source: counts(40) } }, display: { simpleMeta: true } };
+test('隐藏阅读时长可覆盖整行或只隐藏时间，列表卡片与详情页字数保持一致', () => {
+  const hidden = { ...post, metrics: { ...post.metrics, hideReadingTime: true }, display: { simpleMeta: true } };
   assert.deepEqual(ids(searchCard(hidden)), []);
   hidden.display.hideReadingScope = 'time';
   assert.deepEqual(ids(searchCard(hidden)), ['words']);
-  assert.equal(searchCard(hidden).visible[0].text, '20 字');
-  assert.equal(postMeta(hidden, postOptions(hidden), true).visible[0].text, '40 字');
+  assert.equal(searchCard(hidden).visible[0].text, '410 字');
+  assert.equal(postMeta(hidden, postOptions(hidden), true).visible[0].text, '410 字');
 });
 
 test('首页排除不影响作者、年月归档和推荐文章，ID 按数字大小排序', () => {

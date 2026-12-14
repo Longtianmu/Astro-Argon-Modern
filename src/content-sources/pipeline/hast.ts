@@ -59,10 +59,12 @@ export function firstArticleImage(tree: Root): string | undefined {
   return source;
 }
 
-/** KaTeX 同时输出 MathML 和视觉排版，只提取一次原公式。 */
+/** KaTeX 同时输出 MathML 和视觉排版，只提取一次原公式；兼容已压平为单文本子节点的公式容器。 */
 export function formulaSource(node: Element) {
   const classes = node.properties.className;
   if (node.tagName !== 'span' || !(classes?.includes('katex') || classes?.includes('katex-display'))) return;
+  const [only] = node.children;
+  if (only?.type === 'text' && node.children.length === 1) return only.value;
   let source: string | undefined;
   visit(node, 'element', (child) => {
     if (child.tagName !== 'annotation' || child.properties.encoding !== 'application/x-tex') return;

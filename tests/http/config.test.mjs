@@ -227,9 +227,7 @@ test('保存按永久 ID 的关闭选项、定时时间、信息顺序和分享�
   next.theme.nightStart = '21:30';
   assert.equal(next.posts.entryAnimation, false);
   assert.equal(next.posts.imageWheel, 'navigate');
-  assert.equal(next.posts.argonCounting, true);
   next.posts.entryAnimation = true;
-  next.posts.argonCounting = false;
   next.posts.imageWheel = 'zoom';
   next.posts.outdatedDays = 30;
   next.posts.metaOrder.reverse();
@@ -259,7 +257,7 @@ test('拒绝嵌套字段错误和关闭 AMOLED 时的纯黑默认模式', async 
     [{ theme: { ...config.theme, nightStart: '24:00' } }, 'theme.nightStart'],
     [{ theme: { ...config.theme, nightEnd: config.theme.nightStart } }, 'theme.nightEnd'],
     [{ posts: { entryAnimation: 1 } }, 'posts.entryAnimation'],
-    [{ posts: { argonCounting: 'false' } }, 'posts.argonCounting'],
+    [{ posts: { argonCounting: true } }, 'posts'],
     [{ posts: { imageWheel: 'invalid' } }, 'posts.imageWheel'],
     [{ articleOverrides: { 'wp/1': { outdatedDays: -1 } } }, 'articleOverrides.wp/1.outdatedDays'],
     [{ articleOverrides: { 'wp/1': { outdatedMode: 'no' } } }, 'articleOverrides.wp/1.outdatedMode'],

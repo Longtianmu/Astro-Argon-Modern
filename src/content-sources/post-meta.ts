@@ -3,21 +3,17 @@ import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import { t, quantity } from '@/utils/i18n';
 import { formatDate, formatPhpDate } from '@/utils/date';
-import { estimateReading } from '@/utils/text';
 import { authorHref } from './archives';
 import { postOptions, type HeadingItem } from './display';
 import type { SearchCard } from './types';
 
 export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptions>, detail = false) {
-  const { categories } = post;
+  const { categories, metrics } = post;
   // WordPress 返回空日期时只省略该字段，避免整组独立页退出搜索。
   const publishedAt = Number.isFinite(post.publishedAt?.getTime()) ? post.publishedAt : undefined;
   const updatedAt = Number.isFinite(post.updatedAt?.getTime()) ? post.updatedAt : undefined;
-  const counts = post.metrics?.argon;
-  const listMetrics = counts ? estimateReading(counts.list, options.readingSpeed) : post.metrics;
-  const metrics = detail && counts?.source ? estimateReading(counts.source, options.readingSpeed) : listMetrics;
   const simpleMeta = options.simpleMeta && (detail || options.simpleMetaScope === 'both');
-  const hideRow = post.metrics?.hideReadingTime && options.hideReadingScope === 'row';
+  const hideRow = metrics?.hideReadingTime && options.hideReadingScope === 'row';
   const author = post.author || siteConfig.site.author.name;
   const format = { YMD: 'Y-n-d', DMY: 'd-n-Y', MDY: 'n-d-Y' }[options.dateFormat];
   const dateTitle = publishedAt && t('发布于 {date}', { date: formatPhpDate(publishedAt, format + ' G:i:s') }) +

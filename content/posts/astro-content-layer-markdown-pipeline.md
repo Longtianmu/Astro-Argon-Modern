@@ -44,11 +44,11 @@ tags:
 
 ## 中英文与代码阅读统计
 
-在 `src/content-sources/pipeline/argon-counts.ts` 中，`argonCounts(tree)` 直接基于渲染后的 HAST 语法树统计阅读指标：
+在 `src/content-sources/pipeline/summary.ts` 与 `src/utils/text.ts` 中，`articleSummary(tree)` 配合 `readingMetrics()` 统一基于渲染后的可见 HAST 语法树统计阅读指标：
 
-1. 跳过剧透遮罩（`argon-hidden`）、文末参考文献与代码块工具栏，只统计可见正文；
-2. 分别统计汉字数（`han`）、连续词段数（`words`，兼容中英日韩及拉丁词组）与代码块行数（`lines`）；
-3. 结合配置中的汉字、英文词与代码行阅读速率，计算预计阅读时长。
+1. 跳过剧透遮罩（`argon-hidden`）、脚注引用上标/回链与代码块顶栏，去重计入文末可见脚注并剥离数学公式注释与纯排版指令；
+2. 逐字统计中日韩字符（`han`），按词统计多语种单词、数字、行内代码及代码块词元（`words`）共同汇总为总字数，确保列表与详情字数一致；
+3. 结合配置中的汉字、外文词与非空代码行阅读速率，计算预计阅读时长。
 
 文章详情页还会通过 `headings` 自动生成多级目录，并与左侧栏的「文章目录 / 站点概览」切换联动。
 

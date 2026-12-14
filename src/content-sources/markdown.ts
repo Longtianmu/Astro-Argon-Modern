@@ -15,18 +15,13 @@ import { decodeSegment, routeHref, withBase, withBaseSrcset } from '@/utils/url'
 import { displayTitle, hasCover, pageOptions } from './display';
 import { searchCard } from './post-meta';
 import { articleSummary } from './pipeline/summary';
-import { readArticleMetadata } from './pipeline/article-metadata';
 import { publicHtml } from '@/server/public-html';
 import { resolvePosts } from './taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from './types';
 
 function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false) {
   const html = entry.rendered?.html ?? '';
-  const { excerptText, plainText, metrics, hasSpoiler } = articleSummary(fromHtml(html, { fragment: true }), siteConfig.posts, includeCode);
-  // 含遮罩的文章只使用排除隐藏内容后的统计，避免通过字数暴露剧透。
-  if (metrics.argon && !hasSpoiler) {
-    metrics.argon.source = readArticleMetadata(entry.rendered?.metadata)?.sourceCounts;
-  }
+  const { excerptText, plainText, metrics } = articleSummary(fromHtml(html, { fragment: true }), siteConfig.posts, includeCode);
   return { excerpt: entry.data.excerpt ?? buildExcerptFromPlain(excerptText, siteConfig.posts.excerptLength), plainText, metrics };
 }
 

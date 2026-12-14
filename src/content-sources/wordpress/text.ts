@@ -115,7 +115,8 @@ export function wordpressSummary(tree: Root, sourceExcerpt?: string, includeCode
   const { text, excerptText, metrics, plainText, hasSpoiler } = articleSummary(tree, siteConfig.posts, includeCode);
   // 不支持 excerpt_length 的旧源站仍可能返回带默认后缀的正文开头。
   const prefix = sourceExcerpt?.replace(moreMarker, '');
-  const generated = prefix !== undefined && prefix !== sourceExcerpt && text.startsWith(prefix);
+  const generated = prefix !== undefined && prefix !== sourceExcerpt &&
+    (text.startsWith(prefix) || excerptText.startsWith(prefix));
   const { excerptLength, excerptShortcodes } = siteConfig.posts;
   const excerpt = sourceExcerpt && !generated && (!hasSpoiler || !exposesSpoiler(tree, sourceExcerpt))
     ? sourceExcerpt : excerptShortcodes === 'omit' ? trimPreview(excerptText, excerptLength)

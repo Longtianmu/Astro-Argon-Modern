@@ -56,7 +56,6 @@ test('正文元数据只写入渲染副本的私有字段，作者提供的同�
   assert.deepEqual(Object.keys(metadata.frontmatter).sort(), ['__argon', 'title']);
   assert.equal(metadata.frontmatter.title, '原文');
   assert.equal(readArticleMetadata(metadata).firstImage, undefined);
-  assert.equal(readArticleMetadata(metadata).sourceCounts.han, 2);
   assert.deepEqual(frontmatter, { title: '原文', __argon: { firstImage: '/fake.png' } });
 });
 
@@ -184,17 +183,15 @@ test('同一进程并发渲染两套设置，日期、译文、脚注、代码�
   assert.equal(withoutTokenBoundaries((await en.render(source, { frontmatter })).code), withoutTokenBoundaries(a));
 });
 
-test('摘要的速度、短代码策略和原版口径只取本次传入的选项', () => {
+test('摘要的速度与短代码策略只取本次传入的选项', () => {
   const root = fromHtml('<p>正文</p><div class="argon-alert">提示</div>', { fragment: true });
-  const settings = { readingSpeed: { han: 200, words: 100, lines: 10 }, argonCounting: false, excerptShortcodes: 'omit' };
+  const settings = { readingSpeed: { han: 200, words: 100, lines: 10 }, excerptShortcodes: 'omit' };
   const a = articleSummary(root, settings);
   const b = articleSummary(root, defaults.posts);
   assert.equal(a.excerptText, '正文');
   assert.equal(b.excerptText, '正文 提示');
   assert.equal(a.metrics.readingMinutes, 4 / 200);
   assert.equal(b.metrics.readingMinutes, 4 / defaults.posts.readingSpeed.han);
-  assert.equal(a.metrics.argon, undefined);
-  assert.equal(b.metrics.argon.list.han, 4);
   assert.deepEqual(articleSummary(root, settings), a);
 });
 
@@ -214,7 +211,6 @@ test('可见与遮罩段落共用脚注仍可检索，仅在遮罩内引用的�
   assert.doesNotMatch(plainText, /剧透|隐藏注释/);
   const restored = readArticleMetadata(JSON.parse(JSON.stringify(metadata)));
   assert.equal(restored.firstImage, './first.png');
-  assert.equal(restored.sourceCounts.han, 4);
 });
 
 test('Markdown 独立页缓存封面候选，搜索和详情仅为生效封面处理本地尺寸', async (t) => {
@@ -283,7 +279,7 @@ test('Markdown 独立页缓存封面候选，搜索和详情仅为生效封面�
       const expected = (id === 'normal' && showCover) || id === 'enabled' ? '/' + id + '.png' : undefined;
       const page = await renderPage(id, { posts: [] });
       const [hit] = await loadSearchPages([{ id, href: '/' + id }]);
-      assert.deepEqual(page.metrics.argon.source, readArticleMetadata(metadata).sourceCounts);
+      assert.equal(page.metrics.wordCount, 2);
       assert.equal(page.cover, expected);
       assert.equal(hit.cover, expected);
       assert.deepEqual(resized, expected ? [expected, expected] : []);
