@@ -1,6 +1,6 @@
 /** 部署脚本和 Worker 共用的 WordPress 连接配置。 */
 import { parseHttpUrl } from '../utils/url.ts';
-import { rawSiteConfig } from './site.config.ts';
+import siteConfig from './index.ts';
 
 type Variables = typeof import('cloudflare:workers').env;
 type Options = { development?: boolean; binding?: 'VPC_SERVICE' | 'WP_VPC' };
@@ -29,7 +29,7 @@ export function readWordPressEnv(env: Variables, { development = false, binding 
     throw new Error('WP_ORIGIN 必须使用 HTTPS。HTTP 私网回源需要 VPC_SERVICE 绑定。');
   }
 
-  const settings = rawSiteConfig.wordpress;
+  const settings = siteConfig.wordpress;
   const cacheTtl = env.WP_CACHE_TTL ? Number(env.WP_CACHE_TTL) : settings.cacheTtl;
   if (!Number.isSafeInteger(cacheTtl) || cacheTtl < 0) {
     throw new Error('WP_CACHE_TTL 请填写非负整数，单位为秒。');

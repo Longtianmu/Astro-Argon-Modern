@@ -5,6 +5,11 @@
   "engines": {
     "node": ">=22.23.4"
   },
+  "imports": {
+    "#argon/site-input": "./src/config/site-input.ts",
+    "#argon/site-config": "./src/config/site.config.ts",
+    "#argon/code-themes": "./src/config/selected-code-themes.ts"
+  },
   "scripts": {
     "config": "node scripts/config/server.mjs",
     "format": "node scripts/format-posts.mjs",

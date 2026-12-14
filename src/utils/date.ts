@@ -1,5 +1,5 @@
 /** 站点时区日期格式化与 Argon PHP 日期短代码兼容。 */
-import { siteTimeZone } from '../config/site.config.ts';
+import { siteTimeZone } from '#argon/site-config';
 
 // 固定输出格式，避免站点语言或部署机器时区改变文章路径。
 const dateOptions = {

@@ -15,10 +15,9 @@ import sql from 'shiki/langs/sql.mjs';
 import typescript from 'shiki/langs/typescript.mjs';
 import yaml from 'shiki/langs/yaml.mjs';
 
-import { renderSettings } from './render-settings.ts';
-import { resolveCodeThemes } from './code-themes.ts';
+import { codeThemes } from '#argon/code-themes';
 
-export const codeThemes = await resolveCodeThemes(renderSettings().codePalettes);
+export { codeThemes };
 
 function createHighlighter() {
   return createHighlighterCoreSync({

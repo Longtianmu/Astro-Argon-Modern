@@ -16,12 +16,13 @@ import remarkMath from 'remark-math';
 import { loadEnv } from 'vite';
 
 import { buildOutputIntegration } from './integrations/build-output.ts';
-import { codeThemePlugin } from './integrations/code-themes.ts';
+import { siteConfigPlugin } from './integrations/site-config.ts';
 import { checkPosts } from './integrations/check-posts.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
-import { siteConfig, siteConfigSchema } from './src/config/index.ts';
+import { siteConfig } from './src/config/index.ts';
+import { siteConfigSchema } from './src/config/schema.ts';
 import { devVarsFile, settingsFile } from './src/config/site-files.ts';
-import { siteInputPath } from './src/config/site-input.ts';
+import { renderSettings } from './src/content-sources/pipeline/render-settings.ts';
 import { bingPlaceholder, bingRoute } from './src/utils/bing.js';
 import { footnoteBackLabel, t, themeI18n } from './src/utils/i18n.ts';
 import { codeThemes, highlight } from './src/content-sources/pipeline/highlight.ts';
@@ -44,6 +45,8 @@ const { CONTENT_SOURCE, CLOUDFLARE_ENV, SITE_URL } = loadEnv(envMode, process.cw
 const publicUrl = new URL(siteConfigSchema.shape.site.shape.url.parse(SITE_URL ?? siteConfig.site.url));
 const contentSource = siteConfigSchema.shape.contentSource.parse(CONTENT_SOURCE ?? siteConfig.contentSource);
 const wordpress = contentSource === 'wordpress';
+const render = renderSettings(siteConfig);
+
 export default defineConfig({
   site: publicUrl.origin,
   base: publicUrl.pathname.replace(/\/+$/, '') || '/',
@@ -98,24 +101,23 @@ export default defineConfig({
     },
   } : pagefindIntegration(), buildOutputIntegration()],
   markdown: {
-    syntaxHighlight: siteConfig.posts.codeHighlight ? 'shiki' : false,
+    syntaxHighlight: render.codeHighlight ? 'shiki' : false,
     processor: unified({
       smartypants: false,
       remarkRehype: { footnoteLabel: t('脚注'), footnoteBackLabel },
-      remarkPlugins: [remarkArgonShortcodes, ...(siteConfig.posts.math ? [remarkMath] : [])],
+      remarkPlugins: [remarkArgonShortcodes, ...(render.math ? [remarkMath] : [])],
       rehypePlugins: [
-        ...(siteConfig.posts.math ? [rehypeKatex] : []), rehypeRaw, rehypeArgonShortcodes, () => wrapTables,
-        rehypeHeadingOutline, rehypeHeadingIds, rehypeRestoreArticle, () => rehypeArticleMedia(highlight),
+        ...(render.math ? [rehypeKatex] : []), rehypeRaw, rehypeArgonShortcodes, () => wrapTables,
+        rehypeHeadingOutline, rehypeHeadingIds, rehypeRestoreArticle, () => rehypeArticleMedia(highlight, render),
       ],
     }),
     shikiConfig: {
       themes: codeThemes,
       defaultColor: false,
-      transformers: siteConfig.posts.codeStyle ? [argonCodeblockTransformer()] : [],
+      transformers: render.codeStyle ? [argonCodeblockTransformer(render)] : [],
     },
   },
   vite: {
-    resolve: { alias: { './site-input.ts': siteInputPath } },
     build: {
       // 让浏览器按实际字形加载字体，避免将各语种子集内联到公共 CSS。
       assetsInlineLimit(file) {
@@ -124,7 +126,7 @@ export default defineConfig({
     },
     plugins: [
       tailwindcss(),
-      codeThemePlugin(siteConfig.posts.codePalettes),
+      siteConfigPlugin(siteConfig, codeThemes),
       wordpress && {
         name: 'exclude-worker-preview-vars',
         apply: 'build',

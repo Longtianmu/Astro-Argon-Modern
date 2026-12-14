@@ -6,7 +6,9 @@ import test from 'node:test';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import rehypeRaw from 'rehype-raw';
 import { runnerImport } from 'vite';
+import { siteConfigPlugin } from '../integrations/site-config.ts';
 import { codePreview } from '../scripts/config/code-preview.mjs';
+import { resolveCodeThemes } from '../src/config/code-themes.ts';
 import { codeThemeOptions } from '../src/config/code-theme-catalog.ts';
 import { codePalettes, legacyCodeThemes, legacyPalettes } from '../src/config/code-theme-settings.ts';
 import { siteConfigSchema } from '../src/config/schema.ts';
@@ -35,6 +37,28 @@ test('旧预设迁移成独立亮暗两侧，保留原来的换行和行号设�
   assert.equal(defaults.posts.codeTransparentNumbers, true);
   assert.equal(posts.parse({}).codeTransparentNumbers, true);
   assert.equal(posts.parse({ codeTransparentNumbers: false }).codeTransparentNumbers, false);
+});
+
+test('真实 Vite 插件接收 5 组旧预设的原始、混合与已迁移配置，不会用选中主题反向校验原始输入', async () => {
+  for (const codeTheme of Object.keys(legacyCodeThemes)) {
+    const legacy = { codeTheme };
+    const expected = legacyPalettes(codeTheme);
+    const themes = await resolveCodeThemes(expected);
+    for (const posts of [legacy, { ...defaults.posts, codeTheme }, { codePalettes: expected }]) {
+      const config = siteConfigSchema.parse({ ...defaults, posts });
+      const { module, dependencies } = await runnerImport('./src/config/index.ts', {
+        configFile: false, envDir: false, plugins: [siteConfigPlugin(config, themes)],
+      });
+      assert.deepEqual(module.siteConfig.posts.codePalettes, expected);
+      assert.ok(!('codeTheme' in module.siteConfig.posts));
+      assert.ok(!dependencies.some((file) => /\/(?:schema|site-input|code-theme-catalog)\.ts$/.test(file)));
+    }
+    const { module, dependencies } = await runnerImport('./src/content-sources/pipeline/highlight.ts', {
+      configFile: false, envDir: false, plugins: [siteConfigPlugin(siteConfigSchema.parse({ ...defaults, posts: legacy }), themes)],
+    });
+    assert.deepEqual(module.codeThemes, JSON.parse(JSON.stringify(themes)));
+    assert.ok(!dependencies.some((file) => file.endsWith('/code-theme-catalog.ts')));
+  }
 });
 
 test('内置和 Darcula 主题都能预览，细分语法规则尊重全部自定义色与斜体', async () => {
@@ -76,7 +100,7 @@ test('Markdown 围栏、WordPress 与手写 HTML 共用自选主题、导入规�
   } };
   writeFileSync(file, JSON.stringify({ ...defaults, posts: { ...defaults.posts, codePalettes: palettes, codeStyle: false } }));
   const load = async (path) => (await runnerImport('./src/content-sources/' + path + '.ts', {
-    configFile: false, envDir: false, resolve: { alias: { ...testAliases, './site-input.ts': file } },
+    configFile: false, envDir: false, resolve: { alias: { ...testAliases, '#argon/site-input': file } },
   })).module;
   const { highlight, codeThemes } = await load('pipeline/highlight');
   const { parseArticle } = await load('wordpress/html');

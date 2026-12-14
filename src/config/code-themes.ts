@@ -1,7 +1,7 @@
 /** 在 Shiki 分词前应用配色，Markdown 围栏、HTML 和配置页示例共享同一套规则。 */
 import type { ThemeRegistration } from 'shiki';
-import { loadBundledTheme } from '../../config/code-theme-catalog.ts';
-import { codeColorScopes, type CodePalettes } from '../../config/code-theme-settings.ts';
+import { loadBundledTheme } from './code-theme-catalog.ts';
+import { codeColorScopes, type CodePalettes } from './code-theme-settings.ts';
 
 export async function resolveCodeTheme(type: 'light' | 'dark', { theme, custom, colors }: CodePalettes['light']): Promise<ThemeRegistration> {
   const base: ThemeRegistration = theme === 'custom' ? { ...custom, name: 'argon-' + type, type }

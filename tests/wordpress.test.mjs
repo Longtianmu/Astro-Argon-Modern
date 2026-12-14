@@ -68,7 +68,7 @@ async function setup(t, ttl = 60, navigation = 'source') {
       resolveId(id) { if (id === 'cloudflare:workers') return '\0worker-test-env'; },
       load(id) {
         // 每个场景指定自己的菜单来源，不依赖站长当前选择的菜单或媒体代理。
-        if (id === testAliases['./site-input.ts']) {
+        if (id === testAliases['#argon/site-input']) {
           const wordpress = { ...rawSiteConfig.wordpress, navigation, media: 'auto' };
           return JSON.stringify({ ...rawSiteConfig, wordpress });
         }

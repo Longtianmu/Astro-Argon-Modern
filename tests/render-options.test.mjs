@@ -27,7 +27,7 @@ for (const [codeHighlight, codeStyle, math, codeTheme] of [
     const posts = { ...defaults.posts, codeHighlight, codeStyle, math, codeTheme };
     writeFileSync(file, JSON.stringify({ ...defaults, posts }));
     const load = async (path) => (await runnerImport('./src/content-sources/' + path + '.ts', {
-      configFile: false, envDir: false, resolve: { alias: { ...testAliases, './site-input.ts': file } },
+      configFile: false, envDir: false, resolve: { alias: { ...testAliases, '#argon/site-input': file } },
     })).module;
     const { parseArticle } = await load('wordpress/html');
     const { codeThemes, highlight } = await load('pipeline/highlight');
@@ -63,7 +63,7 @@ test('零长度关闭两种自动摘要，保留手写摘要和检索文本', as
     const posts = { ...defaults.posts, excerptLength: 0, excerptShortcodes };
     writeFileSync(file, JSON.stringify({ ...defaults, posts }));
     const { module: { searchFields } } = await runnerImport('./src/content-sources/wordpress/text.ts', {
-      configFile: false, envDir: false, resolve: { alias: { ...testAliases, './site-input.ts': file } },
+      configFile: false, envDir: false, resolve: { alias: { ...testAliases, '#argon/site-input': file } },
     });
     const auto = searchFields('<p>正文</p>', dates);
     assert.equal(auto.excerpt, '');

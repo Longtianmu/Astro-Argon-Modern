@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { loadEnv } from 'vite';
 
 import { checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
-import { rawSiteConfig } from '../src/config/site.config.ts';
+import siteConfig from '../src/config/index.ts';
 import { parseWordPressOrigin, readWordPressEnv } from '../src/config/wordpress-env.ts';
 import { publishPages } from './pages.mjs';
 
@@ -28,7 +28,7 @@ function run(name, args, options = {}) {
 
 function contentSource() {
   const env = loadEnv('production', process.cwd(), 'CONTENT_SOURCE');
-  const source = env.CONTENT_SOURCE ?? rawSiteConfig.contentSource;
+  const source = env.CONTENT_SOURCE ?? siteConfig.contentSource;
   if (source !== 'markdown' && source !== 'wordpress') throw new Error('CONTENT_SOURCE 必须是 markdown 或 wordpress。');
   return source;
 }

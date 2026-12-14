@@ -1,10 +1,3 @@
-/** 站点配置统一入口，在导入阶段完成 Schema 校验。 */
-import { siteConfigSchema } from './schema.ts';
-import { rawSiteConfig } from './site.config.ts';
-
+/** 站点配置统一入口。消费配置时不加载校验器或完整的主题目录。 */
 export type { NavMenuItem, SiteConfig } from './schema.ts';
-export { siteConfigSchema };
-
-export const siteConfig = siteConfigSchema.parse(rawSiteConfig);
-
-export default siteConfig;
+export { siteConfig, siteConfig as default } from '#argon/site-config';

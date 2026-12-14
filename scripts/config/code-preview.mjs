@@ -3,7 +3,7 @@ import { createHighlighterCoreSync } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import javascript from 'shiki/langs/javascript.mjs';
 import { codeBackground } from '../../src/config/code-theme-backgrounds.ts';
-import { resolveCodeTheme } from '../../src/content-sources/pipeline/code-themes.ts';
+import { resolveCodeTheme } from '../../src/config/code-themes.ts';
 
 export async function codePreview(type, palette) {
   const theme = await resolveCodeTheme(type, palette);

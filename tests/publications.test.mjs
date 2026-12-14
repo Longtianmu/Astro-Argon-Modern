@@ -38,7 +38,7 @@ async function publish(wordpress, base = '/') {
       name: 'publication-fixtures',
       resolveId(id) { if (Object.hasOwn(mocks, id)) return '\0' + id; },
       load(id) {
-        if (id === testAliases['./site-input.ts']) {
+        if (id === testAliases['#argon/site-input']) {
           return JSON.stringify({ ...defaults, markdown: { postsDir: './content/posts', pagesDir: './content/posts' } });
         }
         if (id.startsWith('\0')) return mocks[id.slice(1)];

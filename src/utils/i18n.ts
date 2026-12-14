@@ -1,8 +1,8 @@
 /** Vite 只内联本站的译文。直接由 Node 执行的 Markdown 插件和测试使用同一份配置。 */
-import { rawSiteConfig } from '../config/site.config.ts';
+import { siteLanguage } from '#argon/site-config';
 import { themeMessages, type Message } from './i18n-messages.ts';
 
-export const themeI18n = import.meta.env?.THEME_I18N ?? themeMessages(rawSiteConfig.site.lang);
+export const themeI18n = import.meta.env?.THEME_I18N ?? themeMessages(siteLanguage);
 const { locale, messages } = themeI18n;
 export const themeLocale = locale;
 const plurals = new Intl.PluralRules(locale);

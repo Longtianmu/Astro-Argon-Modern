@@ -230,7 +230,7 @@ test('配置服务保存的文件能由博客的实际配置入口读取，环�
   const { module: blog } = await runnerImport('./src/config/index.ts', {
     configFile: false,
     envDir: false,
-    resolve: { alias: { './site-input.ts': file } },
+    resolve: { alias: { '#argon/site-input': file } },
   });
   assert.deepEqual(blog.default, config);
 });
