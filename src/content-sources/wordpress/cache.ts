@@ -1,15 +1,13 @@
 /** 仅在 Worker 内缓存公开数据，与浏览器和站点的 HTTP 缓存头相互独立。 */
 import siteConfig from '@/config';
-import { cacheTtl, origin, publicWindow } from '@/config/worker';
-import { mediaProxy } from './proxy';
 import { absoluteUrl } from '@/server/site-url';
+import { mediaProxy } from './proxy';
+import { getRuntime } from './runtime';
 
 type CacheKey = 'metadata' | 'search' | `texts/${string}` | `body/${string}`;
-const enabled = cacheTtl > 0 && typeof caches !== 'undefined';
-export const reuseBodies = enabled && publicWindow > 0;
-export const indexTtl = reuseBodies ? Math.min(cacheTtl, publicWindow) : cacheTtl;
 
 function cacheKey(name: CacheKey) {
+  const { origin, indexTtl, reuseBodies } = getRuntime();
   const key = absoluteUrl('/__argon/wordpress/v12/' + name);
   key.searchParams.set('source', origin.origin);
   key.searchParams.set('zone', siteConfig.site.timeZone);
@@ -28,6 +26,8 @@ function cacheKey(name: CacheKey) {
     key.searchParams.set('cover', String(siteConfig.pages.showCover));
   }
   if (name === 'metadata') {
+    // 旧目录可能给独立页分配了资源路径，只刷新目录的缓存版本。
+    key.searchParams.set('routes', '2');
     key.searchParams.set('media', mediaProxy.revision);
     key.searchParams.set('homepage', siteConfig.wordpress.homepage);
     key.searchParams.set('navigation', siteConfig.wordpress.navigation);
@@ -36,7 +36,7 @@ function cacheKey(name: CacheKey) {
 }
 
 export async function readCache<T>(name: CacheKey, expiresAt = Infinity): Promise<T | undefined> {
-  if (!enabled || Date.now() >= expiresAt) return;
+  if (!getRuntime().cacheEnabled || Date.now() >= expiresAt) return;
   try {
     const cache = await caches.open('argon-wordpress');
     const response = await cache.match(cacheKey(name));
@@ -53,7 +53,8 @@ export async function readCache<T>(name: CacheKey, expiresAt = Infinity): Promis
 
 /** 正文、检索文本和辅助接口重试共用首次校验的截止时间，命中缓存不续期。 */
 export async function writeCache(name: CacheKey, value: unknown, expiresAt?: number) {
-  if (!enabled) return;
+  const { cacheEnabled, indexTtl } = getRuntime();
+  if (!cacheEnabled) return;
   try {
     const cache = await caches.open('argon-wordpress');
     // HTTP 有效期只支持整数秒，读取时另查绝对时限，避免 1 秒配置始终无法命中。
@@ -69,7 +70,7 @@ export async function writeCache(name: CacheKey, value: unknown, expiresAt?: num
 
 /** 公开状态或文章地址改变后，下一次访问重新生成路由、归档和导航。 */
 export async function invalidateMetadata() {
-  if (!enabled) return;
+  if (!getRuntime().cacheEnabled) return;
   try {
     const cache = await caches.open('argon-wordpress');
     await cache.delete(cacheKey('metadata'));

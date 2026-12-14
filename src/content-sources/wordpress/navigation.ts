@@ -4,14 +4,14 @@ import { fromHtml } from 'hast-util-from-html';
 import { toText } from 'hast-util-to-text';
 import { EXIT, visit } from 'unist-util-visit';
 
-import { origin } from '@/config/worker';
-
 import type { PageItem, PostItem, ResolvedNavMenuItem, SidebarData } from '../types';
 import { fetchOrigin } from './client';
 import { wordpressLinks, type WordPressLinks } from './links';
 import { mediaProxy } from './proxy';
+import { getRuntime } from './runtime';
 
 export async function loadMenuDocument() {
+  const { origin } = getRuntime();
   try {
     const response = await fetchOrigin(origin, new Headers({ Accept: 'text/html' }));
     if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
@@ -84,8 +84,7 @@ function menuItems(list: Element | undefined, links: WordPressLinks): ResolvedNa
   return items;
 }
 
-export function resolveMenus(document: Root | undefined, posts: PostItem[], pages: PageItem[]): SidebarData['menus'] {
-  if (!document) return { navbar: [], leftbar: [] };
+export function resolveMenus(document: Root, posts: PostItem[], pages: PageItem[]): SidebarData['menus'] {
   const header = find(document, (node) => node.tagName === 'header' || node.properties.id === 'navbar-main');
   const scope = header ?? document;
   const brand = find(scope, (node) =>
@@ -100,7 +99,7 @@ export function resolveMenus(document: Root | undefined, posts: PostItem[], page
     node.tagName === 'ul' && (nav.properties.id !== 'navbar-main' || hasClass(node, 'navbar-nav-hover')),
   );
   const sidebar = find(document, (node) => node.properties.id === 'leftbar_part1_menu');
-  const links = wordpressLinks(posts, pages, origin, mediaProxy);
+  const links = wordpressLinks(posts, pages, getRuntime().origin, mediaProxy);
   return {
     brandText: brand ? toText(brand).trim() || undefined : undefined,
     navbar: menuItems(primary, links),

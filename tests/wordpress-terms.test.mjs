@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { runnerImport } from 'vite';
+import { themeMessages } from '../src/utils/i18n-messages.ts';
 import { testAliases, wordpressOrigin as origin } from './fixtures/config.mjs';
 
 const config = {
@@ -50,6 +51,40 @@ function simulate(t, terms) {
 function article(id, terms) {
   return { ...terms, id, title: '文章', slug: 'entry-' + id, publishedAt: new Date('2026-01-01T00:00:00Z') };
 }
+
+test('默认分类只翻译显示名，菜单同名、显式中文名与文章永久链接均保持稳定', async () => {
+  const english = { ...config, define: { 'import.meta.env.THEME_I18N': JSON.stringify(themeMessages('en')) } };
+  const { module: taxonomy } = await runnerImport('./src/content-sources/taxonomy.ts', english);
+  const { module: { resolveMenus } } = await runnerImport('./src/content-sources/menus.ts', english);
+  const entries = [[], [{ name: ' ' }], [{ name: 'Uncategorized', slug: 'uncategorized' }]]
+    .map((categories, i) => article(i, { categories, tags: [] }));
+  const posts = taxonomy.resolvePosts(entries);
+  assert.equal(posts[0].categories[0].name, 'Uncategorized');
+  assert.equal(posts[1].categories[0].slug, '未分类');
+  assert.deepEqual(posts.map(p => p.href), resolvePosts(entries).map(p => p.href));
+  const menus = ['uncategorized', '未分类'].map(category => ({ label: category, category }));
+  const site = { navbar: { menus }, leftbar: { menus: [] }, site: { title: 'Blog' } };
+  const resolved = resolveMenus(site, posts, taxonomy.groupByTerm(posts, 'categories'), [], { missingTarget: 'error' });
+  assert.deepEqual(resolved.navbar.map(item => decodeURIComponent(item.href)), ['/categories/uncategorized', '/categories/未分类']);
+  const explicit = article(4, { categories: [{ name: '未分类' }], tags: [] });
+  const named = taxonomy.resolvePosts([entries[0], explicit]);
+  assert.deepEqual(named.map(p => p.categories[0].name), ['未分类', '未分类']);
+});
+
+test('同名祖先保留归档信息，目录与严格搜索对无分类文章生成相同元数据', () => {
+  const empty = article(1, { categories: [], tags: [] });
+  const child = article(2, { categories: [{ name: '子类', slug: 'child' }], tags: [] });
+  const ancestor = { name: '中文分类', slug: '未分类', sourceId: 2 };
+  const search = resolvePosts([empty, child]);
+  const catalog = resolvePosts([empty, { ...child, categoryAncestors: [ancestor] }]);
+  assert.deepEqual(catalog[0].categories, search[0].categories);
+  for (const posts of [catalog, [...catalog].reverse()]) {
+    const group = groupByTerm(posts, 'categories').find(term => term.slug === '未分类');
+    assert.equal(group.sourceId, ancestor.sourceId);
+    assert.equal(group.name, ancestor.name);
+    assert.equal(group.count, 2);
+  }
+});
 
 test('同一批文章共用词条，只补取缺失项和父级。父子同时勾选和多个子分类都不重复计数', async (t) => {
   const tag = { ...category(9), taxonomy: 'post_tag', name: '标签' };

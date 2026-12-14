@@ -1,14 +1,10 @@
 /** 每个场景使用独立的 Vite SSR 环境，完成动态正文加载后再关闭，不启动 HTTP 服务。 */
-import { createRunnableDevEnvironment, resolveConfig } from 'vite';
-import { testAliases } from './config.mjs';
+import { testEnvironment } from './vite.mjs';
 
 export async function withWordPress({ base, env }, run) {
-  const settings = await resolveConfig({
+  const environment = await testEnvironment({
     base,
-    configFile: false,
-    envDir: false,
     define: { 'import.meta.env.WORDPRESS': 'true' },
-    resolve: { alias: testAliases },
     plugins: [{
       name: 'wordpress-test-bindings',
       resolveId(id) {
@@ -18,8 +14,7 @@ export async function withWordPress({ base, env }, run) {
         if (id === '\0cloudflare:workers') return 'export const env = ' + JSON.stringify(env);
       },
     }],
-  }, 'serve');
-  const environment = createRunnableDevEnvironment('ssr', settings, { hot: false, runnerOptions: { hmr: false } });
+  });
   try {
     await environment.init();
     const load = (path) => environment.runner.import('./src/' + path + '.ts');
@@ -30,7 +25,7 @@ export async function withWordPress({ base, env }, run) {
     return await run(wp, config, {
       ...routes, search,
       meta: (post, detail) => postMeta(post, postOptions(post), detail),
-    });
+    }, load);
   } finally {
     await environment.close();
   }

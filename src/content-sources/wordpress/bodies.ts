@@ -3,9 +3,8 @@ import siteConfig from '@/config';
 import type { FeaturedImage } from './media';
 import type { ContentIndex, ContentRoutes } from '../types';
 import { invalidateMetadata, readCache, writeCache } from './cache';
-import { requestPublished } from './client';
+import { pageSize, requestPublished } from './client';
 
-export const pageSize = 100;
 // 每篇文章最多执行一次 match 和一次 put；大列表与全文搜索的其余文章仍按每批 100 篇请求。
 const maxCachedBodies = 10;
 type Kind = 'post' | 'page';

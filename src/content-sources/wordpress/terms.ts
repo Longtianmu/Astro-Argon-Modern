@@ -3,9 +3,8 @@ import { decodeSegment, parseHttpUrl } from '@/utils/url';
 
 import { ContentUnavailable } from '../errors';
 import type { Term } from '../types';
-import { pageSize } from './bodies';
-import { requestPublished } from './client';
-import { plainText } from './text';
+import { pageSize, requestPublished } from './client';
+import { plainText } from './plain-text';
 
 export interface WordPressTerm {
   id: number;

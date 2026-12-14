@@ -6,7 +6,6 @@ import { t } from '../../utils/i18n.ts';
 import { scanShortcodes } from '@/utils/shortcodes';
 
 import { visibleText } from '../pipeline/hast';
-import { normalizeLegacyCollapse, restoreLegacyMarkup } from '../pipeline/shortcodes/legacy';
 import { expandArgonShortcodes } from '../pipeline/shortcodes/rehype-shortcodes';
 import { createIconNode } from '../pipeline/shortcodes/renderers';
 import type { SourcePost } from '../types';
@@ -16,7 +15,6 @@ export type PostDates = Pick<SourcePost, 'publishedAt' | 'updatedAt'>;
 
 /** 清理前保留原主题的容器结构，属性仍由 HTML 白名单控制。 */
 export function prepareArgonBlock(node: Element) {
-  if (node.tagName === 'argon-hidden') return;
   const classes = node.properties.className;
   if ((node.tagName === 'sup' && classes?.includes('reference') && !node.data?.argonReference) ||
       (node.tagName === 'a' && classes?.includes('reference-list-backlink'))) {
@@ -31,8 +29,12 @@ export function prepareArgonBlock(node: Element) {
     prepareTabs(node);
   } else if (node.properties.className?.includes('github-info-card')) {
     node.tagName = 'argon-github';
-  } else {
-    normalizeLegacyCollapse(node);
+  } else if (classes?.includes('collapse-block') && node.tagName !== 'details') {
+    // 在清洗前转换为原生折叠区块，以便保留 open。
+    node.tagName = 'details';
+    node.properties.open = !classes.includes('collapsed');
+  } else if (classes?.includes('collapse-block-title')) {
+    node.tagName = 'summary';
   }
 }
 
@@ -70,7 +72,6 @@ function labelFriendLinks(content: Element) {
 
 /** 只在清理后补充交互属性和本地图标。 */
 export function restoreArgonBlock(node: Element) {
-  restoreLegacyMarkup(node);
   const classes = node.properties.className;
   if (!classes?.length) return;
   if (classes.includes('friend-link-content')) labelFriendLinks(node);
@@ -79,6 +80,7 @@ export function restoreArgonBlock(node: Element) {
   if (node.tagName === 'a' && classes.includes('reference-link')) classes.push('argon-ref-link');
   if (node.tagName === 'a' && classes.includes('reference-list-backlink')) classes.push('argon-ref-back');
   if (classes.includes('reference-list-container')) classes.push('argon-references');
+  if (classes.includes('reference-list')) classes.push('argon-references-list');
   if (node.tagName === 'i') {
     const icon = createIconNode(classes.join(' '));
     if (icon) node.children = [icon];

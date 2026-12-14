@@ -39,11 +39,11 @@ test('正文只改写链接和媒体地址，保留代码、内嵌图片、锚�
   assert.equal(urls.withBaseSrcset('data:image/png;base64,AA== 1x, /b 2x'), `data:image/png;base64,AA== 1x, ${base}b 2x`);
 });
 
-test('子目录下 WordPress 旧链接按逻辑路径匹配，正文、跳转与签名媒体保留部署目录', async () => {
+test('子目录下的旧查询参数交给首页处理，正文中的旧链接和签名媒体保留部署目录', async () => {
   const { module: { onRequest } } = await runnerImport('./src/content-sources/wordpress/unavailable.ts', config);
   const url = new URL(base + '?s=Astro', 'https://site.invalid');
-  const response = await onRequest({ url, request: new Request(url) }, () => assert.fail('无需回源'));
-  assert.equal(response.headers.get('Location'), base + 'search?q=Astro');
+  const homepage = new Response('首页');
+  assert.equal(await onRequest({ url, request: new Request(url), routePattern: '/' }, async () => homepage), homepage);
   const { module: { mediaProxy, mediaTarget } } = await runnerImport('./src/content-sources/wordpress/proxy.ts', {
     ...config,
     plugins: [{
@@ -61,9 +61,10 @@ test('子目录下 WordPress 旧链接按逻辑路径匹配，正文、跳转与
   assert.equal(mediaTarget(proxy, token).href, origin.href);
   const { module: { parseArticle } } = await runnerImport('./src/content-sources/wordpress/html.ts', config);
   const data = { posts: [], pages: [{ id: '12', href: '/about', sourceUrl: wordpressOrigin + '/old' }] };
-  const { html } = parseArticle('<a href="/old">关于</a><img src="' + origin.href + '">', wordpressOrigin + '/post',
-    { publishedAt: new Date('2026-01-01Z') }, data, mediaProxy);
+  const source = '<a href="/old">关于</a><a href="/?s=Astro">搜索</a><img src="' + origin.href + '">';
+  const { html } = parseArticle(source, wordpressOrigin + '/post', { publishedAt: new Date('2026-01-01Z') }, data, mediaProxy);
   assert.ok(html.includes(`href="${base}about"`));
+  assert.ok(html.includes(`href="${base}search?q=Astro"`));
   assert.ok(html.includes(`src="${proxy.pathname}${proxy.search}"`));
 });
 

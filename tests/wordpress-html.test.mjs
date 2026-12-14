@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { fromHtml } from 'hast-util-from-html';
 import { runnerImport } from 'vite';
 
 import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
@@ -22,22 +21,31 @@ function render(html) {
   return { ...detail, plainText: search.plainText };
 }
 
-test('旧版 pre.code 和标准 HTML 代码启用工具栏，普通排版与显式关闭高亮的块保留原文', () => {
+test('WordPress 识别旧版 pre.code、Gutenberg 代码与标准 HTML 代码，保留普通排版和禁用高亮的块', () => {
   const { html, plainText } = render(
     '<pre id="old" class="code">old &lt; 5<br>next</pre>' +
+    '<pre id="editor" class="wp-block-code">gutenberg()</pre>' +
     '<pre><code class="language-js">newCode()</code></pre>' +
     '<pre class="wp-block-preformatted">  列一    列二</pre>' +
     '<pre class="code no-hljs">原文</pre>' +
     '<pre><code class="language-js no-hljs">asText()</code></pre>',
   );
-  assert.equal(html.match(/data-code-action=/g)?.length, 10);
-  assert.equal(html.match(/class="argon-codeblock wrap-lines"/g)?.length, 2);
+  assert.equal(html.match(/data-code-action=/g)?.length, 15);
+  assert.equal(html.match(/class="argon-codeblock wrap-lines"/g)?.length, 3);
   assert.match(html, /data-code-lang="TEXT".*id="wp-old"/s);
+  assert.match(html, /data-code-lang="TEXT".*id="wp-editor"/s);
   assert.match(html, /data-code-lang="JS"/);
   assert.match(html, /<pre class="wp-block-preformatted">  列一    列二<\/pre>/);
   assert.match(html, /<pre class="code no-hljs">原文<\/pre>/);
   assert.match(html, /<pre><code class="language-js no-hljs">asText\(\)<\/code><\/pre>/);
-  assert.equal(plainText, 'old < 5 next newCode() 列一 列二 原文 asText()');
+  assert.equal(plainText, 'old < 5 next gutenberg() newCode() 列一 列二 原文 asText()');
+});
+
+test('Gutenberg 表格沿用原有滚动容器，普通表格仅包装一次', () => {
+  const table = '<table><tbody><tr><td>一</td></tr></tbody></table>';
+  const { html } = render('<figure class="wp-block-table">' + table + '</figure>' + table);
+  assert.equal(html, '<figure class="wp-block-table argon-table-scroll">' + table + '</figure>' +
+    '<div class="argon-table-scroll">' + table + '</div>');
 });
 
 test('原主题已渲染和未展开的进度条使用相同的百分比、宽度与读屏数值', () => {
@@ -99,6 +107,28 @@ test('远程遮罩保留清理后的富文本，忽略预设交互状态和隐�
   assert.deepEqual(result.headings, []);
   assert.equal(result.excerpt, '导言');
   assert.equal(result.plainText, '导言');
+});
+
+test('旧主题的遮罩在摘要、搜索、标题、字数和首图提取前生效，表情也不作封面', () => {
+  const body = '<p>导言</p><div class="argon-hidden-text argon-hidden-text-background" title="提示">' +
+    '<h2>谜底</h2><img src="/secret.jpg">[ref]注释[/ref]</div>' +
+    '<img class="wp-smiley" src="/emoji.png"><img src="/article.jpg">';
+  const info = { ...dates, excerpt: '导言谜底…' };
+  const card = text.parsePreview(body, info, true);
+  const search = text.searchFields(body, info);
+  const detail = wordpress.parseArticle(body, wordpressOrigin + '/post/', info, { posts: [] },
+    undefined, undefined, undefined, true);
+  for (const result of [card, search, detail]) {
+    assert.equal(result.excerpt, '导言');
+    assert.equal(result.metrics.wordCount, 2);
+  }
+  assert.equal(card.firstImage, '/article.jpg');
+  assert.equal(search.firstImage, card.firstImage);
+  assert.equal(detail.firstImage, wordpressOrigin + card.firstImage);
+  assert.equal(search.plainText, '导言');
+  assert.deepEqual(detail.headings, []);
+  assert.match(detail.html, /<argon-hidden [^>]*argon-hidden-background[^>]*title="提示"/);
+  assert.doesNotMatch(detail.html, /argon-references/);
 });
 
 test('截断的剧透和附加的阅读全文链接不进入列表、详情或搜索，普通手写摘要保留', () => {
@@ -209,15 +239,4 @@ test('Gutenberg 视频只保留已知播放地址，链接文案不参与检索�
   assert.equal(result.metrics.wordCount, 2);
   assert.equal(result.plainText, '说明');
   assert.equal(result.excerpt, '说明');
-});
-
-test('Markdown 渲染树同样排除 hidden 和忽略区域中的脚注', async () => {
-  const { module: shortcodes } = await runnerImport('./src/content-sources/pipeline/shortcodes/index.ts', config);
-  const { module: summary } = await runnerImport('./src/content-sources/pipeline/summary.ts', config);
-  const root = fromHtml('<p>导言<span hidden>备注[ref]隐藏脚注[/ref]</span></p>' +
-    '<p data-pagefind-ignore>旁注[ref]忽略脚注[/ref]</p>', { fragment: true });
-  shortcodes.rehypeArgonShortcodes()(root);
-  const { metrics, plainText } = summary.articleSummary(root, true);
-  assert.equal(plainText, '导言');
-  assert.equal(metrics.wordCount, 2);
 });

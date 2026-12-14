@@ -1,11 +1,14 @@
 /** 仅在 Worker 内请求配置的源站；媒体请求不附带 WordPress 应用密码。 */
 import { Buffer } from 'node:buffer';
 
-import { access, origin, restAuth, vpc } from '@/config/worker';
-
 import { ContentUnavailable } from '../errors';
+import { getRuntime } from './runtime';
+
+/** WordPress REST 列表和批量查询共用每页上限。 */
+export const pageSize = 100;
 
 export function fetchOrigin(url: URL, headers = new Headers()) {
+  const { access, origin, vpc } = getRuntime();
   if (url.origin !== origin.origin || url.username || url.password) {
     throw new Error('WordPress 请求地址与配置的源站不一致。');
   }
@@ -24,6 +27,7 @@ export async function requestPublished<T>(
   resource: 'posts' | 'pages' | 'categories' | 'tags',
   params: Record<string, string>,
 ) {
+  const { origin, restAuth } = getRuntime();
   const headers = new Headers({ Accept: 'application/json' });
   if (restAuth) {
     const credentials = Buffer.from(`${restAuth.username}:${restAuth.password}`, 'utf8');

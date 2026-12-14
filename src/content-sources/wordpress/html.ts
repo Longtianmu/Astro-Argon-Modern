@@ -37,6 +37,9 @@ export function parseArticle(
   const reservedHeadings = new Set<string>();
   const namedAnchors = new Set<string>();
   visit(clean, 'element', (node) => {
+    // Gutenberg 已提供表格容器，复用它以免出现双重滚动条。
+    const classes = node.properties.className;
+    if (classes?.includes('wp-block-table')) classes.push('argon-table-scroll');
     // 先为显式锚点预留 ID，避免前面的自动标题占用了后面的跳转目标。
     if (node.properties.id) {
       const target = headingTag.test(node.tagName) ? reservedHeadings : ids;
@@ -70,15 +73,16 @@ export function parseArticle(
 
   let hasMath = false;
   visit(clean, 'element', (node, index, parent) => {
+    const props = node.properties;
+    const classes = Array.isArray(props.className) ? props.className : [];
     if (node.tagName === 'pre' && parent && index !== undefined) {
-      const block = renderCodeBlock(node, highlightCode);
+      const marked = classes.includes('code') || classes.includes('wp-block-code');
+      const block = renderCodeBlock(node, { highlightCode, marked });
       if (block !== node) {
         parent.children[index] = block;
         return SKIP;
       }
     }
-    const props = node.properties;
-    const classes = Array.isArray(props.className) ? props.className : [];
     const displayMode = classes.includes('katex-display');
     if (node.tagName === 'span' && (displayMode || classes.includes('katex'))) {
       if (!siteConfig.posts.math) {

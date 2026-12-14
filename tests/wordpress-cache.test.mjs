@@ -1,12 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { readWordPressEnv } from '../src/config/wordpress-env.ts';
+import { readWordPressEnv, WordPressConfigError } from '../src/config/wordpress-env.ts';
 import { onRequest, WordPressUnavailable } from '../src/content-sources/wordpress/unavailable.ts';
 import { mediaSecret, wordpressOrigin as origin } from './fixtures/config.mjs';
 import { withWordPress } from './fixtures/wordpress-runner.mjs';
 
 const testBindings = { WP_ORIGIN: origin, WP_MEDIA_SECRET: mediaSecret };
+
+test('部署与运行时共用的校验只把已知配置错误标为 WordPressConfigError', () => {
+  for (const env of [
+    {}, { WP_ORIGIN: 'not-a-url' }, { WP_ORIGIN: 'http://example.invalid' },
+    { WP_ORIGIN: origin, WP_CACHE_TTL: '-1' }, { WP_ORIGIN: origin, WP_PUBLIC_WINDOW: 'abc' },
+    { WP_ORIGIN: origin, VPC_SERVICE: {} }, { WP_ORIGIN: origin, VPC_SERVICE: { fetch() {} } },
+  ]) {
+    assert.throws(() => readWordPressEnv(env), WordPressConfigError);
+  }
+  assert.equal(readWordPressEnv({ WP_ORIGIN: origin }).mediaSecret, undefined);
+});
+
+test('只校验实际读取的凭据类型，忽略未启用和被替代的旧绑定', () => {
+  const parse = (bindings) => readWordPressEnv({ WP_ORIGIN: origin, ...bindings });
+  for (const key of ['WP_ACTIVE_SECRETS', 'WP_USER', 'WP_USERNAME', 'WP_APP_PASSWORD',
+    'CF_ACCESS_CLIENT_ID', 'CF_ACCESS_CLIENT_SECRET', 'WP_MEDIA_SECRET']) {
+    assert.throws(() => parse({ [key]: { value: 'invalid-binding' } }), (error) =>
+      error instanceof WordPressConfigError && error.message.includes(key) && !error.message.includes('invalid-binding'));
+  }
+  assert.throws(() => parse({ WP_USER: 'reader', WP_PASSWORD: 42 }), WordPressConfigError);
+  const old = { WP_USERNAME: 42, WP_PASSWORD: true, WP_MEDIA_SECRET: {} };
+  const current = { WP_USER: 'reader', WP_APP_PASSWORD: 'test', WP_ACTIVE_SECRETS: 'WP_USER,WP_APP_PASSWORD' };
+  assert.deepEqual(parse({ ...old, ...current }), parse(current));
+  assert.deepEqual(parse({ ...old, WP_ACTIVE_SECRETS: 'none' }), parse({}));
+  assert.deepEqual(parse({ WP_PASSWORD: 42 }), parse({}));
+  assert.deepEqual(parse({ WP_USER: 'reader', WP_APP_PASSWORD: 'test', WP_USERNAME: 42, WP_PASSWORD: 42 }), parse(current));
+});
 
 test('正文复用默认关闭，窗口只接受非负整数秒', () => {
   const parse = (value) => readWordPressEnv({ ...testBindings, WP_PUBLIC_WINDOW: value });
@@ -29,15 +56,61 @@ function entry(id) {
   };
 }
 
-test('仅将 WordPress 复核失败转换为禁止缓存的 503', async (t) => {
+test('WordPress 复核失败转换为禁止缓存的 503，404 和普通渲染错误原样传递', async (t) => {
   t.mock.method(console, 'warn', () => {});
   const failed = await onRequest({}, async () => { throw new WordPressUnavailable('REST error'); });
   assert.equal(failed.status, 503);
   assert.equal(failed.headers.get('cache-control'), 'no-store');
+  assert.equal(failed.headers.get('retry-after'), '5');
   assert.doesNotMatch(await failed.text(), /REST error/);
   const missing = new Response(null, { status: 404 });
   assert.equal(await onRequest({}, async () => missing), missing);
   await assert.rejects(onRequest({}, async () => { throw new Error('render'); }), /render/);
+});
+
+test('缺少 Worker 绑定不影响模块导入或 robots，内容与媒体请求返回不可缓存的 503', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('配置错误不应请求源站'));
+  await withWordPress({ env: {} }, async (wp, _, routes, load) => {
+    const { onRequest } = await load('content-sources/wordpress/unavailable');
+    const { GET: robots } = await load('pages/robots.txt');
+    const { GET: media } = await load('endpoints/wordpress-media');
+    function request(path, next) {
+      const url = new URL(path, 'https://site.invalid');
+      const context = { url, request: new Request(url), locals: {}, params: {} };
+      return onRequest(context, () => next(context));
+    }
+    assert.equal((await request('/robots.txt', robots)).status, 200);
+    await assert.rejects(wp.loadIndex(), /WP_ORIGIN/);
+    for (const [path, next] of [['/', routes.getHomepageData], ['/wp-media/file', media]]) {
+      const response = await request(path, next);
+      assert.equal(response.status, 503);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.equal(response.headers.has('retry-after'), false);
+      assert.doesNotMatch(await response.text(), /WP_ORIGIN/);
+    }
+    await assert.rejects(request('/', () => { throw new Error('render'); }), /render/);
+    assert.equal(fetch.mock.callCount(), 0);
+  });
+});
+
+test('错误的媒体密钥类型返回不可缓存的 503，直连模式不读取该绑定', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('配置错误不应请求源站'));
+  await withWordPress({ env: { WP_ORIGIN: origin, WP_MEDIA_SECRET: {} } }, async (_, config, _routes, load) => {
+    const { onRequest } = await load('content-sources/wordpress/unavailable');
+    const { GET } = await load('endpoints/wordpress-media');
+    const url = new URL('https://site.invalid/wp-media/1.test/image.jpg');
+    const context = { url, request: new Request(url), params: { expires: '1', signature: 'test', path: 'image.jpg' } };
+    const response = await onRequest(context, () => GET(context));
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.has('retry-after'), false);
+    assert.doesNotMatch(await response.text(), /WP_MEDIA_SECRET/);
+    config.wordpress.media = 'direct';
+    assert.equal((await onRequest(context, () => GET(context))).status, 404);
+    assert.equal(fetch.mock.callCount(), 0);
+  });
 });
 
 function mockStorage(t) {
@@ -73,6 +146,7 @@ function mockWordPress(t) {
     assert.equal(url.origin, origin);
     if (url.pathname === '/') {
       requests.push('menu');
+      if (failures.has('menu')) return new Response(null, { status: 503 });
       return new Response('<header></header>', { headers: { 'Content-Type': 'text/html' } });
     }
     assert.match(url.pathname, /^\/wp-json\/wp\/v2\/(posts|pages)$/);
@@ -111,7 +185,7 @@ function scenario(name, run, publicWindow = 30, ttl = 60, base = '/') {
     const source = mockWordPress(t);
     const env = { ...testBindings, WP_PUBLIC_WINDOW: String(publicWindow), WP_CACHE_TTL: String(ttl) };
 
-    await withWordPress({ base, env }, (wp, config, routes) => run(wp, { ...source, advance, config, routes }));
+    await withWordPress({ base, env }, (wp, config, routes) => run(wp, { ...source, advance, config, routes, t }));
   });
 }
 
@@ -130,6 +204,46 @@ async function searchIndex(routes) {
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   return response.json();
 }
+
+for (const navigation of ['local', 'source']) {
+  scenario(`WordPress 菜单模式 ${navigation} 使用本地菜单时跳过撤稿和不存在的词条`, async (_, state) => {
+    const { config, routes, failures, requests, t } = state;
+    t.mock.method(console, 'warn', () => {});
+    failures.add('menu');
+    config.wordpress.navigation = navigation;
+    config.navbar.menus = [{ label: '撤稿', post: 'wp/99' }, { label: '文章', post: 'wp/1' }];
+    config.leftbar.menus = [{ label: '旧分类', category: 'missing' }, { label: '旧标签', tag: 'missing' }];
+    const { sidebar, posts } = await routes.getHomepageData();
+    assert.equal(requests.includes('menu'), navigation === 'source');
+    assert.deepEqual(sidebar.menus.navbar.map((item) => item.href), [posts.find((item) => item.id === '1').href]);
+    assert.deepEqual(sidebar.menus.leftbar, []);
+  });
+}
+
+scenario('独立页面避开中间件拦截的资源路径，目录、搜索和正文链接一致', async (wp, { pages, posts, routes }) => {
+  const assets = ['wp-media', '_astro', 'wp-content', 'wp-includes', 'feed.xml', 'photo.jpg'];
+  const valid = ['page', 'pages', 'categories', 'tags', 'pagefind', '_argon'];
+  pages.length = 0;
+  for (const slug of [...assets, ...valid]) {
+    pages.push({ ...entry(11 + pages.length), slug, link: origin + '/' + slug + '/' });
+  }
+  const expected = pages.map(({ slug, id }) => assets.includes(slug) ? '/pages/' + id : '/' + slug);
+  const index = await wp.loadIndex();
+  assert.deepEqual(index.pages.map((page) => page.href), expected);
+  for (const path of expected) {
+    const url = new URL(path, 'https://site.invalid');
+    const response = await onRequest(
+      { url, request: new Request(url), routePattern: '/[...page]' }, () => new Response('ok'),
+    );
+    assert.equal(response.status, 200, path);
+  }
+  assert.deepEqual((await routes.getSitemapData()).pages.map((page) => page.href), expected);
+  assert.deepEqual((await searchIndex(routes)).filter((item) => item.type === 'page').map((item) => item.href), expected);
+  assert.equal((await routes.getPageDetail('/pages/11', {})).page.title, pages[0].title.rendered);
+  posts[0].content.rendered = '<a href="/wp-media/">关于</a>';
+  const detail = await routes.getPostDetail(index.posts[0].href, {});
+  assert.match(detail.body.html, /href="\/pages\/11"/);
+}, 0);
 
 scenario('子路径下搜索结果可以直接进入动态文章、独立页、分类和归档，内部目录保留逻辑路径', async (_, { routes, posts }) => {
   posts[0]._embedded = embeddedPost();
@@ -376,20 +490,17 @@ scenario('源站摘要丢失剧透标记时，从可见正文提取摘要', asyn
   assert.deepEqual(search.map((post) => post.plainText), expected);
 });
 
-scenario('详情核验时撤稿或设密，未命中结果仅返回重试后的目录', async (wp, { posts, pages, requests, routes }) => {
+scenario('详情核验时撤稿或设密，重试后返回未命中，不携带路由目录', async (wp, { posts, pages, requests, routes }) => {
   const index = await wp.loadIndex();
   posts[0].status = 'draft';
   const post = await routes.getPostDetail(index.posts[0].href, {});
-  assert.equal(post.found, false);
-  assert.deepEqual(post.routes.posts.map((item) => item.id), ['2', '3']);
+  assert.deepEqual(post, { found: false });
   pages[0].content.protected = true;
   const page = await routes.getPageDetail(index.pages[0].href, {});
-  assert.equal(page.found, false);
-  assert.deepEqual(page.routes.pages.map((item) => item.id), ['12']);
+  assert.deepEqual(page, { found: false });
   requests.length = 0;
   const unmatched = await routes.getPageDetail('/other/no-match', {});
-  assert.equal(unmatched.found, false);
-  assert.equal(unmatched.routes, undefined);
+  assert.deepEqual(unmatched, { found: false });
   assert.deepEqual(requests, []);
 });
 

@@ -3,10 +3,11 @@ import type { Element } from 'hast';
 
 import { visibleText } from '../pipeline/hast';
 import {
-  renderCheckboxHast, renderLabelHast, renderProgressbarHast, renderTabHast, renderTimelineItem,
+  renderCheckboxHast, renderHiddenHast, renderLabelHast, renderProgressbarHast, renderTabHast, renderTimelineItem,
 } from '../pipeline/shortcodes/renderers';
 
 type Component =
+  | { kind: 'hidden' }
   | { kind: 'label'; color: string; shape: string }
   | { kind: 'checkbox'; checked: string; inline: string }
   | { kind: 'progress'; progress: string; color: string }
@@ -79,6 +80,7 @@ function progressBar(node: Element): Component | undefined {
 /** 只识别结构明确的组件。保留下来的富文本仍在 children 内，参与整棵树的清洗。 */
 export function identifyComponent(node: Element): Component | undefined {
   const classes = node.properties.className;
+  if (node.tagName === 'argon-hidden' || classes?.includes('argon-hidden-text')) return { kind: 'hidden' };
   if (!classes?.length) return;
   if (node.tagName === 'span' && classes.includes('badge')) {
     const color = classes.find((name) => /^badge-(primary|success|danger|warning|info)$/.test(name));
@@ -101,6 +103,12 @@ export function identifyComponent(node: Element): Component | undefined {
 export function renderComponent(node: Element, component: Component) {
   const content = node.children;
   switch (component.kind) {
+    case 'hidden': {
+      // 在摘要、检索、首图和短代码处理前统一遮罩，以免隐藏内容被提升到正文。
+      const { className, title } = node.properties;
+      const background = className?.includes('argon-hidden-background') || className?.includes('argon-hidden-text-background');
+      return renderHiddenHast({ type: background ? 'background' : 'blur', tip: title ?? '' }, content);
+    }
     case 'label': return renderLabelHast(component, content);
     case 'checkbox': return renderCheckboxHast(component, content);
     case 'progress': return renderProgressbarHast(component, content);

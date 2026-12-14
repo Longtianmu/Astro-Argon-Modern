@@ -116,7 +116,7 @@ test('WordPress 文章换网址后沿用永久 ID，正文继续按数字 ID 回
 
 test('使用本地菜单时只读取文章和页面，不请求 WordPress 菜单', async (t) => {
   const { wp, requests } = await setup(t, 60, 'local');
-  await wp.loadIndex();
+  assert.equal((await wp.loadIndex()).menus, undefined);
   assert.deepEqual(requests.sort(), ['metadata', 'pages']);
 });
 
@@ -167,7 +167,7 @@ for (const resource of ['menu', 'pages']) {
     const first = await wp.loadIndex();
     assert.equal(first.posts.length, 4);
     if (resource === 'pages') assert.equal(first.pages, undefined);
-    else assert.deepEqual(first.menus.navbar, []);
+    else assert.equal(first.menus, undefined);
     assert.deepEqual(requests.splice(0).sort(), ['menu', 'metadata', 'pages']);
     await wp.loadIndex();
     assert.deepEqual(requests, []);

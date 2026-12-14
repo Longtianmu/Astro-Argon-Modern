@@ -1,25 +1,26 @@
 /** 对接 WordPress REST API：索引阶段仅拉取元数据，列表卡片和详情页再按 ID 批量获取正文。 */
 import siteConfig from '@/config';
-import { displayTitle } from '@/utils/text';
 import { pageHref } from '@/routes';
 import { decodeSegment } from '@/utils/url';
 
 import { wordpressArticleId } from '@/utils/article-id';
-import { hasCover, postOptions } from '../display';
+import { displayTitle, hasCover, postOptions } from '../display';
 import { firstArticleImage } from '../pipeline/hast';
 import { ContentUnavailable } from '../errors';
 import { resolvePosts } from '../taxonomy';
 import { searchCard } from '../post-meta';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost, TaxonomyRef } from '../types';
-import { bindSnapshot, loadBodies, loadPageBody, pageSize, type Snapshot, type WordPressContent } from './bodies';
-import { indexTtl, invalidateMetadata, readCache, reuseBodies, writeCache } from './cache';
-import { requestPublished } from './client';
-import { mediaUrl } from './links';
+import { bindSnapshot, loadBodies, loadPageBody, type Snapshot, type WordPressContent } from './bodies';
+import { invalidateMetadata, readCache, writeCache } from './cache';
+import { pageSize, requestPublished } from './client';
+import { isAssetPath, mediaUrl } from './links';
 import { featuredImage } from './media';
 import { loadMenuDocument, resolveMenus } from './navigation';
+import { plainText } from './plain-text';
 import { mediaProxy } from './proxy';
+import { getRuntime } from './runtime';
 import { loadTerms, type WordPressTerm } from './terms';
-import { articleTree, parsePreview, plainText, renderedExcerpt, searchFields, type ArticleInfo } from './text';
+import { articleTree, parsePreview, renderedExcerpt, searchFields, type ArticleInfo } from './text';
 
 type SearchTexts = Record<string, ReturnType<typeof searchFields>>;
 
@@ -115,7 +116,7 @@ function samePostMetadata(previous: PostItem, current: PostItem) {
 }
 
 export async function loadPosts(includeBody: boolean, retry = true): Promise<PostItem[]> {
-  if (includeBody && reuseBodies) return searchFromIndex();
+  if (includeBody && getRuntime().reuseBodies) return searchFromIndex();
   // 严格模式下每次搜索都重新校验公开状态，后续只拉取新增或有修改的正文。
   const cached = includeBody ? await readCache<SearchTexts>('search') : undefined;
   const fields = 'id,slug,link,date_gmt,modified_gmt,title,excerpt,sticky,categories,tags,featured_media,_links,_embedded';
@@ -194,11 +195,13 @@ async function searchFromIndex(retry = true): Promise<PostItem[]> {
 type PageRoute = { id: number; slug: string; link: string; parent: number };
 function pageRoute({ id, slug, link, parent }: PageRoute) {
   const url = new URL(link);
+  const segment = encodeURIComponent(decodeSegment(slug));
   return {
     id: String(id),
     sourceUrl: link,
     frontPage: siteConfig.wordpress.homepage === 'source' && url.pathname === '/' && !url.search,
-    href: pageHref(encodeURIComponent(decodeSegment(slug)), String(id), Boolean(parent)),
+    // 与中间件共用判定，避免把页面分配到会直接返回 404 的资源路径。
+    href: pageHref(segment, String(id), Boolean(parent) || isAssetPath('/' + segment)),
   };
 }
 
@@ -235,7 +238,7 @@ async function loadPages(): Promise<PageItem[]> {
 
 /** 订阅和站点地图默认重新核对公开目录，不读菜单，也不让独立页故障影响订阅。 */
 export async function loadPublicationIndex(includePages: boolean): Promise<ContentRoutes> {
-  if (reuseBodies) return loadIndex();
+  if (getRuntime().reuseBodies) return loadIndex();
   const [posts, pages] = await Promise.all([loadPosts(false), includePages ? loadPages() : undefined]);
   return { posts, pages };
 }
@@ -244,6 +247,7 @@ export async function loadPublicationIndex(includePages: boolean): Promise<Conte
 type CachedIndex = ContentIndex & Snapshot & { retryAfter?: number };
 
 export async function loadIndex(): Promise<CachedIndex> {
+  const { indexTtl, reuseBodies } = getRuntime();
   const stored = await readCache<CachedIndex>('metadata');
   const started = Date.now();
   const cached = stored && started < stored.expiresAt ? stored : undefined;
@@ -261,7 +265,7 @@ export async function loadIndex(): Promise<CachedIndex> {
     useSourceMenu ? loadMenuDocument() : undefined,
   ]);
   const index: CachedIndex = {
-    posts, pages, menus: resolveMenus(document, posts, pages ?? []),
+    posts, pages, menus: document && resolveMenus(document, posts, pages ?? []),
     generation: cached?.generation ?? (reuseBodies ? crypto.randomUUID() : ''),
     expiresAt: cached?.expiresAt ?? started + indexTtl * 1000,
   };

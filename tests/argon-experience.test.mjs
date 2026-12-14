@@ -4,8 +4,8 @@ import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { runnerImport } from 'vite';
 import rehypeRaw from 'rehype-raw';
 
-import { announcementSides, brandVisibility, masonryColumns } from '../src/utils/layout.js';
-import { isNightTime } from '../src/utils/color.js';
+import { announcementSettings, brandVisibility, masonryColumns } from '../src/utils/layout.js';
+import { isNightTime } from '../src/utils/appearance.js';
 import { spaceCjk } from '../src/scripts/features/reading.ts';
 import { paginationItems } from '../src/utils/pagination.ts';
 import { formatPhpDate } from '../src/utils/date.ts';
@@ -34,6 +34,13 @@ test('配置器与页面共用品牌显隐、公告位置和跨午夜的定时�
   assert.deepEqual(brandVisibility('auto', '/logo.svg'), { showLogo: true, showText: false });
   assert.deepEqual(brandVisibility('none', '/logo.svg'), { showLogo: false, showText: false });
   assert.deepEqual(brandVisibility('both', '/logo.svg'), { showLogo: true, showText: true });
+  function announcementSides(showAnnouncement, announcementPosition) {
+    const rightbar = { showAnnouncement, announcementPosition, announcement: { title: '公告' } };
+    const { left, right, title, position } = announcementSettings({ rightbar });
+    assert.equal(title, '公告');
+    assert.equal(position, announcementPosition);
+    return { left, right };
+  }
   assert.deepEqual(announcementSides(true, 'auto'), { left: true, right: true });
   assert.deepEqual(announcementSides(true, 'right'), { left: false, right: true });
   assert.deepEqual(announcementSides(true, 'left'), { left: true, right: false });
@@ -143,11 +150,11 @@ test('手写 HTML 与围栏代码各包装一次，保留纯 pre、禁用标记�
     '![远处](/b.jpg)',
     '<img src="/now.jpg" loading="eager">',
   ].join('\n\n'));
-  assert.equal(code.match(/<figure class="argon-codeblock wrap-lines"/g)?.length, 4);
+  assert.equal(code.match(/<figure class="argon-codeblock wrap-lines"/g)?.length, 3);
   assert.doesNotMatch(code, /data-wrap-mobile/);
-  assert.equal(code.match(/data-code-lang="TEXT"/g)?.length, 2);
-  assert.equal(code.match(/data-code-action=/g)?.length, 20);
-  assert.match(code, /<pre[^>]*id="old"/);
+  assert.equal(code.match(/data-code-lang="TEXT"/g)?.length, 1);
+  assert.equal(code.match(/data-code-action=/g)?.length, 15);
+  assert.match(code, /<pre class="code" id="old">one\ntwo<\/pre>/);
   assert.match(code, /<pre>保留缩进<\/pre>/);
   assert.match(code, /<pre class="code no-hljs">忽略<\/pre>/);
   assert.match(code, /width="200" height="120" loading="lazy"/);

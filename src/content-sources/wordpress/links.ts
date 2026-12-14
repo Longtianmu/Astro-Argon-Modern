@@ -1,11 +1,10 @@
-/** 菜单、正文与旧地址跳转共用公开路由映射。媒体转换只用于正文和菜单。 */
+/** 将 WordPress 正文和菜单中的链接转换为本站路由或媒体地址。 */
 import siteConfig from '../../config/index.ts';
 import { dateHref } from '../archives.ts';
-import { archiveHref } from '../../routes.ts';
+import { archiveHref, uncategorizedSlug } from '../../routes.ts';
 import { normalizePath, parseHttpUrl, routeHref, tryParseUrl, withBase } from '../../utils/url.ts';
 
-import { ContentUnavailable } from '../errors.ts';
-import type { ContentRoutes, PageItem, PostItem } from '../types';
+import type { PageItem, PostItem } from '../types';
 
 export interface MediaProxy {
   origin: URL;
@@ -69,7 +68,7 @@ function routeMap(posts: PostItem[], pages: PageItem[], base: URL, proxy?: Media
 function previousPost(match: RegExpExecArray, posts: PostItem[]) {
   const [path, category, date, slug] = match;
   const matches = posts.filter((post) => post.dateSegment === date && post.slug === slug &&
-    (category === '未分类' || post.categories.some((term) => term.slug === category)));
+    (category === uncategorizedSlug || post.categories.some((term) => term.slug === category)));
   if (matches.length === 1) return matches[0].href;
   return matches.find((post) => normalizePath(post.href) === path)?.href;
 }
@@ -185,43 +184,12 @@ export function wordpressLinks(posts: PostItem[], pages: PageItem[], base: URL, 
     return withBase(url.pathname + url.search + url.hash);
   }
 
-  function redirect(url: URL) {
-    // HTTP 不会发送片段标识。Location 不加片段，浏览器会沿用原来的锚点。
-    const mapped = route(new URL(url), true);
-    if (!mapped?.startsWith('/') || mapped.startsWith('//')) return;
-    const target = new URL(mapped, url);
-    if (target.origin !== url.origin) return;
-    if (normalizePath(target.pathname) === normalizePath(url.pathname) && target.search === url.search) return;
-    return target.pathname + target.search;
-  }
-
-  return { href, redirect, media: (src: string) => mediaUrl(src, base, proxy) };
+  return { href, media: (src: string) => mediaUrl(src, base, proxy) };
 }
 
 export function isAssetPath(path: string) {
-  // WordPress 搜索词本身可以是文件名，例如 /search/Node.js。
-  if (path.startsWith('/search/')) return false;
   return /^\/(?:_astro|wp-media|wp-content|wp-includes)(?:\/|$)/.test(path) ||
     /\.(?:css|js|map|json|ico|txt|xml|woff2?)$/i.test(path) || filePath.test(path);
-}
-
-/** 只处理旧站普通查询入口，或 Astro 没有找到页面的路径。 */
-export async function legacyRequest(url: URL, load: () => Promise<ContentRoutes>) {
-  if (!isPublicPath(url)) return;
-  const path = normalizePath(url.pathname);
-  if (path === '/') {
-    if (!queryAliases.some((name) => url.searchParams.has(name))) {
-      if (!['s', 'm', 'year', 'paged'].some((name) => url.searchParams.has(name))) return;
-      return wordpressLinks([], [], url).redirect(url);
-    }
-  } else if (path === '/404' || isAssetPath(path)) return;
-  const { posts, pages } = await load();
-  if (!pages && path === '/' && url.searchParams.has('page_id')) {
-    throw new ContentUnavailable('暂时无法读取独立页面目录。');
-  }
-  const target = wordpressLinks(posts, pages ?? [], url).redirect(url);
-  // 明确指定了文章或分类却未命中时不能用首页替代。
-  return !target && path === '/' ? null : target;
 }
 
 export type WordPressLinks = ReturnType<typeof wordpressLinks>;

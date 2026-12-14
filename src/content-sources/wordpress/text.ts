@@ -1,6 +1,5 @@
 /** 列表、搜索和详情从同一棵清洗后的正文树提取文本。 */
 import type { Root } from 'hast';
-import { fromHtml } from 'hast-util-from-html';
 import { toText } from 'hast-util-to-text';
 import { EXIT, SKIP, visit } from 'unist-util-visit';
 
@@ -33,11 +32,6 @@ export function articleTree(html: string, dates: PostDates): Root {
   if (hasComponents) renderPreparedComponents(clean);
   if (hasReferences || html.includes('[')) expandShortcodes(clean, dates);
   return clean;
-}
-
-export function plainText(html: string): string {
-  const text = /[<&]/.test(html) ? toText(fromHtml(html, { fragment: true })) : html;
-  return text.replace(/\s+/g, ' ').trim();
 }
 
 const moreMarker = /\s*[\[【]\s*(?:…+|\.{3,})\s*[\]】]$/;
