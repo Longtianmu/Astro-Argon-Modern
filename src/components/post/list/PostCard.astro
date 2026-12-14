@@ -9,29 +9,28 @@ import PostHeader from '../PostHeader.astro';
 import PostMeta from '../PostMeta.astro';
 import PostTags from '../PostTags.astro';
 
-interface Props {
-  post: PostItem;
-  eager: boolean;
-}
+// 搜索页只输出一份惰性模板，逐篇选项由命中项决定。
+type Props = { post: PostItem; eager: boolean; template?: false } |
+  { template: true; post?: never; eager?: never };
 
-const { post, eager } = Astro.props;
-const options = postOptions(post);
+const { post, eager = false, template } = Astro.props;
+const options = postOptions(post ?? {});
 const { showExcerpt, excerptLines, showListTags, cardStyle } = options;
-const separateImage = cardStyle !== 'overlay' && hasCover(options.cover, false) && post.cover;
+const separateImage = cardStyle !== 'overlay' && hasCover(options.cover, false) ? post?.cover : undefined;
 ---
 
 <article class="post post-card argon-card flex scroll-mt-20 flex-col" data-post-card data-style={cardStyle}>
-  {separateImage && (
-    <a class="list-cover" href={routeHref(post.href)} tabindex="-1" aria-hidden="true">
-      <PostCover src={separateImage} srcset={post.coverSrcset} eager={eager} />
+  {(template || separateImage) && (
+    <a class="list-cover" href={post && routeHref(post.href)} tabindex="-1" aria-hidden="true">
+      <PostCover src={separateImage} srcset={post?.coverSrcset} eager={eager} />
     </a>
   )}
   <PostHeader post={post} eager={eager} />
-  {showExcerpt && post.excerpt && (
+  {(template || (showExcerpt && post?.excerpt)) && (
     <p class="post-content flex-1">
-      {excerptLines ? <span class="excerpt" style={`-webkit-line-clamp: ${excerptLines}`}>{post.excerpt}</span> : post.excerpt}
+      {template || excerptLines ? <span class="excerpt" style={post && `-webkit-line-clamp: ${excerptLines}`}>{post?.excerpt}</span> : post?.excerpt}
     </p>
   )}
-  {cardStyle === 'side' && <PostMeta post={post} options={options} />}
-  {showListTags && <PostTags tags={post.tags} />}
+  {post && cardStyle === 'side' && <PostMeta post={post} options={options} />}
+  {(template || showListTags) && <PostTags tags={post?.tags} />}
 </article>

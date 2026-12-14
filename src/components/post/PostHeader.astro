@@ -8,32 +8,32 @@ import PostCover from './PostCover.astro';
 import PostMeta from './PostMeta.astro';
 
 interface Props {
-  post: HeadingItem & { excerpt?: string };
+  post: (HeadingItem & { excerpt?: string }) | undefined;
   page?: boolean;
   detail?: boolean;
   eager?: boolean;
 }
 
 const { post, detail = false, eager = detail } = Astro.props;
-const options = Astro.props.page ? pageOptions(post.display) : postOptions(post);
+const options = Astro.props.page ? pageOptions(post?.display) : postOptions(post ?? {});
 const overlay = detail ? options.coverPosition === 'card' || siteConfig.banner.size === 'hide' : options.cardStyle === 'overlay';
-const image = overlay && hasCover(options.cover, detail) ? post.cover : undefined;
-const searchCover = detail && hasCover(options.cover, Boolean(Astro.props.page)) && post.cover;
+const image = overlay && hasCover(options.cover, detail) ? post?.cover : undefined;
+const searchCover = detail && hasCover(options.cover, Boolean(Astro.props.page)) && post?.cover;
 ---
 
 <header class:list={['post-header', { 'has-cover': image }]}>
-  {detail && !import.meta.env.WORDPRESS && <span hidden data-pagefind-meta="card[data-card]" data-card={encodeURIComponent(JSON.stringify(searchCard(post, Astro.props.page)))} />}
-  {detail && !import.meta.env.WORDPRESS && options.showExcerpt && post.excerpt && (
+  {post && detail && !import.meta.env.WORDPRESS && <span hidden data-pagefind-meta="card[data-card]" data-card={encodeURIComponent(JSON.stringify(searchCard(post, Astro.props.page)))} />}
+  {post && detail && !import.meta.env.WORDPRESS && options.showExcerpt && post.excerpt && (
     <span hidden data-pagefind-meta="summary[data-summary]" data-summary={encodeURIComponent(post.excerpt)} />
   )}
   {searchCover && <span hidden data-pagefind-meta="cover[data-src]" data-src={searchCover} />}
-  {image && <PostCover src={image} srcset={post.coverSrcset} overlay eager={eager} />}
+  {(!post || image) && <PostCover src={image} srcset={post?.coverSrcset} overlay eager={eager} />}
   <div class="post-heading">
-    {detail ? (
+    {detail && post ? (
       <h1 class="post-title" data-pagefind-meta="title"><a href={routeHref(post.href)}>{post.title}</a></h1>
     ) : (
-      <h2 class="post-title"><a href={routeHref(post.href)}><span>{post.title}</span></a></h2>
+      <h2 class="post-title"><a href={post && routeHref(post.href)}><span>{post?.title}</span></a></h2>
     )}
-    {(detail || options.cardStyle !== 'side') && <PostMeta post={post} detail={detail} options={options} />}
+    {(!post || detail || options.cardStyle !== 'side') && <PostMeta post={post} detail={detail} options={options} />}
   </div>
 </header>

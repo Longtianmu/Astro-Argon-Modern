@@ -9,6 +9,12 @@ import { pageOptions, postOptions, type HeadingItem } from './display';
 import type { SearchCard } from './types';
 export type { SearchCard } from './types';
 
+// 列表、详情和搜索模板共用图标，索引保留图标名以兼容既有消费者。
+export const metaIcons = {
+  published: 'clock-o', updated: 'history', author: 'user-circle-o', categories: 'bookmark-o',
+  words: 'file-word-o', reading: 'hourglass-end',
+} satisfies Record<SearchCard['visible'][number]['id'], string>;
+
 export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptions>, detail = false) {
   const { categories } = post;
   // WordPress 返回空日期时只省略该字段，避免整组独立页退出搜索。
@@ -34,14 +40,13 @@ export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptio
 
   const fields = {
     published: options.showPublished && publishedAt && {
-      icon: 'clock-o', text: formatPhpDate(publishedAt, format + ' G:i'),
+      text: formatPhpDate(publishedAt, format + ' G:i'),
     },
-    updated: updated && updatedAt && { icon: 'history', text: t('更新于 {date}', { date: formatPhpDate(updatedAt, format) }) },
-    author: options.showAuthor && { icon: 'user-circle-o', text: author },
-    categories: options.showCategories && categories?.length && { icon: 'bookmark-o', text: '' },
-    words: !hideRow && options.showWordCount && metrics && { icon: 'file-word-o', text: quantity(metrics.wordCount, '字') },
+    updated: updated && updatedAt && { text: t('更新于 {date}', { date: formatPhpDate(updatedAt, format) }) },
+    author: options.showAuthor && { text: author },
+    categories: options.showCategories && categories?.length && { text: '' },
+    words: !hideRow && options.showWordCount && metrics && { text: quantity(metrics.wordCount, '字') },
     reading: options.showReadingTime && metrics && !post.metrics?.hideReadingTime && {
-      icon: 'hourglass-end',
       text: formatReadingTime(metrics.readingMinutes),
     },
   };
@@ -51,7 +56,7 @@ export function postMeta(post: HeadingItem, options: ReturnType<typeof postOptio
     if (!field) return [];
     const links = id === 'categories' ? categories?.map(({ name, href }) => ({ name, href: routeHref(href) }))
       : id === 'author' && options.authorArchive && post.categories ? [{ name: author, href: routeHref(authorHref(author)) }] : undefined;
-    return [{ ...field, id, links }];
+    return [{ ...field, id, icon: metaIcons[id], links }];
   });
   // 默认排序下，字数与预计时长单独一行。自定义排序时让信息按可用宽度换行。
   const split = options.metaOrder.slice(-2).join() === 'words,reading'

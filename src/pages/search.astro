@@ -6,6 +6,7 @@ import { getHomepageData } from '@/content-sources';
 
 import { t } from '@/utils/i18n';
 import Pagination from '@/components/post/list/Pagination.astro';
+import PostCard from '@/components/post/list/PostCard.astro';
 import PostList from '@/components/post/list/PostList.astro';
 import PageLayout from '@/layouts/PageLayout.astro';
 import Icon from '@/components/ui/Icon.astro';
@@ -58,11 +59,7 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
   <section id="argon-search-page" data-page-size={siteConfig.pagination.pageSize} aria-label={t('站内搜索')} data-use-pagefind={usePagefind || undefined}>
     <PostList search />
     <template id="search-pagination"><Pagination template /></template>
-    <template id="search-icons">
-      {['clock-o', 'history', 'user-circle-o', 'bookmark-o', 'file-word-o', 'hourglass-end', 'thumb-tack', 'tags'].map((icon) => (
-        <span data-icon={icon}><Icon name={'fa fa-' + icon} class={icon === 'tags' ? 'h-4 w-4' : 'h-3.5 w-3.5'} /></span>
-      ))}
-    </template>
+    <template id="search-card"><PostCard template /></template>
 
     <article id="argon-search-empty" class="no-results post argon-card" hidden>
       <header class="post-header">

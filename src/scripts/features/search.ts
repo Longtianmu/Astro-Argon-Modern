@@ -210,122 +210,97 @@ async function searchWithFallback(query: string, type: string): Promise<SearchRe
   return matched;
 }
 
-function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) {
-  const element = document.createElement(tag);
-  element.className = className;
-  if (text) element.textContent = text;
-  return element;
-}
-
-function addIcon(parent: HTMLElement, icon: string) {
-  const template = byId<HTMLTemplateElement>('search-icons');
-  const image = template?.content.querySelector('[data-icon="' + CSS.escape(icon) + '"] svg');
-  if (image) parent.append(image.cloneNode(true));
-}
-
-function linkTo(href: string, name = '') {
-  const link = node('a', 'transition-colors', name);
+function setHref(link: HTMLAnchorElement, href: string) {
   const url = parseHttpUrl(href, location.href);
   if (url) link.href = url.href;
-  return link;
 }
 
-function addMeta(group: HTMLElement, card: SearchResultItem['card']) {
-  if (!card || (!card.pinned && !card.visible.length)) return;
-  const meta = node('div', 'post-meta flex flex-wrap items-center justify-center gap-x-2');
-  if (card.simpleMeta && !card.pinned && card.split === 0) meta.classList.add('post-meta-only-reading');
-  if (card.pinned) {
-    const sticky = node('span', 'post-meta-detail post-meta-detail-sticky inline-flex items-center gap-1 font-semibold text-[#fb6340]');
-    addIcon(sticky, 'thumb-tack');
-    sticky.append(t('置顶'));
-    meta.append(sticky);
-  }
-  card.visible.forEach(({ id, text, icon, links }, index) => {
-    if (index || card.pinned) {
-      const separator = index === card.split ? node('span', 'basis-full') : node('span', 'post-meta-divider opacity-50', '|');
-      separator.setAttribute('aria-hidden', 'true');
-      meta.append(separator);
-    }
-    const field = node('span', 'post-meta-detail inline-flex flex-wrap items-center gap-1');
-    field.classList.add('post-meta-detail-' + (id === 'published' ? 'time' : id));
-    addIcon(field, icon);
-    if (links) {
+/** 字段、分隔符和图标来自 PostMeta。索引只决定可见内容和顺序。 */
+function fillMeta(meta: HTMLElement, card: SearchResultItem['card']) {
+  if (!card || (!card.pinned && !card.visible.length)) return meta.remove();
+  const fields = new Map(Array.from(meta.querySelectorAll<HTMLElement>('[data-field]'), (field) => [field.dataset.field, field]));
+  const divider = meta.querySelector('.post-meta-divider')!;
+  const lineBreak = meta.querySelector('.basis-full')!;
+  const sticky = meta.querySelector('.post-meta-detail-sticky')!;
+  meta.replaceChildren();
+  meta.classList.toggle('post-meta-only-reading', card.simpleMeta && !card.pinned && card.split === 0);
+  if (card.pinned) meta.append(sticky);
+  card.visible.forEach(({ id, text, links }, index) => {
+    const field = fields.get(id);
+    if (!field) return;
+    if (meta.childElementCount) meta.append((index === card.split ? lineBreak : divider).cloneNode(true));
+    const anchor = field.querySelector('a');
+    anchor?.remove();
+    if (anchor && links) {
       links.forEach(({ href, name }, i) => {
         if (i) field.append(',');
-        field.append(linkTo(href, name));
+        const link = anchor.cloneNode(false) as HTMLAnchorElement;
+        setHref(link, href);
+        link.textContent = name;
+        field.append(link);
       });
     } else if (id === 'published') {
-      const time = node('time', '', text);
-      time.dateTime = card.date ?? '';
-      time.title = card.dateTitle ?? '';
-      field.append(time);
+      const time = field.querySelector('time')!;
+      if (card.date) time.dateTime = card.date;
+      if (card.dateTitle) time.title = card.dateTitle;
+      time.textContent = text;
     } else field.append(text);
     meta.append(field);
   });
-  group.append(meta);
 }
 
-/** 只从本地模板复制图标，命中内容按文本和 mark 节点写入。 */
+/** 只克隆本站卡片模板，命中内容按文本和 mark 节点写入。 */
 function buildResultCard(item: SearchResultItem): HTMLElement {
   const { card } = item;
   const style = card?.cardStyle ?? 'overlay';
-  const article = node('article', 'post post-card argon-card flex scroll-mt-20 flex-col');
-  article.dataset.postCard = '';
+  const template = byId<HTMLTemplateElement>('search-card')!;
+  const article = template.content.querySelector('article')!.cloneNode(true) as HTMLElement;
   article.dataset.style = style;
-  const header = node('header', 'post-header');
+  const header = article.querySelector('header')!;
   const cover = item.cover && parseHttpUrl(item.cover, location.href);
-  if (cover) {
-    const image = new Image();
-    image.alt = '';
-    image.loading = 'lazy';
-    image.decoding = 'async';
-    image.src = cover.href;
-    if (style === 'overlay') {
-      image.className = 'post-thumbnail';
-      header.classList.add('has-cover');
-      header.append(image);
-    } else {
-      const coverLink = linkTo(item.url);
-      coverLink.className = 'list-cover';
-      coverLink.tabIndex = -1;
-      coverLink.setAttribute('aria-hidden', 'true');
-      coverLink.append(image);
-      article.append(coverLink);
-    }
-  }
-  const group = node('div', 'post-heading');
-  const heading = node('h2', 'post-title');
-  const link = linkTo(item.url);
-  const title = node('span', '');
+  const separate = article.querySelector<HTMLAnchorElement>('.list-cover')!;
+  const overlay = header.querySelector<HTMLImageElement>('.post-thumbnail')!;
+  if (cover && style === 'overlay') {
+    overlay.src = cover.href;
+    header.classList.add('has-cover');
+  } else overlay.remove();
+  if (cover && style !== 'overlay') {
+    setHref(separate, item.url);
+    separate.querySelector('img')!.src = cover.href;
+  } else separate.remove();
+
+  const link = header.querySelector<HTMLAnchorElement>('.post-title a')!;
+  setHref(link, item.url);
+  const title = link.querySelector('span')!;
   const highlight = item.titleHighlight ?? item.highlight;
   if (highlight) appendSnippet(title, { ...item, excerpt: item.title || item.url, highlight });
   else title.textContent = item.title || item.url;
-  link.append(title);
-  heading.append(link);
-  group.append(heading);
-  if (style !== 'side') addMeta(group, card);
-  header.append(group);
-  article.append(header);
-  if (card?.showExcerpt !== false && item.excerpt) {
-    const body = node('p', 'post-content flex-1');
-    if (card?.excerptLines) {
-      const excerpt = node('span', 'excerpt');
-      excerpt.style.webkitLineClamp = String(card.excerptLines);
-      appendSnippet(excerpt, item);
-      body.append(excerpt);
-    } else appendSnippet(body, item);
-    article.append(body);
+
+  const body = article.querySelector<HTMLElement>('.post-content')!;
+  const meta = header.querySelector<HTMLElement>('.post-meta')!;
+  if (style === 'side') body.after(meta);
+  fillMeta(meta, card);
+  if (card?.showExcerpt === false || !item.excerpt) body.remove();
+  else if (card?.excerptLines) {
+    const excerpt = body.querySelector<HTMLElement>('.excerpt')!;
+    excerpt.style.webkitLineClamp = String(card.excerptLines);
+    appendSnippet(excerpt, item);
+  } else {
+    body.replaceChildren();
+    appendSnippet(body, item);
   }
-  if (style === 'side') addMeta(article, card);
-  if (card?.tags?.length) {
-    const tags = node('div', 'post-tags flex flex-wrap items-center gap-2');
-    addIcon(tags, 'tags');
+
+  const tags = article.querySelector<HTMLElement>('.post-tags')!;
+  if (!card?.tags?.length) tags.remove();
+  else {
+    const anchor = tags.querySelector('a')!;
+    anchor.remove();
     for (const { name, href } of card.tags) {
-      const tag = linkTo(href, name);
-      tag.rel = 'tag';
+      const tag = anchor.cloneNode(false) as HTMLAnchorElement;
+      setHref(tag, href);
+      tag.textContent = name;
       tags.append(tag);
     }
-    article.append(tags);
   }
   return article;
 }
@@ -436,7 +411,10 @@ async function executeSearchPageQuery(
   } catch {
     if (requestId !== activeRequestId) return;
     summary.textContent = t('搜索服务暂时不可用，请刷新页面后重试');
-    results.replaceChildren(node('p', 'argon-card p-6 text-center', t('无法加载站内搜索索引，请检查网络连接或稍后重试。')));
+    const error = document.createElement('p');
+    error.className = 'argon-card p-6 text-center';
+    error.textContent = t('无法加载站内搜索索引，请检查网络连接或稍后重试。');
+    results.replaceChildren(error);
   }
 }
 

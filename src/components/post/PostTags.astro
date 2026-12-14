@@ -5,12 +5,12 @@ import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 interface Props {
-  tags: TaxonomyRef[];
+  tags: TaxonomyRef[] | undefined;
   detail?: boolean;
 }
 
 // Pagefind 默认跳过 footer，使用可索引的容器让可见标签直接参与搜索。
-const { tags, detail = false } = Astro.props;
+const { tags = [undefined], detail = false } = Astro.props;
 ---
 
 {tags.length > 0 && (
@@ -19,11 +19,11 @@ const { tags, detail = false } = Astro.props;
     {tags.map((tag) => (
       <>
         <a
-          href={routeHref(tag.href)}
+          href={tag && routeHref(tag.href)}
           target={detail ? '_blank' : undefined}
           rel={detail ? 'tag noopener' : 'tag'}
           title={detail ? t('在新标签页打开') : undefined}
-        >{tag.name}</a>{' '}
+        >{tag?.name}</a>{' '}
       </>
     ))}
   </div>
