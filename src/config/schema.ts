@@ -4,6 +4,7 @@ import { codePalettes, legacyCodeThemes, legacyPalettes } from './code-theme-set
 import { articleIdPattern } from '../content-sources/article-id.ts';
 
 import { parseHttpUrl, siteHref, tryParseUrl } from '../utils/url.ts';
+import { readingOptions, optionIds } from './reading-options.ts';
 import { placeholders } from './placeholders.ts';
 import { colorModes, fontOptions, layoutOptions, maxCardRadius, postListOptions, shadowOptions } from './preferences.ts';
 
@@ -79,13 +80,14 @@ const sidebarLink = z.strictObject({ ...menuLabel, href: navigationLink });
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, '请填写有效的时分。');
-const coverScope = z.enum(['both', 'list', 'detail', 'none']);
-const coverPosition = z.enum(['card', 'banner']);
-const channelIds = ['wechat', 'douban', 'qq', 'qzone', 'weibo', 'facebook', 'twitter', 'telegram', 'copy'] as const;
-const metaIds = ['published', 'updated', 'author', 'categories', 'words', 'reading'] as const;
+const { choices } = readingOptions;
+const coverScope = z.enum(optionIds(choices.cover));
+const coverPosition = z.enum(optionIds(choices.coverPosition));
+const channelIds = optionIds(readingOptions.channels);
+const metaIds = optionIds(readingOptions.metadata);
 const unique = (values: string[]) => new Set(values).size === values.length;
 // 兼容原版的 -1 和本项目旧配置的 0，均为关闭。
-const outdatedDays = z.number().int().min(-1);
+const outdatedDays = z.number().int().min(readingOptions.minOutdatedDays);
 
 // Frontmatter 和按永久 ID 配置的本地规则只允许覆盖展示字段。
 export const displaySchema = z.strictObject({
@@ -99,13 +101,13 @@ export const displaySchema = z.strictObject({
   showAuthor: z.boolean(),
   showCategories: z.boolean(),
   showUpdated: z.boolean(),
-  hideReadingScope: z.enum(['row', 'time']),
-  simpleMetaScope: z.enum(['both', 'detail']),
+  hideReadingScope: z.enum(optionIds(choices.hideReadingScope)),
+  simpleMetaScope: z.enum(optionIds(choices.simpleMetaScope)),
   simpleMeta: z.boolean(),
   showShare: z.boolean(),
   showDonation: z.boolean(),
   outdatedDays,
-  outdatedMode: z.enum(['always', 'never']),
+  outdatedMode: z.enum(optionIds(choices.outdatedMode)),
   footerNote: z.string(),
 }).partial();
 export type DisplayOptions = z.infer<typeof displaySchema>;
@@ -160,8 +162,8 @@ export const siteConfigSchema = z.strictObject({
     math: z.boolean().default(true),
     codeHighlight: z.boolean().default(true),
     codeStyle: z.boolean().default(true),
-    hideReadingScope: z.enum(['row', 'time']).default('row'),
-    simpleMetaScope: z.enum(['both', 'detail']).default('both'),
+    hideReadingScope: z.enum(optionIds(choices.hideReadingScope)).default('row'),
+    simpleMetaScope: z.enum(optionIds(choices.simpleMetaScope)).default('both'),
     dateFormat: z.enum(['YMD', 'DMY', 'MDY']).default('YMD'),
     referenceTitle: z.string().trim().default(''),
     headingStyle: z.enum(['plain', 'underline', 'bar']).default('plain'),
@@ -206,7 +208,7 @@ export const siteConfigSchema = z.strictObject({
     simpleMeta: z.boolean().default(false),
     metaOrder: z.array(z.enum(metaIds)).length(metaIds.length).refine(unique, '信息项不能重复。').default([...metaIds]),
     showExcerpt: z.boolean().default(true),
-    excerptLines: z.number().int().min(0).max(12).default(0),
+    excerptLines: z.number().int().min(0).max(readingOptions.maxExcerptLines).default(0),
     showListTags: z.boolean().default(true),
     showCategories: z.boolean().default(true),
     showUpdated: z.boolean().default(true),
@@ -220,7 +222,7 @@ export const siteConfigSchema = z.strictObject({
     }).prefault({}),
     showToc: z.boolean().default(true),
     tocNumbered: z.boolean().default(false),
-    tocDepth: z.number().int().min(1).max(6).default(6),
+    tocDepth: z.number().int().min(1).max(readingOptions.maxTocDepth).default(6),
     entryAnimation: z.boolean().default(false),
     imageViewer: z.boolean().default(true),
     imageWheel: z.enum(['navigate', 'zoom']).default('navigate'),

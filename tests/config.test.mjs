@@ -10,7 +10,8 @@ import { visit } from 'unist-util-visit';
 import { runnerImport } from 'vite';
 
 import { createConfigServer } from '../scripts/config/server.mjs';
-import { siteConfigSchema } from '../src/config/schema.ts';
+import { readingOptions } from '../src/config/reading-options.ts';
+import { displaySchema, siteConfigSchema } from '../src/config/schema.ts';
 import { defaultsFile, readSiteFile } from '../src/config/site-files.ts';
 import rawSiteConfig from '../src/config/site.defaults.json' with { type: 'json' };
 import { appPassword, wordpressOrigin } from './fixtures/config.mjs';
@@ -34,7 +35,8 @@ async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false } = {}
   assert.equal(response.status, 200);
   const etag = response.headers.get('etag');
   assert.ok(etag);
-  const { config, apiVersion, placeholders } = await response.json();
+  const { config, apiVersion, placeholders, readingOptions: options } = await response.json();
+  assert.deepEqual(options, readingOptions);
   assert.equal(apiVersion, 1);
   assert.deepEqual(placeholders, { bing: '--bing--', hitokoto: '--hitokoto--' });
   assert.deepEqual(config, siteConfigSchema.parse(initial));
@@ -47,6 +49,26 @@ async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false } = {}
   });
   return { origin, url, dir, file, read, etag, config, save };
 }
+
+test('阅读编辑器无遗漏或多余的覆盖项，顺序、枚举与范围均与校验规则一致', () => {
+  const { metadata, channels, switches, choices, minOutdatedDays, maxExcerptLines, maxTocDepth } = readingOptions;
+  const fields = [...Object.keys(switches), ...Object.keys(choices), 'outdatedDays', 'footerNote'];
+  assert.deepEqual(fields.sort(), Object.keys(displaySchema.shape).sort());
+  for (const [name, values] of Object.entries(choices)) {
+    assert.deepEqual(displaySchema.shape[name].unwrap().options, Object.keys(values));
+  }
+  for (const name of Object.keys(switches)) {
+    assert.equal(displaySchema.shape[name].unwrap().type, 'boolean');
+  }
+  const posts = siteConfigSchema.shape.posts.parse({});
+  assert.deepEqual(posts.metaOrder, Object.keys(metadata));
+  assert.deepEqual(posts.shareChannels, Object.keys(channels));
+  assert.equal(displaySchema.shape.outdatedDays.unwrap().minValue, minOutdatedDays);
+  for (const [name, max] of [['tocDepth', maxTocDepth], ['excerptLines', maxExcerptLines]]) {
+    assert.equal(siteConfigSchema.shape.posts.safeParse({ [name]: max }).success, true);
+    assert.equal(siteConfigSchema.shape.posts.safeParse({ [name]: max + 1 }).success, false);
+  }
+});
 
 test('配置表单覆盖站点选项，联动条件及下拉选项与校验规则一致', () => {
   const tree = fromHtml(readFileSync(new URL('../scripts/config/index.html', import.meta.url), 'utf8'));

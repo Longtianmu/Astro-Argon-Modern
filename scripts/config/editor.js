@@ -28,6 +28,7 @@ let previewDark;
 let savedTimer;
 let fallbackMenus;
 let idPattern;
+let readingOptions;
 
 // 顶栏在渐变背景上透明，滚过卡片时保持操作区可读。
 function updateHeader() {
@@ -185,7 +186,7 @@ function populate() {
   renderList($('#friend-links'), draft.leftbar.friendLinks, { linkType: '友情链接', onChange: update });
   renderOrder($('#sidebar-tools'), draft.leftbar.tools, { categories: '分类目录', tags: '标签云', recentPosts: '近期文章' }, update, 0);
   renderPalette();
-  renderReading(draft, update, idPattern);
+  renderReading(draft, update, idPattern, readingOptions);
   renderCodePalettes(draft.posts, codeThemeOptions, update);
   update();
 }
@@ -440,7 +441,7 @@ async function request(options) {
     return;
   }
   if (data.apiVersion !== 1 || !data.config?.posts || !data.codeThemeOptions?.length || !data.gradients ||
-      !data.placeholders?.bing || !data.placeholders.hitokoto || !data.articleIdPattern) {
+      !data.placeholders?.bing || !data.placeholders.hitokoto || !data.articleIdPattern || !data.readingOptions?.choices) {
     showError('配置服务版本不匹配或缺少必要选项。请重启 npm run config 并刷新页面。');
     return;
   }
@@ -508,6 +509,7 @@ async function init() {
   const data = await request();
   if (!data) return;
   placeholders = data.placeholders;
+  readingOptions = data.readingOptions;
   codeThemeOptions = data.codeThemeOptions;
   gradients = data.gradients;
   for (const radio of form.querySelectorAll('[name="banner.gradient"]')) {
@@ -519,8 +521,8 @@ async function init() {
   choices($('#color-modes'), 'theme.defaultColorMode', data.colorModes);
   choices($('#layouts'), 'layout.mode', data.layoutOptions);
   choices($('#post-lists'), 'layout.postListColumns', data.postListOptions);
-  for (let i = 1; i <= 12; i++) form.elements.namedItem('posts.excerptLines').add(new Option(i + ' 行', i));
-  for (let i = 1; i <= 6; i++) form.elements.namedItem('posts.tocDepth').add(new Option('H' + i + ' 标题', i));
+  for (let i = 1; i <= readingOptions.maxExcerptLines; i++) form.elements.namedItem('posts.excerptLines').add(new Option(i + ' 行', i));
+  for (let i = 1; i <= readingOptions.maxTocDepth; i++) form.elements.namedItem('posts.tocDepth').add(new Option('H' + i + ' 标题', i));
   $('#radius-slider').max = $('#radius').max = data.maxCardRadius;
   for (const zone of Intl.supportedValuesOf('timeZone')) $('#zones').append(new Option(zone));
   populate();
