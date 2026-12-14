@@ -1,12 +1,22 @@
+export function readLocalStorage(key: string): string | null {
+  const memory = window.__argonTheme?.memory;
+  if (memory && key in memory) return memory[key];
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 /** 存储写入受限时在当前标签页内存保留偏好，null 表示恢复默认值。 */
 export function writeLocalStorage(key: string, value: string | null): void {
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
-    delete window.__argonLocalOverrides?.[key];
+    delete window.__argonTheme?.memory?.[key];
   } catch {
-    window.__argonLocalOverrides ??= {};
-    window.__argonLocalOverrides[key] = value;
+    const theme = window.__argonTheme ??= {};
+    (theme.memory ??= {})[key] = value;
   }
 }
 

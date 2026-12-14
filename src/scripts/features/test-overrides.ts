@@ -1,8 +1,9 @@
 /** 只在开发服务器中使用，避免设置面板与测试面板互相导入。 */
 import { readSessionStorage, removeSessionStorage, writeSessionStorage } from '../core/storage';
-import { SESSION_KEYS, type EffectivePreferences } from '@/config/preferences';
+import { SESSION_KEYS, type EffectivePreferences } from '../../config/preferences.ts';
 
 export interface TestOverrides {
+  primaryColor?: string;
   layoutMode?: string;
   postColumns?: string;
   hideWave?: boolean;
