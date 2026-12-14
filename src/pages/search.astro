@@ -34,7 +34,7 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
       <span data-search-affix hidden>{suffix.trim()}</span>
     </h1>
     {includePages && showFilters && (
-      <fieldset id="search-type" class="search-filters mt-3.5 flex flex-wrap items-center gap-x-4">
+      <fieldset id="search-type" data-requires-script class="search-filters mt-3.5 flex flex-wrap items-center gap-x-4">
         <legend class="sr-only">{t('搜索范围')}</legend>
         {types.map((type) => (
           <label class="search-filter-wrapper inline-flex cursor-pointer items-center gap-2 text-sm leading-[26px] text-[var(--argon-text-secondary)]">
@@ -44,7 +44,7 @@ const [beforeArchive, afterArchive] = t('站内搜索需要 JavaScript。你可�
         ))}
       </fieldset>
     )}
-    <p class="mt-4 flex items-center gap-2 leading-[1.7] text-[var(--argon-text-secondary)] opacity-80">
+    <p data-requires-script class="mt-4 flex items-center gap-2 leading-[1.7] text-[var(--argon-text-secondary)] opacity-80">
       <Icon name="fa fa-file-o" class="h-4 w-3.5" />
       <span id="argon-search-summary" role="status">{t('输入关键词检索全站{scope}', { scope })}</span>
     </p>
