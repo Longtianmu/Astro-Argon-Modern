@@ -8,6 +8,7 @@
   "imports": {
     "#argon/site-input": "./src/config/site-input.ts",
     "#argon/site-config": "./src/config/site.config.ts",
+    "#argon/site-messages": "./src/config/selected-messages.ts",
     "#argon/code-themes": "./src/config/selected-code-themes.ts"
   },
   "scripts": {

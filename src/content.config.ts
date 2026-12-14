@@ -7,10 +7,10 @@ import { z } from 'astro/zod';
 
 import { siteConfig } from './config';
 import { displaySchema } from './config/schema';
-import { postOptions } from './content-sources/display';
-import { markdownSettings, type ArticleMetadata } from './content-sources/pipeline/render-settings';
+import { readArticleMetadata } from './content-sources/pipeline/article-metadata';
+import { markdownAutoCover, markdownSettings } from './content-sources/pipeline/render-settings';
 import { articleIdPattern } from './utils/article-id';
-import { parsePostDate } from './utils/date';
+import { parsePostDate } from './utils/date-format';
 import { decodeSegment, siteHref } from './utils/url';
 
 const postDate = z.union([z.date(), z.string(), z.number()]).transform(parsePostDate).pipe(z.date());
@@ -40,16 +40,16 @@ function markdownFiles(base: string) {
       }
       // 时间短代码与首图候选均在集合加载时确定，配置切换时需重新解析缓存条目。
       // 解析规则更新后旧的正文 HTML 也须重建，即使原文和设置均未改变。
-      const settings = context.generateDigest({ renderer: 2, settings: markdownSettings(siteConfig) });
+      const render = markdownSettings(siteConfig);
+      const settings = context.generateDigest({ renderer: 4, settings: render });
       return files.load({
         ...context,
         generateDigest: (contents) => context.generateDigest({ contents, settings }),
         store: {
           ...context.store,
           set(entry) {
-            const fields: ArticleMetadata | undefined = entry.rendered?.metadata?.frontmatter;
-            const first = fields?.argonFirstImage;
-            if (entry.data.cover || typeof first !== 'string' || !postOptions(entry.data).autoCover) {
+            const first = readArticleMetadata(entry.rendered?.metadata)?.firstImage;
+            if (entry.data.cover || typeof first !== 'string' || !markdownAutoCover(entry.data, render)) {
               return context.store.set(entry);
             }
             const external = /^(?:https?:|\/)/i.test(first);

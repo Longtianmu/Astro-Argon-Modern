@@ -6,9 +6,8 @@ interface ImportMetaEnv {
   readonly DEV_SERVER: boolean;
   readonly WORDPRESS: boolean;
   readonly BING_BANNER: boolean;
+  readonly WHEEL_SCROLL: boolean;
   readonly WORDPRESS_DEV_SOURCE?: 'vite' | 'wrangler';
-  readonly SITE_TIME_ZONE: string;
-  readonly THEME_I18N: ReturnType<typeof import('./utils/i18n-messages.ts').themeMessages>;
 }
 
 /** 仅声明此项目使用的 Worker 绑定，避免 Workers 的全局类型覆盖浏览器 DOM。 */

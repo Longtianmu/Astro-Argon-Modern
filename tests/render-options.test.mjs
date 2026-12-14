@@ -8,6 +8,7 @@ import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { renderToString } from 'katex';
 import { runnerImport } from 'vite';
 import defaults from '../src/config/site.defaults.json' with { type: 'json' };
+import { createRenderContext } from '../src/content-sources/pipeline/render-settings.ts';
 import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
 
 const dates = { publishedAt: new Date('2026-01-01T00:00:00Z') };
@@ -32,7 +33,9 @@ for (const [codeHighlight, codeStyle, math, light, dark] of [
     })).module;
     const { parseArticle } = await load('wordpress/html');
     const { codeThemes, highlight } = await load('pipeline/highlight');
-    const { argonCodeblockTransformer, rehypeArticleMedia } = await load('pipeline/rehype-codeblock');
+    const render = createRenderContext({ ...defaults, posts });
+    const { argonCodeblockTransformer } = await load('pipeline/rehype-codeblock');
+    const { rehypeArticleMedia } = await load('pipeline/rehype-media');
     const renderWP = (body) => parseArticle(body, wordpressOrigin + '/post/', dates, { posts: [] }, undefined, highlight, renderToString);
     const { html: wp, hasMath } = renderWP(html);
     assert.equal(hasMath, math);
@@ -42,8 +45,8 @@ for (const [codeHighlight, codeStyle, math, light, dark] of [
     if (!math) assert.match(wp, />x\^2<\/span>/);
     const processor = await createMarkdownProcessor({
       syntaxHighlight: codeHighlight ? 'shiki' : false,
-      shikiConfig: { themes: codeThemes, defaultColor: false, transformers: codeStyle ? [argonCodeblockTransformer()] : [] },
-      rehypePlugins: [() => rehypeArticleMedia(highlight)],
+      shikiConfig: { themes: codeThemes, defaultColor: false, transformers: codeStyle ? [argonCodeblockTransformer(render)] : [] },
+      rehypePlugins: [() => rehypeArticleMedia(highlight, render)],
     });
     const md = (await processor.render('```js\nconst value = 1;\n```')).code;
     for (const result of [md, wp]) {

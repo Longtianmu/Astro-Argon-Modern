@@ -13,6 +13,7 @@ import { codeThemeOptions } from '../src/config/code-theme-catalog.ts';
 import { codePalettes } from '../src/config/code-theme-settings.ts';
 import { siteConfigSchema } from '../src/config/schema.ts';
 import defaults from '../src/config/site.defaults.json' with { type: 'json' };
+import { createRenderContext } from '../src/content-sources/pipeline/render-settings.ts';
 import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
 
 const colors = {
@@ -93,10 +94,11 @@ test('Markdown 围栏、WordPress 与手写 HTML 共用自选主题、导入规�
   })).module;
   const { highlight, codeThemes } = await load('pipeline/highlight');
   const { parseArticle } = await load('wordpress/html');
-  const { rehypeArticleMedia } = await load('pipeline/rehype-codeblock');
+  const { rehypeArticleMedia } = await load('pipeline/rehype-media');
+  const render = createRenderContext({ ...defaults, posts: { ...defaults.posts, codePalettes: palettes, codeStyle: false } });
   const processor = await createMarkdownProcessor({
     shikiConfig: { themes: codeThemes, defaultColor: false },
-    rehypePlugins: [rehypeRaw, () => rehypeArticleMedia(highlight)],
+    rehypePlugins: [rehypeRaw, () => rehypeArticleMedia(highlight, render)],
   });
   for (const lang of ['js', '']) {
     const code = 'const name = "Hello";\n\n// note';

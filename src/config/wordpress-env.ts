@@ -1,6 +1,6 @@
 /** 部署脚本和 Worker 共用的 WordPress 连接配置。 */
 import { parseHttpUrl } from '../utils/url.ts';
-import siteConfig from './index.ts';
+import type { SiteConfig } from './schema.ts';
 
 export interface WordPressEnv {
   WP_ORIGIN?: string;
@@ -21,7 +21,10 @@ export interface WordPressEnv {
 
 export class WordPressConfigError extends Error {}
 
-type Options = { development?: boolean; binding?: 'VPC_SERVICE' | 'WP_VPC' };
+type Options = Pick<SiteConfig['wordpress'], 'cacheTtl' | 'media'> & {
+  development?: boolean;
+  binding?: 'VPC_SERVICE' | 'WP_VPC';
+};
 type TextBinding = keyof Omit<WordPressEnv, 'VPC_SERVICE' | 'WP_VPC'>;
 
 export function parseWordPressOrigin(value?: string) {
@@ -32,7 +35,7 @@ export function parseWordPressOrigin(value?: string) {
   return origin;
 }
 
-export function readWordPressEnv(env: WordPressEnv, { development = false, binding }: Options = {}) {
+export function readWordPressEnv(env: WordPressEnv, { cacheTtl: defaultTtl, media, development = false, binding }: Options) {
   const origin = parseWordPressOrigin(env.WP_ORIGIN);
   if (env.VPC_SERVICE && env.WP_VPC) throw new WordPressConfigError('VPC_SERVICE 和 WP_VPC 只能配置一个。');
   const vpc = env.VPC_SERVICE ?? env.WP_VPC;
@@ -48,8 +51,7 @@ export function readWordPressEnv(env: WordPressEnv, { development = false, bindi
     throw new WordPressConfigError('WP_ORIGIN 必须使用 HTTPS。HTTP 私网回源需要 VPC_SERVICE 绑定。');
   }
 
-  const settings = siteConfig.wordpress;
-  const cacheTtl = env.WP_CACHE_TTL ? Number(env.WP_CACHE_TTL) : settings.cacheTtl;
+  const cacheTtl = env.WP_CACHE_TTL ? Number(env.WP_CACHE_TTL) : defaultTtl;
   if (!Number.isSafeInteger(cacheTtl) || cacheTtl < 0) {
     throw new WordPressConfigError('WP_CACHE_TTL 请填写非负整数，单位为秒。');
   }
@@ -84,8 +86,8 @@ export function readWordPressEnv(env: WordPressEnv, { development = false, bindi
   const restAuth = username && password ? { username, password } : undefined;
 
   // 私网源站的媒体必须走代理；公网源站仅在配置了签名密钥时自动启用代理。
-  const mediaSecret = settings.media === 'direct' ? undefined : secret('WP_MEDIA_SECRET') || access?.secret;
-  if (!mediaSecret && (settings.media === 'proxy' || (settings.media === 'auto' && viaVpc))) {
+  const mediaSecret = media === 'direct' ? undefined : secret('WP_MEDIA_SECRET') || access?.secret;
+  if (!mediaSecret && (media === 'proxy' || (media === 'auto' && viaVpc))) {
     throw new WordPressConfigError('使用 WordPress 媒体代理需要配置 WP_MEDIA_SECRET 或 Cloudflare Access 服务凭据。');
   }
 

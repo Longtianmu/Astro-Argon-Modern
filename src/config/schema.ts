@@ -33,12 +33,7 @@ const webLink = siteLink.refine(
   '请填写站内路径或 HTTP、HTTPS 网址。',
 );
 
-// 图片仅作为 img 的 src 使用，兼容旧配置中内嵌的图片。
-const imageLink = siteLink.refine(
-  (value) => parseHttpUrl(value, 'https://example.invalid/') || /^data:image\/[a-z0-9.+-]+[;,]/i.test(value),
-  '请填写站内图片路径、HTTP 或 HTTPS 图片地址，或内嵌图片。',
-);
-const optionalImage = imageLink.or(z.literal('')).optional();
+const optionalImage = webLink.or(z.literal('')).optional();
 
 const navigationLink = siteLink.refine((value) => {
   const url = tryParseUrl(value, 'https://example.invalid/');
@@ -59,7 +54,7 @@ const menuGroup = z.strictObject({
 
 const menuLeaf = z.union([
   menuGroup.required({ href: true }),
-  z.strictObject({ ...menuLabel, post: z.string().min(1) }),
+  z.strictObject({ ...menuLabel, post: z.string().trim().regex(articleIdPattern) }),
   z.strictObject({ ...menuLabel, category: z.string().min(1) }),
   z.strictObject({ ...menuLabel, tag: z.string().min(1) }),
 ]);
@@ -87,7 +82,7 @@ const coverPosition = z.enum(optionIds(choices.coverPosition));
 const channelIds = optionIds(readingOptions.channels);
 const metaIds = optionIds(readingOptions.metadata);
 const unique = (values: string[]) => new Set(values).size === values.length;
-// 兼容原版的 -1 和本项目旧配置的 0，均为关闭。
+// 0 关闭自动提醒，正整数为触发天数。
 const outdatedDays = z.number().int().min(readingOptions.minOutdatedDays);
 
 // Frontmatter 和按永久 ID 配置的本地规则只允许覆盖展示字段。
@@ -118,6 +113,7 @@ export const siteConfigSchema = z.strictObject({
     keywords: z.string().default(''),
     headHtml: z.string().default(''),
     bodyEndHtml: z.string().default(''),
+    customHtmlArticleStyles: z.boolean().default(false),
     title: z.string().min(1),
     subtitle: z.string(),
     description: z.string(),
@@ -132,7 +128,7 @@ export const siteConfigSchema = z.strictObject({
     timeZone: z.string().min(1).refine(validTimeZone, '请填写有效的时区，例如 Asia/Taipei。'),
     author: z.strictObject({
       name: z.string().min(1),
-      avatar: imageLink,
+      avatar: webLink,
       bio: z.string(),
       location: z.string().optional(),
     }),
@@ -157,7 +153,6 @@ export const siteConfigSchema = z.strictObject({
   }),
   pagination: z.strictObject({ pageSize: z.number().int().min(1) }),
 
-  // 旧配置未指定文章选项时保留原有显示效果。
   posts: z.strictObject({
     footerHtml: z.string().default(''),
     math: z.boolean().default(true),
@@ -194,7 +189,6 @@ export const siteConfigSchema = z.strictObject({
     }),
     codeThemeMode: z.enum(['auto', 'light', 'dark']).default('auto'),
     codeTransparent: z.boolean().default(false),
-    // 旧配置中的布尔值仍分别表示始终换行和始终保留原行。
     codeWrap: z.literal([true, false, 'mobile']).default(true),
     codeLineNumbers: z.boolean().default(true),
     codeTransparentNumbers: z.boolean().default(true),
@@ -318,7 +312,7 @@ export const siteConfigSchema = z.strictObject({
   navbar: z.strictObject({
     blur: z.boolean().default(true),
     brandDisplay: z.enum(['auto', 'both', 'text', 'logo', 'none']).default('auto'),
-    logo: imageLink.or(z.literal('')).default(''),
+    logo: webLink.or(z.literal('')).default(''),
     brandLink: webLink.or(z.literal('')).default('/'),
     mask: z.boolean().default(false),
     groupAction: z.enum(['expand', 'link']).default('expand'),

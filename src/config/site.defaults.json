@@ -3,6 +3,7 @@
     "keywords": "",
     "headHtml": "",
     "bodyEndHtml": "",
+    "customHtmlArticleStyles": false,
     "title": "Argon Blog",
     "subtitle": "记录与分享",
     "description": "Argon Blog – 记录与分享",

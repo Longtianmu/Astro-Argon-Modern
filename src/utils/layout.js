@@ -1,4 +1,6 @@
 // @ts-check
+export const masonryWidths = { two: 650, three: 800, autoThreeAbove: 1000 };
+
 /** 只有站点首页占满首屏，其他页面仍要立即加载首卡。
  * @template {string} T
  * @param {T} size
@@ -24,8 +26,9 @@ export function bannerImage({ size, transparent, coverImage }, pageCover) {
  */
 export function masonryColumns(mode, width, count) {
   if (!mode?.startsWith('masonry')) return 1;
-  const columns = mode === 'masonry-3' || (mode === 'masonry-auto' && width > 1000) ? 3 : 2;
-  return width < (columns === 3 ? 800 : 650) ? 1 : Math.max(1, Math.min(columns, count));
+  const three = mode === 'masonry-3' || (mode === 'masonry-auto' && width > masonryWidths.autoThreeAbove);
+  if (width < (three ? masonryWidths.three : masonryWidths.two)) return 1;
+  return Math.max(1, Math.min(three ? 3 : 2, count));
 }
 
 /** @param {string} mode @param {string | undefined} logo */
@@ -36,7 +39,7 @@ export function brandVisibility(mode, logo) {
   };
 }
 
-/** 公告沿用旧配置键。自动位置在两侧保留节点，由响应式布局决定实际显示哪一侧。
+/** 公告自动位置在两侧保留节点，由响应式布局决定实际显示哪一侧。
  * @param {Pick<import('../config/schema.ts').SiteConfig, 'rightbar'>} site
  */
 export function announcementSettings(site) {

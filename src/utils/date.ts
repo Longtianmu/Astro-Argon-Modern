@@ -2,5 +2,4 @@
 import { siteTimeZone } from '#argon/site-config';
 import { createDateFormatters } from './date-format.ts';
 
-export { parsePostDate } from './date-format.ts';
 export const { formatDate, formatPhpDate } = createDateFormatters(siteTimeZone);

@@ -23,7 +23,7 @@ const choices = {
 
 export const readingOptions = {
   metadata, channels, switches, choices,
-  minOutdatedDays: -1, maxExcerptLines: 12, maxTocDepth: 6,
+  minOutdatedDays: 0, maxExcerptLines: 12, maxTocDepth: 6,
 };
 
 export function optionIds<T extends Record<string, string>>(options: T) {

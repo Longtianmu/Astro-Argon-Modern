@@ -8,7 +8,8 @@ import test from 'node:test';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { runnerImport } from 'vite';
 
-import { checkPosts, postChecks } from '../integrations/check-posts.ts';
+import { postChecks } from '../integrations/check-posts.ts';
+import { checkPosts } from '../src/node/check-posts.ts';
 import { formatPosts } from '../scripts/format-posts.ts';
 import { testAliases } from './fixtures/config.mjs';
 
@@ -118,18 +119,22 @@ test('显式补写时检查导入编号冲突，整批校验失败时不修改�
   assert.throws(() => formatPosts(dir), /重复/);
 });
 
-test('菜单中的永久 ID 跟随文章当前地址，也可引用源内 ID 和唯一短名', async () => {
+test('本地菜单按永久 ID 跟随文章改址，文件路径和短名都不参与匹配', async () => {
   const { module: { resolveMenus } } = await runnerImport('./src/content-sources/menus.ts', {
     configFile: false, envDir: false, resolve: { alias: testAliases },
   });
   const post = { articleId: 'wp/42', id: 'network/dn42', slug: 'dn42', href: '/notes/2026-01-01/dn42' };
-  const menus = [post.articleId, post.id, post.slug].map((target) => ({ label: '文章', post: target }));
+  const menus = [{ label: '文章', post: post.articleId }];
   const config = { site: { title: '站点' }, navbar: { menus }, leftbar: { menus: [] } };
   const policy = { missingTarget: 'error' };
-  assert.deepEqual(resolveMenus(config, [post], [], [], policy).navbar.map((item) => item.href), Array(3).fill(post.href));
+  assert.equal(resolveMenus(config, [post], [], [], policy).navbar[0].href, post.href);
   const moved = { ...post, id: 'new/file', slug: 'file', href: '/new/2026-01-02/file' };
-  config.navbar.menus = menus.slice(0, 1);
   assert.equal(resolveMenus(config, [moved], [], [], policy).navbar[0].href, moved.href);
+  for (const target of [post.id, post.slug]) {
+    config.navbar.menus = [{ label: '文章', post: target }];
+    assert.throws(() => resolveMenus(config, [post], [], [], policy), /不存在/);
+    assert.deepEqual(resolveMenus(config, [post], [], [], { missingTarget: 'skip' }).navbar, []);
+  }
 });
 
 test('本地菜单是否容忍失效引用由调用方决定，独立于源站菜单是否存在', async () => {

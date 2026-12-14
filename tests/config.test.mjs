@@ -8,6 +8,7 @@ import { readingOptions } from '../src/config/reading-options.ts';
 import { displaySchema, siteConfigSchema } from '../src/config/schema.ts';
 import { resolveSiteConfig, siteConfigPlugin } from '../integrations/site-config.ts';
 import { defaultMessages } from '../src/utils/default-messages.ts';
+import { themeMessages } from '../src/utils/i18n-messages.ts';
 import rawSiteConfig from '../src/config/site.defaults.json' with { type: 'json' };
 
 test('构建采用环境覆盖后的完整地址与内容源，客户端仅获区域设置，文件值保持不变', async () => {
@@ -24,6 +25,45 @@ test('构建采用环境覆盖后的完整地址与内容源，客户端仅获�
   assert.deepEqual(resolveSiteConfig(file, {}), siteConfigSchema.parse(rawSiteConfig));
   assert.throws(() => resolveSiteConfig(file, { CONTENT_SOURCE: 'unknown' }));
   assert.throws(() => resolveSiteConfig(file, { SITE_URL: 'https://example.invalid/?q=1' }));
+});
+
+test('Worker 和浏览器都只接收当前站点选定的译文', async () => {
+  const config = siteConfigSchema.parse(rawSiteConfig);
+  for (const lang of ['zh-CN', 'zh-TW', 'en', 'ru']) {
+    config.site.lang = lang;
+    const plugin = siteConfigPlugin(config, {});
+    const id = plugin.resolveId('#argon/site-messages');
+    for (const ssr of [true, false]) {
+      const source = plugin.load(id, { ssr });
+      const messages = await import('data:text/javascript,' + encodeURIComponent(source));
+      assert.deepEqual(Object.keys(messages), ['siteMessages']);
+      assert.deepEqual(messages.siteMessages, themeMessages(lang));
+    }
+  }
+});
+
+test('顶栏和侧栏的文章项使用与逐篇设置相同的永久 ID 格式，普通链接仍可直接填写', () => {
+  for (const key of ['navbar', 'leftbar']) {
+    function parse(post) {
+      const menus = [{ label: '分组', children: [{ label: '文章', post }, { label: '地址', href: '/notes' }] }];
+      return siteConfigSchema.shape[key].safeParse({ ...rawSiteConfig[key], menus });
+    }
+    for (const id of ['md/welcome', 'wp/42']) {
+      assert.equal(parse(' ' + id + ' ').data.menus[0].children[0].post, id);
+    }
+    for (const target of ['welcome', 'notes/file', '42', 'wp/0', 'md/']) {
+      assert.equal(parse(target).success, false, target);
+    }
+  }
+});
+
+test('自定义 HTML 默认不附带正文样式，站长可以按需开启', () => {
+  const site = { ...rawSiteConfig.site, headHtml: '<meta name="example">' };
+  assert.equal(site.customHtmlArticleStyles, false);
+  delete site.customHtmlArticleStyles;
+  assert.equal(siteConfigSchema.shape.site.parse(site).customHtmlArticleStyles, false);
+  site.customHtmlArticleStyles = true;
+  assert.equal(siteConfigSchema.shape.site.parse(site).customHtmlArticleStyles, true);
 });
 
 test('出厂文案与字段回退保持一致，自定义内容不参与默认翻译', () => {
@@ -75,6 +115,8 @@ test('阅读编辑器无遗漏或多余的覆盖项，顺序、枚举与范围�
 
 test('配置表单覆盖站点选项，联动条件及下拉选项与校验规则一致', () => {
   const tree = fromHtml(readFileSync(new URL('../scripts/config/index.html', import.meta.url), 'utf8'));
+  const { numberLimits, shadowOptions } = editorPayload(rawSiteConfig, {});
+  assert.deepEqual(shadowOptions.map(({ value }) => value), siteConfigSchema.shape.theme.shape.cardShadow.unwrap().options);
   const fields = new Map();
   const containers = new Set();
   function schemaAt(path) {
@@ -96,7 +138,23 @@ test('配置表单覆盖站点选项，联动条件及下拉选项与校验规�
     if (!name || !['input', 'textarea', 'select'].includes(node.tagName)) return;
     const field = schemaAt(name);
     fields.set(name, node);
-    if (node.tagName === 'select' && field.options) {
+    if (['number', 'range'].includes(node.properties.type)) {
+      const { min, max, step } = numberLimits[name];
+      assert.equal(node.properties.min, undefined, name);
+      assert.equal(node.properties.max, undefined, name);
+      assert.equal(field.safeParse(min).success, true, name);
+      assert.equal(field.safeParse(min - 1).success, false, name);
+      assert.equal(field.safeParse(max).success, true, name);
+      assert.equal(field.safeParse(max + 1).success, false, name);
+      if (step !== 'any') {
+        assert.equal(field.safeParse(min + step).success, true, name);
+        assert.equal(field.safeParse(min + step / 2).success, false, name);
+      }
+    }
+    if ('dataReadingChoice' in node.properties) {
+      assert.deepEqual(Object.keys(readingOptions.choices[name.split('.')[1]]), field.options, name);
+      assert.equal(node.children.length, 0);
+    } else if (node.tagName === 'select' && field.options) {
       const values = node.children.filter((child) => child.tagName === 'option').map((option) => option.properties.value);
       assert.deepEqual(values.sort(), [...field.options].sort(), name);
     }
@@ -104,7 +162,7 @@ test('配置表单覆盖站点选项，联动条件及下拉选项与校验规�
   // 可增删的列表和由服务端下发选项的控件单独绘制。
   const dynamic = {
     'posts.codePalettes': 'code-palettes', 'layout.mode': 'layouts', 'layout.postListColumns': 'post-lists', 'theme.defaultColorMode': 'color-modes',
-    'theme.presetColors': 'palette', 'banner.subtitles': 'banner-subtitle', 'posts.metaOrder': 'meta-order',
+    'theme.cardShadow': 'card-shadows', 'theme.presetColors': 'palette', 'banner.subtitles': 'banner-subtitle', 'posts.metaOrder': 'meta-order',
     'posts.shareChannels': 'share-order', articleOverrides: 'article-rules', 'navbar.menus': 'navbar-menus',
     'leftbar.menus': 'leftbar-menus', 'leftbar.socialLinks': 'social-links',
     'leftbar.friendLinks': 'friend-links', 'leftbar.tools': 'sidebar-tools',
@@ -150,7 +208,7 @@ test('站长预置颜色和横幅样式保留 Argon 原名、顺序与取值', (
     .map((value, index) => [value, '样式 ' + (index + 1)]));
 });
 
-test('代码默认开启换行，保留窄屏模式与旧版布尔设置', () => {
+test('代码换行区分全部屏幕、仅窄屏和不换行', () => {
   const posts = siteConfigSchema.shape.posts;
   assert.equal(posts.parse({}).codeWrap, true);
   assert.equal(rawSiteConfig.posts.codeWrap, true);
@@ -160,14 +218,13 @@ test('代码默认开启换行，保留窄屏模式与旧版布尔设置', () =>
   assert.equal(posts.safeParse({ codeWrap: 'false' }).success, false);
 });
 
-test('头像与背景图按图片地址校验，保留引号、括号和内嵌图片', () => {
-  const { site, theme, banner } = siteConfigSchema.shape;
-  const fields = [site.shape.author.shape.avatar, theme.shape.dayBgImage, theme.shape.nightBgImage, banner.shape.coverImage];
+test('站点图片只接受站内路径和网络地址，路径可以含引号和括号', () => {
+  const { site, theme, banner, navbar } = siteConfigSchema.shape;
+  const fields = [site.shape.author.shape.avatar, navbar.shape.logo, theme.shape.dayBgImage, theme.shape.nightBgImage, banner.shape.coverImage];
   for (const field of fields) {
     assert.equal(field.parse("covers/O'Brien (1).jpg"), "/covers/O'Brien (1).jpg");
     assert.equal(field.parse('https://example.org/a.png'), 'https://example.org/a.png');
-    assert.ok(field.safeParse('data:image/png;base64,AA==').success);
-    for (const src of ['ftp://example.org/a.png', 'mailto:avatar', 'data:text/plain,test', 'javascript:']) {
+    for (const src of ['ftp://example.org/a.png', 'mailto:avatar', 'data:image/png;base64,AA==', 'data:text/plain,test', 'javascript:']) {
       assert.equal(field.safeParse(src).success, false);
     }
   }

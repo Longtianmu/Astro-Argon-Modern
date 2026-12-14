@@ -9,8 +9,7 @@ test('图片预览将站内地址转给本机服务，未确认的外链不发�
   assert.equal(imagePreviewUrl('--bing--', 'banner.coverImage', placeholders.bing), '');
   assert.equal(imagePreviewUrl('--bing--', 'theme.dayBgImage', placeholders.bing), '/api/images/--bing--');
   assert.equal(imagePreviewUrl('--bing--', 'theme.nightBgImage', placeholders.bing), '/api/images/--bing--');
-  assert.equal(imagePreviewUrl('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
-  for (const name of ['', undefined, 'https://example.org/demo.png', '//example.org/image', 'file:///images/demo.jpg']) {
+  for (const name of ['', undefined, 'https://example.org/demo.png', '//example.org/image', 'file:///images/demo.jpg', 'data:image/png;base64,AAAA']) {
     assert.equal(imagePreviewUrl(name), '');
   }
 });
