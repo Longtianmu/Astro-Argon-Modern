@@ -37,7 +37,9 @@ npm run dev -- --background
 | `npm run format` 或 `npm run format:posts` | 显式为待发布的 Markdown 文章补写永久 `articleId`，加 `-- --check` 仅校验 |
 | `npm run dev -- --background` | 后台启动开发服务器；用 `npm run astro -- dev status` / `logs` / `stop` 管理 |
 | `npm run check` | 检查 Astro 与 TypeScript，在 Markdown 模式下同时校验文章永久 ID，不改写文章 |
-| `npm test` | 运行单元测试与构建产物校验 |
+| `npm test` | 运行所有单元与集成测试，含配置服务 HTTP 测试 |
+| `npm run test:unit` | 无需监听端口的测试，含配置校验和构建产物校验 |
+| `npm run test:http` | 仅运行本机配置服务集成测试，临时监听 `127.0.0.1` |
 | `npm run build` | 按当前内容源构建到 `dist/`。Markdown 文章缺少永久 ID、格式不合法或冲突时构建失败，不改写文章 |
 | `npm run preview` | 本地预览最近一次构建产物（Markdown 走 Astro，WordPress 走本地 Wrangler） |
 | `npm run deploy:plan` | 输出当前内容源对应的部署平台与本地检查命令 |

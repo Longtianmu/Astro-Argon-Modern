@@ -23,7 +23,9 @@
     "deploy:check": "node scripts/cloudflare.mjs deploy --dry-run",
     "preview": "node scripts/cloudflare.mjs preview",
     "check": "astro check",
-    "test": "node --test \"tests/*.test.mjs\"",
+    "test": "node --test \"tests/*.test.mjs\" \"tests/http/*.test.mjs\"",
+    "test:unit": "node --test \"tests/*.test.mjs\"",
+    "test:http": "node --test \"tests/http/*.test.mjs\"",
     "astro": "astro"
   },
   "dependencies": {

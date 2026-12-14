@@ -7,16 +7,11 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, parseEnv } from 'node:util';
 import { loadEnv } from 'vite';
-import { articleIdPattern } from '../../src/utils/article-id.ts';
+import { editorPayload, validateConfig } from './config-data.mjs';
 import { siteConfigSchema } from '../../src/config/schema.ts';
-import { codeThemeOptions } from '../../src/config/code-theme-catalog.ts';
 import { codePalettes } from '../../src/config/code-theme-settings.ts';
-import { readingOptions } from '../../src/config/reading-options.ts';
-import { placeholders } from '../../src/config/placeholders.ts';
-import { gradients } from '../../src/config/gradients.ts';
 import { bingUrl, requestBingImage } from '../../src/utils/bing.js';
 import { devVarsFile, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
-import { colorModes, layoutOptions, maxCardRadius, postListOptions } from '../../src/config/preferences.ts';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
@@ -71,21 +66,6 @@ function revision(text) {
   return '"' + createHash('sha256').update(text).digest('hex') + '"';
 }
 
-// 仅保留通过 Schema 校验的字段，遇到未知字段时直接报错。
-function validate(input) {
-  const result = siteConfigSchema.safeParse(input);
-  if (!result.success) {
-    const issue = result.error.issues[0];
-    const path = issue.path.join('.');
-    if (issue.code === 'unrecognized_keys') return { path, error: '配置中有无法识别的字段。' };
-    if (issue.code === 'custom') return { path, error: issue.message };
-    if (path === 'site.url') return { path, error: '请填写 HTTP 或 HTTPS 站点地址。' };
-    return { path, error: '请检查 ' + path + ' 的格式或取值范围。' };
-  }
-
-  return { config: result.data };
-}
-
 function replaceFile(file, text) {
   const temp = file + '.' + randomUUID() + '.tmp';
   writeFileSync(temp, text, { flag: 'wx', mode: 0o600 });
@@ -136,19 +116,14 @@ export function createConfigServer({
       }
       const preview = req.method === 'POST' && (req.url === '/api/code-preview' || req.url === '/api/bing-preview');
       if (!preview && req.url !== '/api/config') return json(404, { error: '找不到页面。' });
-      const { CONTENT_SOURCE, WP_CACHE_TTL } = readEnv();
-      const source = siteConfigSchema.shape.contentSource.optional().safeParse(CONTENT_SOURCE);
-      const overrides = { source: source.success ? source.data : 'invalid', cacheTtl: Boolean(WP_CACHE_TTL) };
+      const env = readEnv();
       function sendConfig(text, config) {
         res.setHeader('ETag', revision(text));
-        json(200, {
-          apiVersion: 1, config, overrides, placeholders, readingOptions, codeThemeOptions, gradients,
-          colorModes, layoutOptions, postListOptions, maxCardRadius, articleIdPattern: articleIdPattern.source,
-        });
+        json(200, editorPayload(config, env));
       }
       if (req.method === 'GET') {
         const { text } = readSiteFile(file);
-        const checked = validate(JSON.parse(text));
+        const checked = validateConfig(JSON.parse(text));
         return checked.error ? json(422, checked) : sendConfig(text, checked.config);
       }
       if (!preview && req.method !== 'PUT') return json(405, { error: '不支持该请求。' });
@@ -187,7 +162,7 @@ export function createConfigServer({
           return json(422, { error: 'Shiki 无法解析这个主题，请检查主题的颜色和语法规则。' });
         }
       }
-      const checked = validate(input);
+      const checked = validateConfig(input);
       if (checked.error) return json(422, checked);
 
       // 在同一事件循环中完成版本比对和原子替换，防止并发保存或写入不完整。
