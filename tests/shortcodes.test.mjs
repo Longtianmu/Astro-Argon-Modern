@@ -22,6 +22,19 @@ const markdown = await createMarkdownProcessor({
 });
 const dates = { publishedAt: new Date('2025-12-31T16:00:00Z') };
 
+test('同名短代码图标可独立修改，别名共享解析结果且未知名称保留原回退', async () => {
+  const { module: { createIconNode } } = await runnerImport('./src/content-sources/pipeline/shortcodes/renderers.ts', config);
+  const first = createIconNode('fa fa-heart');
+  const original = structuredClone(first);
+  first.properties.fill = 'red';
+  first.children.length = 0;
+  assert.deepEqual(createIconNode('fa-heart'), original);
+  const next = createIconNode('fa fa-heart');
+  next.children[0].properties.d = 'changed';
+  assert.deepEqual(createIconNode('fa-heart'), original);
+  assert.equal(createIconNode('fa-unknown-argon-icon'), null);
+});
+
 const sources = {
   Markdown: async (input) => (await markdown.render(input, { frontmatter: dates })).code,
   WordPress: (input) => wordpress.parseArticle(input, wordpressOrigin + '/post/', dates, { posts: [] }).html,

@@ -26,15 +26,23 @@ export interface ReferenceEntry {
   occurrences: number;
 }
 
-/**
- * 只解析本地图标库中的 SVG，两个内容源均可直接序列化节点。
- */
+// 仅缓存本地图标库的解析结果。限制 Worker 常驻数量，含 ID 的图形按次生成。
+const iconTemplates = new Map<string, Element>();
+const maxIconTemplates = 64;
+
 export function createIconNode(rawName?: string): Element | null {
   const icon = rawName && resolveIconSvg(rawName);
   if (!icon) return null;
   const svg = `<svg viewBox="${icon.viewBox}" fill="currentColor" aria-hidden="true">${icon.body}</svg>`;
+  const template = iconTemplates.get(svg);
+  if (template) return structuredClone(template);
   const [node] = fromHtml(svg, { fragment: true }).children;
-  return node.type === 'element' ? node : null;
+  if (node.type !== 'element') return null;
+  if (/\bid\s*=/i.test(icon.body)) return node;
+  if (iconTemplates.size >= maxIconTemplates) iconTemplates.delete(iconTemplates.keys().next().value!);
+  iconTemplates.set(svg, node);
+  // 后续插件可以修改属性和子树，调用者不能拿到模板本身。
+  return structuredClone(node);
 }
 
 function resolveCollapseMeta(attrs: Record<string, string>): {
