@@ -7,11 +7,10 @@ import type { Element, Root } from 'hast';
 import { toText } from 'hast-util-to-text';
 import { SKIP, visit } from 'unist-util-visit';
 import { t } from '../../utils/i18n.ts';
-import siteConfig from '../../config/index.ts';
+import { applyImageLoading } from './media.ts';
+import { renderSettings } from './render-settings.ts';
 import type { highlight } from './highlight.ts';
 import { h, textNode } from './hast.ts';
-
-const { codeWrap, codeLineNumbers, codeTransparentNumbers } = siteConfig.posts;
 
 /**
  * 从 `<pre>` 节点或其子 `<code>` 节点提取代码语言标识，默认回退为 `TEXT`。
@@ -61,7 +60,8 @@ function createActionButton(
   }, [createSvgNode(svgPaths)]);
 }
 
-export function wrapCodeblock(preNode: Element): Element {
+export function wrapCodeblock(preNode: Element, options = renderSettings()): Element {
+  const { codeWrap, codeLineNumbers, codeTransparentNumbers } = options;
   const language = extractCodeLanguage(preNode).toUpperCase();
   const langUpper = language === 'PLAINTEXT' ? 'TEXT' : language;
 
@@ -109,7 +109,7 @@ export function wrapCodeblock(preNode: Element): Element {
 }
 
 /** 在 Shiki 生成 `<pre class="astro-code">` 后原地包裹顶栏与操作按钮。 */
-export function argonCodeblockTransformer() {
+export function argonCodeblockTransformer(options = renderSettings()) {
   return {
     name: 'argon-codeblock',
     root(tree: Root): void {
@@ -119,7 +119,7 @@ export function argonCodeblockTransformer() {
       for (let index = 0; index < tree.children.length; index += 1) {
         const child = tree.children[index];
         if (child.type === 'element' && child.tagName === 'pre') {
-          tree.children[index] = wrapCodeblock(child);
+          tree.children[index] = wrapCodeblock(child, options);
         }
       }
     },
@@ -127,7 +127,7 @@ export function argonCodeblockTransformer() {
 }
 
 /** 识别旧版 pre.code、带语言的 HTML 和 Gutenberg 代码，普通预格式化内容保持原样。 */
-export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) {
+export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight, options = renderSettings()) {
   const language = extractCodeLanguage(pre).toLowerCase();
   const classes = pre.properties.className ?? [];
   if (classes.includes('no-hljs') || classes.includes('astro-code') ||
@@ -136,10 +136,10 @@ export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) 
   const marked = classes.includes('code') || classes.includes('wp-block-code') ||
     pre.children.some((node) => node.type === 'element' && node.tagName === 'code');
   if (language === 'text' && !marked) return pre;
-  if (!siteConfig.posts.codeStyle && !siteConfig.posts.codeHighlight) return pre;
+  if (!options.codeStyle && !options.codeHighlight) return pre;
   const code = toText(pre);
-  const highlighted = siteConfig.posts.codeHighlight ? highlightCode?.(code, language) : undefined;
-  if (!siteConfig.posts.codeStyle && !highlighted) return pre;
+  const highlighted = options.codeHighlight ? highlightCode?.(code, language) : undefined;
+  if (!options.codeStyle && !highlighted) return pre;
   const block = highlighted ?? h('pre', { tabIndex: 0 }, [
     h('code', {}, code.split('\n').flatMap((line, index, lines) => {
       // 围栏未高亮时 Markdown 会补一个结尾换行。保留原文，但不为它再绘制一行行号。
@@ -151,11 +151,11 @@ export function renderCodeBlock(pre: Element, highlightCode?: typeof highlight) 
   block.properties.class = 'astro-code';
   block.properties.dataLanguage = language;
   block.properties.id = pre.properties.id;
-  return siteConfig.posts.codeStyle ? wrapCodeblock(block) : block;
+  return options.codeStyle ? wrapCodeblock(block, options) : block;
 }
 
 /** 已高亮围栏跳过二次转换，手写 HTML 和关闭高亮的围栏共用此处理。 */
-export function rehypeArticleMedia(highlighter: typeof highlight) {
+export function rehypeArticleMedia(highlighter: typeof highlight, options = renderSettings()) {
   return (tree: Root) => {
     const blocks: Element[] = [];
     visit(tree, 'element', (node) => {
@@ -164,13 +164,10 @@ export function rehypeArticleMedia(highlighter: typeof highlight) {
         blocks.push(node);
         return SKIP;
       }
-      if (node.tagName === 'img') {
-        node.properties.loading = siteConfig.posts.lazyImages && node.properties.loading !== 'eager' ? 'lazy' : 'eager';
-        node.properties.decoding ??= 'async';
-      }
+      if (node.tagName === 'img') applyImageLoading(node.properties, options.lazyImages);
     });
     for (const pre of blocks) {
-      const block = renderCodeBlock(pre, highlighter);
+      const block = renderCodeBlock(pre, highlighter, options);
       if (block !== pre) Object.assign(pre, block);
     }
   };

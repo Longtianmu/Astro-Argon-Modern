@@ -41,7 +41,6 @@ export function plainText(html: string): string {
 }
 
 const moreMarker = /\s*[\[【]\s*(?:…+|\.{3,})\s*[\]】]$/;
-const previewLength = siteConfig.posts.excerptLength;
 
 /** excerpt_length=0 时，WordPress 仍可能为未填写摘要的文章返回一个空的 […]。 */
 export function renderedExcerpt(html: string | undefined, dates: PostDates) {
@@ -58,7 +57,7 @@ export function renderedExcerpt(html: string | undefined, dates: PostDates) {
 }
 
 /** Argon 使用 wp_trim_words 的中文计数规则，HTML 实体在浏览器解码前已参与截取。 */
-function trimPreview(value: string) {
+function trimPreview(value: string, previewLength: number) {
   if (!previewLength) return '';
   let end = 0;
   let remaining = previewLength;
@@ -71,7 +70,7 @@ function trimPreview(value: string) {
 }
 
 /** 还原源站去标签后的空白，只有与可见正文一致时才采用，避免带出代码和隐藏内容。 */
-function automaticExcerpt(tree: Root, text: string) {
+function automaticExcerpt(tree: Root, text: string, previewLength: number) {
   if (!text || !previewLength) return '';
   let prefix = '';
   visit(tree, (node) => {
@@ -84,9 +83,9 @@ function automaticExcerpt(tree: Root, text: string) {
     // 一个 Unicode 码点最多占两个 UTF-16 码元。
     if (prefix.length > previewLength * 2) return EXIT;
   });
-  const preview = trimPreview(prefix.trimEnd()).replace(/\s+/g, ' ');
+  const preview = trimPreview(prefix.trimEnd(), previewLength).replace(/\s+/g, ' ');
   const start = preview.replace(/…$/, '').replace(/\s/g, '');
-  return start && text.replace(/\s/g, '').startsWith(start) ? preview : trimPreview(text);
+  return start && text.replace(/\s/g, '').startsWith(start) ? preview : trimPreview(text, previewLength);
 }
 
 /** WordPress 自动摘要可能剥掉剧透标记，甚至在剧透中途截断。 */
@@ -123,8 +122,10 @@ export function wordpressSummary(tree: Root, sourceExcerpt?: string, includeCode
   // 不支持 excerpt_length 的旧源站仍可能返回带默认后缀的正文开头。
   const prefix = sourceExcerpt?.replace(moreMarker, '');
   const generated = prefix !== undefined && prefix !== sourceExcerpt && text.startsWith(prefix);
+  const { excerptLength, excerptShortcodes } = siteConfig.posts;
   const excerpt = sourceExcerpt && !generated && (!hasSpoiler || !exposesSpoiler(tree, sourceExcerpt))
-    ? sourceExcerpt : siteConfig.posts.excerptShortcodes === 'omit' ? trimPreview(excerptText) : automaticExcerpt(tree, excerptText);
+    ? sourceExcerpt : excerptShortcodes === 'omit' ? trimPreview(excerptText, excerptLength)
+      : automaticExcerpt(tree, excerptText, excerptLength);
   return { text, metrics, plainText, excerpt };
 }
 

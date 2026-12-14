@@ -3,7 +3,7 @@ import type { Element, ElementContent, Properties } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 
 import { t } from '../../../utils/i18n.ts';
-import siteConfig from '../../../config/index.ts';
+import { renderSettings } from '../render-settings.ts';
 import { resolveIconSvg } from '../../../icons/index.ts';
 import { formatPhpDate } from '../../../utils/date.ts';
 import { h, isBlock, textNode } from '../hast.ts';
@@ -496,14 +496,15 @@ export function renderReferencesSectionHast(
     );
   });
 
+  const { referenceTitle } = renderSettings();
   return h(
     'section',
     {
       className: ['argon-references'],
-      ariaLabel: siteConfig.posts.referenceTitle || t('参考文献'),
+      ariaLabel: referenceTitle || t('参考文献'),
     },
     [
-      h('div', { className: ['argon-references-title'], role: 'heading', ariaLevel: 3, dataPagefindIgnore: '' }, [textNode(siteConfig.posts.referenceTitle || t('参考'))]),
+      h('div', { className: ['argon-references-title'], role: 'heading', ariaLevel: 3, dataPagefindIgnore: '' }, [textNode(referenceTitle || t('参考'))]),
       h('ol', { className: ['argon-references-list'] }, items),
     ],
   );

@@ -15,10 +15,10 @@ import sql from 'shiki/langs/sql.mjs';
 import typescript from 'shiki/langs/typescript.mjs';
 import yaml from 'shiki/langs/yaml.mjs';
 
-import siteConfig from '../../config/index.ts';
+import { renderSettings } from './render-settings.ts';
 import { resolveCodeThemes } from './code-themes.ts';
 
-export const codeThemes = await resolveCodeThemes(siteConfig.posts.codePalettes);
+export const codeThemes = await resolveCodeThemes(renderSettings().codePalettes);
 
 function createHighlighter() {
   return createHighlighterCoreSync({

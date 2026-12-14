@@ -8,6 +8,7 @@ import { z } from 'astro/zod';
 import { siteConfig } from './config';
 import { displaySchema } from './config/schema';
 import { postOptions } from './content-sources/display';
+import { markdownSettings, type ArticleMetadata } from './content-sources/pipeline/render-settings';
 import { articleIdPattern } from './content-sources/article-id';
 import { parsePostDate } from './utils/date';
 import { decodeSegment, siteHref } from './utils/url';
@@ -38,29 +39,15 @@ function markdownFiles(base: string) {
         context.meta.set('base', directory.href);
       }
       // 时间短代码与首图候选均在集合加载时确定，配置切换时需重新解析缓存条目。
-      const settings = context.generateDigest({
-        timeZone: siteConfig.site.timeZone,
-        lang: siteConfig.site.lang,
-        codeStyle: siteConfig.posts.codeStyle,
-        codeHighlight: siteConfig.posts.codeHighlight,
-        math: siteConfig.posts.math,
-        codePalettes: siteConfig.posts.codePalettes,
-        codeWrap: siteConfig.posts.codeWrap,
-        codeLineNumbers: siteConfig.posts.codeLineNumbers,
-        codeTransparentNumbers: siteConfig.posts.codeTransparentNumbers,
-        lazyImages: siteConfig.posts.lazyImages,
-        referenceTitle: siteConfig.posts.referenceTitle,
-        autoCover: siteConfig.posts.autoCover,
-        overrides: Object.entries(siteConfig.articleOverrides).flatMap(([id, rule]) =>
-          rule.autoCover === undefined ? [] : [[id, rule.autoCover]]),
-      });
+      const settings = context.generateDigest(markdownSettings(siteConfig));
       return files.load({
         ...context,
         generateDigest: (contents) => context.generateDigest({ contents, settings }),
         store: {
           ...context.store,
           set(entry) {
-            const first = entry.rendered?.metadata?.frontmatter?.argonFirstImage;
+            const fields: ArticleMetadata | undefined = entry.rendered?.metadata?.frontmatter;
+            const first = fields?.argonFirstImage;
             if (entry.data.cover || typeof first !== 'string' || !postOptions(entry.data).autoCover) {
               return context.store.set(entry);
             }

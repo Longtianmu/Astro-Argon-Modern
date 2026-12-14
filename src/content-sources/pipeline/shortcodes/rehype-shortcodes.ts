@@ -5,6 +5,7 @@ import { SKIP, visit } from 'unist-util-visit';
 
 import { t } from '../../../utils/i18n.ts';
 import { argonCounts } from '../argon-counts.ts';
+import type { ArticleMetadata } from '../render-settings.ts';
 import { firstArticleImage, h, isBlock, isSpoiler, skipInText, textNode, visibleText } from '../hast.ts';
 import { parseBooleanAttr, parseShortcodeAttributes } from './attributes.ts';
 import { blockLines, parseFriendLinkGroups, parseTimelineEntries } from './blocks.ts';
@@ -38,7 +39,7 @@ interface ShortcodeDates {
 interface VFileLike {
   data?: {
     astro?: {
-      frontmatter?: ShortcodeDates & { argonFirstImage?: string; argonSourceCounts?: ReturnType<typeof argonCounts> };
+      frontmatter?: ShortcodeDates & ArticleMetadata;
     };
   };
 }

@@ -6,6 +6,7 @@ import { t } from '../../utils/i18n.ts';
 import { parseHttpUrl } from '@/utils/url';
 
 import { h, textNode } from '../pipeline/hast';
+import { applyImageLoading } from '../pipeline/media';
 import { mediaUrl, type MediaProxy, type WordPressLinks } from './links';
 
 interface ImageSize {
@@ -110,8 +111,7 @@ export function resolveMedia(node: Element, links: WordPressLinks) {
   if (node.tagName === 'img') {
     if (props.className?.includes('friend-link-avatar')) props.alt ??= '';
     if (typeof props.dataFullUrl === 'string') props.dataFullUrl = links.media(props.dataFullUrl);
-    props.loading = !siteConfig.posts.lazyImages || props.loading === 'eager' ? 'eager' : 'lazy';
-    props.decoding = 'async';
+    applyImageLoading(props, siteConfig.posts.lazyImages);
   }
   if (typeof props.srcSet === 'string') {
     // 描述符后可紧跟下一个相对地址（1x,./b.jpg），URL 内的 ?resize=640,360 要保留。

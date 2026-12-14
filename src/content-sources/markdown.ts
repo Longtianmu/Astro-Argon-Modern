@@ -8,12 +8,13 @@ import { fromHtml } from 'hast-util-from-html';
 
 import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
-import { buildExcerptFromPlain, displayTitle, type ReadingCounts } from '@/utils/text';
+import { buildExcerptFromPlain, displayTitle } from '@/utils/text';
 import { decodeSegment, pageHref, routeHref, withBase, withBaseSrcset } from '@/utils/url';
 
 import { hasCover, pageOptions } from './display';
 import { searchCard } from './post-meta';
 import { articleSummary } from './pipeline/summary';
+import type { ArticleMetadata } from './pipeline/render-settings';
 import { publicHtml } from './pipeline/public-links';
 import { resolvePosts } from './taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from './types';
@@ -23,7 +24,7 @@ function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false)
   const { excerptText, plainText, metrics, hasSpoiler } = articleSummary(fromHtml(html, { fragment: true }), includeCode);
   // 含遮罩的文章只使用排除隐藏内容后的统计，避免通过字数暴露剧透。
   if (metrics.argon && !hasSpoiler) {
-    const fields = entry.rendered?.metadata?.frontmatter as { argonSourceCounts?: ReadingCounts } | undefined;
+    const fields = entry.rendered?.metadata?.frontmatter as ArticleMetadata | undefined;
     metrics.argon.source = fields?.argonSourceCounts;
   }
   return { excerpt: entry.data.excerpt ?? buildExcerptFromPlain(excerptText, siteConfig.posts.excerptLength), plainText, metrics };

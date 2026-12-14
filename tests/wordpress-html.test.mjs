@@ -70,6 +70,12 @@ test('Gutenberg 封面优先保留已有背景媒体，旧版 section 只补背�
   assert.doesNotMatch(html, /old\.jpg|poster\.jpg|style=/);
 });
 
+test('WordPress 正文图片保留显式解码和首屏加载指令', () => {
+  const { html } = render('<img src="/first.jpg" loading="eager" decoding="sync"><img src="/second.jpg">');
+  assert.match(html, /first\.jpg" loading="eager" decoding="sync"/);
+  assert.match(html, /second\.jpg" loading="lazy" decoding="async"/);
+});
+
 test('原生 hidden 在组件重排前移除，同时保留可展开的 Argon 剧透', () => {
   const result = render(
     '<p>导言<span hidden>备注</span><custom-tag HIDDEN="false">备注</custom-tag></p>' +
