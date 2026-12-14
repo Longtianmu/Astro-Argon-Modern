@@ -9,6 +9,7 @@ import { firstArticleImage, h, isBlock, isSpoiler, skipInText, textNode, visible
 import { parseBooleanAttr, parseShortcodeAttributes } from './attributes.ts';
 import { blockLines, parseFriendLinkGroups, parseTimelineEntries } from './blocks.ts';
 import { renderFriendLinksHast } from './friends.ts';
+import { normalizeLegacyCollapse, restoreLegacyMarkup } from './legacy.ts';
 import { crossParagraphTags, matchPairs, scanShortcodes, type Marker } from '../../../utils/shortcodes.ts';
 import {
   renderAdmonitionHast,
@@ -26,7 +27,6 @@ import {
   renderTabHast,
   renderTimelineHast,
   renderVideoHast,
-  restoreLegacyHidden,
   type ReferenceEntry,
 } from './renderers.ts';
 
@@ -62,17 +62,6 @@ const hiddenTags = new Set(['hide', 'hidden', 'spoiler']);
 function isProtected(node: Element): boolean {
   return isSpoiler(node) || Boolean(node.properties.hidden) || skippedTags.has(node.tagName) ||
     Boolean(node.properties.className?.some((name) => skippedClasses.has(name)));
-}
-
-/** 将原主题已经渲染的折叠块转成原生折叠元素。 */
-export function normalizeLegacyBlock(node: Element): void {
-  const classes = node.properties.className;
-  if (classes?.includes('collapse-block') && node.tagName !== 'details') {
-    node.tagName = 'details';
-    node.properties.open = !classes.includes('collapsed');
-  } else if (classes?.includes('collapse-block-title')) {
-    node.tagName = 'summary';
-  }
 }
 
 function registerReference(
@@ -378,12 +367,8 @@ export function rehypeArgonShortcodes() {
         }
       }
       if (node.properties.hidden) node.properties.dataPagefindIgnore = '';
-      normalizeLegacyBlock(node);
-      restoreLegacyHidden(node);
-      const classes = node.properties.className;
-      if (classes?.includes('reference-list') && !classes.includes('argon-references-list')) {
-        classes.push('argon-references-list');
-      }
+      normalizeLegacyCollapse(node);
+      restoreLegacyMarkup(node);
     });
     const fields = file?.data?.astro?.frontmatter;
     // 原版详情页在短代码展开前统计，先保留数字即可，无需保存原始文章。

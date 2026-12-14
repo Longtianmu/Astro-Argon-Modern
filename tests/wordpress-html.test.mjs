@@ -85,6 +85,16 @@ test('原生 hidden 在组件重排前移除，同时保留可展开的 Argon �
   assert.equal(text.renderedExcerpt('<p>导言<span hidden>备注</span></p>', dates), '导言');
 });
 
+test('远程遮罩保留清理后的富文本，忽略预设交互状态和隐藏标题', () => {
+  const result = render('<p>导言</p><argon-hidden data-pagefind-ignore data-revealed="true" tabindex="3">' +
+    '<h2>答案</h2><em>谜底</em></argon-hidden>');
+  assert.match(result.html, /<argon-hidden [^>]*data-revealed="false"[^>]*><h2>答案<\/h2><em>谜底<\/em>/);
+  assert.doesNotMatch(result.html, /tabindex="3"|data-revealed="true"/);
+  assert.deepEqual(result.headings, []);
+  assert.equal(result.excerpt, '导言');
+  assert.equal(result.plainText, '导言');
+});
+
 test('截断的剧透和附加的阅读全文链接不进入列表、详情或搜索，普通手写摘要保留', () => {
   const body = '<p>开头[hidden]谜底是海鸥[/hidden]</p>';
   for (const [source, expected] of [

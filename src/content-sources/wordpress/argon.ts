@@ -6,8 +6,9 @@ import { t } from '../../utils/i18n.ts';
 import { scanShortcodes } from '@/utils/shortcodes';
 
 import { visibleText } from '../pipeline/hast';
-import { expandArgonShortcodes, normalizeLegacyBlock } from '../pipeline/shortcodes/rehype-shortcodes';
-import { createIconNode, restoreLegacyHidden } from '../pipeline/shortcodes/renderers';
+import { normalizeLegacyCollapse, restoreLegacyMarkup } from '../pipeline/shortcodes/legacy';
+import { expandArgonShortcodes } from '../pipeline/shortcodes/rehype-shortcodes';
+import { createIconNode } from '../pipeline/shortcodes/renderers';
 import type { SourcePost } from '../types';
 import { identifyComponent, prepareTabs, renderComponent } from './components';
 
@@ -15,6 +16,7 @@ export type PostDates = Pick<SourcePost, 'publishedAt' | 'updatedAt'>;
 
 /** 清理前保留原主题的容器结构，属性仍由 HTML 白名单控制。 */
 export function prepareArgonBlock(node: Element) {
+  if (node.tagName === 'argon-hidden') return;
   const classes = node.properties.className;
   if ((node.tagName === 'sup' && classes?.includes('reference') && !node.data?.argonReference) ||
       (node.tagName === 'a' && classes?.includes('reference-list-backlink'))) {
@@ -25,16 +27,12 @@ export function prepareArgonBlock(node: Element) {
   if (component) {
     node.data ??= { position: {} };
     node.data.argonComponent = component;
-  } else if (node.tagName === 'argon-hidden') {
-    node.tagName = 'span';
-    const background = node.properties.className?.includes('argon-hidden-background');
-    node.properties.className = background ? ['argon-hidden-text', 'argon-hidden-text-background'] : ['argon-hidden-text'];
   } else if (node.properties.className?.includes('argon-tabpanel')) {
     prepareTabs(node);
   } else if (node.properties.className?.includes('github-info-card')) {
     node.tagName = 'argon-github';
   } else {
-    normalizeLegacyBlock(node);
+    normalizeLegacyCollapse(node);
   }
 }
 
@@ -72,16 +70,15 @@ function labelFriendLinks(content: Element) {
 
 /** 只在清理后补充交互属性和本地图标。 */
 export function restoreArgonBlock(node: Element) {
+  restoreLegacyMarkup(node);
   const classes = node.properties.className;
   if (!classes?.length) return;
-  restoreLegacyHidden(node);
   if (classes.includes('friend-link-content')) labelFriendLinks(node);
   // 已有完整参考列表时沿用源站编号，在链接和锚点加上相同前缀后再绑定本地交互。
   if (node.tagName === 'sup' && classes.includes('reference')) classes.push('argon-ref-sup');
   if (node.tagName === 'a' && classes.includes('reference-link')) classes.push('argon-ref-link');
   if (node.tagName === 'a' && classes.includes('reference-list-backlink')) classes.push('argon-ref-back');
   if (classes.includes('reference-list-container')) classes.push('argon-references');
-  if (classes.includes('reference-list')) classes.push('argon-references-list');
   if (node.tagName === 'i') {
     const icon = createIconNode(classes.join(' '));
     if (icon) node.children = [icon];

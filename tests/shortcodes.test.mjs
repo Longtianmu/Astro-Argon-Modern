@@ -28,6 +28,20 @@ const sources = {
 };
 
 for (const [name, render] of Object.entries(sources)) {
+  test(name + ' 新旧遮罩共用背景、提示、键盘交互及检索排除标记', async () => {
+    for (const source of [
+      '<span class="argon-hidden-text argon-hidden-text-background" title="提示">谜底</span>',
+      '<argon-hidden class="argon-hidden-background" title="提示">谜底</argon-hidden>',
+    ]) {
+      const html = await render(source);
+      assert.match(html, /<argon-hidden [^>]*class="argon-hidden argon-hidden-background"/);
+      for (const attr of ['data-pagefind-ignore', 'data-revealed="false"', 'role="button"', 'aria-pressed="false"', 'tabindex="0"', 'title="提示"']) {
+        assert.ok(html.includes(attr), html);
+      }
+      assert.match(html, /<span>谜底<\/span><\/argon-hidden>/);
+    }
+  });
+
   test(name + ' 进度值缺省为 100，保留小数且限定范围，时间线分行与星期格式一致', async () => {
     for (const [attr, expected] of [['', '100'], [' progress="12.3"', '12.3'], [' value="-3"', '0'], [' progress="140"', '100']]) {
       const html = await render('[progressbar' + attr + ']进度[/progressbar]');

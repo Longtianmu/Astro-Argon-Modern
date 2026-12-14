@@ -33,7 +33,7 @@ const schema: Schema = {
   strip: ['script', 'style', 'noscript', 'iframe'],
   tagNames: [
     ...defaultSchema.tagNames!, 'figure', 'figcaption', 'mark', 'u', 'abbr', 'time', 'cite',
-    'audio', 'video', 'argon-github',
+    'audio', 'video', 'argon-github', 'argon-hidden',
   ],
   attributes: {
     ...defaultSchema.attributes,
@@ -45,6 +45,7 @@ const schema: Schema = {
     'argon-github': [
       'dataAuthor', 'dataProject', 'dataGetdata', 'dataDescription', 'dataHomepage', 'dataStars', 'dataForks',
     ],
+    'argon-hidden': [['className', 'argon-hidden-background']],
     a: ['href', 'ariaLabel', 'download', ['target', '_blank']],
     div: [...defaultSchema.attributes!.div, ['style', blockColor]],
     section: ['dataFootnotes', ['className', 'footnotes', 'wp-block-cover']],
@@ -71,7 +72,7 @@ export function parseWordPressFragment(html: string): Root {
     }
     // 未知标签通常只保留子节点，给排除范围补一个能通过清洗的容器。
     if ('dataPagefindIgnore' in node.properties && !schema.tagNames!.includes(node.tagName) &&
-        !schema.strip!.includes(node.tagName) && node.tagName !== 'argon-hidden') {
+        !schema.strip!.includes(node.tagName)) {
       node.tagName = isBlock(node) ? 'div' : 'span';
     }
   });

@@ -319,18 +319,6 @@ export function renderHiddenHast(
   );
 }
 
-/** 旧主题的成品区块也使用本地遮罩、键盘交互和 Pagefind 排除标记。 */
-export function restoreLegacyHidden(node: Element) {
-  const { className, title } = node.properties;
-  if (!className?.includes('argon-hidden-text')) return;
-  const type = className.includes('argon-hidden-text-background') ? 'background' : 'blur';
-  const tip = typeof title === 'string' ? title : '';
-  const hidden = renderHiddenHast({ type, tip }, node.children);
-  node.tagName = hidden.tagName;
-  node.children = hidden.children;
-  Object.assign(node.properties, hidden.properties);
-}
-
 /** 缺少 `author` 或 `project`/`repo` 时返回 `null` 并保留原文。 */
 export function renderGithubHast(attrs: Record<string, string>): Element | null {
   const author = attrs.author?.trim();
