@@ -9,13 +9,14 @@ import { fromHtml } from 'hast-util-from-html';
 import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
 import { buildExcerptFromPlain, displayTitle } from '@/utils/text';
-import { decodeSegment, pageHref, routeHref, withBase, withBaseSrcset } from '@/utils/url';
+import { pageHref } from '@/routes';
+import { decodeSegment, routeHref, withBase, withBaseSrcset } from '@/utils/url';
 
 import { hasCover, pageOptions } from './display';
 import { searchCard } from './post-meta';
 import { articleSummary } from './pipeline/summary';
 import type { ArticleMetadata } from './pipeline/render-settings';
-import { publicHtml } from './pipeline/public-links';
+import { publicHtml } from '@/server/public-html';
 import { resolvePosts } from './taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from './types';
 

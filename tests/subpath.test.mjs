@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { archiveHref, pageHref } from '../src/routes.ts';
 import { runnerImport } from 'vite';
 import { mediaSecret, testAliases, wordpressOrigin } from './fixtures/config.mjs';
 
@@ -26,7 +27,7 @@ test('部署目录只在路径段边界生效，内部同名路由、编码和�
 });
 
 test('正文只改写链接和媒体地址，保留代码、内嵌图片、锚点和文件相对路径', async () => {
-  const { module: { publicHtml } } = await runnerImport('./src/content-sources/pipeline/public-links.ts', config);
+  const { module: { publicHtml } } = await runnerImport('./src/server/public-html.ts', config);
   const source = '<a href="/about?q=1&amp;x=2#toc">关于</a><img data-full-url="/large" src="/a" srcset="/a 1x,/b 2x">' +
     '<video poster="/poster"><source src="/clip"></video><a href="./guide.md">使用</a>';
   const raw = '<code>&lt;img src="/example"&gt;</code><img src="./local.jpg"><a href="#toc">目录</a>' +
@@ -64,4 +65,14 @@ test('子目录下 WordPress 旧链接按逻辑路径匹配，正文、跳转与
     { publishedAt: new Date('2026-01-01Z') }, data, mediaProxy);
   assert.ok(html.includes(`href="${base}about"`));
   assert.ok(html.includes(`src="${proxy.pathname}${proxy.search}"`));
+});
+
+test('独立页保留固定路由，归档第一页保留基础路径', () => {
+  assert.equal(pageHref('about', '42', false), '/about');
+  assert.equal(pageHref('search', '42', false), '/pages/42');
+  assert.equal(pageHref('about', 'parent/about', true), '/pages/parent/about');
+  assert.equal(archiveHref('/', 1), '/');
+  assert.equal(archiveHref('/', 2), '/page/2');
+  assert.equal(archiveHref('/categories/a/', 1), '/categories/a/');
+  assert.equal(archiveHref('/categories/a/', 2), '/categories/a/page/2');
 });

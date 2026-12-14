@@ -2,7 +2,7 @@
 import siteConfig from '@/config';
 import { cacheTtl, origin, publicWindow } from '@/config/worker';
 import { mediaProxy } from './proxy';
-import { absoluteUrl } from '@/utils/site-url';
+import { absoluteUrl } from '@/server/site-url';
 
 type CacheKey = 'metadata' | 'search' | `texts/${string}` | `body/${string}`;
 const enabled = cacheTtl > 0 && typeof caches !== 'undefined';

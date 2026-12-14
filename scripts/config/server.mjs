@@ -7,7 +7,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, parseEnv } from 'node:util';
 import { loadEnv } from 'vite';
-import { articleIdPattern } from '../../src/content-sources/article-id.ts';
+import { articleIdPattern } from '../../src/utils/article-id.ts';
 import { siteConfigSchema } from '../../src/config/schema.ts';
 import { codeThemeOptions } from '../../src/config/code-theme-catalog.ts';
 import { codePalettes } from '../../src/config/code-theme-settings.ts';

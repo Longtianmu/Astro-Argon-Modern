@@ -1,5 +1,6 @@
 /** 前台按站点时区核对换图，返回后台标签或浏览器历史页时立即补查。 */
-import { bingRoute, bingUrl, createBingSource } from '../../utils/bing.js';
+import { bingRoute } from '../../routes.ts';
+import { bingUrl, createBingSource } from '../../utils/bing.js';
 import { routeHref } from '../../utils/url';
 
 let source: ReturnType<typeof createBingSource> | undefined;

@@ -1,7 +1,7 @@
 /** 站点配置在构建阶段校验，输入与解析结果的类型均从这里推导。 */
 import { z } from 'astro/zod';
 import { codePalettes, legacyCodeThemes, legacyPalettes } from './code-theme-settings.ts';
-import { articleIdPattern } from '../content-sources/article-id.ts';
+import { articleIdPattern } from '../utils/article-id.ts';
 
 import { parseHttpUrl, siteHref, tryParseUrl } from '../utils/url.ts';
 import { readingOptions, optionIds } from './reading-options.ts';

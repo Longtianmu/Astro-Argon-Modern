@@ -1,6 +1,6 @@
 /** 仅供服务端生成订阅、分享和站点地图地址。客户端路径工具不依赖整份站点配置。 */
 import siteConfig from '@/config';
-import { routeHref } from './url';
+import { routeHref } from '@/utils/url';
 
 export function absoluteUrl(path: string) {
   return new URL(routeHref(path), import.meta.env.SITE ?? siteConfig.site.url);

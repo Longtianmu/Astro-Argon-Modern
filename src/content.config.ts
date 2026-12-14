@@ -9,7 +9,7 @@ import { siteConfig } from './config';
 import { displaySchema } from './config/schema';
 import { postOptions } from './content-sources/display';
 import { markdownSettings, type ArticleMetadata } from './content-sources/pipeline/render-settings';
-import { articleIdPattern } from './content-sources/article-id';
+import { articleIdPattern } from './utils/article-id';
 import { parsePostDate } from './utils/date';
 import { decodeSegment, siteHref } from './utils/url';
 

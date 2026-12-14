@@ -1,6 +1,6 @@
 /** robots.txt 输出路由：声明站点地图绝对地址。 */
 import type { APIRoute } from 'astro';
-import { absoluteUrl } from '@/utils/site-url';
+import { absoluteUrl } from '@/server/site-url';
 
 export const GET: APIRoute = () => new Response(
   'Sitemap: ' + absoluteUrl('/sitemap.xml').href + '\n',

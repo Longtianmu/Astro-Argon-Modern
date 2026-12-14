@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { globSync } from 'tinyglobby';
 
-import { articleIdPattern, wordpressArticleId } from '../src/content-sources/article-id.ts';
+import { articleIdPattern, wordpressArticleId } from '../src/utils/article-id.ts';
 
 export function inspectPosts(directory: string) {
   if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory()) {

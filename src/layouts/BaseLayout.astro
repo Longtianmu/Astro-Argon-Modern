@@ -2,8 +2,8 @@
 /**
  * HTML 文档根布局：负责全局元数据、视图过渡、首屏主题脚本、背景图层与客户端入口脚本注入。
  */
-import { publicHtml } from '@/content-sources/pipeline/public-links';
-import { absoluteUrl } from '@/utils/site-url';
+import { publicHtml } from '@/server/public-html';
+import { absoluteUrl } from '@/server/site-url';
 import { routeHref, withBase, withoutBase } from '@/utils/url';
 import { ClientRouter } from 'astro:transitions';
 

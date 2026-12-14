@@ -1,7 +1,7 @@
 /** Markdown 正文与站长填写的 HTML 共用公开地址转换，不改写脚本、代码示例或 Astro 图片占位符。 */
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
-import { routeHref, withBase, withBaseSrcset } from '../../utils/url.ts';
+import { routeHref, withBase, withBaseSrcset } from '../utils/url.ts';
 
 const attributes = ['href', 'src', 'poster', 'action', 'srcSet', 'dataFullUrl', 'dataSrc', 'dataSrcset'];
 

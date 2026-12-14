@@ -2,7 +2,7 @@
 import siteConfig from '@/config';
 import { getFeedPosts, type PostItem } from '@/content-sources';
 
-import { pageUrl } from '@/utils/site-url';
+import { pageUrl } from '@/server/site-url';
 import { xml, xmlResponse } from './xml';
 
 const { site } = siteConfig;

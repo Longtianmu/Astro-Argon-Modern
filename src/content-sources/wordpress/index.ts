@@ -1,9 +1,10 @@
 /** 对接 WordPress REST API：索引阶段仅拉取元数据，列表卡片和详情页再按 ID 批量获取正文。 */
 import siteConfig from '@/config';
 import { displayTitle } from '@/utils/text';
-import { decodeSegment, pageHref } from '@/utils/url';
+import { pageHref } from '@/routes';
+import { decodeSegment } from '@/utils/url';
 
-import { wordpressArticleId } from '../article-id';
+import { wordpressArticleId } from '@/utils/article-id';
 import { hasCover, postOptions } from '../display';
 import { firstArticleImage } from '../pipeline/hast';
 import { ContentUnavailable } from '../errors';

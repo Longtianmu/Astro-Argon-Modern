@@ -1,7 +1,8 @@
 /** 菜单、正文与旧地址跳转共用公开路由映射。媒体转换只用于正文和菜单。 */
 import siteConfig from '../../config/index.ts';
 import { dateHref } from '../archives.ts';
-import { archiveHref, normalizePath, parseHttpUrl, routeHref, tryParseUrl, withBase } from '../../utils/url.ts';
+import { archiveHref } from '../../routes.ts';
+import { normalizePath, parseHttpUrl, routeHref, tryParseUrl, withBase } from '../../utils/url.ts';
 
 import { ContentUnavailable } from '../errors.ts';
 import type { ContentRoutes, PageItem, PostItem } from '../types';
