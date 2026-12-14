@@ -2,6 +2,7 @@
 import { preferenceIds } from '@/config/preferences';
 import { byId } from './core/dom';
 import { initWheelScroll } from './features/wheel';
+import { expandArticleAnchor, initArticleReferences } from './features/article-anchor';
 import { initArchive } from './features/archive';
 import { destroyBannerTyping, initBannerTyping } from './features/banner';
 import { initSidebarQuotation } from './features/sidebar';
@@ -42,7 +43,6 @@ import {
   syncSettingsPopupUI,
 } from './features/theme';
 import {
-  expandArticleAnchor,
   initArticleToc,
   initSidebarTabs,
   measureActiveTocHeading,
@@ -90,11 +90,9 @@ function initPageFeatures(restoredScrollY?: number): void {
   // 先收起非活动选项卡，再按最终排版定位锚点。
   initShortcodes(scheduleScrollUI);
   initCodeblocks();
-  initArchive();
-  initArticleToc(restoredScrollY !== undefined);
-  if (document.querySelector('.argon-ref-link, a[data-footnote-ref]')) {
-    void import('./features/footnotes').then(({ initFootnotes }) => initFootnotes());
-  }
+  const archive = initArchive();
+  initArticleToc(restoredScrollY !== undefined, archive);
+  void initArticleReferences();
   if (byId('argon-image-viewer') && document.querySelector('#argon-article-body .post-content img')) {
     void import('./features/image-viewer').then(({ initImageViewer }) => initImageViewer());
   }

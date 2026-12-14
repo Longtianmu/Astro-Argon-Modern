@@ -1,8 +1,6 @@
-/** 脚注悬停与触屏预览浮层，以及文末跳转回链处理。 */
+/** 脚注悬停与触屏预览浮层，由正文链接模块统一处理跳转。 */
 import { t } from '../../utils/i18n.ts';
 import { decodeSegment } from '@/utils/url';
-import { scrollToReadingPosition } from './scroll-progress';
-import { expandArticleAnchor } from './toc';
 
 // 只重建行内格式和可访问的链接，不把脚注的 ID、事件、隐藏内容或媒体带进浮层。
 function previewContent(source: Element) {
@@ -36,10 +34,7 @@ function previewContent(source: Element) {
   return fragment;
 }
 
-export function initFootnotes(): void {
-  const article = document.querySelector('#argon-article-body .post-content');
-  const selector = 'a.argon-ref-link, a[data-footnote-ref]';
-  if (!article?.querySelector(selector) || document.getElementById('argon-note-preview')) return;
+export function initFootnotes(article: HTMLElement, references: HTMLAnchorElement[]) {
   const box = document.createElement('aside');
   box.className = 'argon-card argon-thin-scrollbar';
   box.id = 'argon-note-preview';
@@ -67,7 +62,7 @@ export function initFootnotes(): void {
   }
   function open(link: HTMLAnchorElement) {
     const target = document.getElementById(decodeSegment(link.hash.slice(1)));
-    if (!target || !article!.contains(target) || target.closest('argon-hidden, [hidden]')) return false;
+    if (!target || !article.contains(target) || target.closest('argon-hidden, [hidden]')) return false;
     const fragment = previewContent(target.querySelector('.argon-reference-text') ?? target);
     if (!fragment.textContent?.trim()) return false;
     close();
@@ -93,20 +88,7 @@ export function initFootnotes(): void {
     hideTimer = window.setTimeout(close, 250);
   };
 
-  function navigate(event: MouseEvent, link: HTMLAnchorElement) {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const target = expandArticleAnchor(document, link.hash);
-    if (!target || !article!.contains(target)) return;
-    event.preventDefault();
-    close();
-    target.tabIndex = -1;
-    target.focus({ preventScroll: true });
-    // 保留可复制的锚点，但不让浏览器的默认平滑滚动与阅读动画争用位置。
-    history.replaceState(history.state, '', link.hash);
-    scrollToReadingPosition(target.getBoundingClientRect().top + scrollY - innerHeight * 0.45, 500);
-  }
-  for (const link of article.querySelectorAll<HTMLAnchorElement>(selector)) {
-    if (!link.getAttribute('href')?.startsWith('#')) continue;
+  for (const link of references) {
     link.addEventListener('pointerenter', (event) => {
       touch = event.pointerType === 'touch';
       cancelClose();
@@ -122,16 +104,6 @@ export function initFootnotes(): void {
       event.preventDefault();
       box.querySelector('a')?.focus({ preventScroll: true });
     });
-    link.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (touch && event.detail && current !== link && open(link)) {
-        event.preventDefault();
-        event.stopPropagation();
-      } else navigate(event, link);
-    }, { capture: true });
-  }
-  for (const link of article.querySelectorAll<HTMLAnchorElement>('a.argon-ref-back, a[data-footnote-backref]')) {
-    if (link.getAttribute('href')?.startsWith('#')) link.addEventListener('click', (event) => navigate(event, link));
   }
   box.addEventListener('pointerenter', cancelClose);
   box.addEventListener('pointerleave', () => { if (!touch) delayClose(); });
@@ -143,7 +115,6 @@ export function initFootnotes(): void {
       current?.focus({ preventScroll: true });
     }
   });
-  jump.addEventListener('click', (event) => navigate(event, jump));
   const controller = new AbortController();
   const { signal } = controller;
   document.addEventListener('pointerdown', (event) => {
@@ -161,4 +132,10 @@ export function initFootnotes(): void {
     controller.abort();
     close();
   }, { once: true });
+  return {
+    jump, close,
+    showOnTouch(link: HTMLAnchorElement, event: MouseEvent) {
+      return touch && event.detail > 0 && current !== link && references.includes(link) && open(link);
+    },
+  };
 }

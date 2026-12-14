@@ -3,12 +3,17 @@ import { t, quantity } from '../../utils/i18n.ts';
 import { byId, queryAll } from '../core/dom';
 
 /** 静态页面在目录初始化前应用 URL 日期。动态页已在服务端选好文章。 */
-export function initArchive(): void {
-  if (import.meta.env.WORDPRESS) return;
+export function initArchive() {
   const timeline = byId('archive-timeline');
+  if (!timeline) return;
+  if (!import.meta.env.WORDPRESS) filterTimeline(timeline);
+  return { root: timeline, selector: 'h2[id], h3[id]', offset: 100 };
+}
+
+function filterTimeline(timeline: HTMLElement) {
   const filter = byId<HTMLSelectElement>('archive-date');
   const date = new URLSearchParams(location.search).get('date');
-  if (!timeline || !filter || !date) return;
+  if (!filter || !date) return;
 
   const valid = /^\d{4}(?:-\d{2}){0,2}$/.test(date);
   let total = 0;
@@ -27,7 +32,7 @@ export function initArchive(): void {
     year.querySelector('small')!.textContent = quantity(count, '篇');
     total += count;
   }
-  for (const link of queryAll<HTMLAnchorElement>('[data-toc-link], #archive-timeline nav a')) {
+  for (const link of queryAll<HTMLAnchorElement>('nav a', timeline)) {
     const hidden = Boolean(byId(link.hash.slice(1))?.closest('[hidden]'));
     (link.closest('li') ?? link).hidden = hidden;
   }

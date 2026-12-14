@@ -1,9 +1,15 @@
 /** 文章目录、滚动高亮和侧栏标签页。 */
 import { decodeSegment } from '@/utils/url';
 import { byId, markElementBound, queryAll } from '../core/dom';
-import { expandAncestorCollapse } from './shortcodes';
+import { bindArticleLink, expandArticleAnchor } from './article-anchor';
 
-const TOC_ACTIVE_OFFSET = 80;
+interface TocScope {
+  root: HTMLElement;
+  selector: string;
+  offset: number;
+}
+
+let activeOffset = 80;
 const headingSelector = '.post-content :is(h1,h2,h3,h4,h5,h6)';
 
 let cachedLinks: HTMLAnchorElement[] = [];
@@ -41,15 +47,15 @@ export function revealCurrentTocLink(): void {
 }
 
 /** 仅保留指向正文标题的链接，按相同顺序保存链接与标题。 */
-function collectTocTargets(): { links: HTMLAnchorElement[]; headings: HTMLElement[] } {
-  const articleBody = byId('argon-article-body') ?? byId('archive-timeline');
+function collectTocTargets(scope?: TocScope): { links: HTMLAnchorElement[]; headings: HTMLElement[] } {
+  const articleBody = scope?.root ?? byId('argon-article-body');
   const links = queryAll<HTMLAnchorElement>('[data-toc-link]');
   if (!articleBody || links.length === 0) {
     return { links: [], headings: [] };
   }
 
   // 目录只在正文标题中查找，避免跳到同名的横幅、侧栏或脚注。
-  const selector = articleBody.id === 'archive-timeline' ? 'h2[id], h3[id]' : headingSelector + '[id]';
+  const selector = scope?.selector ?? headingSelector + '[id]';
   const targets = queryAll<HTMLHeadingElement>(selector, articleBody);
   const bySlug = new Map(targets.map((heading) => [heading.id, heading]));
   const validLinks: HTMLAnchorElement[] = [];
@@ -59,6 +65,8 @@ function collectTocTargets(): { links: HTMLAnchorElement[]; headings: HTMLElemen
     const slug = link.getAttribute('data-toc-link');
     const heading = slug && bySlug.get(slug);
     if (heading) {
+      // 归档日期筛选已完成，正文中的折叠标题仍可从目录打开。
+      if (scope) (link.closest('li') ?? link).hidden = Boolean(heading.closest('[hidden]'));
       validLinks.push(link);
       headings.push(heading);
     }
@@ -74,8 +82,7 @@ export function measureActiveTocHeading(): string | undefined {
   const nearBottom =
     window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
 
-  const threshold = nearBottom ? window.innerHeight * 0.85
-    : byId('archive-timeline') ? 100 : TOC_ACTIVE_OFFSET;
+  const threshold = nearBottom ? window.innerHeight * 0.85 : activeOffset;
   let activeHeading: HTMLElement | undefined;
   for (const heading of cachedHeadings) {
     if (heading.closest('[hidden]')) continue;
@@ -86,17 +93,6 @@ export function measureActiveTocHeading(): string | undefined {
   return activeHeading?.id;
 }
 
-/** 在 Astro 恢复滚动位置前，先在待换入的文档中展开正文锚点的折叠祖先。 */
-export function expandArticleAnchor(doc: Document, hash: string): HTMLElement | null {
-  const slug = decodeSegment(hash.slice(1));
-  if (!slug) return null;
-  const find = (id: string) => doc.querySelector<HTMLElement>(`#argon-article-body .post-content #${CSS.escape(id)}`);
-  // 旧 WordPress 链接直接进入时，HTTP 请求不含片段，浏览器仍使用清洗前的锚点。
-  const target = find(slug) ?? (import.meta.env.WORDPRESS && !doc.getElementById(slug) ? find('wp-' + slug) : null);
-  if (target) expandAncestorCollapse(target);
-  return target;
-}
-
 /** 锚点定位独立于目录显示；即使隐藏目录或限制层级，跳转时仍能展开对应的折叠内容。 */
 function revealHashHeading(): void {
   const target = expandArticleAnchor(document, window.location.hash);
@@ -105,22 +101,14 @@ function revealHashHeading(): void {
   }
 }
 
-export function initArticleToc(restoringHistory: boolean): void {
-  const { links, headings } = collectTocTargets();
+export function initArticleToc(restoringHistory: boolean, scope?: TocScope): void {
+  activeOffset = scope?.offset ?? 80;
+  const { links, headings } = collectTocTargets(scope);
   cachedLinks = links;
   cachedHeadings = headings;
   activeSlug = undefined;
 
-  // 在浏览器跳转焦点前先展开目标区域，确保目录、脚注和回链的锚点定位正常。
-  const references = queryAll<HTMLAnchorElement>('.argon-ref-link, .argon-ref-back, a[data-footnote-ref], a[data-footnote-backref]');
-  for (const link of [...links, ...references]) {
-    if (!markElementBound(link)) continue;
-    link.addEventListener('click', (event) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const target = expandArticleAnchor(document, link.hash);
-      if (target) target.tabIndex = -1;
-    });
-  }
+  for (const link of links) bindArticleLink(link);
 
   window.addEventListener('hashchange', revealHashHeading);
   // 前进、后退由 Astro 恢复离开前的阅读位置，可能已经远离原锚点。
