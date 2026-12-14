@@ -1,17 +1,12 @@
 ---
-import siteConfig from '@/config';
-import type { ResolvedNavMenuItem } from '@/content-sources';
-
 import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
-import { menuState } from './menu';
-import MenuItems from './MenuItems.astro';
+import { menuState, type MenuProps } from '@/components/navigation/menu';
+import MenuItems from '@/components/navigation/MenuItems.astro';
 
-export interface Props {
-  menus: ResolvedNavMenuItem[];
-}
+export type Props = MenuProps;
 
-const { menus } = Astro.props;
+const { menus, groupAction } = Astro.props;
 const currentPath = Astro.url.pathname;
 ---
 
@@ -19,8 +14,7 @@ const currentPath = Astro.url.pathname;
   {
     menus.map((item) => {
       const hasChildren = Boolean(item.children?.length);
-      const linkParent = item.href && (!hasChildren || siteConfig.navbar.groupAction === 'link');
-      const { active, current } = menuState(currentPath, item);
+      const { active, current, href } = menuState(currentPath, item, groupAction);
       const triggerClass = [
         'inline-flex cursor-pointer items-center gap-2.5 rounded py-4 text-[0.9rem] leading-normal transition-colors hover:text-white/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
         active ? 'font-semibold text-white' : 'text-white/95',
@@ -34,9 +28,9 @@ const currentPath = Astro.url.pathname;
 
       return (
         <li class="relative flex items-center">
-          {linkParent && (
+          {href && (
             <a
-              href={item.href}
+              href={href}
               target={item.external ? '_blank' : undefined}
               rel={item.external ? 'noopener noreferrer' : undefined}
               aria-current={current ? 'page' : undefined}
@@ -46,15 +40,15 @@ const currentPath = Astro.url.pathname;
           {item.children?.length ? (
             <details class="argon-nav-dropdown" name="navbar-dropdown">
               <summary
-                class:list={[...triggerClass, 'list-none', linkParent ? 'justify-center w-10' : 'px-5']}
-                aria-label={linkParent ? t('{label}子菜单', { label: item.label }) : undefined}
+                class:list={[...triggerClass, 'list-none', href ? 'justify-center w-10' : 'px-5']}
+                aria-label={href ? t('{label}子菜单', { label: item.label }) : undefined}
               >
-                {!linkParent && label}
-                {linkParent && <Icon name="fa fa-angle-down" class="h-3.5 w-3.5 opacity-80 transition-transform duration-200" />}
+                {!href && label}
+                {href && <Icon name="fa fa-angle-down" class="h-3.5 w-3.5 opacity-80 transition-transform duration-200" />}
               </summary>
               <div class="argon-dropdown-panel absolute top-full left-0 pt-1.5">
                 <ul class="argon-card argon-thin-scrollbar max-h-[calc(100dvh-96px)] min-w-[176px] overflow-y-auto overscroll-contain py-1.5 text-[var(--argon-text)] shadow-lg">
-                  <MenuItems menus={item.children} variant="dropdown" />
+                  <MenuItems menus={item.children} groupAction={groupAction} variant="dropdown" />
                 </ul>
               </div>
             </details>

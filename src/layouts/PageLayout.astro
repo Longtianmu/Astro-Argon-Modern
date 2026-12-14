@@ -29,6 +29,7 @@ export interface Props {
 
 const { title, description, author, data, banner, tocHeadings, isArticle = false } = Astro.props;
 const { tocDepth, imageViewer } = siteConfig.posts;
+const { groupAction } = siteConfig.navbar;
 const showToc = Astro.props.showToc ?? siteConfig.posts.showToc;
 // 归档目录由年月构成，不受正文标题层级和编号偏好影响。
 const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth) : undefined;
@@ -40,14 +41,14 @@ const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ dep
     id="argon-skip-link" href="#argon-main-content"
     class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-[var(--argon-surface)] focus:px-4 focus:py-2"
   >{t('跳转到正文')}</a>
-  <Navbar menus={data.menus.navbar} brandText={data.menus.brandText} />
+  <Navbar menus={data.menus.navbar} groupAction={groupAction} brandText={data.menus.brandText} />
   <Banner {...banner} />
 
   {/* 多栏主体内容区 */}
   <div id="argon-page-content" class="relative z-10 pb-[25px]">
     <slot name="page-header" />
     <div class="argon-main-grid">
-      <LeftSidebar data={data} tocHeadings={headings} archive={!isArticle && Boolean(headings)} />
+      <LeftSidebar data={data} groupAction={groupAction} tocHeadings={headings} archive={!isArticle && Boolean(headings)} />
 
       <main
         id="argon-main-content"

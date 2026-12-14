@@ -5,6 +5,7 @@ import type { MarkdownHeading } from 'astro';
 import type { SidebarData } from '@/content-sources';
 
 import { t } from '@/utils/i18n';
+import type { MenuProps } from '@/components/navigation/menu';
 import MenuCard from './MenuCard.astro';
 import OverviewTab from './OverviewTab.astro';
 import TaxonomyDialog from './TaxonomyDialog.astro';
@@ -15,6 +16,7 @@ import RecentPostsCard from '../right/RecentPostsCard.astro';
 
 export interface Props {
   data: SidebarData;
+  groupAction: MenuProps['groupAction'];
   tocHeadings?: MarkdownHeading[];
   archive?: boolean;
 }
@@ -48,7 +50,7 @@ const tabs = [
       </div>
     </section>
   )}
-  <MenuCard menus={data.menus.leftbar} />
+  <MenuCard menus={data.menus.leftbar} groupAction={Astro.props.groupAction} />
 
   <div id="leftbar_part2" class="argon-card argon-thin-scrollbar overflow-y-auto p-5 pb-[30px]">
     {tabs.length > 1 && (

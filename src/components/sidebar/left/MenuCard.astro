@@ -4,18 +4,15 @@
  */
 import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
-import type { ResolvedNavMenuItem } from '@/content-sources';
+import type { MenuProps } from '@/components/navigation/menu';
 
 import { t, translateDefault } from '@/utils/i18n';
-import MenuItems from '@/components/navbar/MenuItems.astro';
+import MenuItems from '@/components/navigation/MenuItems.astro';
 import Icon from '@/components/ui/Icon.astro';
 
-export interface Props {
-  /** 解析后的左侧边栏导航菜单 */
-  menus: ResolvedNavMenuItem[];
-}
+export type Props = MenuProps;
 
-const { menus } = Astro.props;
+const { menus, groupAction } = Astro.props;
 const { site, leftbar } = siteConfig;
 const hitokoto = leftbar.subtitle === '--hitokoto--';
 const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什么...');
@@ -39,7 +36,7 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什
 
   {menus.length > 0 && (
     <ul id="leftbar_part1_menu" class:list={['mt-2.5', { 'mb-2.5': !leftbar.enableSearch }]}>
-      <MenuItems menus={menus} variant="sidebar" />
+      <MenuItems menus={menus} groupAction={groupAction} variant="sidebar" />
     </ul>
   )}
 

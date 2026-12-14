@@ -2,17 +2,15 @@
 /** 使用原生对话框管理移动菜单的焦点与 Escape 关闭。 */
 import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
-import type { ResolvedNavMenuItem } from '@/content-sources';
+import type { MenuProps } from '@/components/navigation/menu';
 
 import { t, translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
-import MenuItems from './MenuItems.astro';
+import MenuItems from '@/components/navigation/MenuItems.astro';
 
-export interface Props {
-  menus: ResolvedNavMenuItem[];
-}
+export type Props = MenuProps;
 
-const { menus } = Astro.props;
+const { menus, groupAction } = Astro.props;
 const { enableSearch } = siteConfig.navbar;
 const searchPlaceholder = translateDefault(siteConfig.navbar.searchPlaceholder, '搜索什么...');
 ---
@@ -60,7 +58,7 @@ const searchPlaceholder = translateDefault(siteConfig.navbar.searchPlaceholder, 
     </div>
 
     <ul>
-      <MenuItems menus={menus} variant="mobile" />
+      <MenuItems menus={menus} groupAction={groupAction} variant="mobile" />
     </ul>
   </div>
 </dialog>

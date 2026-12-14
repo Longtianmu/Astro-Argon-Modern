@@ -1,17 +1,13 @@
 ---
 /** 下拉菜单、移动端和侧栏共用多级列表。分组标题可以同时拥有链接和展开按钮。 */
-import siteConfig from '@/config';
-import type { ResolvedNavMenuItem } from '@/content-sources';
-
 import Icon from '@/components/ui/Icon.astro';
-import { menuState } from './menu';
+import { menuState, type MenuProps } from './menu';
 
-interface Props {
-  menus: ResolvedNavMenuItem[];
+interface Props extends MenuProps {
   variant?: 'mobile' | 'sidebar' | 'dropdown';
 }
 
-const { menus, variant = 'dropdown' } = Astro.props;
+const { menus, groupAction, variant = 'dropdown' } = Astro.props;
 const path = Astro.url.pathname;
 const spacing = {
   mobile: 'gap-2.5 px-1 py-2.5 text-[0.9rem]',
@@ -21,8 +17,7 @@ const spacing = {
 ---
 
 {menus.map((item) => {
-  const { active, current } = menuState(path, item);
-  const href = item.children?.length && siteConfig.navbar.groupAction === 'expand' ? undefined : item.href;
+  const { active, current, href } = menuState(path, item, groupAction);
   const Link = href ? 'a' : 'span';
   const link = (
     <Link
@@ -53,7 +48,7 @@ const spacing = {
             )}
           </summary>
           <ul class="ml-4 border-l border-[var(--argon-border)]">
-            <Astro.self menus={item.children} variant={variant} />
+            <Astro.self menus={item.children} groupAction={groupAction} variant={variant} />
           </ul>
         </details>
       ) : link}

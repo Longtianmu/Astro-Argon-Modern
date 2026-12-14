@@ -2,21 +2,20 @@
 /** 顶栏与移动导航共用菜单和搜索配置。 */
 import { withBase } from '@/utils/url';
 import siteConfig from '@/config';
-import type { ResolvedNavMenuItem } from '@/content-sources';
+import type { MenuProps } from '@/components/navigation/menu';
 
 import { t } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 import DesktopMenu from './DesktopMenu.astro';
-import MenuItems from './MenuItems.astro';
+import MenuItems from '@/components/navigation/MenuItems.astro';
 import MobileMenu from './MobileMenu.astro';
 import SearchBox from './SearchBox.astro';
 
-export interface Props {
-  menus: ResolvedNavMenuItem[];
+export interface Props extends MenuProps {
   brandText?: string;
 }
 
-const { menus, brandText } = Astro.props;
+const { menus, groupAction, brandText } = Astro.props;
 const { logo, brandDisplay, brandLink, blur, mode, enableSearch, searchPlaceholder } = siteConfig.navbar;
 const showLogo = logo && !['none', 'text'].includes(brandDisplay);
 const showText = ['text', 'both'].includes(brandDisplay) || (brandDisplay === 'auto' && !logo);
@@ -53,7 +52,7 @@ const compact = noBanner && mode !== 'static';
         </Brand>
       )}
 
-      <DesktopMenu menus={menus} />
+      <DesktopMenu menus={menus} groupAction={groupAction} />
     </div>
 
     <div class="navbar-tools flex items-center gap-2.5">
@@ -61,7 +60,7 @@ const compact = noBanner && mode !== 'static';
         <details class="min-[901px]:hidden">
           <summary class="cursor-pointer list-none px-3 py-2">{t('菜单')}</summary>
           <ul class="argon-card absolute inset-x-3 top-full max-h-[75dvh] overflow-y-auto p-4 text-left text-[var(--argon-text)]">
-            <MenuItems menus={menus} variant="mobile" />
+            <MenuItems menus={menus} groupAction={groupAction} variant="mobile" />
           </ul>
         </details>
       </noscript>
@@ -81,5 +80,5 @@ const compact = noBanner && mode !== 'static';
     </div>
   </nav>
 
-  <MobileMenu menus={menus} />
+  <MobileMenu menus={menus} groupAction={groupAction} />
 </header>
