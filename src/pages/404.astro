@@ -1,6 +1,7 @@
 ---
 import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
+import { gradients } from '@/config/gradients';
 import { t, themeLocale } from '@/utils/i18n';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BannerShapes from '@/components/banner/BannerShapes.astro';
@@ -8,7 +9,7 @@ import Icon from '@/components/ui/Icon.astro';
 ---
 
 <BaseLayout title={`404 - ${t('找不到页面')} - ${siteConfig.site.title}`}>
-  <main class="missing-page relative min-h-dvh overflow-hidden text-white">
+  <main class="missing-page relative min-h-dvh overflow-hidden text-white" style={{ '--missing-gradient': gradients.default }}>
     <BannerShapes />
     <section class="relative mx-auto max-w-[1040px] px-[15px] pt-24 lg:pt-40">
       <h1 class="text-[53px] leading-normal font-semibold">404</h1>
@@ -25,7 +26,7 @@ import Icon from '@/components/ui/Icon.astro';
 </BaseLayout>
 
 <style>
-  .missing-page { background: linear-gradient(150deg, #7795f8 15%, #6772e5 70%, #555abf 94%); }
+  .missing-page { background: var(--missing-gradient); }
   .back, .home {
     display: inline-flex;
     align-items: center;

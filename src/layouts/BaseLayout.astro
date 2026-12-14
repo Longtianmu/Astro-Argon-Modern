@@ -113,7 +113,8 @@ const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
     {/* 日间与夜间全屏背景图层 */}
     {
       hasBgLayer && (
-        <div style={{ opacity: siteConfig.theme.backgroundOpacity }} class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div data-night-background={nightBgImage ? true : undefined} style={{ opacity: siteConfig.theme.backgroundOpacity }}
+          class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           {dayBgImage && (
             <img
               class="argon-day-bg absolute inset-0 h-full w-full object-cover opacity-100 transition-opacity duration-500"

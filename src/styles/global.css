@@ -6,6 +6,7 @@
 
 @import "./base/tokens.css";
 @import "./base/cards.css";
+@import "./layout/page.css";
 @import "./layout/grid.css";
 @import "./components/navbar.css";
 @import "./components/sidebar.css";

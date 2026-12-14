@@ -1,0 +1,122 @@
+/* === 基础排版与页面背景 === */
+@layer base {
+  html {
+    background-color: var(--argon-bg);
+    color: var(--argon-text);
+    font-family:
+      "Open Sans",
+      -apple-system,
+      system-ui,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      "Helvetica Neue",
+      Helvetica,
+      Arial,
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  html.use-serif {
+    font-family:
+      "Georgia",
+      "Noto Serif SC",
+      "Source Han Serif SC",
+      "Songti SC",
+      "STSong",
+      "Times New Roman",
+      serif;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--themecolor) 22%, transparent);
+    color: inherit;
+  }
+}
+
+/* 只有访客主动选择的滤镜作用于整个视口。 */
+#argon-filter-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+html[data-argon-filter="sunset"] #argon-filter-overlay {
+  opacity: 1;
+  -webkit-backdrop-filter: sepia(0.32) saturate(1.06);
+  backdrop-filter: sepia(0.32) saturate(1.06);
+}
+
+html[data-argon-filter="dark"] #argon-filter-overlay {
+  opacity: 1;
+  -webkit-backdrop-filter: brightness(0.82);
+  backdrop-filter: brightness(0.82);
+}
+
+html[data-argon-filter="grayscale"] #argon-filter-overlay {
+  opacity: 1;
+  -webkit-backdrop-filter: grayscale(1);
+  backdrop-filter: grayscale(1);
+}
+
+/* Argon 外层卡片从顶部中央展开。嵌套卡片和浮层由外层或自身控制。 */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-page-animation="false"]) #argon-page-content .argon-card:not(.argon-card .argon-card) {
+    transform-origin: center top;
+    animation: argon-card-show 0.25s ease-out;
+  }
+
+  /* 原主题站内跳转只更新左栏内部，外壳不再入场。 */
+  body[data-argon-navigation] #argon-page-content #leftbar .argon-card {
+    animation: none;
+  }
+
+  /* 长文中缩放会改变锚点和阅读位置，定位时只淡入。 */
+  body[data-argon-navigation="traverse"] #argon-main-content,
+  #argon-page-content .argon-card:has(:target),
+  html[data-argon-anchor] #argon-article-body {
+    --argon-card-start-scale: 1;
+  }
+
+  @keyframes argon-card-show {
+    from {
+      opacity: 0;
+      transform: scale(var(--argon-card-start-scale, 0.8));
+    }
+  }
+}
+
+/* === 日间与夜间全屏背景图层切换 === */
+/* 只设置日间背景时，夜间继续使用同一张图。 */
+html.darkmode [data-night-background] > .argon-day-bg {
+  opacity: 0 !important;
+}
+
+html.darkmode .argon-night-bg {
+  opacity: 1 !important;
+}
+
+#leftbar_banner,
+#footer {
+  background: var(--argon-gradient);
+  color: #fff;
+}
+
+html.darkmode #footer {
+  background: var(--argon-surface);
+  color: var(--argon-text-secondary);
+}
+
+html[data-scroll="instant"] { scroll-behavior: auto; }
+html[data-page-animation="false"]::view-transition-group(*) { animation: none; }

@@ -1,3 +1,34 @@
 <div class="banner-shapes absolute inset-0" aria-hidden="true">
   {Array.from({ length: 9 }, () => <span />)}
 </div>
+
+<style>
+  .banner-shapes span {
+    position: absolute;
+    width: 120px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: white;
+    opacity: 0.1;
+  }
+
+  .banner-shapes span:nth-child(1) { left: -4%; top: 0; }
+  .banner-shapes span:nth-child(2) { right: 4%; top: 10%; }
+  .banner-shapes span:nth-child(3) { right: 5.66666%; top: 280px; opacity: 0.3; }
+  .banner-shapes span:nth-child(4) { right: 7%; top: 320px; opacity: 0.15; }
+  .banner-shapes span:nth-child(5) { left: 1%; top: 38%; opacity: 0.05; }
+  .banner-shapes span:nth-child(6) { left: 10%; top: 44%; width: 200px; opacity: 0.15; }
+  .banner-shapes span:nth-child(7) { right: 36%; bottom: 50%; opacity: 0.04; }
+  .banner-shapes span:nth-child(8) { right: 2%; bottom: 70px; opacity: 0.2; }
+  .banner-shapes span:nth-child(9) { right: 2%; bottom: 1%; }
+
+  @media (max-width: 767px) {
+    .banner-shapes span:not(:nth-child(6)) {
+      height: 90px;
+    }
+  }
+
+  :global(html.darkmode) .banner-shapes {
+    display: none;
+  }
+</style>
