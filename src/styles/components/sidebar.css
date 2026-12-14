@@ -1,3 +1,11 @@
+/* 无脚本时直接展开所有侧栏标签内容。 */
+@media (scripting: none) {
+  [data-leftbar-panel].hidden {
+    display: block;
+    margin-top: 1rem;
+  }
+}
+
 /* 站点概览 */
 .site-state {
   display: flex;
@@ -123,17 +131,17 @@ html.darkmode #leftbar_announcement {
     opacity: .8;
   }
 
-  #leftbar_announcement + #leftbar_part1 #leftbar_banner {
+  #leftbar:has(> #leftbar_announcement) #leftbar_banner {
     padding-block: 25px;
     background: var(--themecolor);
   }
 
-  html.darkmode :is(#leftbar_announcement, #leftbar_announcement + #leftbar_part1 #leftbar_banner) {
+  html.darkmode :is(#leftbar_announcement, #leftbar:has(> #leftbar_announcement) #leftbar_banner) {
     background: var(--argon-widget);
   }
 }
 
 @media (min-width: 1101px) {
   html[data-layout="triple"] #leftbar_announcement[data-placement="auto"] { display: none; }
-  html[data-layout="triple"] #leftbar_announcement[data-placement="auto"] + #leftbar_part1 { margin-top: 0; }
+  html[data-layout="triple"] #leftbar:has(> #leftbar_announcement[data-placement="auto"]) #leftbar_part1 { margin-top: 0; }
 }

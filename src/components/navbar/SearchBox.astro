@@ -15,7 +15,7 @@ const placeholder = translateDefault(Astro.props.placeholder, '搜索什么...')
 ---
 
 <form
-  id="navbar_search_form"
+  id="navbar_search_form" data-requires-script
   action={routeHref('/search')}
   method="get"
   role="search"

@@ -26,7 +26,7 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什
     </div>
     <button
       type="button"
-      id="leftbar-drawer-close"
+      id="leftbar-drawer-close" data-requires-script
       class="-mr-2 ml-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/15 focus-visible:outline-2"
       aria-label={t('关闭侧边栏')}
     >
@@ -41,7 +41,7 @@ const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什
   )}
 
   {leftbar.enableSearch && (
-    <form action={routeHref('/search')} method="get" role="search" class="leftbar-search-button">
+    <form action={routeHref('/search')} method="get" role="search" class="leftbar-search-button" data-requires-script>
       <label id="leftbar_search_container" class="relative flex items-center justify-center gap-1 font-semibold">
         <Icon name="fa fa-search" class="size-3.5" />
         {t('搜索')}

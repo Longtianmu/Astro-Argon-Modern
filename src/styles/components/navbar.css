@@ -20,6 +20,12 @@
   translate: 0 -100%;
 }
 
+/* 顶栏随页面滚动或完全收起时，吸顶内容不再为它留出空间。 */
+body:has(> #navbar-main[data-mode="static"]),
+body:has(> #navbar-main.navbar-hidden:not(:focus-within)):not(:has(> #navbar-main [open])) {
+  --argon-navbar-offset: 0px;
+}
+
 #navbar-main.navbar-scrolled {
   box-shadow: 0 1px 10px rgb(130 130 134 / 10%);
 }

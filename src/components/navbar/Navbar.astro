@@ -35,7 +35,7 @@ const compact = noBanner && mode !== 'static';
   >
     <button
       type="button"
-      id="fabtn_open_sidebar"
+      id="fabtn_open_sidebar" data-requires-script
       class="inline-flex h-10 w-10 cursor-pointer items-center justify-center"
       aria-label={t('打开侧边栏')}
       aria-controls="leftbar"
@@ -68,7 +68,7 @@ const compact = noBanner && mode !== 'static';
 
       <button
         type="button"
-        id="navbar-mobile-toggle"
+        id="navbar-mobile-toggle" data-requires-script
         class="navbar-toggler inline-flex size-11 cursor-pointer items-center justify-center rounded text-white/95 transition-colors hover:bg-white/15 hover:text-white min-[901px]:hidden"
         aria-label={enableSearch ? t('搜索与导航') : t('展开导航菜单')}
         aria-haspopup="dialog"
