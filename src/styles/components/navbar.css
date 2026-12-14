@@ -85,10 +85,6 @@
     white-space: nowrap;
   }
 
-  html:has(#navbar-mobile-panel[open]) {
-    overflow: hidden;
-  }
-
   #navbar-mobile-panel {
     width: 100%;
     max-width: none;

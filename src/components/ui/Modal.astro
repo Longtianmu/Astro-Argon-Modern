@@ -20,10 +20,6 @@ const { id, title } = Astro.props;
 </dialog>
 
 <style>
-  :global(html:has(.argon-modal[open])) {
-    overflow: hidden;
-  }
-
   dialog {
     width: min(500px, 100% - 16px);
     max-width: none;
