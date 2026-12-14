@@ -8,7 +8,16 @@ import { requestPublished } from './client';
 export const pageSize = 100;
 // 每篇文章最多执行一次 match 和一次 put；大列表与全文搜索的其余文章仍按每批 100 篇请求。
 const maxCachedBodies = 10;
-type Item = { id: string | number; updatedAt?: Date; sourceUrl?: string };
+type Kind = 'post' | 'page';
+export type Snapshot = { generation: string; expiresAt: number };
+// 普通对象展开保留 Symbol，JSON 输出忽略它。只在适配器内识别本轮目录中的版本。
+const publication = Symbol('wordpress-publication');
+type Item = {
+  id: string | number;
+  updatedAt?: Date;
+  sourceUrl?: string;
+  [publication]?: { snapshot: Snapshot; kind: Kind; id: string | number; modified: number; sourceUrl?: string };
+};
 type Body = { id: number; link: string; modified_gmt: string; content: { protected: boolean; rendered?: string } };
 export type WordPressContent = Body & {
   title: { rendered: string };
@@ -16,20 +25,24 @@ export type WordPressContent = Body & {
   excerpt?: { rendered?: string };
   _embedded?: { author?: { name?: string }[]; 'wp:featuredmedia'?: FeaturedImage[] };
 };
-export type Snapshot = { generation: string; expiresAt: number };
-const snapshots = new WeakMap<Item, Snapshot>();
 
 export function bindSnapshot(index: ContentIndex & Snapshot) {
   if (!index.generation) return;
   const snapshot = { generation: index.generation, expiresAt: index.expiresAt };
-  for (const item of index.posts) snapshots.set(item, snapshot);
-  for (const item of index.pages ?? []) snapshots.set(item, snapshot);
+  function bind(kind: Kind, item: Item) {
+    const modified = item.updatedAt?.getTime();
+    if (modified === undefined || !Number.isFinite(modified)) return;
+    item[publication] = { snapshot, kind, id: item.id, modified, sourceUrl: item.sourceUrl };
+  }
+  for (const item of index.posts) bind('post', item);
+  for (const item of index.pages ?? []) bind('page', item);
 }
 
-function bodySlot(kind: 'post' | 'page', item: Item) {
-  const snapshot = snapshots.get(item);
-  const modified = item.updatedAt?.getTime();
-  if (!snapshot || modified === undefined || !Number.isFinite(modified) || Date.now() >= snapshot.expiresAt) return;
+function bodySlot(kind: Kind, item: Item) {
+  const binding = item[publication];
+  if (!binding || binding.kind !== kind || binding.id !== item.id || binding.sourceUrl !== item.sourceUrl ||
+      binding.modified !== item.updatedAt?.getTime() || Date.now() >= binding.snapshot.expiresAt) return;
+  const { snapshot, modified } = binding;
   const key = `body/${snapshot.generation}/${kind}/${item.id}/${modified}` as const;
   return { key, expiresAt: snapshot.expiresAt };
 }

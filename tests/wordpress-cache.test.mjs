@@ -436,6 +436,34 @@ scenario('列表批量读取当前页正文，后续详情和列表共享已取�
   assert.deepEqual(requests, ['posts:3']);
 });
 
+scenario('目录浅拷贝复用当版正文，改动来源或跨过截止时间后重新核验', async (wp, { requests, advance, posts }) => {
+  const index = await wp.loadIndex();
+  const original = index.posts[0];
+  const copy = { ...original };
+  assert.ok(index.generation);
+  assert.ok(!JSON.stringify(copy).includes(index.generation));
+  requests.length = 0;
+  for (const item of [original, original, copy, original]) {
+    assert.equal((await wp.loadPreviews([item]))[0].excerpt, '正文 1');
+  }
+  assert.deepEqual(requests.splice(0), ['posts:1']);
+  assert.match((await wp.renderPost(copy, index)).html, /正文 1/);
+  await wp.renderPage('11', index);
+  await wp.renderPage('11', { ...index, pages: index.pages.map((page) => ({ ...page })) });
+  assert.deepEqual(requests.splice(0), ['pages:11']);
+
+  assert.equal(await wp.renderPost({ ...copy, sourceUrl: origin + '/other' }, index), null);
+  assert.deepEqual(requests.splice(0), ['posts:1']);
+  // 即使源站未更新时间戳，新目录也不能复用上一代的正文。
+  posts[0].content.rendered = '<p>更新</p>';
+  const fresh = await wp.loadIndex();
+  assert.notEqual(fresh.generation, index.generation);
+  assert.equal((await wp.loadPreviews([{ ...fresh.posts[0] }]))[0].excerpt, '更新');
+  advance(30);
+  posts[0].status = 'draft';
+  assert.equal(await wp.renderPost(copy, index), null);
+});
+
 scenario('晚写入的详情、独立页面与搜索共用首次公开核验的截止时间', async (wp, state) => {
   const { posts, pages, requests, advance } = state;
   await wp.loadIndex();
