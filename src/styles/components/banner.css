@@ -85,7 +85,7 @@ html #banner[data-clear] { background: transparent; }
   #banner[data-bing] { background: var(--argon-navbar-bg); }
   #banner[data-bing] .banner-shapes { display: none; }
 }
-#banner .banner-cover[data-bing][hidden] + div { display: none; }
+#banner:has(> .banner-cover[data-bing][hidden]) > .banner-overlay { display: none; }
 
 html.darkmode .banner-shapes {
   display: none;

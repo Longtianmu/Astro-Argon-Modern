@@ -9,6 +9,7 @@ import siteConfig from '@/config';
 
 import { t } from '@/utils/i18n';
 import BannerShapes from './BannerShapes.astro';
+import { bannerImage, bannerSize } from './state';
 import WaveDivider from './WaveDivider.astro';
 
 export interface Props {
@@ -30,14 +31,14 @@ const {
   subtitles = siteConfig.banner.subtitles,
   enableTyping = siteConfig.banner.enableTyping,
   height = siteConfig.banner.height,
-  coverImage = withBase(siteConfig.banner.coverImage),
 } = Astro.props;
 
-const { showShapes, size, typingInterval, gradient, transparent, textShadow } = siteConfig.banner;
+const { showShapes, size, typingInterval, gradient, textShadow } = siteConfig.banner;
 const home = withoutBase(Astro.url.pathname) === '/';
-const preset = size === 'fullscreen' && !home ? 'full' : size;
-const clear = transparent && !Astro.props.coverImage;
-const bing = !clear && preset !== 'hide' && !Astro.props.coverImage && coverImage === bingPlaceholder;
+const preset = bannerSize(size, home);
+const { clear, image } = bannerImage(siteConfig.banner, Astro.props.coverImage);
+const coverImage = Astro.props.coverImage ? image : withBase(image);
+const bing = !Astro.props.coverImage && coverImage === bingPlaceholder;
 const typing = enableTyping && preset !== 'hide';
 const firstSubtitle = subtitles[0];
 const Title = home ? 'h1' : 'div';
@@ -54,7 +55,7 @@ const Title = home ? 'h1' : 'div';
 
   {/* 可选封面图与遮罩 */}
   {
-    !clear && preset !== 'hide' && coverImage && (
+    coverImage && (
       <>
         <img
           class="banner-cover pointer-events-none absolute inset-0 h-full w-full object-cover"
@@ -63,7 +64,7 @@ const Title = home ? 'h1' : 'div';
           data-bing={bing || undefined} hidden={bing} referrerpolicy={bing ? 'no-referrer' : undefined}
           transition:persist={bing ? 'argon-bing-banner' : undefined}
         />
-        {!Astro.props.coverImage && <div class="absolute inset-0 bg-black/25" aria-hidden="true" />}
+        {!Astro.props.coverImage && <div class="banner-overlay absolute inset-0 bg-black/25" aria-hidden="true" />}
       </>
     )
   }
