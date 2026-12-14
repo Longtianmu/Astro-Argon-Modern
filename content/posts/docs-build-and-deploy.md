@@ -3,7 +3,7 @@ articleId: md/e8b7c597-7545-43df-abe5-b84dac1161b0
 title: "构建与部署指南：Cloudflare、Vercel 与 GitHub Pages"
 publishedAt: 2026-12-14 00:30:00
 updatedAt: 2026-12-14 00:30:00
-excerpt: "介绍如何使用 GitHub Pages 自动部署文档站点，以及将 Markdown 静态站发布到 Cloudflare Pages / Vercel、将 WordPress 动态站发布到 Cloudflare Workers（含 VPC Service 内网回源）。"
+excerpt: "介绍如何将 Markdown 静态站发布到 GitHub Pages、Cloudflare Pages 与 Vercel，以及将 WordPress 动态站发布到 Cloudflare Workers（含 VPC Service 内网回源）。"
 categories:
   - "主题文档"
 tags:
@@ -18,19 +18,16 @@ tags:
 
 ## Markdown 静态站 → GitHub Pages
 
-仓库内的 `.github/workflows/pages.yml` 会用本主题渲染项目文档。个人主页和每个仓库的项目站可以同时使用。
+本项目自身的 GitHub Pages 即为在线文档，源文件位于 `content/posts/`。若要使用 GitHub Pages 部署你自己的 Markdown 博客：
 
 1. 在 GitHub 仓库进入 **Settings → Pages**，将 **Source** 设置为 **GitHub Actions**。
-2. 推送到 `main` 分支，或在 **Actions → Deploy Docs to GitHub Pages → Run workflow** 手动触发。工作流会执行以下步骤。
-   - 读取 GitHub Pages 的公开地址，在全新检出中运行 `scripts/prepare-docs.mjs`，从 `content/posts/` 复制五篇指南，生成文档专用的站名与导航。
+2. 在工作流中安装依赖后，传入 `CONTENT_SOURCE=markdown` 与 `SITE_URL: ${{ steps.pages.outputs.base_url }}`（使用 `actions/configure-pages` 获取），依次执行校验、类型检查与静态构建，最后通过 `actions/upload-pages-artifact` 与 `actions/deploy-pages` 发布 `dist/`：
    - `npm run format:posts -- --check`（校验文章 `articleId`）
    - `CONTENT_SOURCE=markdown npm run check`
    - `CONTENT_SOURCE=markdown npm run build`（生成 `dist/` 与 Pagefind 索引）
-   - 上传 `dist/` 并部署到 GitHub Pages。
-
 3. 打开部署任务显示的网址。项目站默认路径为 `https://<用户名>.github.io/<仓库名>/`。若绑定或更换自定义域名，请重新运行工作流以更新绝对链接。
 
-新增文档时，在 `scripts/prepare-docs.mjs` 的 `guides` 中登记菜单标题和文件名（不含 `.md`）。若要用此工作流发布自己的 Markdown 博客，可移除准备文档的步骤，改为给构建步骤传入 `SITE_URL: ${{ steps.pages.outputs.base_url }}`，并保留 `CONTENT_SOURCE: markdown`。
+> 若直接复用仓库内自带的 `.github/workflows/pages.yml` 发布个人博客，移除其中的文档准备步骤并确保构建步骤传入 `SITE_URL: ${{ steps.pages.outputs.base_url }}` 即可。
 
 ### 其他子目录部署与本地验证
 
