@@ -19,6 +19,7 @@ const assets = new Map([
   ['/editor.css', ['editor.css', 'text/css']],
   ['/editor.js', ['editor.js', 'text/javascript']],
   ['/shared/appearance.js', ['../../src/utils/appearance.js', 'text/javascript']],
+  ['/shared/viewport.js', ['../../src/utils/viewport.js', 'text/javascript']],
   ['/shared/layout.js', ['../../src/utils/layout.js', 'text/javascript']],
   ['/code-palettes.js', ['code-palettes.js', 'text/javascript']],
   ['/code-palettes.css', ['code-palettes.css', 'text/css']],

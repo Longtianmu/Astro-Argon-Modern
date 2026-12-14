@@ -135,7 +135,7 @@ test('配置服务保存的文件能由博客的实际配置入口读取，环�
   assert.deepEqual(blog.default, config);
 });
 
-test('旧配置读取时补齐默认值，保存部分文章选项后仍保留其他默认值', async (t) => {
+test('可选设置省略时与首次启动一致，保存指定的文章选项后其余仍用默认值', async (t) => {
   const initial = structuredClone(rawSiteConfig);
   delete initial.posts;
   delete initial.pages;
@@ -153,26 +153,7 @@ test('旧配置读取时补齐默认值，保存部分文章选项后仍保留�
   delete initial.rightbar.showAnnouncement;
   delete initial.rightbar.recentPostsCount;
   const { config, save, read, url } = await setup(t, { initial });
-  assert.equal(config.wordpress.homepage, 'source');
-  assert.equal(config.search.includePages, true);
-  assert.equal(config.theme.defaultFont, 'sans');
-  assert.equal(config.theme.cardShadow, 'default');
-  assert.equal(config.leftbar.enableSearch, true);
-  assert.equal(config.leftbar.showStats, true);
-  assert.equal(config.footer.text, '');
-  assert.equal(config.rightbar.showAnnouncement, true);
-  assert.equal(config.rightbar.recentPostsCount, 5);
-  assert.equal(config.posts.cover, 'both');
-  assert.equal(config.posts.autoCover, false);
-  assert.equal(config.posts.cardStyle, 'overlay');
-  assert.equal(config.theme.nightStart, '22:00');
-  assert.equal(config.theme.nightEnd, '07:00');
-  assert.equal(config.navbar.mode, 'fixed');
-  assert.ok(Object.values(config.pages).every((option) => option === false));
-  assert.deepEqual(config.articleOverrides, {});
-  assert.equal(config.posts.tocDepth, 6);
-  assert.equal(config.posts.footerNote, '');
-  assert.deepEqual(config.posts.readingSpeed, { han: 300, words: 160, lines: 20 });
+  assert.deepEqual(config, siteConfigSchema.parse(rawSiteConfig));
 
   const posts = { cover: 'detail', showListTags: false, tocDepth: 3, readingSpeed: { han: 420 } };
   const saved = await save({ ...initial, posts });
@@ -250,7 +231,7 @@ test('保存按永久 ID 的关闭选项、定时时间、信息顺序和分享�
   next.posts.entryAnimation = true;
   next.posts.argonCounting = false;
   next.posts.imageWheel = 'zoom';
-  next.posts.outdatedDays = -1;
+  next.posts.outdatedDays = 30;
   next.posts.metaOrder.reverse();
   next.posts.shareChannels = ['copy', 'qq'];
   next.pages.showShare = true;
@@ -280,7 +261,7 @@ test('拒绝嵌套字段错误和关闭 AMOLED 时的纯黑默认模式', async 
     [{ posts: { entryAnimation: 1 } }, 'posts.entryAnimation'],
     [{ posts: { argonCounting: 'false' } }, 'posts.argonCounting'],
     [{ posts: { imageWheel: 'invalid' } }, 'posts.imageWheel'],
-    [{ articleOverrides: { 'wp/1': { outdatedDays: -2 } } }, 'articleOverrides.wp/1.outdatedDays'],
+    [{ articleOverrides: { 'wp/1': { outdatedDays: -1 } } }, 'articleOverrides.wp/1.outdatedDays'],
     [{ articleOverrides: { 'wp/1': { outdatedMode: 'no' } } }, 'articleOverrides.wp/1.outdatedMode'],
     [{ articleOverrides: { 'md/test': { articleId: 'md/other' } } }, 'articleOverrides.md/test'],
     [{ rightbar: { ...config.rightbar, recentPostsCount: 21 } }, 'rightbar.recentPostsCount'],
@@ -317,7 +298,7 @@ test('仅允许本机同源保存，不提供任意项目文件', async (t) => {
   const [response] = await once(get(url, { headers: { host: 'example.org' } }), 'response');
   response.resume();
   assert.equal(response.statusCode, 403);
-  for (const path of ['/shared/appearance.js', '/shared/layout.js']) {
+  for (const path of ['/shared/appearance.js', '/shared/layout.js', '/shared/viewport.js']) {
     const helper = await fetch(origin + path);
     assert.equal(helper.status, 200);
     assert.match(helper.headers.get('content-type'), /javascript/);
@@ -329,7 +310,10 @@ test('仅允许本机同源保存，不提供任意项目文件', async (t) => {
 
 test('扩展外观、搜索与文章配置可以保存并重读，脚本和 HTML 仅允许站点配置提供', async (t) => {
   const { config, save, url } = await setup(t);
-  Object.assign(config.site, { keywords: '示例,博客', headHtml: '<meta name="test">', bodyEndHtml: '<div>尾部</div>' });
+  assert.equal(config.site.customHtmlArticleStyles, false);
+  Object.assign(config.site, {
+    keywords: '示例,博客', headHtml: '<meta name="test">', bodyEndHtml: '<div>尾部</div>', customHtmlArticleStyles: true,
+  });
   Object.assign(config.theme, { backgroundOpacity: 0, defaultAmoled: true, scrollAfterNavigation: true });
   Object.assign(config.navbar, { brandDisplay: 'both', brandLink: '', blur: false });
   Object.assign(config.search, { showFilters: false, pageFirst: true, defaultType: 'page' });
@@ -369,11 +353,8 @@ test('代码预览只读取配色，导入文件先校验，保存刷新后仍�
   assert.equal(data.codeThemeOptions.find(({ id }) => id === 'darcula')?.displayName, 'darcula');
 });
 
-test('旧站点不显示空友链和功能栏，作者与友链独立保存，功能可排序且不得重复', async (t) => {
-  const initial = structuredClone(rawSiteConfig);
-  delete initial.leftbar.friendLinks;
-  delete initial.leftbar.tools;
-  const { config, save, url } = await setup(t, { initial });
+test('友链和功能栏默认留空，作者与友链独立保存，功能可排序且不得重复', async (t) => {
+  const { config, save, url } = await setup(t);
   assert.deepEqual(config.leftbar.friendLinks, []);
   assert.deepEqual(config.leftbar.tools, []);
   const left = config.leftbar;

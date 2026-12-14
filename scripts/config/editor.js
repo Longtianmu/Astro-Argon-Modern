@@ -1,6 +1,9 @@
 /** 本机配置页主脚本：表单绑定、ETag 并发校验、预览与保存。 */
 import { amoledPreference, isDarkMode } from '/shared/appearance.js';
-import { announcementSettings, bannerImage, brandVisibility, masonryColumns } from '/shared/layout.js';
+import {
+  announcementSettings, bannerImage, brandVisibility, masonryColumns, masonryWidths,
+} from '/shared/layout.js';
+import { desktopGrid, desktopListWidth, layoutBreakpoints } from '/shared/viewport.js';
 import { renderCodePalettes } from './code-palettes.js';
 import { setupImages, updateImages, imagePreviewUrl } from './images.js';
 import { renderOrder, renderReading } from './reading.js';
@@ -182,8 +185,8 @@ function populate() {
   subtitle.setCustomValidity('');
   extraSubtitles.value = draft.banner.subtitles.slice(1).join('\n');
   setupIconPicker(form.elements.namedItem('rightbar.announcement.icon'), { emptyLabel: '默认' });
-  renderList($('#navbar-menus'), draft.navbar.menus, { onChange: update });
-  renderList($('#leftbar-menus'), draft.leftbar.menus, { onChange: update });
+  renderList($('#navbar-menus'), draft.navbar.menus, { onChange: update, idPattern });
+  renderList($('#leftbar-menus'), draft.leftbar.menus, { onChange: update, idPattern });
   renderList($('#social-links'), draft.leftbar.socialLinks, { linkType: '社交链接', onChange: update });
   renderList($('#friend-links'), draft.leftbar.friendLinks, { linkType: '友情链接', onChange: update });
   renderOrder($('#sidebar-tools'), draft.leftbar.tools, { categories: '分类目录', tags: '标签云', recentPosts: '近期文章' }, update, 0);
@@ -238,9 +241,8 @@ function showPreview() {
   const { site, layout, banner, navbar, leftbar, rightbar, posts } = draft;
   $('#mock').dataset.layout = layout.mode;
   const columns = layout.postListColumns;
-  const sidebars = layout.mode === 'single' ? 0 : layout.mode === 'triple' ? 2 : 1;
-  const width = layout.wideWidth || 1500;
-  const listWidth = width - 280 * sidebars;
+  const width = layout.wideWidth || desktopGrid.wideWidth;
+  const listWidth = desktopListWidth(layout.mode, width);
   const cards = $('.mock-posts');
   const count = masonryColumns(String(columns), listWidth, cards.childElementCount);
   const masonry = { 1: '1', 2: 'masonry', 3: 'masonry-3' };
@@ -292,18 +294,23 @@ function showPreview() {
   preview.showModal();
 }
 
+const { tablet, triple, wide } = layoutBreakpoints;
+$('#wide-width-hint').textContent = `三栏布局从 ${triple} px 开始使用此宽度，其他布局从 ${wide} px 开始使用。`;
+$('#rightbar-hint').textContent = `右侧栏仅在三栏布局且窗口宽度达到 ${triple} px 时显示。`;
+$('#code-wrap-mobile').textContent = `仅窄屏（窗口宽度不足 ${tablet} px）`;
+
 const columnHints = {
-  2: '窗口宽度不足 768 px 时改为单列。',
-  masonry: '主栏宽度达到 650 px 时显示双列，较窄时改为单列。',
-  'masonry-3': '主栏宽度达到 800 px 时显示三列，较窄时改为单列。',
-  'masonry-auto': '按主栏可用宽度自动调整，达到 650 px 时显示双列，超过 1000 px 时显示三列。',
+  2: `窗口宽度不足 ${tablet} px 时改为单列。`,
+  masonry: `主栏宽度达到 ${masonryWidths.two} px 时显示双列，较窄时改为单列。`,
+  'masonry-3': `主栏宽度达到 ${masonryWidths.three} px 时显示三列，较窄时改为单列。`,
+  'masonry-auto': `按主栏可用宽度自动调整，达到 ${masonryWidths.two} px 时显示双列，超过 ${masonryWidths.autoThreeAbove} px 时显示三列。`,
 };
 
 function announcementHint(layout, position) {
   if (position === 'right') return layout === 'triple'
-    ? '公告仅在窗口宽度达到 1101 px 时显示。窄屏和抽屉中不显示。'
+    ? `公告仅在窗口宽度达到 ${triple} px 时显示。窄屏和抽屉中不显示。`
     : '当前布局没有右栏，公告不会显示。可改选自动位置或切换到三栏布局。';
-  if (position === 'auto' && layout === 'triple') return '宽屏显示在右栏。窗口不足 1101 px 时移到左栏，手机上可打开抽屉查看。';
+  if (position === 'auto' && layout === 'triple') return `宽屏显示在右栏。窗口不足 ${triple} px 时移到左栏，手机上可打开抽屉查看。`;
   return layout === 'single' ? '单栏布局中，打开侧栏抽屉即可查看公告。'
     : '公告显示在个人侧栏顶部。手机上可打开侧栏抽屉查看。';
 }
@@ -440,7 +447,7 @@ async function request(options) {
     return;
   }
   if (data.apiVersion !== 1 || !data.config?.posts || !data.codeThemeOptions?.length || !data.gradients ||
-      !data.placeholders?.bing || !data.placeholders.hitokoto || !data.articleIdPattern || !data.readingOptions?.choices) {
+      !data.placeholders?.bing || !data.placeholders.hitokoto || !data.articleIdPattern || !data.readingOptions?.choices || !data.numberLimits || !data.shadowOptions) {
     showError('配置服务版本不匹配或缺少必要选项。请重启 npm run config 并刷新页面。');
     return;
   }
@@ -522,7 +529,19 @@ async function init() {
   choices($('#post-lists'), 'layout.postListColumns', data.postListOptions);
   for (let i = 1; i <= readingOptions.maxExcerptLines; i++) form.elements.namedItem('posts.excerptLines').add(new Option(i + ' 行', i));
   for (let i = 1; i <= readingOptions.maxTocDepth; i++) form.elements.namedItem('posts.tocDepth').add(new Option('H' + i + ' 标题', i));
-  $('#radius-slider').max = $('#radius').max = data.maxCardRadius;
+  choices($('#card-shadows'), 'theme.cardShadow', data.shadowOptions);
+  for (const select of form.querySelectorAll('select[data-reading-choice]')) {
+    const options = readingOptions.choices[select.name.split('.')[1]];
+    for (const [value, label] of Object.entries(options)) select.add(new Option(label, value));
+  }
+  for (const input of form.querySelectorAll('input[type="number"], input[type="range"]')) {
+    const { min, max, step } = data.numberLimits[input.name || input.dataset.limits];
+    if (min != null) input.min = min;
+    if (max != null) input.max = max;
+    if (!input.step) input.step = step;
+  }
+  const scale = data.numberLimits['posts.zoomScale'];
+  $('#zoom-range').textContent = '（' + scale.min + '–' + scale.max + '）';
   for (const zone of Intl.supportedValuesOf('timeZone')) $('#zones').append(new Option(zone));
   populate();
   form.hidden = false;

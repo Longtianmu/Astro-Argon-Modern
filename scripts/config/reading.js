@@ -91,7 +91,7 @@ function ruleFields(rule, onChange, { choices, switches, minOutdatedDays }) {
   days.placeholder = '沿用全局';
   days.value = rule.outdatedDays ?? '';
   days.oninput = () => change('outdatedDays', days.value ? days.valueAsNumber : undefined);
-  field('提醒天数（0 或 -1 关闭）', days);
+  field('提醒天数（0 关闭）', days);
   const note = document.createElement('textarea');
   note.placeholder = '留空关闭，支持与全局附言相同的变量';
   note.value = rule.footerNote ?? '';

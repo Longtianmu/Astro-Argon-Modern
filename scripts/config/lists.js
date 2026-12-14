@@ -1,7 +1,7 @@
 /** 本机配置页中的动态列表（导航菜单、社交链接、预设颜色与图标选择器）。 */
 const targets = {
   href: ['链接', '链接地址', '/archives'],
-  post: ['文章', '永久 ID、源内 ID 或 slug', 'wp/42'],
+  post: ['文章', '文章永久 ID', 'md/welcome 或 wp/42'],
   category: ['分类', '分类名称或短名', '前端工程'],
   tag: ['标签', '标签名称或短名', 'Astro'],
   children: ['分组', '分组链接（可选）', '留空只展开子菜单'],
@@ -112,7 +112,7 @@ export function addButton(label, run) {
 }
 
 /** 文本修改直接写入草稿，只有调整列表结构时才重绘。 */
-export function renderList(container, items, { linkType, onChange }) {
+export function renderList(container, items, { linkType, onChange, idPattern }) {
   const social = linkType === '社交链接';
   container.classList.add('config-list');
 
@@ -123,6 +123,11 @@ export function renderList(container, items, { linkType, onChange }) {
     input.placeholder = placeholder;
     input.required = required;
     input.value = item[key] ?? '';
+    if (key === 'post') {
+      const checkId = () => input.setCustomValidity(idPattern.test(input.value.trim()) ? '' : '请填写文章永久 ID，例如 md/welcome 或 wp/42。');
+      input.addEventListener('input', checkId);
+      checkId();
+    }
     input.addEventListener('input', () => {
       if (!required && !input.value) delete item[key];
       else item[key] = input.value;

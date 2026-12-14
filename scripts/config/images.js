@@ -22,7 +22,6 @@ export function imagePreviewUrl(value = '', key = '', marker = bingPlaceholder) 
   const path = value.trim();
   if (!path) return '';
   if (isBingBanner(key, path, marker)) return bingPreview;
-  if (/^data:image\//i.test(path)) return path;
   if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(path)) {
     const url = remoteUrl(path);
     return approved.has(url) ? url : '';
