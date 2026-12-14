@@ -1,8 +1,10 @@
 /** 只读校验所有文章，保留待分配 ID 的原文供显式格式化使用。 */
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { parseFrontmatter } from '@astrojs/markdown-remark';
+import type { AstroIntegration } from 'astro';
 import { globSync } from 'tinyglobby';
 
 import { articleIdPattern, wordpressArticleId } from '../src/utils/article-id.ts';
@@ -47,4 +49,16 @@ export function checkPosts(directory: string) {
     throw new Error('以下文章缺少 articleId，请运行 npm run format:posts 并提交改动：\n' +
       missing.map(({ file }) => file).join('\n'));
   }
+}
+
+/** astro check 通过 sync 加载集合。检查和构建都只读，开发时允许先写文章再分配 ID。 */
+export function postChecks(postsDir: string): AstroIntegration {
+  return {
+    name: 'argon-check-posts',
+    hooks: {
+      'astro:config:setup': ({ command, config }) => {
+        if (command === 'build' || command === 'sync') checkPosts(fileURLToPath(new URL(postsDir, config.root)));
+      },
+    },
+  };
 }

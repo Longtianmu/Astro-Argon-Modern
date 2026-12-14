@@ -21,10 +21,7 @@ tags:
 本项目自身的 GitHub Pages 即为在线文档，源文件位于 `content/posts/`。若要使用 GitHub Pages 部署你自己的 Markdown 博客：
 
 1. 在 GitHub 仓库进入 **Settings → Pages**，将 **Source** 设置为 **GitHub Actions**。
-2. 在工作流中安装依赖后，传入 `CONTENT_SOURCE=markdown` 与 `SITE_URL: ${{ steps.pages.outputs.base_url }}`（使用 `actions/configure-pages` 获取），依次执行校验、类型检查与静态构建，最后通过 `actions/upload-pages-artifact` 与 `actions/deploy-pages` 发布 `dist/`：
-   - `npm run format:posts -- --check`（校验文章 `articleId`）
-   - `CONTENT_SOURCE=markdown npm run check`
-   - `CONTENT_SOURCE=markdown npm run build`（生成 `dist/` 与 Pagefind 索引）
+2. 在工作流中安装依赖后，传入 `CONTENT_SOURCE=markdown` 与 `SITE_URL: ${{ steps.pages.outputs.base_url }}`（使用 `actions/configure-pages` 获取），运行 `npm run build`。构建会先校验文章永久 ID、集合和类型，任一检查出错即停止。通过后生成 `dist/` 与 Pagefind 索引，再通过 `actions/upload-pages-artifact` 与 `actions/deploy-pages` 发布。
 3. 打开部署任务显示的网址。项目站默认路径为 `https://<用户名>.github.io/<仓库名>/`。若绑定或更换自定义域名，请重新运行工作流以更新绝对链接。
 
 > 若直接复用仓库内自带的 `.github/workflows/pages.yml` 发布个人博客，移除其中的文档准备步骤并确保构建步骤传入 `SITE_URL: ${{ steps.pages.outputs.base_url }}` 即可。

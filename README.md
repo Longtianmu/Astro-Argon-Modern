@@ -40,7 +40,7 @@ npm run dev -- --background
 | `npm test` | 运行所有单元与集成测试，含配置服务 HTTP 测试 |
 | `npm run test:unit` | 无需监听端口的测试，含配置校验和构建产物校验 |
 | `npm run test:http` | 仅运行本机配置服务集成测试，临时监听 `127.0.0.1` |
-| `npm run build` | 按当前内容源构建到 `dist/`。Markdown 文章缺少永久 ID、格式不合法或冲突时构建失败，不改写文章 |
+| `npm run build` | 先校验文章与 Astro、TypeScript 类型，发现错误即停止。通过后构建到 `dist/`，不改写文章 |
 | `npm run preview` | 本地预览最近一次构建产物（Markdown 走 Astro，WordPress 走本地 Wrangler） |
 | `npm run deploy:plan` | 输出当前内容源对应的部署平台与本地检查命令 |
 | `npm run deploy:pages:check` | 仅在本地执行 Markdown 静态构建与产物完整性校验 |

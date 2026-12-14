@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import { checkPublicFiles, checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
+import { buildOutputIntegration, checkPublicFiles, checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
 import { readWordPressEnv } from '../src/config/wordpress-env.ts';
 import { appPassword, mediaSecret, wordpressOrigin } from './fixtures/config.mjs';
 
@@ -16,6 +16,28 @@ function temporaryDirectory(t) {
 }
 
 const publicationFiles = ['rss.xml', 'atom.xml', 'sitemap.xml', 'robots.txt'];
+
+test('静态和 Worker 构建在打包前阻断类型错误，普通检查不会触发构建', async (t) => {
+  const root = temporaryDirectory(t);
+  for (const output of ['static', 'server']) {
+    let failed = true;
+    let calls = 0;
+    const { hooks } = buildOutputIntegration(async (options) => {
+      calls++;
+      assert.equal(resolve(options.root), root);
+      assert.equal(options.watch, false);
+      assert.equal(options.minimumFailingSeverity, 'error');
+      return failed;
+    });
+    const config = { output, root: pathToFileURL(root + sep), publicDir: pathToFileURL(join(root, 'public') + sep) };
+    hooks['astro:config:done']({ config });
+    assert.equal(calls, 0);
+    await assert.rejects(hooks['astro:build:start'](), /检查未通过/);
+    failed = false;
+    await hooks['astro:build:start']();
+    assert.equal(calls, 2);
+  }
+});
 
 test('公开目录拒绝嵌套的本地配置和会覆盖动态路由的静态文件', (t) => {
   const root = temporaryDirectory(t);

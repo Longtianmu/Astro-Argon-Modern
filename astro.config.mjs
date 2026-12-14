@@ -4,8 +4,8 @@
 
 // @ts-check
 import { parseArgs } from 'node:util';
-import { fileURLToPath } from 'node:url';
 
+import { check as checkTypes } from '@astrojs/check';
 import cloudflare from '@astrojs/cloudflare';
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import tailwindcss from '@tailwindcss/vite';
@@ -17,7 +17,7 @@ import { loadEnv } from 'vite';
 
 import { buildOutputIntegration } from './integrations/build-output.ts';
 import { siteConfigPlugin } from './integrations/site-config.ts';
-import { checkPosts } from './integrations/check-posts.ts';
+import { postChecks } from './integrations/check-posts.ts';
 import { pagefindIntegration } from './integrations/pagefind.ts';
 import { themeInitScript } from './integrations/theme-init.ts';
 import { siteConfig } from './src/config/index.ts';
@@ -67,18 +67,14 @@ export default defineConfig({
     name: 'site-settings',
     hooks: {
       // 首次保存也要重新选择配置文件、内容源和适配器。
-      'astro:config:setup': ({ addWatchFile, command, config, updateConfig }) => {
+      'astro:config:setup': ({ addWatchFile, command, updateConfig }) => {
         addWatchFile(settingsFile);
         if (command === 'dev') for (const file of themeInit.watchFiles) addWatchFile(file);
         // 草稿和测试面板仅供开发服务器使用，构建时不受外部 NODE_ENV 影响。
         updateConfig({ vite: { define: { 'import.meta.env.DEV_SERVER': command === 'dev' } } });
-        // astro check 通过 sync 加载集合。检查和构建都只读，开发时允许先写文章再分配 ID。
-        if (!wordpress && (command === 'build' || command === 'sync')) {
-          checkPosts(fileURLToPath(new URL(siteConfig.markdown.postsDir, config.root)));
-        }
       },
     },
-  }, wordpress ? {
+  }, !wordpress && postChecks(siteConfig.markdown.postsDir), wordpress ? {
     name: 'wordpress',
     hooks: {
       'astro:config:setup': ({ command, updateConfig, injectRoute, injectScript, addMiddleware, logger }) => {
@@ -103,7 +99,7 @@ export default defineConfig({
         });
       },
     },
-  } : pagefindIntegration(), buildOutputIntegration()],
+  } : pagefindIntegration(), buildOutputIntegration(checkTypes)],
   markdown: {
     syntaxHighlight: render.codeHighlight ? 'shiki' : false,
     processor: unified({

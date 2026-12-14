@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { runnerImport } from 'vite';
 
-import { checkPosts } from '../integrations/check-posts.ts';
+import { checkPosts, postChecks } from '../integrations/check-posts.ts';
 import { formatPosts } from '../integrations/format-posts.ts';
 import { testAliases } from './fixtures/config.mjs';
 
@@ -20,6 +21,26 @@ function posts(t) {
 const markdown = (fields) => '---\ntitle: 文章\npublishedAt: 2026-01-01\n' + fields + '\n---\n正文';
 const read = (file) => readFileSync(file, 'utf8');
 const id = (file) => parseFrontmatter(read(file)).frontmatter.articleId;
+
+test('Astro 同步和构建均只读，缺少 ID 立即中止，开发预览保持原文', (t) => {
+  const root = posts(t);
+  const dir = join(root, 'articles');
+  mkdirSync(dir);
+  const file = join(dir, 'pending.md');
+  const source = markdown('draft: false');
+  writeFileSync(file, source);
+  const hook = postChecks('./articles').hooks['astro:config:setup'];
+  const config = { root: pathToFileURL(root + sep) };
+  hook({ command: 'dev', config });
+  for (const command of ['sync', 'build']) {
+    assert.throws(() => hook({ command, config }), /缺少 articleId[\s\S]*pending\.md/);
+    assert.equal(read(file), source);
+  }
+  assert.equal(formatPosts(dir), 1);
+  const formatted = read(file);
+  for (const command of ['sync', 'build']) hook({ command, config });
+  assert.equal(read(file), formatted);
+});
 
 test('草稿发布后分配一次永久 ID，移动、改名、改日期和重复执行不改变 ID 或原文', (t) => {
   const dir = posts(t);
