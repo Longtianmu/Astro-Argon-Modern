@@ -3,7 +3,8 @@ import { preferenceIds, type EffectivePreferences } from '@/config/preferences';
 import { byId } from './core/dom';
 import { initWheelScroll } from './features/wheel';
 import { initArchive } from './features/archive';
-import { destroyBannerTyping, initBannerTyping, initSidebarQuotation } from './features/banner';
+import { destroyBannerTyping, initBannerTyping } from './features/banner';
+import { initSidebarQuotation } from './features/sidebar';
 import { initBingBanner } from './features/bing-banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
 import {

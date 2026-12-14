@@ -17,6 +17,7 @@
 }
 
 .argon-post-list[data-columns] {
+  --entry-inset: 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--argon-masonry-gap, 10px);
   margin-inline: calc(5px - var(--list-padding));

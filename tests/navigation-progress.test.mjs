@@ -21,11 +21,11 @@ function navigation(t) {
     delete globalThis.document;
   });
   initNavigationProgress();
-  function start() {
+  function start(options = {}) {
     const controller = new AbortController();
     const request = Promise.withResolvers();
     const event = Object.assign(new Event('astro:before-preparation', { cancelable: true }), {
-      signal: controller.signal, loader: () => request.promise,
+      signal: controller.signal, loader: () => request.promise, ...options,
     });
     document.dispatchEvent(event);
     return { controller, event, request, done: event.loader() };
@@ -74,4 +74,34 @@ test('中止、失败和离开页面清空加载反馈，旧请求返回不影�
   await last.done;
   t.mock.timers.tick(500);
   assert.equal(dataset.state, undefined);
+});
+
+test('只为真实前进导航发入场通知，取消和加载失败都会撤销动画', async (t) => {
+  const { start } = navigation(t);
+  const sourceElement = new EventTarget();
+  const signals = [];
+  sourceElement.addEventListener('argon:entry', (event) => {
+    assert.equal(event.bubbles, true);
+    signals.push(event.detail);
+  });
+  const history = start({ sourceElement, navigationType: 'traverse' });
+  history.request.resolve();
+  await history.done;
+  assert.equal(signals.length, 0);
+  const push = () => start({ sourceElement, navigationType: 'push' });
+  const aborted = push();
+  assert.equal(signals[0].aborted, false);
+  aborted.controller.abort();
+  assert.equal(signals[0].aborted, true);
+  aborted.request.resolve();
+  await aborted.done;
+  const failed = push();
+  failed.request.reject(new Error('offline'));
+  await assert.rejects(failed.done, /offline/);
+  assert.equal(signals[1].aborted, true);
+  const fallback = push();
+  fallback.event.preventDefault();
+  fallback.request.resolve();
+  await fallback.done;
+  assert.equal(signals[2].aborted, true);
 });
