@@ -7,7 +7,7 @@ import { parseFrontmatter } from '@astrojs/markdown-remark';
 import type { AstroIntegration } from 'astro';
 import { globSync } from 'tinyglobby';
 
-import { articleIdPattern, wordpressArticleId } from '../src/utils/article-id.ts';
+import { articleIdPattern } from '../src/utils/article-id.ts';
 
 export function inspectPosts(directory: string) {
   if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory()) {
@@ -23,19 +23,16 @@ export function inspectPosts(directory: string) {
       const { frontmatter: data, rawFrontmatter } = parseFrontmatter(source);
       if (!rawFrontmatter || typeof data.title !== 'string') throw new Error('缺少文章 Frontmatter 或 title。');
       if (data.draft !== undefined && typeof data.draft !== 'boolean') throw new Error('draft 必须为布尔值。');
-      const legacy = data.wordpress_id === undefined ? undefined : wordpressArticleId(data.wordpress_id);
-      if (data.articleId !== undefined) {
-        if (typeof data.articleId !== 'string' || !articleIdPattern.test(data.articleId)) {
-          throw new Error('articleId 格式错误，请使用 md/小写标识 或 wp/数字。');
-        }
-        if (legacy && legacy !== data.articleId) throw new Error('articleId 与 wordpress_id 冲突。');
+      const id = data.articleId;
+      if (id === undefined) {
+        if (!data.draft) missing.push({ file, source, data });
+        continue;
       }
-      const id = data.articleId ?? legacy;
-      if (id) {
-        if (seen.has(id)) throw new Error('articleId ' + id + ' 与 ' + seen.get(id) + ' 重复。');
-        seen.set(id, name);
+      if (typeof id !== 'string' || !articleIdPattern.test(id)) {
+        throw new Error('articleId 格式错误，请使用 md/小写标识 或 wp/数字。');
       }
-      if (!data.draft && !data.articleId) missing.push({ file, source, data, legacy });
+      if (seen.has(id)) throw new Error('articleId ' + id + ' 与 ' + seen.get(id) + ' 重复。');
+      seen.set(id, name);
     } catch (error) {
       throw new Error(name + '：' + (error instanceof Error ? error.message : error), { cause: error });
     }

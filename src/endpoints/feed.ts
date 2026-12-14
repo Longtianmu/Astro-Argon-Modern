@@ -3,7 +3,7 @@ import siteConfig from '@/config';
 import { getFeedPosts, type PostItem } from '@/content-sources';
 
 import { pageUrl } from '@/server/site-url';
-import { xml, xmlResponse } from './xml';
+import { xml, xmlResponse } from '@/server/xml';
 
 const { site } = siteConfig;
 const home = pageUrl('/');

@@ -5,7 +5,8 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 
-import { inspectPosts } from './check-posts.ts';
+import { inspectPosts } from '../integrations/check-posts.ts';
+import { wordpressArticleId } from '../src/utils/article-id.ts';
 
 function insertId(source: string, id: string, data: Record<string, unknown>) {
   const opening = source.match(/^(?:\uFEFF?|\s*\n)(---|\+\+\+)[ \t]*(\r?\n)/);
@@ -33,13 +34,17 @@ function save(file: string, source: string, next: string) {
 export function formatPosts(directory: string) {
   const { missing, seen } = inspectPosts(directory);
   // 先确认整批文章都能无损插入 ID，随后才逐个写入。
-  const changes = missing.map(({ file, source, data, legacy }) => {
-    let id = legacy;
-    if (!id) {
-      do { id = 'md/' + randomUUID(); } while (seen.has(id));
-      seen.set(id, file);
-    }
+  const changes = missing.map(({ file, source, data }) => {
     try {
+      // 仅首次显式补写时沿用导入编号。日常检查和构建只认 articleId。
+      let id: string;
+      if (data.wordpress_id !== undefined) {
+        id = wordpressArticleId(data.wordpress_id);
+        if (seen.has(id)) throw new Error('articleId ' + id + ' 与 ' + seen.get(id) + ' 重复。');
+      } else {
+        do { id = 'md/' + randomUUID(); } while (seen.has(id));
+      }
+      seen.set(id, file);
       return { file, source, next: insertId(source, id, data) };
     } catch (error) {
       throw new Error(file + '：' + (error instanceof Error ? error.message : error), { cause: error });

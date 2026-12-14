@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 import { buildOutputIntegration, checkPublicFiles, checkStaticOutput, checkWorkerOutput } from '../integrations/build-output.ts';
 import { readWordPressEnv } from '../src/config/wordpress-env.ts';
+import { devVarsFile } from '../src/config/site-files.ts';
 import { appPassword, mediaSecret, wordpressOrigin } from './fixtures/config.mjs';
 
 function temporaryDirectory(t) {
@@ -16,6 +17,18 @@ function temporaryDirectory(t) {
 }
 
 const publicationFiles = ['rss.xml', 'atom.xml', 'sitemap.xml', 'robots.txt'];
+
+test('开发绑定只查指定项目目录，优先使用命名环境文件', (t) => {
+  const root = temporaryDirectory(t);
+  assert.equal(devVarsFile(root, 'test'), undefined);
+  const common = join(root, '.dev.vars');
+  const named = common + '.test';
+  writeFileSync(common, '');
+  assert.equal(devVarsFile(root, 'test'), common);
+  writeFileSync(named, '');
+  assert.equal(devVarsFile(root, 'test'), named);
+  assert.equal(devVarsFile(root), common);
+});
 
 test('静态和 Worker 构建在打包前阻断类型错误，普通检查不会触发构建', async (t) => {
   const root = temporaryDirectory(t);

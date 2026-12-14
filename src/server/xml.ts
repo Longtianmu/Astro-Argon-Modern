@@ -1,5 +1,3 @@
-/** XML 响应构造与 XML 1.0 非法字符过滤。 */
-
 /** XML 1.0 不接受部分控制字符或孤立的 UTF-16 代理项，即使写成字符引用也不合法。 */
 export function xml(value: string) {
   return value.replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '')

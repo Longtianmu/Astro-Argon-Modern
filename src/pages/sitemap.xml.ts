@@ -5,7 +5,7 @@ import siteConfig from '@/config';
 import { getSitemapData } from '@/content-sources';
 import { archiveCollections, homePosts } from '@/content-sources/archives';
 import { pageUrl } from '@/server/site-url';
-import { xml, xmlResponse } from '@/endpoints/xml';
+import { xml, xmlResponse } from '@/server/xml';
 import { archiveHref } from '@/routes';
 
 export const GET: APIRoute = async () => {

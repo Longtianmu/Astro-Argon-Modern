@@ -9,7 +9,7 @@ import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { runnerImport } from 'vite';
 
 import { checkPosts, postChecks } from '../integrations/check-posts.ts';
-import { formatPosts } from '../integrations/format-posts.ts';
+import { formatPosts } from '../scripts/format-posts.ts';
 import { testAliases } from './fixtures/config.mjs';
 
 function posts(t) {
@@ -86,32 +86,63 @@ test('迁移文章使用原 WordPress ID，保留已有永久 ID 和 TOML 格式
   assert.equal(formatPosts(dir), 0);
 });
 
-test('发现重复、迁移冲突或格式错误时，整批校验失败且不修改其他文章', (t) => {
+test('永久 ID 已明确时，检查和格式化均不再解释导入编号', (t) => {
+  const dir = posts(t);
+  const file = join(dir, 'manual.md');
+  const source = markdown('articleId: md/valid\nwordpress_id: 42');
+  writeFileSync(file, source);
+  writeFileSync(join(dir, 'other.md'), markdown('articleId: wp/42'));
+  checkPosts(dir);
+  assert.equal(formatPosts(dir), 0);
+  assert.equal(read(file), source);
+});
+
+test('显式补写时检查导入编号冲突，整批校验失败时不修改其他文章', (t) => {
   const dir = posts(t);
   const first = join(dir, 'a.md');
   writeFileSync(first, markdown('wordpress_id: 42'));
-  for (const [fields, error] of [
+  for (const [fields, error, checkError = /缺少 articleId/] of [
     ['articleId: wp/42', /重复/],
-    ['articleId: md/valid\nwordpress_id: 42', /冲突/],
-    ['articleId: md/../x', /格式错误/],
+    ['wordpress_id: 42', /重复/],
+    ['articleId: md/../x', /格式错误/, /格式错误/],
     ['wordpress_id: -2', /正整数/],
   ]) {
     writeFileSync(join(dir, 'b.md'), markdown(fields));
-    assert.throws(() => checkPosts(dir), error);
+    assert.throws(() => checkPosts(dir), checkError);
     assert.throws(() => formatPosts(dir), error);
     assert.equal(read(first), markdown('wordpress_id: 42'));
   }
+  writeFileSync(first, markdown('articleId: md/same'));
+  writeFileSync(join(dir, 'b.md'), markdown('articleId: md/same'));
+  assert.throws(() => checkPosts(dir), /重复/);
+  assert.throws(() => formatPosts(dir), /重复/);
 });
 
-test('菜单中的永久 ID 跟随文章当前地址，兼容原来的文件 ID 和短名', async () => {
+test('菜单中的永久 ID 跟随文章当前地址，也可引用源内 ID 和唯一短名', async () => {
   const { module: { resolveMenus } } = await runnerImport('./src/content-sources/menus.ts', {
     configFile: false, envDir: false, resolve: { alias: testAliases },
   });
   const post = { articleId: 'wp/42', id: 'network/dn42', slug: 'dn42', href: '/notes/2026-01-01/dn42' };
   const menus = [post.articleId, post.id, post.slug].map((target) => ({ label: '文章', post: target }));
   const config = { site: { title: '站点' }, navbar: { menus }, leftbar: { menus: [] } };
-  assert.deepEqual(resolveMenus(config, [post], [], []).navbar.map((item) => item.href), Array(3).fill(post.href));
+  const policy = { missingTarget: 'error' };
+  assert.deepEqual(resolveMenus(config, [post], [], [], policy).navbar.map((item) => item.href), Array(3).fill(post.href));
   const moved = { ...post, id: 'new/file', slug: 'file', href: '/new/2026-01-02/file' };
   config.navbar.menus = menus.slice(0, 1);
-  assert.equal(resolveMenus(config, [moved], [], []).navbar[0].href, moved.href);
+  assert.equal(resolveMenus(config, [moved], [], [], policy).navbar[0].href, moved.href);
+});
+
+test('本地菜单是否容忍失效引用由调用方决定，独立于源站菜单是否存在', async () => {
+  const { module: { resolveMenus } } = await runnerImport('./src/content-sources/menus.ts', {
+    configFile: false, envDir: false, resolve: { alias: testAliases },
+  });
+  for (const source of [undefined, { navbar: [], leftbar: [] }]) {
+    for (const field of ['post', 'category', 'tag']) {
+      const menus = [{ label: '已删除', [field]: 'missing' }];
+      const config = { site: { title: '站点' }, navbar: { menus }, leftbar: { menus: [] } };
+      const resolve = (missingTarget) => resolveMenus(config, [], [], [], { missingTarget, source });
+      assert.throws(() => resolve('error'), /不存在/);
+      assert.deepEqual(resolve('skip').navbar, []);
+    }
+  }
 });

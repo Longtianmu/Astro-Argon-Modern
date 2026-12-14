@@ -39,7 +39,8 @@ function markdownFiles(base: string) {
         context.meta.set('base', directory.href);
       }
       // 时间短代码与首图候选均在集合加载时确定，配置切换时需重新解析缓存条目。
-      const settings = context.generateDigest(markdownSettings(siteConfig));
+      // 解析规则更新后旧的正文 HTML 也须重建，即使原文和设置均未改变。
+      const settings = context.generateDigest({ renderer: 2, settings: markdownSettings(siteConfig) });
       return files.load({
         ...context,
         generateDigest: (contents) => context.generateDigest({ contents, settings }),
@@ -97,7 +98,7 @@ const posts = defineCollection({
     display: displaySchema.optional(),
     articleId: z.string().regex(articleIdPattern).optional(),
     publishedAt: postDate,
-    categories: z.array(z.string()).default(['未分类']),
+    categories: z.array(z.string()).default([]),
     tags: z.array(z.string()).default([]),
     pinned: z.boolean().default(false),
   }),
