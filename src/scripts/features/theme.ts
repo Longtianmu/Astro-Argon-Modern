@@ -2,7 +2,8 @@
 import type Pickr from '@simonwep/pickr';
 
 import { t } from '../../utils/i18n.ts';
-import { preferenceIds, previewKeys, SESSION_KEYS, STORAGE_KEYS, type EffectivePreferences } from '@/config/preferences';
+import { preferenceIds, previewKeys, SESSION_KEYS, STORAGE_KEYS } from '../core/preference-keys';
+import type { EffectivePreferences } from '../core/preferences';
 import { hexToRgb } from '@/utils/color';
 import { byId, markElementBound, queryAll, setButtonActive } from '../core/dom';
 import { removeLocalStorage, writeLocalStorage } from '../core/storage';

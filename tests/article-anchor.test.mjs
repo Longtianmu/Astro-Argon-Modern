@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runnerImport } from 'vite';
 import { testAliases } from './fixtures/config.mjs';
+import { loadFeature } from './fixtures/vite.mjs';
 
 const { module: { bindArticleLink } } = await runnerImport('./src/scripts/features/article-anchor.ts', {
   configFile: false, envDir: false, resolve: { alias: testAliases },
@@ -50,17 +51,52 @@ test('脚注异步加载前走原生锚点，触屏预览和回链只处理一�
   assert.equal(window.scrollTo.mock.calls[0].arguments[0].top, 260);
 });
 
-test('正文同名标题不会切换为归档目录，归档按筛选表单的实际位置限定范围', async (t) => {
+test('日期格式化只在短代码缺少日期时加载，切页后不再回填原正文', async (t) => {
+  const load = t.mock.fn();
+  const { initShortcodes } = await loadFeature(t, 'shortcodes', {
+    plugins: [{ name: 'date-load', load(id) { if (id.endsWith('/utils/date.ts')) load(); } }],
+  });
+  const time = {
+    textContent: '已有日期', hasAttribute: () => false, removeAttribute: t.mock.fn(),
+    getAttribute: (key) => key === 'data-format' ? 'Y-m-d' : null,
+  };
+  const body = {
+    querySelectorAll: () => [time], isConnected: true,
+    getAttribute: (key) => key === 'data-published-at' ? '2026-01-01T18:00:00Z' : null,
+  };
+  globalThis.document = { querySelectorAll: () => [], getElementById: () => body };
+  t.after(() => { delete globalThis.document; });
+  await initShortcodes(() => {});
+  assert.equal(load.mock.callCount(), 0);
+  time.textContent = '';
+  const pending = initShortcodes(() => {});
+  body.isConnected = false;
+  await pending;
+  assert.equal(load.mock.callCount(), 1);
+  assert.equal(time.textContent, '');
+  body.isConnected = true;
+  await initShortcodes(() => {});
+  assert.equal(time.textContent, '2026-01-02');
+  assert.equal(time.removeAttribute.mock.callCount(), 1);
+});
+
+test('归档目录只认带标记的时间线，无筛选表单时仍可定位和过滤，正文同名标题不受影响', async (t) => {
   const { module: { initArchive } } = await runnerImport('./src/scripts/features/archive.ts', {
     configFile: false, envDir: false, resolve: { alias: testAliases },
   });
-  const heading = {};
-  const timeline = {};
-  let filter;
-  globalThis.document = { getElementById: (id) => id === 'archive-timeline' ? heading : filter };
-  globalThis.location = { search: '' };
+  const year = { hidden: false, querySelectorAll: () => [], querySelector: () => ({}) };
+  const timeline = { querySelectorAll: (selector) => selector === '[data-year]' ? [year] : [], querySelector: () => null };
+  let archive = false;
+  globalThis.document = {
+    querySelector: (selector) => {
+      if (selector === '#archive-timeline') return {};
+      return archive && selector === '#archive-timeline[data-archive-timeline]' ? timeline : null;
+    },
+  };
+  globalThis.location = { search: '?date=2026' };
   t.after(() => { delete globalThis.document; delete globalThis.location; });
   assert.equal(initArchive(), undefined);
-  filter = { closest: (selector) => selector === '#archive-timeline' ? timeline : null };
+  archive = true;
   assert.equal(initArchive().root, timeline);
+  assert.equal(year.hidden, true);
 });

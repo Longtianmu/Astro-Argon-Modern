@@ -1,5 +1,5 @@
 /** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
-import { preferenceIds, previewIds } from '@/config/preferences';
+import { preferenceIds, previewIds } from './core/preference-keys';
 import { byId } from './core/dom';
 import { initWheelScroll } from './features/wheel';
 import { expandArticleAnchor, initArticleReferences } from './features/article-anchor';
@@ -96,7 +96,7 @@ function initPageFeatures(restoredScrollY?: number): void {
   if (byId('argon-image-viewer') && document.querySelector('#argon-article-body .post-content img')) {
     void import('./features/image-viewer').then(({ initImageViewer }) => initImageViewer());
   }
-  initSearchAndFilter(restoredScrollY);
+  void initSearchAndFilter(restoredScrollY);
   initNavbar();
   initSidebarTabs();
   void initSidebarQuotation();

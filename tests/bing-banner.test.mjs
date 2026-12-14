@@ -1,10 +1,47 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { runnerImport } from 'vite';
+import { bingInitScript } from '../integrations/theme-init.ts';
 import { bingUrl, createBingSource, requestBingImage } from '../src/utils/bing.js';
 
 const wallpaper = (name) => Response.json({
   images: [{ urlbase: 'https://www.bing.com/th?id=OHR.' + name + '_UHD.jpg&w=3840&h=2400' }],
+});
+
+test('首帧脚本只恢复合法的旧图，无网络请求和轮询，已显示的图片保持不变', async () => {
+  const { code, watchFiles } = await bingInitScript();
+  assert.ok(watchFiles.some((file) => file.endsWith('/utils/bing.js')));
+  assert.doesNotMatch(code, /<\/script|fetch\(|setInterval|bingwallpaper|HPImageArchive/i);
+  const image = { hidden: true, hasAttribute: (name) => name === 'src' && Boolean(image.src) };
+  const storage = new Map();
+  const context = {
+    document: { querySelector: () => image },
+    sessionStorage: { getItem: (key) => storage.get(key) },
+  };
+  runInNewContext(code, { document: context.document });
+  for (const value of [null, 'invalid', '{"id":1}', '{"id":"OHR.A&extra=1"}', '{"id":"https://example.invalid/"}']) {
+    storage.set('argon-bing-wallpaper', value);
+    runInNewContext(code, context);
+    assert.equal(image.src, undefined);
+    assert.equal(image.onload, undefined);
+  }
+  storage.set('argon-bing-wallpaper', JSON.stringify({ id: 'OHR.Cached_ZH-CN1234' }));
+  runInNewContext(code, context);
+  assert.equal(image.src, bingUrl('OHR.Cached_ZH-CN1234'));
+  assert.equal(image.hidden, true);
+  image.onload();
+  assert.equal(image.hidden, false);
+  storage.set('argon-bing-wallpaper', JSON.stringify({ id: 'OHR.New' }));
+  runInNewContext(code, context);
+  assert.equal(image.src, bingUrl('OHR.Cached_ZH-CN1234'));
+});
+
+test('未启用必应横幅时跳过页面初始化', async () => {
+  const { module: { initBingBanner } } = await runnerImport('./src/scripts/features/bing-banner.ts', {
+    configFile: false, envDir: false, define: { 'import.meta.env.BING_BANNER': 'false' },
+  });
+  initBingBanner();
 });
 
 test('站内切页共用请求，跨站点午夜立即失效，整页刷新即使同一小时也会重新核对', async (t) => {
@@ -58,7 +95,8 @@ test('每日一图遇到断网、错误响应或非必应地址时不缓存失�
 
 test('打开中的横幅跨日后等待新图解码再切换，失败保留旧图，离开页面停止检查', async (t) => {
   const { module: { initBingBanner } } = await runnerImport('./src/scripts/features/bing-banner.ts', {
-    configFile: false, envDir: false, define: { 'import.meta.env.SITE_TIME_ZONE': '"Asia/Shanghai"' },
+    configFile: false, envDir: false,
+    define: { 'import.meta.env.BING_BANNER': 'true', 'import.meta.env.SITE_TIME_ZONE': '"Asia/Shanghai"' },
   });
   t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.parse('2026-12-13T15:59:30Z') });
   const first = bingUrl('OHR.First');
@@ -77,7 +115,14 @@ test('打开中的横幅跨日后等待新图解码再切换，失败保留旧�
   };
   globalThis.window = Object.assign(new EventTarget(), { setInterval, clearInterval });
   globalThis.document = Object.assign(new EventTarget(), { hidden: false, querySelector: () => image });
+  const storage = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    setItem: (key, value) => storage.set(key, value),
+  } });
   t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+    else delete globalThis.sessionStorage;
     delete globalThis.window;
     delete globalThis.document;
     delete globalThis.Image;
@@ -89,9 +134,11 @@ test('打开中的横幅跨日后等待新图解码再切换，失败保留旧�
   await flush();
   assert.equal(calls, 2);
   assert.equal(image.src, first);
+  assert.equal(storage.size, 0);
   ready.resolve();
   await flush();
   assert.equal(image.src, bingUrl('OHR.Second'));
+  assert.deepEqual(JSON.parse(storage.get('argon-bing-wallpaper')), { id: 'OHR.Second' });
   document.hidden = true;
   t.mock.timers.tick(3600_000);
   await flush();
@@ -101,6 +148,7 @@ test('打开中的横幅跨日后等待新图解码再切换，失败保留旧�
   await flush();
   assert.equal(calls, 3);
   assert.equal(image.src, bingUrl('OHR.Second'));
+  assert.deepEqual(JSON.parse(storage.get('argon-bing-wallpaper')), { id: 'OHR.Second' });
   assert.equal(image.hidden, false);
   document.dispatchEvent(new Event('astro:before-swap'));
   t.mock.timers.tick(3600_000);

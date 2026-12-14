@@ -2,6 +2,46 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isolateBackground } from '../src/scripts/core/isolate.ts';
 
+test('没有移动菜单或复用已绑定的顶栏时，新抽屉仍独立绑定一次链接收起事件', async (t) => {
+  const { runnerImport } = await import('vite');
+  const { testAliases } = await import('./fixtures/config.mjs');
+  const { module: { initNavbar } } = await runnerImport('./src/scripts/features/navbar.ts', {
+    configFile: false, envDir: false, resolve: { alias: testAliases },
+  });
+  globalThis.Element = class extends EventTarget {
+    dataset = {};
+    closest = t.mock.fn((selector) => selector === 'a');
+    removeAttribute() {}
+  };
+  const elements = {};
+  const toggle = t.mock.fn();
+  globalThis.document = {
+    getElementById: (id) => elements[id], querySelectorAll: () => [],
+    documentElement: { classList: { contains: () => true, toggle } },
+  };
+  globalThis.window = { scrollY: 0 };
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.Element;
+  });
+  function clickLink() {
+    elements.leftbar = new Element();
+    initNavbar();
+    initNavbar();
+    elements.leftbar.dispatchEvent(new Event('click'));
+    assert.equal(elements.leftbar.closest.mock.callCount(), 1);
+  }
+  clickLink();
+  elements['navbar-mobile-panel'] = new Element();
+  elements['navbar-mobile-toggle'] = new Element();
+  initNavbar();
+  clickLink();
+  assert.deepEqual(toggle.mock.calls.map(({ arguments: args }) => args), [
+    ['argon-drawer-open', false], ['argon-drawer-open', false],
+  ]);
+});
+
 test('抽屉隔离页头、正文和新增浮层，保留遮罩、子级弹窗及原有 inert', (t) => {
   const observed = new Map();
   globalThis.MutationObserver = class {

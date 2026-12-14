@@ -156,14 +156,17 @@ export function initNavbar(): void {
     });
   }
 
+  // 在链接事件到达 Astro 路由前解除正文的 inert，让锚点能接收焦点。
+  const drawer = byId('leftbar');
+  if (markElementBound(drawer)) {
+    drawer.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a')) setDrawerOpen(false);
+    });
+  }
+
   const mobileBtn = byId('navbar-mobile-toggle');
   const panel = byId<HTMLDialogElement>('navbar-mobile-panel');
   if (!panel || !markElementBound(mobileBtn)) return;
-
-  // 在链接事件到达 Astro 路由前解除正文的 inert，让锚点能接收焦点。
-  byId('leftbar')?.addEventListener('click', (event) => {
-    if (event.target instanceof Element && event.target.closest('a')) setDrawerOpen(false);
-  });
   mobileBtn.addEventListener('click', () => setMobileMenuOpen(true));
   panel.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('a')) panel.close();

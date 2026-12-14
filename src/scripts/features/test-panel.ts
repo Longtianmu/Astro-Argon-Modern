@@ -1,6 +1,7 @@
 /** 左下角开发测试切换面板。主题色在标签页之间共享，其他预览项仅在当前标签页生效。 */
 
-import { previewIds, previewKeys, type EffectivePreferences } from '@/config/preferences';
+import { previewIds, previewKeys } from '../core/preference-keys';
+import type { EffectivePreferences } from '../core/preferences';
 import {
   byId,
   markElementBound,

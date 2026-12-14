@@ -2,9 +2,26 @@
 import type { SiteConfig } from '../../config/schema.ts';
 import {
   colorModes, filterModes, fontOptions, layoutOptions, maxCardRadius, postListOptions, shadowOptions,
-  type EffectivePreferences, type LayoutMode,
+  type ColorMode, type LayoutMode,
 } from '../../config/preferences.ts';
-import { isNightTime } from '../../utils/color.js';
+import { amoledPreference, isDarkMode } from '../../utils/appearance.js';
+
+/** 应用默认值、访客偏好和开发覆盖项之后的状态。 */
+export type EffectivePreferences = Readonly<{
+  layoutMode: LayoutMode;
+  postColumns: `${(typeof postListOptions)[number]['value']}`;
+  hideWave: boolean;
+  frostedGlass: boolean;
+  cardRadius: number;
+  colorMode: Exclude<ColorMode, 'amoled'>;
+  amoledPref: boolean;
+  isDark: boolean;
+  floatingSide: 'left' | 'right';
+  font: (typeof fontOptions)[number]['value'];
+  cardShadow: (typeof shadowOptions)[number]['value'];
+  filter: (typeof filterModes)[number]['value'];
+  primaryColor: string;
+}>;
 
 export type ThemeDefaults = Pick<SiteConfig['theme'], 'frostedGlass' | 'cardRadius' | 'primaryColor' |
   'defaultColorMode' | 'nightStart' | 'nightEnd' | 'showSideButton' | 'defaultFont' | 'cardShadow' |
@@ -12,7 +29,7 @@ export type ThemeDefaults = Pick<SiteConfig['theme'], 'frostedGlass' | 'cardRadi
   layoutMode: LayoutMode;
   postColumns: EffectivePreferences['postColumns'];
   showBannerWave: boolean;
-  enableTestSwitcher: boolean;
+  enableTestSwitcher?: boolean;
 };
 
 declare global {
@@ -29,58 +46,67 @@ declare global {
   }
 }
 
-interface PreferenceInput {
+export interface PreferenceInput {
   saved: Partial<Record<'font' | 'cardShadow' | 'cardRadius' | 'filter' | 'colorMode' |
-    'primaryColor' | 'amoledDark' | 'floatingSide' | 'testPrimaryColor', string | null>>;
+    'primaryColor' | 'amoledDark' | 'floatingSide', string | null>>;
   manual?: string | null;
   overrides?: Partial<Record<keyof EffectivePreferences, unknown>>;
   prefersDark: boolean;
   clock: string;
 }
 
-const columns = postListOptions.map(({ value }) => String(value) as EffectivePreferences['postColumns']);
 const modes = colorModes.map(({ value }) => value).filter((mode) => mode !== 'amoled');
 
-function validColor(color?: string | null) {
-  return color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
+function validColor(color: unknown) {
+  return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
+}
+
+function option<T extends string>(items: readonly { value: T }[], value: unknown, fallback: T) {
+  return items.find((item) => item.value === value)?.value ?? fallback;
 }
 
 export function resolvePreferences(cfg: ThemeDefaults, input: PreferenceInput): EffectivePreferences {
   const { manual, saved, prefersDark, clock } = input;
-  const dev = cfg.enableTestSwitcher ? input.overrides ?? {} : {};
-  const radius = Number(dev.cardRadius ?? saved.cardRadius ?? cfg.cardRadius);
+  let radius = Number(saved.cardRadius ?? cfg.cardRadius);
   const baseMode = cfg.defaultColorMode === 'amoled' ? 'dark' : cfg.defaultColorMode;
   let colorMode = manual === 'light' || manual === 'dark' ? manual
     : modes.find((value) => value === saved.colorMode) ?? baseMode;
-  let amoledPref = cfg.enableAmoledDark && (saved.amoledDark === 'true' ||
-    (saved.amoledDark !== 'false' && (cfg.defaultColorMode === 'amoled' || cfg.defaultAmoled)));
-  const mode = modes.find((value) => value === dev.colorMode);
-  if (mode || dev.colorMode === 'amoled') {
-    colorMode = mode ?? 'dark';
-    amoledPref = dev.colorMode === 'amoled';
+  let amoledPref = amoledPreference(cfg, saved.amoledDark);
+  let layoutMode = cfg.layoutMode;
+  let postColumns = cfg.postColumns;
+  let hideWave = !cfg.showBannerWave;
+  let frostedGlass = cfg.frostedGlass;
+  let font = option(fontOptions, saved.font, cfg.defaultFont);
+  let cardShadow = option(shadowOptions, saved.cardShadow, cfg.cardShadow);
+  let filter = option(filterModes, saved.filter, 'off');
+  let primaryColor = (cfg.allowUserColorPicker && validColor(saved.primaryColor)) || cfg.primaryColor;
+
+  // 开发面板的候选值校验和覆盖逻辑随开发入口一起裁剪。
+  if (import.meta.env.DEV_SERVER && input.overrides) {
+    const dev = input.overrides;
+    layoutMode = option(layoutOptions, dev.layoutMode, layoutMode);
+    const column = postListOptions.find(({ value }) => String(value) === dev.postColumns);
+    if (column) postColumns = `${column.value}`;
+    if (typeof dev.hideWave === 'boolean') hideWave = dev.hideWave;
+    if (typeof dev.frostedGlass === 'boolean') frostedGlass = dev.frostedGlass;
+    radius = Number(dev.cardRadius ?? radius);
+    const mode = modes.find((value) => value === dev.colorMode);
+    if (mode || dev.colorMode === 'amoled') {
+      colorMode = mode ?? 'dark';
+      amoledPref = dev.colorMode === 'amoled';
+    }
+    font = option(fontOptions, dev.font, font);
+    cardShadow = option(shadowOptions, dev.cardShadow, cardShadow);
+    filter = option(filterModes, dev.filter, filter);
+    primaryColor = validColor(dev.primaryColor) ?? primaryColor;
   }
 
-  function option<T extends string>(items: readonly { value: T }[], override: unknown, stored: unknown, fallback: T) {
-    return items.find(({ value }) => value === override)?.value
-      ?? items.find(({ value }) => value === stored)?.value ?? fallback;
-  }
-
-  const preview = cfg.enableTestSwitcher ? validColor(saved.testPrimaryColor) : undefined;
-  const visitor = cfg.allowUserColorPicker ? validColor(saved.primaryColor) : undefined;
   return Object.freeze({
-    layoutMode: option(layoutOptions, dev.layoutMode, undefined, cfg.layoutMode),
-    postColumns: columns.find((value) => value === dev.postColumns) ?? cfg.postColumns,
-    hideWave: typeof dev.hideWave === 'boolean' ? dev.hideWave : !cfg.showBannerWave,
-    frostedGlass: typeof dev.frostedGlass === 'boolean' ? dev.frostedGlass : cfg.frostedGlass,
+    layoutMode, postColumns, hideWave, frostedGlass, font, cardShadow, filter, primaryColor,
     cardRadius: radius >= 0 && radius <= maxCardRadius ? radius : cfg.cardRadius,
     colorMode,
     amoledPref,
-    isDark: colorMode === 'dark' || (colorMode === 'system' && prefersDark) ||
-      (colorMode === 'schedule' && isNightTime(clock, cfg.nightStart, cfg.nightEnd)),
+    isDark: isDarkMode(colorMode, prefersDark, clock, cfg),
     floatingSide: cfg.showSideButton && saved.floatingSide === 'left' ? 'left' : 'right',
-    font: option(fontOptions, dev.font, saved.font, cfg.defaultFont),
-    cardShadow: option(shadowOptions, dev.cardShadow, saved.cardShadow, cfg.cardShadow),
-    filter: option(filterModes, dev.filter, saved.filter, 'off'),
-    primaryColor: preview ?? visitor ?? cfg.primaryColor,
   });
 }

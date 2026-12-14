@@ -4,15 +4,14 @@ import { byId, queryAll } from '../core/dom';
 
 /** 静态页面在目录初始化前应用 URL 日期。动态页已在服务端选好文章。 */
 export function initArchive() {
-  // 正文中也可能存在同名标题，只有归档筛选表单才提供目录范围。
-  const filter = byId<HTMLSelectElement>('archive-date');
-  const timeline = filter?.closest<HTMLElement>('#archive-timeline');
-  if (!filter || !timeline) return;
-  if (!import.meta.env.WORDPRESS) filterTimeline(timeline, filter);
+  // 正文中也可能存在同名标题。目录只认归档根节点，不依赖筛选表单是否显示。
+  const timeline = document.querySelector<HTMLElement>('#archive-timeline[data-archive-timeline]');
+  if (!timeline) return;
+  if (!import.meta.env.WORDPRESS) filterTimeline(timeline);
   return { root: timeline, selector: 'h2[id], h3[id]', offset: 100 };
 }
 
-function filterTimeline(timeline: HTMLElement, filter: HTMLSelectElement) {
+function filterTimeline(timeline: HTMLElement) {
   const date = new URLSearchParams(location.search).get('date');
   if (!date) return;
 
@@ -39,6 +38,8 @@ function filterTimeline(timeline: HTMLElement, filter: HTMLSelectElement) {
   }
   for (const nav of queryAll('nav', timeline)) nav.hidden = nav.querySelectorAll('a:not([hidden])').length <= 1;
   // 原版布局只在访问旧的日期筛选链接时显示表单，关闭月份节点后也能回显原月份。
+  const filter = timeline.querySelector<HTMLSelectElement>('#archive-date');
+  if (!filter) return;
   if (filter.form) filter.form.hidden = false;
   filter.value = total || date.length === 10 ? date : '';
   if (valid && filter.selectedIndex === -1) filter.add(new Option(date, date, true, true));

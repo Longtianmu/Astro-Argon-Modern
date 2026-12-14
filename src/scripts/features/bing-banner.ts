@@ -3,10 +3,28 @@ import { bingRoute } from '../../routes.ts';
 import { bingUrl, createBingSource } from '../../utils/bing.js';
 import { routeHref } from '../../utils/url';
 
+const storageKey = 'argon-bing-wallpaper';
 let source: ReturnType<typeof createBingSource> | undefined;
 
+function bannerImage() {
+  return document.querySelector<HTMLImageElement>('#banner > img[data-bing]');
+}
+
+/** 仅在整页载入时恢复旧图，保留站内切换时已加载的图片。 */
+export function restoreBingBanner() {
+  const image = bannerImage();
+  if (!image || image.hasAttribute('src')) return;
+  try {
+    const url = bingUrl(JSON.parse(sessionStorage.getItem(storageKey) || 'null')?.id);
+    if (!url) return;
+    image.onload = () => { image.hidden = false; };
+    image.src = url;
+  } catch { /* 禁用存储或缓存损坏时等待正常取图。 */ }
+}
+
 export function initBingBanner() {
-  const image = document.querySelector<HTMLImageElement>('#banner > img.banner-cover[data-bing]');
+  if (!import.meta.env.BING_BANNER) return;
+  const image = bannerImage();
   if (!image) return;
   const banner = image.parentElement!;
   const current = source ??= createBingSource(import.meta.env.SITE_TIME_ZONE,
@@ -39,7 +57,7 @@ export function initBingBanner() {
       image.hidden = false;
       banner.dataset.bing = 'true';
       try {
-        sessionStorage.setItem('argon-bing-wallpaper', JSON.stringify({ id }));
+        sessionStorage.setItem(storageKey, JSON.stringify({ id }));
       } catch { /* 禁用存储不影响显示。 */ }
     } catch {
       if (!signal.aborted && image.hidden) delete banner.dataset.bing;

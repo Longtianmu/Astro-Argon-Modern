@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hexToRgb, isNightTime } from '../src/utils/color.js';
+import { runInNewContext } from 'node:vm';
+import { themeInitScript } from '../integrations/theme-init.ts';
+import defaults from '../src/config/site.defaults.json' with { type: 'json' };
+import { hexToRgb } from '../src/utils/color.js';
+import { isNightTime } from '../src/utils/appearance.js';
 
 test('颜色与夜间模式按本地分钟判断，起止边界、当日和跨午夜一致', () => {
   assert.equal(hexToRgb('#00aBff'), '0, 171, 255');
@@ -39,42 +43,101 @@ test('访客设置只在开发模式读取和清理对应的测试覆盖项', as
   }
 });
 
-test('首屏脚本同步设置主题、跨午夜恢复、换页前应用且不重复绑定', async () => {
-  const { runInNewContext } = await import('node:vm');
-  const { themeInitScript } = await import('../integrations/theme-init.ts');
-  const { default: defaults } = await import('../src/config/site.defaults.json', { with: { type: 'json' } });
-  const nodeEnv = process.env.NODE_ENV;
-  const { code, watchFiles } = await themeInitScript(false);
-  assert.ok(watchFiles.some((file) => file.endsWith('theme-init.ts')));
-  assert.ok(watchFiles.some((file) => file.endsWith('preferences.ts')));
-  assert.doesNotMatch(code, /argon-dev-|argon-test-switcher/);
-  const development = await themeInitScript(true);
-  assert.match(development.code, /argon-dev-primary-color/);
-  assert.match(development.code, /argon-dev-test-overrides/);
-  assert.equal(process.env.NODE_ENV, nodeEnv);
-  const cfg = {
-    ...defaults.theme, defaultColorMode: 'schedule', nightStart: '22:00', nightEnd: '07:00',
-    layoutMode: 'double', postColumns: '1', showBannerWave: true, enableTestSwitcher: false,
-  };
-  const root = () => ({
+function themeRoot() {
+  return {
     dataset: {}, classList: { toggle() {} }, style: { setProperty() {} },
     toggleAttribute(name, value) { this[name] = value; },
-  });
-  let time = '22:00';
-  const current = root();
+  };
+}
+
+function themeContext(options) {
+  const cfg = {
+    ...defaults.theme, layoutMode: 'double', postColumns: '1', showBannerWave: true, ...options,
+  };
   const document = Object.assign(new EventTarget(), {
-    documentElement: current, currentScript: { dataset: { theme: JSON.stringify(cfg) } },
+    documentElement: themeRoot(), currentScript: { dataset: { theme: JSON.stringify(cfg) } },
   });
   const window = Object.assign(new EventTarget(), {
     location: { hash: '' }, matchMedia: () => new EventTarget(), setTimeout() {}, clearTimeout() {},
   });
+  return { document, window, CustomEvent };
+}
+
+test('开发首屏只在开启预览时应用覆盖项，主色仅从开发专用键读取并保留访客选色', async () => {
+  const nodeEnv = process.env.NODE_ENV;
+  const { code } = await themeInitScript(true);
+  assert.equal(process.env.NODE_ENV, nodeEnv);
+  const previewKey = 'argon-dev-primary-color';
+  const overridesKey = 'argon-dev-test-overrides';
+  const visitorKey = 'argon-primary-color';
+  const overrides = JSON.stringify({
+    layoutMode: 'triple', postColumns: 'masonry-3', colorMode: 'amoled', hideWave: true, primaryColor: '#112233',
+  });
+  for (const enableTestSwitcher of [false, true]) {
+    const context = themeContext({ enableTestSwitcher, defaultColorMode: 'light', allowUserColorPicker: true });
+    const reads = [];
+    const storage = (values) => ({
+      getItem(key) { reads.push(key); return values[key] ?? null; },
+      setItem(key, value) { values[key] = value; },
+    });
+    const session = { [overridesKey]: overrides };
+    const local = { [visitorKey]: '#336699' };
+    context.sessionStorage = storage(session);
+    context.localStorage = storage(local);
+    runInNewContext(code, context);
+    const { window, document } = context;
+    const { dataset } = document.documentElement;
+    const theme = window.__argonTheme;
+    const refresh = () => window.dispatchEvent(Object.assign(new Event('storage'), { key: previewKey }));
+    if (!enableTestSwitcher) {
+      const initial = theme.state;
+      refresh();
+      assert.equal(theme.state, initial);
+      assert.ok(reads.every((key) => !key.startsWith('argon-dev-')));
+      assert.equal(session[overridesKey], overrides);
+      assert.equal(dataset.layout, 'double');
+      assert.equal(theme.state.primaryColor, local[visitorKey]);
+      continue;
+    }
+    assert.equal(dataset.layout, 'triple');
+    assert.equal(dataset.postColumns, 'masonry-3');
+    assert.equal(dataset.hideWave, 'true');
+    assert.equal(theme.state.isDark && theme.state.amoledPref, true);
+    assert.equal(theme.state.primaryColor, '#336699');
+    assert.equal(reads.filter((key) => key === previewKey).length, 1);
+    assert.deepEqual(local, { [visitorKey]: '#336699' });
+    assert.equal(session[overridesKey], overrides);
+
+    // 同步另一标签页的预览色，清除后恢复访客选色。
+    local[previewKey] = '#abcdef';
+    refresh();
+    assert.equal(theme.state.primaryColor, '#abcdef');
+    assert.deepEqual(local, { [visitorKey]: '#336699', [previewKey]: '#abcdef' });
+    assert.equal(session[overridesKey], overrides);
+    delete local[previewKey];
+    refresh();
+    assert.equal(theme.state.primaryColor, '#336699');
+    assert.equal(reads.filter((key) => key === previewKey).length, 3);
+  }
+});
+
+test('正式首屏裁剪开发覆盖逻辑，同步设置主题、跨午夜恢复、换页前应用且不重复绑定', async () => {
+  const nodeEnv = process.env.NODE_ENV;
+  const { code, watchFiles } = await themeInitScript(false);
+  assert.ok(watchFiles.some((file) => file.endsWith('theme-init.ts')));
+  assert.ok(watchFiles.some((file) => file.endsWith('preferences.ts')));
+  assert.doesNotMatch(code, /argon-dev-|argon-test-switcher|enableTestSwitcher|\.overrides\b/);
+  assert.equal(process.env.NODE_ENV, nodeEnv);
+  // 即使模板误传开发开关，正式脚本也不访问预览存储。
+  const context = themeContext({
+    defaultColorMode: 'schedule', nightStart: '22:00', nightEnd: '07:00', enableTestSwitcher: true,
+  });
+  let time = '22:00';
+  const { document, window } = context;
   const keys = [];
-  const context = {
-    document, window, CustomEvent,
-    Date: class extends Date { toTimeString() { return time; } },
-    sessionStorage: { getItem(key) { keys.push(key); return null; } },
-    localStorage: { getItem(key) { keys.push(key); throw Error('denied'); } },
-  };
+  context.Date = class extends Date { toTimeString() { return time; } };
+  context.sessionStorage = { getItem(key) { keys.push(key); return null; } };
+  context.localStorage = { getItem(key) { keys.push(key); throw Error('denied'); } };
   runInNewContext(code, context);
   assert.equal(window.__argonTheme.state.isDark, true);
   runInNewContext(code, context);
@@ -88,7 +151,7 @@ test('首屏脚本同步设置主题、跨午夜恢复、换页前应用且不�
   window.dispatchEvent(Object.assign(new Event('storage'), { key: 'argon-font' }));
   assert.equal(changes, 2);
   window.__argonTheme.memory = { 'argon-font': 'serif' };
-  const next = root();
+  const next = themeRoot();
   document.dispatchEvent(Object.assign(new Event('astro:before-swap'), {
     to: { hash: '#note' }, newDocument: { documentElement: next },
   }));

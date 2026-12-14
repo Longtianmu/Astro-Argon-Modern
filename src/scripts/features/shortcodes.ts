@@ -1,6 +1,5 @@
 /** 短代码交互、仓库信息、日期补全和脚注跳转。 */
 import { t } from '../../utils/i18n.ts';
-import { formatPhpDate } from '@/utils/date';
 import { parseHttpUrl } from '@/utils/url';
 import { byId, markElementBound, queryAll } from '../core/dom';
 import { readSessionStorage, writeSessionStorage } from '../core/storage';
@@ -170,22 +169,27 @@ function registerShortcodeElements(): void {
 }
 
 /** 仅补全渲染正文时缺失的日期。 */
-function hydratePostTimes(): void {
+async function hydratePostTimes(): Promise<void> {
   const articleBody = byId('argon-article-body');
   if (!articleBody) return;
 
   const publishedRaw = articleBody.getAttribute('data-published-at');
   const updatedRaw = articleBody.getAttribute('data-updated-at') || publishedRaw;
+  if (!updatedRaw) return;
 
-  queryAll('.argon-post-time', articleBody).forEach((timeEl) => {
-    if (!timeEl.hasAttribute('data-time-empty') && timeEl.textContent?.trim()) return;
+  const missing = queryAll('.argon-post-time', articleBody).filter((el) =>
+    el.hasAttribute('data-time-empty') || !el.textContent?.trim());
+  if (!missing.length) return;
 
+  const date = await import('@/utils/date').catch((error) => console.warn('无法加载日期格式化模块', error));
+  if (!date || !articleBody.isConnected) return;
+  missing.forEach((timeEl) => {
     const kind = timeEl.getAttribute('data-time-kind') || 'published';
     const format = timeEl.getAttribute('data-format') || 'Y-n-d G:i:s';
     const iso = kind === 'modified' ? updatedRaw : publishedRaw;
     if (!iso) return;
 
-    const formatted = formatPhpDate(iso, format);
+    const formatted = date.formatPhpDate(iso, format);
     if (formatted) {
       timeEl.textContent = formatted;
       timeEl.removeAttribute('data-time-empty');
@@ -193,8 +197,8 @@ function hydratePostTimes(): void {
   });
 }
 
-export function initShortcodes(onTabChange: () => void): void {
+export function initShortcodes(onTabChange: () => void) {
   initArticleTabs(onTabChange);
   registerShortcodeElements();
-  hydratePostTimes();
+  return hydratePostTimes();
 }
