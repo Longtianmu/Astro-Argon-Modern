@@ -2,6 +2,8 @@
 import { withBase } from '@/utils/url';
 import { t, translateDefault } from '@/utils/i18n';
 import siteConfig from '@/config';
+import '@/styles/components/post-actions.css';
+import '@/styles/components/post-donation.css';
 
 const { qrCode, url, message: customMessage } = siteConfig.posts.donation;
 const message = translateDefault(customMessage, '感谢你的支持！');

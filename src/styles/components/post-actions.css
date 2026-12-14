@@ -1,4 +1,4 @@
-/* Argon 的赞赏位于文章内，分享栏在卡片下方单独占一行。 */
+/* 赞赏和分享共用按钮与二维码浮层。 */
 .post-action {
   display: inline-flex;
   align-items: center;
@@ -19,129 +19,6 @@
   box-shadow: 0 7px 14px rgb(50 50 93 / 10%), 0 3px 6px rgb(0 0 0 / 8%);
 }
 
-.post-donate {
-  padding: 20px 0 30px;
-  text-align: center;
-}
-
-.donate-btn {
-  padding: 0.625rem 1.25rem;
-  border: 1px solid transparent;
-  background: #f5365c;
-  anchor-name: --donate-button;
-}
-
-.additional-content-after-post {
-  margin-top: 10px;
-  padding: 15px 20px;
-  border-left: 3px solid var(--themecolor);
-  border-radius: 3px;
-  background: var(--argon-accent-hover-strong);
-}
-
-.additional-content-after-post + .post-tags {
-  margin-top: 25px;
-}
-
-#share_container {
-  position: relative;
-  margin-top: 25px;
-  min-height: 38px;
-}
-
-#share_container:has(#share[inert]) {
-  height: 38px;
-}
-
-#share_container .post-action {
-  position: relative;
-  min-width: 50px;
-  height: 36px;
-  padding-inline: 15px;
-}
-
-#share_container #share_show {
-  position: absolute;
-  top: 0;
-  right: 0;
-  transition: transform 0.3s ease, opacity 0.3s ease, visibility 0.3s;
-}
-
-#share_show:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--argon-accent-solid) 85%, black);
-}
-
-#share {
-  width: max-content;
-  max-width: 100%;
-  margin-left: auto;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 15px 9px;
-  transition: transform 0.3s ease, opacity 0.3s ease;
-}
-
-#share[inert],
-#share_show[aria-expanded="true"] {
-  visibility: hidden;
-  pointer-events: none;
-  opacity: 0;
-}
-
-#share[inert] {
-  transform: translateY(50px);
-}
-
-#share_show[aria-expanded="true"] {
-  transform: translateY(-50px);
-}
-
-#share_wechat {
-  background: #2dce89;
-  anchor-name: --wechat-button;
-}
-
-#post-share-copy {
-  background: #172b4d;
-}
-
-#share_container .post-action::before {
-  content: attr(aria-label);
-  position: absolute;
-  top: -50px;
-  right: 0;
-  z-index: 3;
-  padding: 3px 10px;
-  width: max-content;
-  border-radius: 3px;
-  background: #32325d;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: normal;
-  line-height: 25px;
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translateY(5px);
-  opacity: 0;
-  transition: transform 0.3s, opacity 0.3s;
-}
-
-#share_container #share_show::before {
-  top: -40px;
-}
-
-/* 微信悬停时直接展示二维码。 */
-#share_container #share_wechat::before {
-  content: none;
-}
-
-#share_container .post-action:is(:hover, :focus-visible)::before {
-  transform: none;
-  opacity: 0.7;
-}
-
 /* 原生浮层越过卡片的裁切边界，窄屏微信码和不支持锚点定位的浏览器使用居中布局。 */
 .post-qr {
   margin: auto;
@@ -158,38 +35,13 @@
   transition: opacity 0.3s, transform 0.3s, display 0.3s allow-discrete, overlay 0.3s allow-discrete;
 }
 
-#donate-qrcode {
-  position-anchor: --donate-button;
-}
-
-#donate-qrcode img {
-  margin: auto;
-  max-width: min(30vw, 500px);
-  max-height: 55dvh;
-  object-fit: contain;
-  background: white;
-}
-
-#wechat-qrcode {
-  position-anchor: --wechat-button;
-  padding: 19px 30px;
-  transition-duration: 0.25s;
-  --qr-start: translateY(-10px) perspective(100px) rotateX(3deg);
-}
-
 @supports (position-area: top) {
-  #donate-qrcode,
-  #wechat-qrcode {
+  .post-qr {
     inset: auto;
     margin: 0 0 14px;
     position-area: top;
     align-self: end;
     position-try-fallbacks: flip-block;
-  }
-
-  #wechat-qrcode {
-    position-area: top span-left;
-    justify-self: end;
   }
 
   .post-qr::after {
@@ -204,10 +56,6 @@
     transform: rotate(-45deg);
     box-shadow: -2px 2px 5px rgb(0 0 0 / 10%);
   }
-
-  #wechat-qrcode::after {
-    right: 17px;
-  }
 }
 
 .post-qr:not(:popover-open) {
@@ -220,128 +68,4 @@
     opacity: 0;
     transform: var(--qr-start, translateY(10px) scale(0.9));
   }
-}
-
-@media (max-width: 900px) {
-  #donate-qrcode img {
-    max-width: 70vw;
-  }
-}
-
-@media (max-width: 690px) {
-  #wechat-qrcode {
-    position-area: none;
-    inset: 0;
-    margin: auto;
-    --qr-start: translateY(10px);
-  }
-
-  #wechat-qrcode::after {
-    display: none;
-  }
-
-  #wechat-qrcode::backdrop {
-    background: rgb(0 0 0 / 60%);
-  }
-}
-
-.share-feedback {
-  position: fixed;
-  z-index: 40;
-  inset: 86px 20px auto auto;
-  margin: 0;
-  padding: 14px 20px;
-  max-width: calc(100vw - 40px);
-  background: #2dce89;
-  color: white;
-  border-radius: 4px;
-  box-shadow: var(--argon-shadow);
-}
-
-@media (max-width: 900px) {
-  .share-feedback {
-    top: 64px;
-  }
-}
-
-.share-feedback:has(input:not([hidden])) {
-  background: #f5365c;
-}
-
-.share-feedback input {
-  margin-top: 8px;
-  width: 100%;
-  background: white;
-  color: #32325d;
-  padding: 6px;
-}
-
-@media print {
-  #share_container, .post-donate {
-    display: none;
-  }
-}
-
-#post-outdated {
-  overflow-wrap: anywhere;
-  color: var(--argon-accent-text);
-  line-height: 1.8;
-}
-
-#post-outdated:not([data-floating]) {
-  border-left: 2px solid var(--themecolor);
-  padding: 5px 20px;
-  margin: 10px 0 25px;
-  background: rgba(var(--themecolor-rgbstr), 0.1);
-}
-
-.post-header.has-cover + #post-outdated { margin-top: -10px; }
-
-#post-outdated[data-floating] {
-  position: fixed;
-  z-index: 60;
-  top: max(15px, env(safe-area-inset-top));
-  right: 15px;
-  width: 310px;
-  max-width: calc(100vw - 30px);
-  max-height: 38dvh;
-  padding: 15px 31px 15px 12px;
-  border-radius: 4px;
-  overflow: auto;
-  background: var(--themecolor);
-  color: white;
-  box-shadow: var(--argon-shadow);
-  font-size: 14px;
-  line-height: 24px;
-}
-
-#post-outdated[data-floating] > svg {
-  width: 14px;
-  margin-right: 6px;
-}
-
-@media (max-width: 600px) {
-  #post-outdated[data-floating] {
-    inset: 0 0 auto;
-    width: 100%;
-    max-width: none;
-    border-radius: 0;
-    padding-top: max(15px, env(safe-area-inset-top));
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  #post-outdated[data-floating] { animation: notice-enter 0.3s ease-out; }
-  #post-outdated[data-floating]::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 2px;
-    background: white;
-    transform-origin: left;
-    animation: notice-timer var(--notice-duration) linear forwards;
-  }
-  #post-outdated[data-floating]:is(:hover, :focus-within)::after { animation-play-state: paused; }
-  @keyframes notice-enter { from { transform: translateY(-15px); opacity: 0; } }
-  @keyframes notice-timer { to { transform: scaleX(0); } }
 }

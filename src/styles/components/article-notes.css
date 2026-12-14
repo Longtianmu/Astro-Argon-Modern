@@ -1,0 +1,75 @@
+.additional-content-after-post {
+  margin-top: 10px;
+  padding: 15px 20px;
+  border-left: 3px solid var(--themecolor);
+  border-radius: 3px;
+  background: var(--argon-accent-hover-strong);
+}
+
+.additional-content-after-post + .post-tags {
+  margin-top: 25px;
+}
+
+#post-outdated {
+  overflow-wrap: anywhere;
+  color: var(--argon-accent-text);
+  line-height: 1.8;
+}
+
+#post-outdated:not([data-floating]) {
+  border-left: 2px solid var(--themecolor);
+  padding: 5px 20px;
+  margin: 10px 0 25px;
+  background: rgba(var(--themecolor-rgbstr), 0.1);
+}
+
+.post-header.has-cover + #post-outdated { margin-top: -10px; }
+
+#post-outdated[data-floating] {
+  position: fixed;
+  z-index: 60;
+  top: max(15px, env(safe-area-inset-top));
+  right: 15px;
+  width: 310px;
+  max-width: calc(100vw - 30px);
+  max-height: 38dvh;
+  padding: 15px 31px 15px 12px;
+  border-radius: 4px;
+  overflow: auto;
+  background: var(--themecolor);
+  color: white;
+  box-shadow: var(--argon-shadow);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+#post-outdated[data-floating] > svg {
+  width: 14px;
+  margin-right: 6px;
+}
+
+@media (max-width: 600px) {
+  #post-outdated[data-floating] {
+    inset: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    border-radius: 0;
+    padding-top: max(15px, env(safe-area-inset-top));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #post-outdated[data-floating] { animation: notice-enter 0.3s ease-out; }
+  #post-outdated[data-floating]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: white;
+    transform-origin: left;
+    animation: notice-timer var(--notice-duration) linear forwards;
+  }
+  #post-outdated[data-floating]:is(:hover, :focus-within)::after { animation-play-state: paused; }
+  @keyframes notice-enter { from { transform: translateY(-15px); opacity: 0; } }
+  @keyframes notice-timer { to { transform: scaleX(0); } }
+}

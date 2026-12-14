@@ -1,0 +1,35 @@
+.post-donate {
+  padding: 20px 0 30px;
+  text-align: center;
+}
+
+.post-action.donate-btn {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid transparent;
+  background: #f5365c;
+  anchor-name: --donate-button;
+}
+
+#donate-qrcode {
+  position-anchor: --donate-button;
+}
+
+#donate-qrcode img {
+  margin: auto;
+  max-width: min(30vw, 500px);
+  max-height: 55dvh;
+  object-fit: contain;
+  background: white;
+}
+
+@media (max-width: 900px) {
+  #donate-qrcode img {
+    max-width: 70vw;
+  }
+}
+
+@media print {
+  .post-donate {
+    display: none;
+  }
+}
