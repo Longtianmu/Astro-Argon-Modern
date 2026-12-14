@@ -80,7 +80,11 @@ html.darkmode #banner {
 
 html #banner[data-clear] { background: transparent; }
 
-/* 每日一图加载完成前保留原有渐变，不叠加图片遮罩。 */
+/* 首次加载每日一图沿用顶栏底色，避免图片就绪前露出渐变和装饰。 */
+@media not (scripting: none) {
+  #banner[data-bing] { background: var(--argon-navbar-bg); }
+  #banner[data-bing] .banner-shapes { display: none; }
+}
 #banner .banner-cover[data-bing][hidden] + div { display: none; }
 
 html.darkmode .banner-shapes {

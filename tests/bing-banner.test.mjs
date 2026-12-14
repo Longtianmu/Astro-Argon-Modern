@@ -1,32 +1,47 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bingImageUrl } from '../src/utils/bing.js';
+import { runnerImport } from 'vite';
+import { bingUrl, createBingSource, requestBingImage } from '../src/utils/bing.js';
 
 const wallpaper = (name) => Response.json({
   images: [{ urlbase: 'https://www.bing.com/th?id=OHR.' + name + '_UHD.jpg&w=3840&h=2400' }],
 });
 
-test('必应横幅在同一小时合并请求，过期后获取新图，禁用存储时仍可使用', async (t) => {
-  let now = 1000;
+test('站内切页共用请求，跨站点午夜立即失效，整页刷新即使同一小时也会重新核对', async (t) => {
+  let now = Date.parse('2026-12-13T15:59:59Z');
   t.mock.method(Date, 'now', () => now);
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://bingwallpaper.microsoft.com/api/BWC/getHPImages');
     assert.equal(options.credentials, 'omit');
     assert.equal(options.referrerPolicy, 'no-referrer');
+    assert.equal(options.cache, 'no-store');
     return wallpaper('Pic' + (++calls));
   });
-  const first = 'https://www.bing.com/th?id=OHR.Pic1_1920x1080.jpg';
-  assert.deepEqual(await Promise.all([bingImageUrl(), bingImageUrl()]), [first, first]);
-  now += 3599999;
-  assert.equal(await bingImageUrl(), first);
+  const current = createBingSource('Asia/Shanghai');
+  assert.deepEqual(await Promise.all([current(), current()]), ['OHR.Pic1', 'OHR.Pic1']);
+  assert.equal(await current(), 'OHR.Pic1');
   assert.equal(calls, 1);
-  now++;
-  assert.equal(await bingImageUrl(), 'https://www.bing.com/th?id=OHR.Pic2_1920x1080.jpg');
-  assert.equal(calls, 2);
+  now += 1000;
+  assert.equal(await current(), 'OHR.Pic2');
+  assert.equal(await createBingSource('Asia/Shanghai')(), 'OHR.Pic3');
+  assert.equal(calls, 3);
 });
 
-test('每日一图遇到断网、错误响应或非必应地址时留空，下次切页可重试', async (t) => {
+test('动态站按配置语言请求必应主页，图片 ID 经校验后才交给浏览器', async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (value) => {
+    seen.push(value);
+    if (value === '/blog/_argon/bing.json') return Response.json({ id: await requestBingImage('zh-CN') });
+    return Response.json({ images: [{ urlbase: '/th?id=OHR.Winter_ZH-CN1234' }] });
+  });
+  const current = createBingSource('Asia/Shanghai', '/blog/_argon/bing.json');
+  assert.equal(bingUrl(await current()), 'https://www.bing.com/th?id=OHR.Winter_ZH-CN1234_1920x1080.jpg');
+  assert.deepEqual(seen, ['/blog/_argon/bing.json', 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN']);
+  for (const id of ['OHR.Untrusted&extra=1', 'https://example.org/p.png', '', undefined, {}]) assert.equal(bingUrl(id), '');
+});
+
+test('每日一图遇到断网、错误响应或非必应地址时不缓存失败，下次可以重试', async (t) => {
   const results = [
     () => { throw new Error('offline'); },
     () => new Response(null, { status: 503 }),
@@ -36,6 +51,60 @@ test('每日一图遇到断网、错误响应或非必应地址时留空，下�
     () => wallpaper('Retry'),
   ];
   t.mock.method(globalThis, 'fetch', async () => results.shift()());
-  for (let i = 0; i < 5; i++) assert.equal(await bingImageUrl(), '');
-  assert.equal(await bingImageUrl(), 'https://www.bing.com/th?id=OHR.Retry_1920x1080.jpg');
+  const current = createBingSource('Asia/Taipei');
+  for (let i = 0; i < 5; i++) assert.equal(await current(), '');
+  assert.equal(await current(), 'OHR.Retry');
+});
+
+test('打开中的横幅跨日后等待新图解码再切换，失败保留旧图，离开页面停止检查', async (t) => {
+  const { module: { initBingBanner } } = await runnerImport('./src/scripts/features/bing-banner.ts', {
+    configFile: false, envDir: false, define: { 'import.meta.env.SITE_TIME_ZONE': '"Asia/Shanghai"' },
+  });
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.parse('2026-12-13T15:59:30Z') });
+  const first = bingUrl('OHR.First');
+  const image = {
+    parentElement: { dataset: { bing: 'true' } }, isConnected: true,
+    hasAttribute: (key) => key === 'src', src: first, hidden: false,
+  };
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => wallpaper(['First', 'Second', 'Broken'][calls++]));
+  const ready = Promise.withResolvers();
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  globalThis.Image = class {
+    decode() {
+      return this.src.includes('Broken') ? Promise.reject(new Error('broken')) : ready.promise;
+    }
+  };
+  globalThis.window = Object.assign(new EventTarget(), { setInterval, clearInterval });
+  globalThis.document = Object.assign(new EventTarget(), { hidden: false, querySelector: () => image });
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.Image;
+  });
+  initBingBanner();
+  await flush();
+  assert.equal(calls, 1);
+  t.mock.timers.tick(60_000);
+  await flush();
+  assert.equal(calls, 2);
+  assert.equal(image.src, first);
+  ready.resolve();
+  await flush();
+  assert.equal(image.src, bingUrl('OHR.Second'));
+  document.hidden = true;
+  t.mock.timers.tick(3600_000);
+  await flush();
+  assert.equal(calls, 2);
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  await flush();
+  assert.equal(calls, 3);
+  assert.equal(image.src, bingUrl('OHR.Second'));
+  assert.equal(image.hidden, false);
+  document.dispatchEvent(new Event('astro:before-swap'));
+  t.mock.timers.tick(3600_000);
+  window.dispatchEvent(new Event('pageshow'));
+  await flush();
+  assert.equal(calls, 3);
 });

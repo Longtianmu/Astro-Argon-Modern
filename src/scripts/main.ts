@@ -3,7 +3,8 @@ import { preferenceIds, type EffectivePreferences } from '@/config/preferences';
 import { byId } from './core/dom';
 import { initWheelScroll } from './features/wheel';
 import { initArchive } from './features/archive';
-import { destroyBannerTyping, initBannerTyping, initBingBanner, initSidebarQuotation } from './features/banner';
+import { destroyBannerTyping, initBannerTyping, initSidebarQuotation } from './features/banner';
+import { initBingBanner } from './features/bing-banner';
 import { exitFullscreenCodeblock, initCodeblocks } from './features/codeblock';
 import {
   closeDesktopMenu,
@@ -88,7 +89,7 @@ function initPageFeatures(restoredScrollY?: number): void {
   setDrawerOpen(false);
   setSettingsPopupOpen(false);
   syncAllPreferenceUI();
-  void initBingBanner();
+  initBingBanner();
   void initBannerTyping();
   initPost();
   initReading();
