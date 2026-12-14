@@ -2,7 +2,7 @@
 articleId: md/7a300941-ed6b-44aa-a72d-2831769d411a
 title: "内容管理指南：本地 Markdown 与 WordPress 对接"
 publishedAt: 2026-12-14 00:20:00
-updatedAt: 2026-12-14 00:20:00
+updatedAt: 2026-12-15
 excerpt: "说明本地 Markdown 文章与独立页面的 Frontmatter 规范、永久 ID（articleId）、短代码与友链语法，以及 WordPress REST API 动态回源配置。"
 categories:
   - "主题文档"
@@ -43,11 +43,13 @@ pinned: false                     # 可选，设为 true 时在首页列表置�
 
 写作和开发预览时可先省略 `articleId`。仅显式运行 `npm run format` 或 `npm run format:posts` 才会给缺少 ID 的非草稿文章补写 `articleId: md/<UUID>`。草稿和独立页面不分配 ID。
 
-- **检查与发布**　在本机和 CI 中，`npm run check` 与 `npm run build` 都只校验文章，缺少 ID、格式错误、重复或与迁移编号冲突时直接失败。仅检查 ID 可运行 `npm run format:posts -- --check`。请将补写的 ID 随文章一起提交。
-- **迁移与改名**：重命名、移动文件或调整分类/日期时保留原 `articleId`；复制旧文写新文章时请删除副本的 `articleId` 与 `wordpress_id`。从 WordPress 迁移时可写 `articleId: wp/42` 或保留 `wordpress_id: 42` 由格式化脚本自动转换。
-- 菜单中的 `post` 引用、详情页 `data-article-id` 与搜索索引均使用同一永久 ID，文章改址后菜单链接自动更新。
+- **检查与发布**　在本机和 CI 中，`npm run check` 与 `npm run build` 只读取 `articleId`。非草稿缺少 ID、格式错误或 ID 重复时会报错。仅检查 ID 可运行 `npm run format:posts -- --check`。请将补写的 ID 随文章一起提交。
+- **改名与导入**　重命名、移动文件或调整分类和日期时保留原 `articleId`。从 WordPress 导入文章时可直接写 `articleId: wp/42`。仅在缺少 `articleId` 且显式运行格式化命令时，脚本才会读取 `wordpress_id: 42` 并沿用该编号。复制旧文写新文章时请删去副本的两个字段。
+- **菜单引用**　`post` 依次按永久 ID、源内 ID、唯一的 `slug` 匹配。建议用永久 ID，这样文章改址后菜单链接仍会自动更新。
 
 ### 短代码与友链
+
+Markdown 与 WordPress 中未展开的短代码共用一套写法。Markdown 中的代码示例、链接文字和手写 HTML 保留其内容。只有 WordPress 适配器会按 Gutenberg 和原版 Argon 的 HTML 类名还原组件。
 
 - **展示原文**：行内用反引号包住（如 `` `[br]` ``），或在 Markdown 中转义 `\[br\]`；整段示例可使用代码块或 `[noshortcode]…[/noshortcode]`。
 - **跨段短代码**：将 `[collapse]` 与 `[/collapse]` 等容器标记各占独立一行且置于同一层级；时间轴、友链字段与进度条说明按纯文本解析，网址直接填写。
@@ -80,7 +82,7 @@ link|https://pagefind.app|Pagefind|静态搜索
 
 WordPress 源站无需安装 Argon 主题。主题通过 REST API 读取文章渲染后的 HTML（`content.rendered`），还原已渲染的 Argon 区块、Gutenberg 区块与文本短代码，并移除多余的第三方插件脚本。
 
-- **首页与路由**：`wordpress.homepage` 默认为 `"source"`（跟随源站静态首页，文章列表在 `/page/1`；未找到静态首页或设为 `"posts"` 时，首页直接展示文章列表）。文章路径按最小分类 ID 确定，父分类归档自动汇总子分类文章，并兼容识别旧永久链接、日期归档与搜索跳转。
+- **首页与路由**　`wordpress.homepage` 默认为 `"source"`，跟随源站静态首页，文章列表在 `/page/1`。未找到静态首页或设为 `"posts"` 时，首页直接展示文章列表。文章路径按最小分类 ID 确定，父分类归档自动汇总子分类文章。正文和菜单中的 WordPress 链接会转换为本站地址。直接访问旧地址时，本站按当前路由处理，不自动跳转。
 - **摘要与阅读信息**：优先使用 WordPress 手写摘要，缺失、仅含 `[…]` 占位符或存在剧透时自动从可见正文截取。若源站已将 `[hide_reading_time]` 展开为空，可在「逐篇设置」中按 `wp/<ID>` 关闭该篇的字数与阅读时长。
 - **署名、日期与正文**：作者优先取 REST 公开返回的显示名，缺失时回退站长名称；日期与路径统一按 `site.timeZone` 格式化。支持识别带 TeX 源码的 `span.katex` / `span.katex-display`；原始 `<pre><code>` 对预设高亮语言（见 `src/content-sources/pipeline/highlight.ts`）启用 Shiki 高亮，带 `no-hljs` 或普通 `<pre>` 保留原样。支持将 YouTube、Vimeo 与哔哩哔哩嵌入转为观看链接，其他 `iframe` 与隐藏元素会被过滤；`data-pagefind-ignore` 区域正常展示，但排除在目录、统计与搜索之外。
 

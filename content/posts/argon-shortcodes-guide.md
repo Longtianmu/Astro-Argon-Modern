@@ -2,7 +2,7 @@
 articleId: md/43c6ccf5-29c8-4cc3-ae46-c790fd4082cc
 title: "Argon 短代码完整排版指南：全部组件与交互演示"
 publishedAt: 2026-04-12
-updatedAt: 2026-12-14
+updatedAt: 2026-12-15
 excerpt: "完整展示 Astro Argon Modern 支持的全部短代码语法与交互效果：提示框、折叠面板、选项卡、时间轴、友链卡片、脚注引用、剧透遮罩、GitHub 卡片、音视频播放器及文章时间戳。"
 categories:
   - "主题文档"
@@ -13,11 +13,18 @@ tags:
 pinned: false
 ---
 
-为了延续经典 Argon 主题的写作习惯，本项目在渲染流程中完整支持了 Argon 全部常用短代码（Markdown 与 WordPress 双模式通用）。所有短代码在渲染阶段即转为语义化 HTML，配合轻量客户端脚本提供折叠、选项卡切换、脚注预览与 GitHub 仓库信息拉取等交互能力。
+Markdown 和 WordPress 正文中的文本短代码共用一套写法。WordPress 已经生成的 Argon 和 Gutenberg 区块由 WordPress 适配器处理。Markdown 中可以直接插入 HTML，旧主题类名不会触发组件转换。
+
+如果从旧站复制带有 `argon-hidden-text` 类名的 HTML 到 Markdown，请把需要遮罩的正文改写为 `[hidden]内容[/hidden]`，避免它直接出现在文章、摘要和搜索结果中。
+
+新文章建议用 `[collapse]`、`[hidden]` 和 `[checkbox]`。Argon 原版也提供 `[fold]` 和 `[spoiler]`，本站另支持 `[hide]` 和 `[todo]`。成对标签的名称须一致，例如 `[fold]正文[/fold]`。
+
+写 Markdown 时，可用原生任务列表、脚注和分隔线。需要选项卡、音频、单张友链或分条编写时间轴时，可用本站扩展 `[tabs]` / `[tab]`、`[audio]`、`[friend]` 和 `[timeline_item]`。`[warning]` 是带警告标题和图标的提示框预设。
 
 > **通用书写规则**：
 > - 所有短代码均支持标准双引号、单引号，也兼容中文弯引号、无引号值及布尔简写（如 `active`；布尔值支持 `true`/`1`/`yes`/`on` 与 `false`/`0`/`no`/`off`）。
 > - `[collapse]`、`[alert]`、`[tabs]`、`[timeline]`、`[friendlinks]`、`[noshortcode]` 等跨段落短代码，建议各自独占一行并保持同级配对。
+> - 在 Markdown 正文中书写短代码，代码块、链接文字和手写 HTML 内的标记会原样显示。标题中使用行内短代码即可。
 > - 颜色参数通用语义值：`indigo`（`primary`/`purple`）、`green`（`success`）、`blue`（`info`）、`orange`（`warning`）、`red`（`danger`）、`black`（`dark`）。
 
 ### 短代码速查表
@@ -64,7 +71,7 @@ pinned: false
 
 ## 2. 折叠面板（`[collapse]` / `[fold]`）
 
-折叠面板支持 `[collapse]` 与 `[fold]` 两种标签，默认收起，标题默认显示「点击展开」，标题栏使用 `indigo` 配色。可用 `title`、`icon`、`color` 自定义样式，用 `open="true"` 或 `collapsed="false"` 让面板默认展开；嵌套使用时各层独立控制展开状态。
+折叠面板默认收起，标题默认显示「点击展开」，标题栏使用 `indigo` 配色。可用 `title`、`icon`、`color` 自定义样式。设置 `color="grey"` 使用灰色，`color="none"` 使用透明背景，`showleftborder="true"` 显示左侧色条。用 `collapsed="false"` 或简写 `open` 让面板默认展开。嵌套使用时各层独立控制展开状态。
 
 如果正文目录或脚注链接指向折叠面板内部的内容，点击跳转时面板会自动展开。
 
@@ -170,6 +177,8 @@ export function getPipelineOrder(): string[] {
 [friend name="Astro 官方文档" url="https://docs.astro.build/" desc="查阅组件、路由与内容集合的完整用法。" avatar="/favicon.svg" /]
 
 ### 分组友链列表（`[friendlinks]` / `[sfriendlinks]`）
+
+WordPress 原版的 `[friendlinks/]` 由源站读取书签并生成卡片。Markdown 不读取源站书签，请使用下方的成对标签并直接填写站点信息。
 
 在标签内按行使用 `category|分组名称` 和 `link|网址|站名|简介|头像地址` 声明分组与站点，头像后还可成对追加 `|fa-图标名|附加链接`：
 

@@ -7,7 +7,7 @@
 - **两种内容源**：既可以读取本地 Markdown 构建纯静态站点（可部署到 Cloudflare Pages、Vercel、GitHub Pages），也可以接入 WordPress REST API 部署到 Cloudflare Workers 动态渲染，WordPress 源站无需安装 Argon 主题。
 - **还原 Argon 体验**：延续 Argon 的视觉风格和无刷新切页，支持单栏/双栏/三栏与瀑布流布局，以及日间、夜间和 AMOLED 纯黑模式。
 - **本机可视化配置**：运行 `npm run config` 即可在浏览器里完成站点信息、菜单、侧栏、横幅和代码高亮等设置，并能实时预览布局效果，不用手改配置文件。
-- **写作与阅读支持**：兼容全套 Argon 短代码，支持 KaTeX 数学公式、Shiki 代码高亮、文章目录跟随、图片灯箱以及单篇文章的独立显示设置。
+- **写作与阅读支持**　两种内容源共用 [Argon 短代码与本站扩展](content/posts/argon-shortcodes-guide.md)，支持 KaTeX 数学公式、Shiki 代码高亮、文章目录跟随、图片灯箱以及单篇文章的独立显示设置。
 - **搜索、订阅与多语言**：静态站点内置 Pagefind 全文搜索，两种模式均提供 RSS、Atom、站点地图和 `robots.txt`，界面支持简繁中文、英语与俄语。
 
 ---
