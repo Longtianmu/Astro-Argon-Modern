@@ -1,6 +1,7 @@
 /** 站点配置在构建阶段校验，输入与解析结果的类型均从这里推导。 */
 import { z } from 'astro/zod';
-import { codePalettes, legacyCodeThemes, legacyPalettes } from './code-theme-settings.ts';
+import { defaultMessages } from '../utils/default-messages.ts';
+import { codePalettes } from './code-theme-settings.ts';
 import { articleIdPattern } from '../utils/article-id.ts';
 
 import { parseHttpUrl, siteHref, tryParseUrl } from '../utils/url.ts';
@@ -187,8 +188,10 @@ export const siteConfigSchema = z.strictObject({
     lazyThreshold: z.number().int().min(0).max(5000).default(800),
     lazyEffect: z.enum(['fade', 'slideDown', 'none']).default('fade'),
     lazyPlaceholder: z.enum(['none', 'color', 'pulse', 'loader1', 'loader2', 'loader3', 'loader4', 'loader5', 'loader6', 'loader7', 'loader8', 'loader9', 'loader10', 'loader11']).default('none'),
-    codeTheme: z.enum(Object.keys(legacyCodeThemes) as (keyof typeof legacyCodeThemes)[]).optional(),
-    codePalettes: codePalettes.default(() => legacyPalettes()),
+    codePalettes: codePalettes.prefault({
+      light: { theme: 'github-light' },
+      dark: { theme: 'github-dark' },
+    }),
     codeThemeMode: z.enum(['auto', 'light', 'dark']).default('auto'),
     codeTransparent: z.boolean().default(false),
     // 旧配置中的布尔值仍分别表示始终换行和始终保留原行。
@@ -234,20 +237,16 @@ export const siteConfigSchema = z.strictObject({
     outdatedDays: outdatedDays.default(0),
     outdatedBasis: z.enum(['published', 'updated']).default('updated'),
     outdatedStyle: z.enum(['inline', 'toast']).default('inline'),
-    outdatedMessage: z.string().trim().min(1).default('本文距%basis%已有 %days% 天，部分内容可能已过时。'),
+    outdatedMessage: z.string().trim().min(1).default(defaultMessages.outdated),
     showDonation: z.boolean().default(true),
     shareChannels: z.array(z.enum(channelIds)).min(1).refine(unique, '分享渠道不能重复。').default([...channelIds]),
     showShare: z.boolean().default(true),
     donation: z.strictObject({
       qrCode: webLink.or(z.literal('')).default(''),
       url: webLink.or(z.literal('')).default(''),
-      message: z.string().trim().default('感谢你的支持！'),
+      message: z.string().trim().default(defaultMessages.donation),
     }).prefault({}),
     footerNote: z.string().default(''),
-  }).overwrite(({ codeTheme, ...posts }) => {
-    // 一次性展开旧的成对预设，保存后只保留独立配色。
-    if (codeTheme) posts.codePalettes = legacyPalettes(codeTheme);
-    return posts;
   }).prefault({}),
 
   pages: z.strictObject({

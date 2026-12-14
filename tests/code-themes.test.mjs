@@ -10,7 +10,7 @@ import { siteConfigPlugin } from '../integrations/site-config.ts';
 import { codePreview } from '../scripts/config/code-preview.mjs';
 import { resolveCodeThemes } from '../src/config/code-themes.ts';
 import { codeThemeOptions } from '../src/config/code-theme-catalog.ts';
-import { codePalettes, legacyCodeThemes, legacyPalettes } from '../src/config/code-theme-settings.ts';
+import { codePalettes } from '../src/config/code-theme-settings.ts';
 import { siteConfigSchema } from '../src/config/schema.ts';
 import defaults from '../src/config/site.defaults.json' with { type: 'json' };
 import { testAliases, wordpressOrigin } from './fixtures/config.mjs';
@@ -20,45 +20,33 @@ const colors = {
   variable: '#aa0055', function: '#aa0066', comment: '#aa0077', commentStyle: 'italic',
 };
 
-test('旧预设迁移成独立亮暗两侧，保留原来的换行和行号设置', () => {
+test('代码配色默认使用 GitHub 亮暗主题，拒绝旧的成对预设字段', () => {
   const posts = siteConfigSchema.shape.posts;
-  for (const [codeTheme, [light, dark]] of Object.entries(legacyCodeThemes)) {
-    const migrated = posts.parse({ codeTheme, codeWrap: 'mobile', codeLineNumbers: false });
-    assert.equal(migrated.codePalettes.light.theme, light);
-    assert.equal(migrated.codePalettes.dark.theme, dark);
-    assert.ok(!('codeTheme' in migrated));
-    assert.equal(migrated.codeWrap, 'mobile');
-    assert.equal(migrated.codeLineNumbers, false);
-    assert.deepEqual(posts.parse(migrated), migrated);
-  }
-  assert.deepEqual(posts.parse({}).codePalettes, defaults.posts.codePalettes);
-  assert.equal(posts.parse({}).codeThemeMode, 'auto');
-  assert.equal(posts.parse({}).codeTransparent, false);
+  const settings = posts.parse({});
+  assert.deepEqual(settings.codePalettes, defaults.posts.codePalettes);
+  assert.equal(posts.safeParse({ codeTheme: 'github' }).success, false);
+  assert.equal(posts.safeParse({ ...settings, codeTheme: 'one' }).success, false);
+  assert.equal(settings.codeThemeMode, 'auto');
+  assert.equal(settings.codeTransparent, false);
   assert.equal(defaults.posts.codeTransparentNumbers, true);
-  assert.equal(posts.parse({}).codeTransparentNumbers, true);
+  assert.equal(settings.codeTransparentNumbers, true);
   assert.equal(posts.parse({ codeTransparentNumbers: false }).codeTransparentNumbers, false);
 });
 
-test('真实 Vite 插件接收 5 组旧预设的原始、混合与已迁移配置，不会用选中主题反向校验原始输入', async () => {
-  for (const codeTheme of Object.keys(legacyCodeThemes)) {
-    const legacy = { codeTheme };
-    const expected = legacyPalettes(codeTheme);
-    const themes = await resolveCodeThemes(expected);
-    for (const posts of [legacy, { ...defaults.posts, codeTheme }, { codePalettes: expected }]) {
-      const config = siteConfigSchema.parse({ ...defaults, posts });
-      const { module, dependencies } = await runnerImport('./src/config/index.ts', {
-        configFile: false, envDir: false, plugins: [siteConfigPlugin(config, themes)],
-      });
-      assert.deepEqual(module.siteConfig.posts.codePalettes, expected);
-      assert.ok(!('codeTheme' in module.siteConfig.posts));
-      assert.ok(!dependencies.some((file) => /\/(?:schema|site-input|code-theme-catalog)\.ts$/.test(file)));
-    }
-    const { module, dependencies } = await runnerImport('./src/content-sources/pipeline/highlight.ts', {
-      configFile: false, envDir: false, plugins: [siteConfigPlugin(siteConfigSchema.parse({ ...defaults, posts: legacy }), themes)],
-    });
-    assert.deepEqual(module.codeThemes, JSON.parse(JSON.stringify(themes)));
-    assert.ok(!dependencies.some((file) => file.endsWith('/code-theme-catalog.ts')));
-  }
+test('Vite 插件只传递生效配置和独立选中的亮暗主题，不引入完整配色目录', async () => {
+  const palettes = { light: { theme: 'vitesse-light', colors }, dark: { theme: 'one-dark-pro', colors: {} } };
+  const config = siteConfigSchema.parse({ ...defaults, posts: { codePalettes: palettes, codeThemeMode: 'dark' } });
+  const themes = await resolveCodeThemes(config.posts.codePalettes);
+  const load = (path) => runnerImport(path, {
+    configFile: false, envDir: false, plugins: [siteConfigPlugin(config, themes)],
+  });
+  const site = await load('./src/config/index.ts');
+  assert.deepEqual(site.module.siteConfig.posts.codePalettes, palettes);
+  assert.equal(site.module.siteConfig.posts.codeThemeMode, 'dark');
+  assert.ok(!site.dependencies.some((file) => /\/(?:schema|site-input|code-theme-catalog)\.ts$/.test(file)));
+  const highlight = await load('./src/content-sources/pipeline/highlight.ts');
+  assert.deepEqual(highlight.module.codeThemes, JSON.parse(JSON.stringify(themes)));
+  assert.ok(!highlight.dependencies.some((file) => file.endsWith('/code-theme-catalog.ts')));
 });
 
 test('内置和 Darcula 主题都能预览，细分语法规则尊重全部自定义色与斜体', async () => {
@@ -92,12 +80,13 @@ test('Markdown 围栏、WordPress 与手写 HTML 共用自选主题、导入规�
   const dir = mkdtempSync(join(tmpdir(), 'argon-themes-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, 'settings.json');
-  const palettes = legacyPalettes();
-  palettes.light = { theme: 'ayu-light', colors };
-  palettes.dark = { theme: 'custom', colors: {}, custom: {
-    colors: { 'editor.foreground': '#ccddee', 'editor.background': '#102030' },
-    tokenColors: [{ scope: 'string', settings: { foreground: '#ddee99' } }],
-  } };
+  const palettes = {
+    light: { theme: 'ayu-light', colors },
+    dark: { theme: 'custom', colors: {}, custom: {
+      colors: { 'editor.foreground': '#ccddee', 'editor.background': '#102030' },
+      tokenColors: [{ scope: 'string', settings: { foreground: '#ddee99' } }],
+    } },
+  };
   writeFileSync(file, JSON.stringify({ ...defaults, posts: { ...defaults.posts, codePalettes: palettes, codeStyle: false } }));
   const load = async (path) => (await runnerImport('./src/content-sources/' + path + '.ts', {
     configFile: false, envDir: false, resolve: { alias: { ...testAliases, '#argon/site-input': file } },

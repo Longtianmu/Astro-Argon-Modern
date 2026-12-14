@@ -6,7 +6,37 @@ import { visit } from 'unist-util-visit';
 import { editorPayload, validateConfig } from '../scripts/config/config-data.mjs';
 import { readingOptions } from '../src/config/reading-options.ts';
 import { displaySchema, siteConfigSchema } from '../src/config/schema.ts';
+import { resolveSiteConfig, siteConfigPlugin } from '../integrations/site-config.ts';
+import { defaultMessages } from '../src/utils/default-messages.ts';
 import rawSiteConfig from '../src/config/site.defaults.json' with { type: 'json' };
+
+test('构建采用环境覆盖后的完整地址与内容源，客户端仅获区域设置，文件值保持不变', async () => {
+  const file = siteConfigSchema.parse(rawSiteConfig);
+  const env = { SITE_URL: 'https://example.invalid/blog/', CONTENT_SOURCE: 'wordpress' };
+  const site = resolveSiteConfig(file, env);
+  const plugin = siteConfigPlugin(site, {});
+  const id = plugin.resolveId('#argon/site-config');
+  const load = (ssr) => import('data:text/javascript,' + encodeURIComponent(plugin.load(id, { ssr })));
+  const { siteConfig } = await load(true);
+  assert.equal(siteConfig.contentSource, 'wordpress');
+  assert.equal(siteConfig.site.url, env.SITE_URL);
+  assert.deepEqual(Object.keys(await load(false)), ['siteLanguage', 'siteTimeZone']);
+  assert.deepEqual(resolveSiteConfig(file, {}), siteConfigSchema.parse(rawSiteConfig));
+  assert.throws(() => resolveSiteConfig(file, { CONTENT_SOURCE: 'unknown' }));
+  assert.throws(() => resolveSiteConfig(file, { SITE_URL: 'https://example.invalid/?q=1' }));
+});
+
+test('出厂文案与字段回退保持一致，自定义内容不参与默认翻译', () => {
+  const { navbar, leftbar, rightbar, posts } = rawSiteConfig;
+  const fallback = siteConfigSchema.shape.posts.parse({});
+  assert.equal(navbar.searchPlaceholder, defaultMessages.search);
+  assert.equal(leftbar.searchPlaceholder, defaultMessages.search);
+  assert.equal(rightbar.announcement.title, defaultMessages.announcement);
+  for (const config of [posts, fallback]) {
+    assert.equal(config.outdatedMessage, defaultMessages.outdated);
+    assert.equal(config.donation.message, defaultMessages.donation);
+  }
+});
 
 test('无须监听端口即可校验配置、定位错项并组装编辑器数据', () => {
   const { config } = validateConfig(rawSiteConfig);

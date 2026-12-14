@@ -2,6 +2,7 @@
 import { siteLanguage } from '#argon/site-config';
 import { createTranslator } from './translator.ts';
 import { themeMessages } from './i18n-messages.ts';
+export { defaultMessages } from './default-messages.ts';
 
 export const themeI18n = import.meta.env?.THEME_I18N ?? themeMessages(siteLanguage);
 export const { themeLocale, t, footnoteBackLabel, translateDefault, quantity, archiveDate } = createTranslator(themeI18n);

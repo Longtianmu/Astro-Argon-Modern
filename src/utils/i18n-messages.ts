@@ -1,4 +1,5 @@
 /** 简体中文原文同时作为键和回退值。译文按英语、繁体中文、俄语排列。 */
+import { defaultMessages } from './default-messages.ts';
 type Translation = string | { one: string; few?: string; other: string };
 
 const translations = {
@@ -14,16 +15,17 @@ const translations = {
   '关闭导航菜单': ['Close navigation menu', '關閉導覽選單', 'Закрыть меню'],
   '{label}子菜单': ['{label} submenu', '{label}子選單', 'Подменю «{label}»'],
   '搜索': ['Search', '搜尋', 'Поиск'],
-  '搜索什么...': ['Search…', '搜尋什麼…', 'Что найти?'],
+  [defaultMessages.search]: ['Search…', '搜尋什麼…', 'Что найти?'],
   '左侧边栏': ['Left sidebar', '左側邊欄', 'Левая панель'],
   '右侧边栏': ['Right sidebar', '右側邊欄', 'Правая панель'],
   '站点统计': ['Site statistics', '網站統計', 'Статистика сайта'],
   '文章': ['Posts', '文章', 'Статьи'],
   '分类': ['Categories', '分類', 'Рубрики'],
+  '未分类': ['Uncategorized', '未分類', 'Без рубрики'],
   '标签': ['Tags', '標籤', 'Метки'],
   '在新标签页打开': ['Opens in a new tab', '在新分頁開啟', 'Откроется в новой вкладке'],
   '公告': ['Announcement', '公告', 'Объявление'],
-  '站点公告': ['Announcement', '網站公告', 'Объявление'],
+  [defaultMessages.announcement]: ['Announcement', '網站公告', 'Объявление'],
   '文章分类': ['Categories', '文章分類', 'Рубрики'],
   '标签云': ['Tag cloud', '標籤雲', 'Облако меток'],
   '近期文章': ['Recent posts', '近期文章', 'Последние статьи'],
@@ -119,7 +121,7 @@ const translations = {
   '关闭过时提醒': ['Dismiss outdated content notice', '關閉內容過時提醒', 'Закрыть предупреждение об устаревшей информации'],
   '上次更新': ['last updated', '上次更新', 'последнего обновления'],
   '发布': ['published', '發佈', 'публикации'],
-  '本文距%basis%已有 %days% 天，部分内容可能已过时。': [
+  [defaultMessages.outdated]: [
     'This post was %basis% %days% days ago. Some information may be out of date.',
     '本文距%basis%已有 %days% 天，部分內容可能已過時。',
     'Со дня %basis% прошло %days% дн. Часть информации могла устареть.',
@@ -127,7 +129,7 @@ const translations = {
   '赞赏': ['Donate', '贊助', 'Поддержать'],
   '赞赏收款码': ['Donation QR code', '贊助收款碼', 'QR-код для перевода'],
   '前往赞赏': ['Make a donation', '前往贊助', 'Отправить пожертвование'],
-  '感谢你的支持！': ['Thank you for your support!', '感謝你的支持！', 'Спасибо за поддержку!'],
+  [defaultMessages.donation]: ['Thank you for your support!', '感謝你的支持！', 'Спасибо за поддержку!'],
   '文章归档': ['Archives', '文章彙整', 'Архив статей'],
   '目前共计': ['Total', '目前共計', 'Всего'],
   '篇文章': [{ one: 'post', other: 'posts' }, '篇文章', { one: 'статья', few: 'статьи', other: 'статей' }],
@@ -168,6 +170,7 @@ const translations = {
   '搜索索引加载失败（HTTP {status}）': ['Could not load search index (HTTP {status})', '搜尋索引載入失敗（HTTP {status}）', 'Не удалось загрузить поисковый индекс (HTTP {status})'],
   '正在搜索…': ['Searching…', '搜尋中…', 'Идёт поиск…'],
   '搜索服务暂时不可用，请刷新页面后重试': ['Search is temporarily unavailable. Refresh the page to try again.', '搜尋服務暫時無法使用，請重新整理頁面後再試', 'Поиск временно недоступен. Обновите страницу и повторите попытку.'],
+  '无法显示搜索结果，请刷新页面后重试。': ['Could not display search results. Refresh the page to try again.', '無法顯示搜尋結果，請重新整理頁面後再試。', 'Не удалось показать результаты поиска. Обновите страницу и повторите попытку.'],
   '无法加载站内搜索索引，请检查网络连接或稍后重试。': ['Could not load the search index. Check your connection or try again later.', '無法載入搜尋索引，請檢查網路連線或稍後再試。', 'Не удалось загрузить поисковый индекс. Проверьте подключение или повторите попытку позже.'],
 
   // 图片查看器和分享

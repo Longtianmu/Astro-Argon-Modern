@@ -317,7 +317,7 @@ test('仅允许本机同源保存，不提供任意项目文件', async (t) => {
   const [response] = await once(get(url, { headers: { host: 'example.org' } }), 'response');
   response.resume();
   assert.equal(response.statusCode, 403);
-  for (const path of ['/shared/color.js', '/shared/layout.js']) {
+  for (const path of ['/shared/appearance.js', '/shared/layout.js']) {
     const helper = await fetch(origin + path);
     assert.equal(helper.status, 200);
     assert.match(helper.headers.get('content-type'), /javascript/);

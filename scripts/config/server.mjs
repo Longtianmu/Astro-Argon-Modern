@@ -11,14 +11,14 @@ import { editorPayload, validateConfig } from './config-data.mjs';
 import { siteConfigSchema } from '../../src/config/schema.ts';
 import { codePalettes } from '../../src/config/code-theme-settings.ts';
 import { bingUrl, requestBingImage } from '../../src/utils/bing.js';
-import { devVarsFile, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
+import { devVarsFile, projectRoot, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/favicon.svg', ['../../public/favicon.svg', 'image/svg+xml']],
   ['/editor.css', ['editor.css', 'text/css']],
   ['/editor.js', ['editor.js', 'text/javascript']],
-  ['/shared/color.js', ['../../src/utils/color.js', 'text/javascript']],
+  ['/shared/appearance.js', ['../../src/utils/appearance.js', 'text/javascript']],
   ['/shared/layout.js', ['../../src/utils/layout.js', 'text/javascript']],
   ['/code-palettes.js', ['code-palettes.js', 'text/javascript']],
   ['/code-palettes.css', ['code-palettes.css', 'text/css']],
@@ -186,9 +186,9 @@ if (import.meta.main) {
   } });
   const server = createConfigServer({
     readEnv() {
-      const env = loadEnv('development', process.cwd(), ['CONTENT_SOURCE', 'CLOUDFLARE_ENV', 'WP_CACHE_TTL']);
+      const env = loadEnv('development', projectRoot, ['CONTENT_SOURCE', 'CLOUDFLARE_ENV', 'WP_CACHE_TTL']);
       // 内容源始终由 Vite 选择，有 .dev.vars 时 Worker 的缓存覆盖只取自该文件。
-      const file = devVarsFile(env.CLOUDFLARE_ENV);
+      const file = devVarsFile(projectRoot, env.CLOUDFLARE_ENV);
       const vars = file ? parseEnv(readFileSync(file, 'utf8')) : env;
       return { CONTENT_SOURCE: env.CONTENT_SOURCE, WP_CACHE_TTL: vars.WP_CACHE_TTL };
     },

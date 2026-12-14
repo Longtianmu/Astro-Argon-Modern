@@ -1,6 +1,6 @@
 /** 本机配置页主脚本：表单绑定、ETag 并发校验、预览与保存。 */
-import { isNightTime } from '/shared/color.js';
-import { announcementSides, brandVisibility, masonryColumns } from '/shared/layout.js';
+import { amoledPreference, isDarkMode } from '/shared/appearance.js';
+import { announcementSettings, bannerImage, brandVisibility, masonryColumns } from '/shared/layout.js';
 import { renderCodePalettes } from './code-palettes.js';
 import { setupImages, updateImages, imagePreviewUrl } from './images.js';
 import { renderOrder, renderReading } from './reading.js';
@@ -196,12 +196,9 @@ function populate() {
 function applyAppearance() {
   const { theme, site } = draft;
   const clock = new Date().toTimeString().slice(0, 5);
-  const scheduled = isNightTime(clock, theme.nightStart, theme.nightEnd);
-  const dark = previewDark ?? (theme.defaultColorMode === 'schedule' ? scheduled : theme.defaultColorMode === 'system'
-    ? matchMedia('(prefers-color-scheme: dark)').matches
-    : theme.defaultColorMode !== 'light');
+  const dark = previewDark ?? isDarkMode(theme.defaultColorMode, matchMedia('(prefers-color-scheme: dark)').matches, clock, theme);
   preview.classList.toggle('darkmode', dark);
-  preview.classList.toggle('amoled-dark', dark && (theme.defaultColorMode === 'amoled' || theme.defaultAmoled) && theme.enableAmoledDark);
+  preview.classList.toggle('amoled-dark', dark && amoledPreference(theme));
   preview.classList.toggle('immersion-color', theme.immersionColor);
   preview.classList.toggle('frosted', theme.frostedGlass);
   preview.classList.toggle('serif', theme.defaultFont === 'serif');
@@ -223,7 +220,7 @@ function applyAppearance() {
   $('#opacity-value').textContent = Math.round(theme.backgroundOpacity * 100) + '%';
   $('.mock-bg').style.opacity = theme.backgroundOpacity;
   setImage('.mock-bg', dark && theme.nightBgImage || theme.dayBgImage);
-  setImage('.mock-cover', draft.banner.transparent || draft.banner.size === 'hide' ? '' : draft.banner.coverImage, 'banner.coverImage');
+  setImage('.mock-cover', bannerImage(draft.banner).image, 'banner.coverImage');
 }
 
 function setImage(selector, value, key) {
@@ -282,10 +279,9 @@ function showPreview() {
   $('.mock-author .lines').hidden = !draft.leftbar.showStats;
   $('.mock-footer').hidden = !draft.footer.text;
   $('.mock-footer').textContent = draft.footer.text;
-  const { showAnnouncement, announcement, announcementPosition } = rightbar;
-  const sides = announcementSides(showAnnouncement, announcementPosition);
-  const inRight = layout.mode === 'triple' && sides.right;
-  $('.mock-announcement').hidden = !sides.left || inRight;
+  const announcement = announcementSettings(draft);
+  const inRight = layout.mode === 'triple' && announcement.right;
+  $('.mock-announcement').hidden = !announcement.left || inRight;
   $('.mock-announcement b').textContent = announcement.title;
   $('.mock-announcement small').textContent = announcement.content;
   const widget = (inRight && announcement.title) ||

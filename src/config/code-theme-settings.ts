@@ -1,14 +1,6 @@
-/** 编辑器、静态构建和 WordPress 共用的配色校验与旧版预设迁移。 */
+/** 编辑器、静态构建和 WordPress 共用的配色校验。 */
 import { z } from 'astro/zod';
 import { codeThemeOptions } from './code-theme-catalog.ts';
-
-export const legacyCodeThemes = {
-  github: ['github-light', 'github-dark'],
-  vitesse: ['vitesse-light', 'vitesse-dark'],
-  catppuccin: ['catppuccin-latte', 'catppuccin-mocha'],
-  'rose-pine': ['rose-pine-dawn', 'rose-pine'],
-  one: ['one-light', 'one-dark-pro'],
-} as const;
 
 export const codeColorScopes = {
   keyword: ['keyword', 'storage', 'storage.type', 'storage.modifier'],
@@ -54,8 +46,3 @@ function side(type: 'light' | 'dark') {
 }
 export const codePalettes = z.strictObject({ light: side('light'), dark: side('dark') });
 export type CodePalettes = z.infer<typeof codePalettes>;
-
-export function legacyPalettes(key: keyof typeof legacyCodeThemes = 'github'): CodePalettes {
-  const [light, dark] = legacyCodeThemes[key];
-  return { light: { theme: light, colors: {} }, dark: { theme: dark, colors: {} } };
-}
