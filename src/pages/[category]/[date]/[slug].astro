@@ -2,11 +2,9 @@
 /** 文章详情，静态构建和按需渲染使用相同的公开路径。 */
 import siteConfig from '@/config';
 import { getHomepageData, getPostDetail, type HomepageData } from '@/content-sources';
-import { hasCover, postOptions } from '@/content-sources/display';
-import { parseHttpUrl } from '@/utils/url';
-import katexStyles from 'katex/dist/katex.min.css?url';
+import { postOptions } from '@/content-sources/display';
 
-import PageLayout from '@/layouts/PageLayout.astro';
+import ArticleLayout from '@/layouts/ArticleLayout.astro';
 import ArticleBody from '@/components/post/ArticleBody.astro';
 import ArticleContent from '@/components/post/detail/ArticleContent.astro';
 import PostShare from '@/components/post/detail/PostShare.astro';
@@ -27,32 +25,22 @@ interface Props {
 }
 
 const detail = await getPostDetail(Astro.url.pathname, Astro.props);
-if (!detail.found) {
-  Astro.locals.unmatchedRoutes = detail.routes;
-  return new Response(null, { status: 404 });
-}
+if (!detail.found) return new Response(null, { status: 404 });
 const { body, adjacent, related, sidebar } = detail;
 const { post } = body;
 const options = postOptions(post);
-const cover = hasCover(options.cover, true) && parseHttpUrl(post.cover, Astro.site);
-const banner = cover && options.coverPosition === 'banner'
-  ? { coverImage: post.cover, coverSrcset: post.coverSrcset } : undefined;
 ---
 
-<PageLayout
-  title={`${post.title} - ${siteConfig.site.title}`}
+<ArticleLayout
+  entry={post}
+  options={options}
+  sidebar={sidebar}
   description={body.excerpt}
-  author={post.author}
-  data={sidebar}
-  banner={banner}
-  showToc={options.showToc}
-  tocHeadings={body.headings}
-  isArticle
+  headings={body.headings}
+  hasMath={body.hasMath}
 >
   <Fragment slot="head">
-    {body.hasMath && <link rel="stylesheet" href={katexStyles} />}
     <meta property="og:type" content="article" />
-    {cover && <meta property="og:image" content={cover.href} />}
     <meta property="article:published_time" content={post.publishedAt.toISOString()} />
     {post.updatedAt && <meta property="article:modified_time" content={post.updatedAt.toISOString()} />}
   </Fragment>
@@ -62,4 +50,4 @@ const banner = cover && options.coverPosition === 'banner'
   {options.showShare && <PostShare title={post.title} excerpt={body.excerpt} />}
   {siteConfig.posts.showAdjacent && <AdjacentPosts adjacent={adjacent} />}
   {related.length > 0 && <RelatedPosts posts={related} />}
-</PageLayout>
+</ArticleLayout>

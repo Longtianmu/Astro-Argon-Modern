@@ -4,15 +4,17 @@
  */
 import siteConfig from '@/config';
 import {
-  colorModes, filterModes, fontOptions, layoutOptions, postListOptions, previewIds, shadowOptions,
+  colorModes, filterModes, fontOptions, layoutOptions, postListOptions, shadowOptions,
 } from '@/config/preferences';
 
+import { previewIds } from '@/scripts/core/preference-keys';
 import Icon from '@/components/ui/Icon.astro';
 import OptionGroup from './OptionGroup.astro';
 
 const enabled = import.meta.env.DEV_SERVER && siteConfig.dev.enableTestSwitcher;
 const presetColors = siteConfig.theme.presetColors;
 
+const fontPreview = fontOptions.map((option) => ({ ...option, className: option.value === 'serif' ? 'font-serif' : '' }));
 const waveOptions = [{ value: 'show', label: '显示' }, { value: 'hide', label: '隐藏' }];
 const frostedOptions = [{ value: 'false', label: '关闭' }, { value: 'true', label: '开启' }];
 const radiusOptions = ['0', '4', '6', '12', '18'].map((v) => ({
@@ -151,7 +153,7 @@ const radiusOptions = ['0', '4', '6', '12', '18'].map((v) => ({
 
         <div class="space-y-2 border-t border-[var(--argon-border)] pt-2.5">
           <div class="grid grid-cols-2 gap-2">
-            <OptionGroup label="字体" dataAttr="test-font" options={fontOptions} />
+            <OptionGroup label="字体" dataAttr="test-font" options={fontPreview} />
             <OptionGroup label="阴影" dataAttr="test-shadow" options={shadowOptions} />
           </div>
           <OptionGroup label="滤镜" dataAttr="test-filter" cols={4} options={filterModes} />

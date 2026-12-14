@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bannerImage, bannerSize } from '../src/components/banner/state.ts';
+import { bannerImage, bannerSize } from '../src/utils/layout.js';
 
 test('仅首页全屏横幅让列表首卡延迟加载', () => {
   assert.equal(bannerSize('fullscreen', true), 'fullscreen');

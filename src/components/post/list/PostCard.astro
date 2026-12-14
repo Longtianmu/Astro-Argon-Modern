@@ -21,16 +21,17 @@ const separateImage = cardStyle !== 'overlay' && hasCover(options.cover, false) 
 
 <article class="post post-card argon-card flex scroll-mt-20 flex-col" data-post-card data-style={cardStyle}>
   {(template || separateImage) && (
-    <a class="list-cover" href={post && routeHref(post.href)} tabindex="-1" aria-hidden="true">
+    <a class="list-cover" data-search-cover={template || undefined} href={post && routeHref(post.href)} tabindex="-1" aria-hidden="true">
       <PostCover src={separateImage} srcset={post?.coverSrcset} eager={eager} />
     </a>
   )}
-  <PostHeader post={post} eager={eager} />
+  {template ? <PostHeader template /> : <PostHeader post={post} eager={eager} />}
   {(template || (showExcerpt && post?.excerpt)) && (
-    <p class="post-content flex-1">
-      {template || excerptLines ? <span class="excerpt" style={post && `-webkit-line-clamp: ${excerptLines}`}>{post?.excerpt}</span> : post?.excerpt}
+    <p class="post-content flex-1" data-search-body={template || undefined}>
+      {template || excerptLines ? <span class="excerpt" data-search-excerpt={template || undefined}
+        style={post && `-webkit-line-clamp: ${excerptLines}`}>{post?.excerpt}</span> : post?.excerpt}
     </p>
   )}
   {post && cardStyle === 'side' && <PostMeta post={post} options={options} />}
-  {(template || showListTags) && <PostTags tags={post?.tags} />}
+  {template ? <PostTags template /> : showListTags && <PostTags tags={post.tags} />}
 </article>

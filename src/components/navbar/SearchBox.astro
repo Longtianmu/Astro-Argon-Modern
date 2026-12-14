@@ -3,7 +3,7 @@
  * 顶部导航栏搜索框：点击图标展开，按回车搜索。
  */
 import { routeHref } from '@/utils/url';
-import { t, translateDefault } from '@/utils/i18n';
+import { t, defaultMessages, translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 export interface Props {
@@ -11,7 +11,7 @@ export interface Props {
   placeholder: string;
 }
 
-const placeholder = translateDefault(Astro.props.placeholder, '搜索什么...');
+const placeholder = translateDefault(Astro.props.placeholder, defaultMessages.search);
 ---
 
 <form

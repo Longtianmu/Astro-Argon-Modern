@@ -116,6 +116,59 @@
   text-align: right;
 }
 
+/* 原主题渲染的折叠面板已转换为原生 details。 */
+.argon-prose :is(details, .admonition).hide-border-left {
+  border-left: 0;
+}
+
+.argon-prose .collapse-block-title {
+  list-style: none;
+  padding-right: 42px;
+}
+
+.collapse-block-title::-webkit-details-marker {
+  display: none;
+}
+
+.collapse-icon {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  display: inline-flex;
+  transition: transform 0.2s;
+}
+
+details[open] > summary .collapse-icon {
+  transform: rotate(180deg);
+}
+
+@supports selector(details::details-content) {
+  .argon-prose .collapse-block-body {
+    transition: padding-block var(--argon-fold);
+  }
+
+  .argon-prose details:not([open]) > .collapse-block-body {
+    padding-block: 0;
+  }
+}
+
+.argon-prose :where(.alert) {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 1rem;
+  padding: 1rem 1.5rem;
+  border-radius: var(--argon-card-radius);
+  background-color: var(--argon-accent-solid);
+  color: #fff;
+  font-size: 14px;
+}
+
+.argon-prose .alert-inner--icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
 /* PHP 短码使用语义配色，Gutenberg 的自选背景色由已清洗的内联属性提供。 */
 .argon-prose .alert-primary { background-color: #4658be; }
 .argon-prose .alert-success { background-color: #187a51; }

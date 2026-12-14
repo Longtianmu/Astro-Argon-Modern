@@ -2,8 +2,8 @@
 /** 自动位置在宽屏三栏时显示右栏版本，其余宽度显示左栏版本。 */
 import siteConfig from '@/config';
 import { publicHtml } from '@/server/public-html';
-import { announcementSides } from '@/utils/layout.js';
-import { translateDefault } from '@/utils/i18n';
+import { announcementSettings } from '@/utils/layout.js';
+import { defaultMessages, translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 
 interface Props {
@@ -12,15 +12,14 @@ interface Props {
 
 const { side } = Astro.props;
 const left = side === 'left';
-const { showAnnouncement, announcementPosition, announcement } = siteConfig.rightbar;
-const visible = announcementSides(showAnnouncement, announcementPosition)[side];
-const { title, content, icon = 'ni ni-bell-55', html } = announcement;
+const announcement = announcementSettings(siteConfig);
+const { title, content, icon = 'ni ni-bell-55', html, position } = announcement;
 ---
 
-{visible && (
+{announcement[side] && (
   <section
     id={left ? 'leftbar_announcement' : undefined}
-    data-placement={left ? announcementPosition : undefined}
+    data-placement={left ? position : undefined}
     class:list={['argon-card', !left && 'p-5']}
   >
     <div class:list={{ 'leftbar-announcement-body': left }}>
@@ -28,7 +27,7 @@ const { title, content, icon = 'ni ni-bell-55', html } = announcement;
         <span class:list={{ 'argon-accent-soft inline-flex h-7 w-7 items-center justify-center rounded-lg': !left }}>
           <Icon name={icon} class="h-4 w-4" />
         </span>
-        <span>{translateDefault(title, '站点公告')}</span>
+        <span>{translateDefault(title, defaultMessages.announcement)}</span>
       </h3>
       <div class={left ? 'pt-2 text-[15px] leading-[1.8] opacity-90' : 'mt-3 text-xs leading-6 text-[var(--argon-text-secondary)]'}>
         {html ? <Fragment set:html={publicHtml(content)} /> : <p class="whitespace-pre-line">{content}</p>}

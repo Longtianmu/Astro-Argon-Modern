@@ -1,6 +1,6 @@
 ---
 /**
- * HTML 文档根布局：负责全局元数据、视图过渡、首屏主题脚本、背景图层与客户端入口脚本注入。
+ * HTML 文档根布局：负责全局元数据、视图过渡、首屏主题与背景图层。
  */
 import { publicHtml } from '@/server/public-html';
 import { absoluteUrl } from '@/server/site-url';
@@ -11,6 +11,7 @@ import siteConfig from '@/config';
 import { codeBackground } from '@/config/code-theme-backgrounds';
 import { hexToRgb } from '@/utils/color';
 import '@/styles/global.css';
+import articleStyles from '@/styles/article.css?url';
 
 import ThemeInitScript from '@/layouts/partials/ThemeInitScript.astro';
 
@@ -20,6 +21,7 @@ export interface Props {
   /** 页面描述元数据 */
   description?: string;
   author?: string;
+  hasArticleStyles?: boolean;
 }
 
 const {
@@ -28,8 +30,20 @@ const {
   author = siteConfig.site.author.name,
 } = Astro.props;
 
+// 首页既能展示列表也能展示独立页。根据实际渲染的内容发出样式链接，避免静态导入把正文样式带入列表。
+const includeArticle = Boolean(Astro.props.hasArticleStyles || siteConfig.site.headHtml || siteConfig.site.bodyEndHtml);
+const articleAttributes = includeArticle ? {
+  'data-pangu': String(siteConfig.posts.pangu),
+  'data-lazy-threshold': siteConfig.posts.lazyThreshold,
+  'data-lazy-effect': siteConfig.posts.lazyEffect,
+  'data-lazy-placeholder': siteConfig.posts.lazyPlaceholder,
+  'data-code-theme': siteConfig.posts.codeThemeMode,
+  'data-code-transparent': siteConfig.posts.codeTransparent ? 'true' : undefined,
+  'data-heading-style': siteConfig.posts.headingStyle,
+} : {};
+
 const authoritativeStyle = [
-  ...Object.entries(siteConfig.posts.codePalettes).flatMap(([mode, palette]) => {
+  ...Object.entries(includeArticle ? siteConfig.posts.codePalettes : {}).flatMap(([mode, palette]) => {
     const image = codeBackground(palette, withBase);
     return image ? [`--argon-code-${mode}-image: ${image}`] : [];
   }),
@@ -54,13 +68,7 @@ const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
 <html
   transition:animate="none"
   lang={siteConfig.site.lang}
-  data-pangu={String(siteConfig.posts.pangu)}
-  data-lazy-threshold={siteConfig.posts.lazyThreshold}
-  data-lazy-effect={siteConfig.posts.lazyEffect}
-  data-lazy-placeholder={siteConfig.posts.lazyPlaceholder}
-  data-code-theme={siteConfig.posts.codeThemeMode}
-  data-code-transparent={siteConfig.posts.codeTransparent ? 'true' : undefined}
-  data-heading-style={siteConfig.posts.headingStyle}
+  {...articleAttributes}
   data-scroll={siteConfig.theme.smoothScroll}
   data-scroll-after-navigation={String(siteConfig.theme.scrollAfterNavigation)}
   data-page-animation={String(siteConfig.theme.pageAnimation)}
@@ -97,6 +105,7 @@ const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
     <meta property="og:url" content={canonicalUrl.href} />
     {siteConfig.site.keywords && <meta name="keywords" content={siteConfig.site.keywords} />}
     <slot name="head" />
+    {includeArticle && <link rel="stylesheet" href={articleStyles} />}
     <link rel="icon" href={routeHref('/favicon.ico')} sizes="any" />
     <link rel="icon" type="image/svg+xml" href={routeHref('/favicon.svg')} />
     {siteConfig.theme.clientNavigation && <ClientRouter fallback="swap" />}
@@ -133,9 +142,6 @@ const canonicalUrl = absoluteUrl(withoutBase(Astro.url.pathname));
 
     <slot />
 
-    <script>
-      import '@/scripts/main';
-    </script>
     <Fragment set:html={publicHtml(siteConfig.site.bodyEndHtml)} />
   </body>
 </html>

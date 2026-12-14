@@ -1,4 +1,22 @@
 // @ts-check
+/** 只有站点首页占满首屏，其他页面仍要立即加载首卡。
+ * @template {string} T
+ * @param {T} size
+ * @param {boolean} home
+ */
+export function bannerSize(size, home) {
+  return size === 'fullscreen' && !home ? 'full' : size;
+}
+
+/** 横幅隐藏时不取图，详情封面优先于透明设置。
+ * @param {{ size: string; transparent: boolean; coverImage?: string }} banner
+ * @param {string} [pageCover]
+ */
+export function bannerImage({ size, transparent, coverImage }, pageCover) {
+  const clear = transparent && !pageCover;
+  return { clear, image: clear || size === 'hide' ? undefined : pageCover || coverImage };
+}
+
 /** 配置页和主站按同一主栏宽度判断列数。
  * @param {string | undefined} mode
  * @param {number} width
@@ -18,10 +36,14 @@ export function brandVisibility(mode, logo) {
   };
 }
 
-/** 自动位置在两侧保留节点，由响应式布局决定实际显示哪一侧。
- * @param {boolean} enabled
- * @param {'auto' | 'left' | 'right'} position
+/** 公告沿用旧配置键。自动位置在两侧保留节点，由响应式布局决定实际显示哪一侧。
+ * @param {Pick<import('../config/schema.ts').SiteConfig, 'rightbar'>} site
  */
-export function announcementSides(enabled, position) {
-  return { left: enabled && position !== 'right', right: enabled && position !== 'left' };
+export function announcementSettings(site) {
+  const { showAnnouncement: enabled, announcementPosition: position, announcement } = site.rightbar;
+  return {
+    ...announcement, position, enabled,
+    left: enabled && position !== 'right',
+    right: enabled && position !== 'left',
+  };
 }

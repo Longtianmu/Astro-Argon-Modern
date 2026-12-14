@@ -1,23 +1,11 @@
-/* === 全局样式入口：字体、基础样式和通用组件 === */
+/* 文档基础样式和主题，错误页也需要。 */
 @import "tailwindcss";
 @import "@fontsource/open-sans/400.css";
 @import "@fontsource/open-sans/600.css";
 @import "@fontsource/open-sans/700.css";
 
 @import "./base/tokens.css";
-@import "./base/cards.css";
 @import "./layout/page.css";
-@import "./layout/grid.css";
-@import "./components/navbar.css";
-@import "./components/sidebar.css";
-@import "./components/banner.css";
-@import "./components/floating.css";
-@import "./components/posts.css";
-@import "./components/prose.css";
-@import "./components/code-math.css";
-@import "./components/shortcodes.css";
-@import "./components/friends.css";
-@import "./components/article-tabs.css";
 
 /* 根目录文档不参与生成站点样式。 */
 @source not "../../*.md";

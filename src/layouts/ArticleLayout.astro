@@ -1,0 +1,43 @@
+---
+/** 文章和独立页共用封面、目录与正文资源，保留各自的元数据和卡片内容。 */
+import type { MarkdownHeading } from 'astro';
+import katexStyles from 'katex/dist/katex.min.css?url';
+import siteConfig from '@/config';
+import type { DisplayOptions } from '@/config/schema';
+import type { SidebarData, SourcePost } from '@/content-sources';
+import { hasCover } from '@/content-sources/display';
+import { parseHttpUrl } from '@/utils/url';
+import PageLayout from './PageLayout.astro';
+
+interface Props {
+  entry: Pick<SourcePost, 'title' | 'author' | 'cover' | 'coverSrcset'>;
+  options: Pick<DisplayOptions, 'cover' | 'coverPosition' | 'showToc'>;
+  sidebar: SidebarData;
+  description: string;
+  headings: MarkdownHeading[];
+  hasMath: boolean;
+}
+
+const { entry, options, sidebar, description, headings, hasMath } = Astro.props;
+const cover = hasCover(options.cover, true) && parseHttpUrl(entry.cover, Astro.site);
+const banner = cover && options.coverPosition === 'banner'
+  ? { coverImage: entry.cover, coverSrcset: entry.coverSrcset } : undefined;
+---
+
+<PageLayout
+  title={`${entry.title} - ${siteConfig.site.title}`}
+  description={description}
+  author={entry.author}
+  data={sidebar}
+  banner={banner}
+  showToc={options.showToc}
+  tocHeadings={headings}
+  isArticle
+>
+  <Fragment slot="head">
+    {hasMath && <link rel="stylesheet" href={katexStyles} />}
+    {cover && <meta property="og:image" content={cover.href} />}
+    <slot name="head" />
+  </Fragment>
+  <slot />
+</PageLayout>

@@ -123,7 +123,7 @@
 }
 
 /* === 表格与分隔线 === */
-.argon-prose :is(.argon-table-scroll, .wp-block-table) {
+.argon-prose .argon-table-scroll {
   overflow-x: auto;
 }
 
@@ -203,8 +203,7 @@ html.darkmode:not([data-argon-filter="dark"]) .post-content.argon-prose img:not(
   color: var(--argon-text-secondary);
 }
 
-.argon-prose .hide-border-left,
-.argon-prose .argon-collapse {
+.argon-prose .argon-collapse:not(.argon-collapse-bordered) {
   border-left: 0;
 }
 
@@ -223,8 +222,8 @@ html.darkmode:not([data-argon-filter="dark"]) .post-content.argon-prose img:not(
 .collapse-block-info, .admonition-info, .argon-collapse.argon-sc-blue { --block-color: #37d5f2; }
 .collapse-block-warning, .admonition-warning, .argon-collapse.argon-sc-orange { --block-color: #fc7c5f; }
 .collapse-block-default, .admonition-default, .argon-collapse.argon-sc-black { --block-color: #3c4d69; }
-.collapse-block-grey, .admonition-grey { --block-color: #888; }
-.collapse-block-transparent { --block-color: transparent; }
+.collapse-block-grey, .admonition-grey, .argon-collapse.argon-sc-grey { --block-color: #888; }
+.collapse-block-transparent, .argon-collapse.argon-sc-none { --block-color: transparent; }
 
 .argon-prose :is(.collapse-block-title, .argon-collapse-header, .admonition-title) {
   background-color: color-mix(in srgb, var(--block-color, transparent) 20%, transparent);
@@ -234,57 +233,8 @@ html.darkmode:not([data-argon-filter="dark"]) .post-content.argon-prose img:not(
   cursor: pointer;
 }
 
-.argon-prose .collapse-block-title {
-  list-style: none;
-  padding-right: 42px;
-}
-
-.collapse-block-title::-webkit-details-marker {
-  display: none;
-}
-
-.collapse-icon {
-  position: absolute;
-  right: 15px;
-  bottom: 15px;
-  display: inline-flex;
-  transition: transform 0.2s;
-}
-
-details[open] > summary .collapse-icon {
-  transform: rotate(180deg);
-}
-
 .argon-prose :is(.collapse-block-body, .admonition-body) {
   padding: 20px 15px;
-}
-
-@supports selector(details::details-content) {
-  .argon-prose .collapse-block-body {
-    transition: padding-block var(--argon-fold);
-  }
-
-  .argon-prose details:not([open]) > .collapse-block-body {
-    padding-block: 0;
-  }
-}
-
-/* 让 WordPress 的语义色优先，不依赖两个样式入口的打包顺序。 */
-.argon-prose :where(.alert) {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 1rem;
-  padding: 1rem 1.5rem;
-  border-radius: var(--argon-card-radius);
-  background-color: var(--argon-accent-solid);
-  color: #fff;
-  font-size: 14px;
-}
-
-.argon-prose .alert-inner--icon {
-  font-size: 18px;
-  flex-shrink: 0;
 }
 
 /* 与原版 Argon 的 GitHub 卡片和短代码共用类名。 */

@@ -1,12 +1,13 @@
 ---
 /** 列表和详情的卡片封面。横幅已有图片时，优先下载横幅。 */
 import siteConfig from '@/config';
-import { bannerImage } from '@/components/banner/state';
+import { bannerImage } from '@/utils/layout.js';
 
 interface Props {
   src: string | undefined;
   srcset?: string;
   overlay?: boolean;
+  template?: boolean;
   eager: boolean;
 }
 
@@ -17,6 +18,7 @@ const sizes = '(max-width: 900px) 100vw, 900px';
 
 <img
   class={overlay ? 'post-thumbnail' : undefined}
+  data-search-overlay={Astro.props.template || undefined}
   src={src}
   srcset={srcset}
   sizes={srcset && (eager ? sizes : 'auto, ' + sizes)}

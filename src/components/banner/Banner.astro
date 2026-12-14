@@ -3,13 +3,12 @@
  * 顶部主视觉横幅：展示站点标题、可选打字动画、封面图及底部波浪分隔。
  */
 import { withBase, withoutBase } from '@/utils/url';
-import { placeholders } from '@/config/placeholders';
 import { gradients } from '@/config/gradients';
 import siteConfig from '@/config';
 
 import { t } from '@/utils/i18n';
+import { bannerImage, bannerSize } from '@/utils/layout.js';
 import BannerShapes from './BannerShapes.astro';
-import { bannerImage, bannerSize } from './state';
 import WaveDivider from './WaveDivider.astro';
 
 export interface Props {
@@ -38,7 +37,7 @@ const home = withoutBase(Astro.url.pathname) === '/';
 const preset = bannerSize(size, home);
 const { clear, image } = bannerImage(siteConfig.banner, Astro.props.coverImage);
 const coverImage = Astro.props.coverImage ? image : withBase(image);
-const bing = !Astro.props.coverImage && coverImage === placeholders.bing;
+const bing = import.meta.env.BING_BANNER && !Astro.props.coverImage;
 const typing = enableTyping && preset !== 'hide';
 const firstSubtitle = subtitles[0];
 const Title = home ? 'h1' : 'div';
@@ -69,21 +68,7 @@ const Title = home ? 'h1' : 'div';
     )
   }
 
-  {bing && (
-    <script is:inline>
-      // 整页刷新时在首帧前开始加载上次成功显示的图片，随后由页面脚本核对当天图片。
-      (function () {
-        try {
-          const image = document.querySelector('#banner > img[data-bing]');
-          if (!image || image.hasAttribute('src')) return;
-          const id = JSON.parse(sessionStorage.getItem('argon-bing-wallpaper') || 'null')?.id;
-          if (typeof id !== 'string' || !/^OHR\.[\w.-]+$/.test(id)) return;
-          image.onload = () => { image.hidden = false; };
-          image.src = 'https://www.bing.com/th?id=' + id + '_1920x1080.jpg';
-        } catch { /* 禁用存储时等待正常取图。 */ }
-      })();
-    </script>
-  )}
+  {bing && <script is:inline set:html={__ARGON_BING_INIT__} />}
 
   {/* 居中文案内容 */}
   <div id="banner_container" data-typing-pending={typing || undefined} class:list={['banner-inner relative mx-auto grid content-center text-center text-white', { 'drop-shadow-md': Astro.props.coverImage || textShadow }]}>

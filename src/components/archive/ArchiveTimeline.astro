@@ -82,7 +82,7 @@ for (const { dateSegment } of chronological) {
     </div>
   </div>
 
-  <div id="archive-timeline" class="mt-8 scroll-mt-24 space-y-7" data-period={period}>
+  <div id="archive-timeline" data-archive-timeline class="mt-8 scroll-mt-24 space-y-7" data-period={period}>
     <form action={routeHref('/archives#archive-timeline')} method="get" hidden={!extended && !period} class="flex flex-wrap items-center gap-3 text-sm">
       <label for="archive-date" class="font-semibold">{t('按日期浏览')}</label>
       <select id="archive-date" name="date" class="rounded border border-[var(--argon-border)] bg-[var(--argon-surface)] px-2 py-1.5">

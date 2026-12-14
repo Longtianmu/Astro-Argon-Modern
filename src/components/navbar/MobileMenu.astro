@@ -4,7 +4,7 @@ import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
 import type { MenuProps } from '@/components/navigation/menu';
 
-import { t, translateDefault } from '@/utils/i18n';
+import { t, defaultMessages, translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 import MenuItems from '@/components/navigation/MenuItems.astro';
 
@@ -12,7 +12,7 @@ export type Props = MenuProps;
 
 const { menus, groupAction } = Astro.props;
 const { enableSearch } = siteConfig.navbar;
-const searchPlaceholder = translateDefault(siteConfig.navbar.searchPlaceholder, '搜索什么...');
+const searchPlaceholder = translateDefault(siteConfig.navbar.searchPlaceholder, defaultMessages.search);
 ---
 
 <dialog id="navbar-mobile-panel" class="argon-dialog" aria-label={t('移动导航')}>

@@ -7,7 +7,7 @@ import siteConfig from '@/config';
 import { placeholders } from '@/config/placeholders';
 import type { MenuProps } from '@/components/navigation/menu';
 
-import { t, translateDefault } from '@/utils/i18n';
+import { t, defaultMessages, translateDefault } from '@/utils/i18n';
 import MenuItems from '@/components/navigation/MenuItems.astro';
 import Icon from '@/components/ui/Icon.astro';
 
@@ -16,7 +16,7 @@ export type Props = MenuProps;
 const { menus, groupAction } = Astro.props;
 const { site, leftbar } = siteConfig;
 const hitokoto = leftbar.subtitle === placeholders.hitokoto;
-const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什么...');
+const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, defaultMessages.search);
 ---
 
 <div id="leftbar_part1" class="argon-card overflow-hidden">

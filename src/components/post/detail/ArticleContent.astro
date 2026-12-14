@@ -5,7 +5,7 @@ import { pageUrl } from '@/server/site-url';
 import siteConfig from '@/config';
 import { postOptions } from '@/content-sources/display';
 import type { PostItem } from '@/content-sources';
-import { t, translateDefault } from '@/utils/i18n';
+import { t, defaultMessages, translateDefault } from '@/utils/i18n';
 import Icon from '@/components/ui/Icon.astro';
 import '@/styles/components/article-notes.css';
 
@@ -33,7 +33,7 @@ const fields: Record<string, string> = {
 };
 const footerHtml = siteConfig.posts.footerHtml.replace(/%(title|author|url|link|title_link)%/g, (_, key) => fields[key]);
 const useUpdate = options.outdatedBasis === 'updated' && Boolean(post.updatedAt);
-const noticeText = translateDefault(options.outdatedMessage, '本文距%basis%已有 %days% 天，部分内容可能已过时。')
+const noticeText = translateDefault(options.outdatedMessage, defaultMessages.outdated)
   .replaceAll('%basis%', useUpdate ? t('上次更新') : t('发布'));
 const floating = options.outdatedStyle === 'toast';
 const showNotice = options.outdatedMode === 'always' || (options.outdatedMode !== 'never' && options.outdatedDays > 0);

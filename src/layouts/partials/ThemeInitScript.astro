@@ -19,7 +19,7 @@ const runtimeConfig = {
   enableAmoledDark: siteConfig.theme.enableAmoledDark,
   defaultAmoled: siteConfig.theme.defaultAmoled,
   allowUserColorPicker: siteConfig.theme.allowUserColorPicker,
-  enableTestSwitcher: import.meta.env.DEV_SERVER && siteConfig.dev.enableTestSwitcher,
+  enableTestSwitcher: import.meta.env.DEV_SERVER ? siteConfig.dev.enableTestSwitcher : undefined,
 } satisfies ThemeDefaults;
 ---
 

@@ -2,7 +2,8 @@
 /** 访客外观偏好，窄屏下从底部打开。 */
 import siteConfig from '@/config';
 import { t } from '@/utils/i18n';
-import { filterModes, fontOptions, maxCardRadius, preferenceIds, shadowOptions } from '@/config/preferences';
+import { preferenceIds } from '@/scripts/core/preference-keys';
+import { filterModes, fontOptions, maxCardRadius, shadowOptions } from '@/config/preferences';
 import Icon from '@/components/ui/Icon.astro';
 
 const { allowUserColorPicker, enableAmoledDark, presetColors, cardRadius } = siteConfig.theme;

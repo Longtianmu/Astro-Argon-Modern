@@ -2,14 +2,13 @@
 /** 独立页面与 WordPress 指定的静态首页共用标题、目录和正文。 */
 import siteConfig from '@/config';
 import type { getPageDetail } from '@/content-sources';
-import katexStyles from 'katex/dist/katex.min.css?url';
-import { hasCover, pageOptions } from '@/content-sources/display';
+import { pageOptions } from '@/content-sources/display';
 import { t } from '@/utils/i18n';
-import { parseHttpUrl, routeHref, withoutBase } from '@/utils/url';
+import { routeHref, withoutBase } from '@/utils/url';
 import PostHeader from '@/components/post/PostHeader.astro';
 import ArticleBody from '@/components/post/ArticleBody.astro';
 import PostShare from '@/components/post/detail/PostShare.astro';
-import PageLayout from './PageLayout.astro';
+import ArticleLayout from './ArticleLayout.astro';
 
 interface Props {
   detail: Extract<Awaited<ReturnType<typeof getPageDetail>>, { found: true }>;
@@ -18,26 +17,26 @@ interface Props {
 
 const { detail: { page, sidebar }, home } = Astro.props;
 const options = pageOptions(page.display);
-const cover = hasCover(options.cover, true) && parseHttpUrl(page.cover, Astro.site);
-const banner = cover && options.coverPosition === 'banner'
-  ? { coverImage: page.cover, coverSrcset: page.coverSrcset } : undefined;
+// 独立页日期可缺省，WordPress 返回无效时间时 toJSON() 也会省略该属性。
+const publishedAt = page.publishedAt?.toJSON();
 ---
 
-<PageLayout
-  title={`${page.title} - ${siteConfig.site.title}`}
+<ArticleLayout
+  entry={page}
+  options={options}
+  sidebar={sidebar}
   description={page.excerpt || siteConfig.site.description}
-  author={page.author}
-  data={sidebar}
-  banner={banner}
-  showToc={options.showToc}
-  tocHeadings={page.headings}
-  isArticle
+  headings={page.headings}
+  hasMath={page.hasMath}
 >
-  <Fragment slot="head">
-    {page.hasMath && <link rel="stylesheet" href={katexStyles} />}
-    {cover && <meta property="og:image" content={cover.href} />}
-  </Fragment>
-  <article id="argon-article-body" class="post post-full argon-card" data-pagefind-filter="type:page" data-pagefind-body={siteConfig.search.includePages || undefined}>
+  <article
+    id="argon-article-body"
+    class="post post-full argon-card"
+    data-pagefind-filter="type:page"
+    data-pagefind-body={siteConfig.search.includePages || undefined}
+    data-published-at={publishedAt}
+    data-updated-at={page.updatedAt?.toJSON() ?? publishedAt}
+  >
     <PostHeader post={{ ...page, href: withoutBase(Astro.url.pathname) }} detail page />
     {siteConfig.search.includePages && page.excerpt && <p class="sr-only" aria-hidden="true">{page.excerpt}</p>}
     <div class="post-content argon-prose">
@@ -46,4 +45,4 @@ const banner = cover && options.coverPosition === 'banner'
   </article>
   {options.showShare && <PostShare title={page.title} excerpt={page.excerpt} />}
   {home && <a class="argon-card argon-accent-text mt-6 block p-4 text-center" href={routeHref('/page/1')}>{t('浏览全部文章')}</a>}
-</PageLayout>
+</ArticleLayout>

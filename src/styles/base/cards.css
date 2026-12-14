@@ -49,24 +49,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after,
-  dialog::backdrop {
-    transition-duration: 0s !important;
-    transition-delay: 0s !important;
-  }
-
-  details::details-content {
-    transition: none !important;
-  }
-}
-
 html.card-shadow-big .argon-card {
   box-shadow: var(--argon-shadow-hover);
 }

@@ -5,7 +5,9 @@ import siteConfig from '@/config';
 import type { SidebarData } from '@/content-sources';
 
 import { t } from '@/utils/i18n';
+import { announcementSettings } from '@/utils/layout.js';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import '@/styles/blog.css';
 import Navbar from '@/components/navbar/Navbar.astro';
 import Banner, { type Props as BannerProps } from '@/components/banner/Banner.astro';
 import Footer from '@/components/footer/Footer.astro';
@@ -30,12 +32,14 @@ export interface Props {
 const { title, description, author, data, banner, tocHeadings, isArticle = false } = Astro.props;
 const { tocDepth, imageViewer } = siteConfig.posts;
 const { groupAction } = siteConfig.navbar;
+const announcement = announcementSettings(siteConfig);
+const hasArticleStyles = isArticle || Boolean(siteConfig.footer.customHtml || (announcement.enabled && announcement.html));
 const showToc = Astro.props.showToc ?? siteConfig.posts.showToc;
 // 归档目录由年月构成，不受正文标题层级和编号偏好影响。
 const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ depth }) => depth <= tocDepth) : undefined;
 ---
 
-<BaseLayout title={title} description={description} author={author}>
+<BaseLayout title={title} description={description} author={author} hasArticleStyles={hasArticleStyles}>
   <slot name="head" slot="head" />
   <a
     id="argon-skip-link" href="#argon-main-content"
@@ -66,4 +70,7 @@ const headings = !isArticle ? tocHeadings : showToc ? tocHeadings?.filter(({ dep
   <FloatingButtons isArticle={isArticle} />
   {isArticle && imageViewer && <ImageViewer />}
   <TestPanel />
+  <script>
+    import '@/scripts/main';
+  </script>
 </BaseLayout>
