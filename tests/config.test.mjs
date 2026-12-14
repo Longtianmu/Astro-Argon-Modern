@@ -34,7 +34,9 @@ async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false } = {}
   assert.equal(response.status, 200);
   const etag = response.headers.get('etag');
   assert.ok(etag);
-  const { config } = await response.json();
+  const { config, apiVersion, placeholders } = await response.json();
+  assert.equal(apiVersion, 1);
+  assert.deepEqual(placeholders, { bing: '--bing--', hitokoto: '--hitokoto--' });
   assert.deepEqual(config, siteConfigSchema.parse(initial));
   if (fresh) assert.equal(existsSync(file), false);
   else assert.equal(read(), JSON.stringify(initial));

@@ -3,7 +3,7 @@
  * 顶部主视觉横幅：展示站点标题、可选打字动画、封面图及底部波浪分隔。
  */
 import { withBase, withoutBase } from '@/utils/url';
-import { bingPlaceholder } from '@/utils/bing.js';
+import { placeholders } from '@/config/placeholders';
 import { gradients } from '@/config/gradients';
 import siteConfig from '@/config';
 
@@ -38,7 +38,7 @@ const home = withoutBase(Astro.url.pathname) === '/';
 const preset = bannerSize(size, home);
 const { clear, image } = bannerImage(siteConfig.banner, Astro.props.coverImage);
 const coverImage = Astro.props.coverImage ? image : withBase(image);
-const bing = !Astro.props.coverImage && coverImage === bingPlaceholder;
+const bing = !Astro.props.coverImage && coverImage === placeholders.bing;
 const typing = enableTyping && preset !== 'hide';
 const firstSubtitle = subtitles[0];
 const Title = home ? 'h1' : 'div';

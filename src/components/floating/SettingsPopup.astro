@@ -55,7 +55,7 @@ const { allowUserColorPicker, enableAmoledDark, presetColors, cardRadius } = sit
       <span>{t('滤镜')}</span>
       <div id="blog_setting_filters">
         {filterModes.map((filter) => (
-          <button type="button" data-setting-filter={filter.value}>{t(filter.value === 'off' ? '关闭滤镜' : filter.label)}</button>
+          <button type="button" data-setting-filter={filter.value}>{t('message' in filter ? filter.message : filter.label)}</button>
         ))}
       </div>
     </div>

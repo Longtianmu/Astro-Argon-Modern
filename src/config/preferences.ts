@@ -19,7 +19,7 @@ export const shadowOptions = [
 ] as const;
 
 export const filterModes = [
-  { value: 'off', label: '关闭' },
+  { value: 'off', label: '关闭', message: '关闭滤镜' },
   { value: 'sunset', label: '日落' },
   { value: 'dark', label: '暗化' },
   { value: 'grayscale', label: '灰度' },

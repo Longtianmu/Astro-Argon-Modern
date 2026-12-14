@@ -17,6 +17,7 @@ const themePresets = document.querySelectorAll('#theme-presets button');
 const subtitle = $('#banner-subtitle');
 const extraSubtitles = $('#extra-subtitles');
 let gradients;
+let placeholders;
 let codeThemeOptions;
 let saved;
 let draft;
@@ -268,7 +269,7 @@ function showPreview() {
   $('.hero small').textContent = banner.subtitles[0] || '';
   $('.hero svg').toggleAttribute('hidden', !layout.showBannerWave);
   $('.mock-brand b').textContent = leftbar.title || site.title;
-  $('.mock-brand small').textContent = leftbar.subtitle === '--hitokoto--' ? '一言' : leftbar.subtitle;
+  $('.mock-brand small').textContent = leftbar.subtitle === placeholders.hitokoto ? '一言' : leftbar.subtitle;
   const name = leftbar.authorName.trim() || site.author.name;
   $('.mock-author i').textContent = Array.from(name)[0] || '';
   $('.mock-author b').textContent = name;
@@ -438,6 +439,11 @@ async function request(options) {
     showError(data.error, data.path);
     return;
   }
+  if (data.apiVersion !== 1 || !data.config?.posts || !data.codeThemeOptions?.length || !data.gradients ||
+      !data.placeholders?.bing || !data.placeholders.hitokoto || !data.articleIdPattern) {
+    showError('配置服务版本不匹配或缺少必要选项。请重启 npm run config 并刷新页面。');
+    return;
+  }
   saved = data.config;
   version = response.headers.get('etag');
   overrides = data.overrides;
@@ -501,17 +507,13 @@ function choices(container, name, options) {
 async function init() {
   const data = await request();
   if (!data) return;
-  if (!saved.posts?.excludeCategories || !saved.pages) return showError('请重启本机配置服务以载入新版文章设置。');
-  if (!saved.leftbar?.friendLinks || !saved.leftbar.tools || !data.codeThemeOptions?.some((t) => t.group === 'JetBrains')) {
-    return showError('请重启本机配置服务以载入新版菜单、侧栏与配色。');
-  }
+  placeholders = data.placeholders;
   codeThemeOptions = data.codeThemeOptions;
   gradients = data.gradients;
-  if (!gradients) return showError('请重启本机配置服务以载入新版横幅设置。');
   for (const radio of form.querySelectorAll('[name="banner.gradient"]')) {
     radio.nextElementSibling.style.background = gradients[radio.value];
   }
-  setupImages(() => ({ source: overrides.source ?? draft.contentSource, lang: draft.site.lang }));
+  setupImages(() => ({ source: overrides.source ?? draft.contentSource, lang: draft.site.lang }), placeholders.bing);
   window.addEventListener('argon:image-preview', applyAppearance);
   idPattern = new RegExp(data.articleIdPattern);
   choices($('#color-modes'), 'theme.defaultColorMode', data.colorModes);

@@ -24,7 +24,8 @@ import { siteConfig } from './src/config/index.ts';
 import { siteConfigSchema } from './src/config/schema.ts';
 import { devVarsFile, settingsFile } from './src/config/site-files.ts';
 import { renderSettings } from './src/content-sources/pipeline/render-settings.ts';
-import { bingPlaceholder, bingRoute } from './src/utils/bing.js';
+import { placeholders } from './src/config/placeholders.ts';
+import { bingRoute } from './src/utils/bing.js';
 import { footnoteBackLabel, t, themeI18n } from './src/utils/i18n.ts';
 import { codeThemes, highlight } from './src/content-sources/pipeline/highlight.ts';
 import { wrapTables } from './src/content-sources/pipeline/hast.ts';
@@ -91,7 +92,7 @@ export default defineConfig({
         injectScript('page-ssr', 'import "@/styles/components/wordpress.css";');
         addMiddleware({ order: 'pre', entrypoint: new URL('./src/content-sources/wordpress/unavailable.ts', import.meta.url) });
         const { coverImage, size, transparent } = siteConfig.banner;
-        if (coverImage === bingPlaceholder && size !== 'hide' && !transparent) {
+        if (coverImage === placeholders.bing && size !== 'hide' && !transparent) {
           injectRoute({ pattern: bingRoute, entrypoint: './src/endpoints/bing-banner.ts' });
         }
         injectRoute({

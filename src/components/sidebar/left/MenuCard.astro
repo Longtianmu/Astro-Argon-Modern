@@ -4,6 +4,7 @@
  */
 import { routeHref } from '@/utils/url';
 import siteConfig from '@/config';
+import { placeholders } from '@/config/placeholders';
 import type { MenuProps } from '@/components/navigation/menu';
 
 import { t, translateDefault } from '@/utils/i18n';
@@ -14,7 +15,7 @@ export type Props = MenuProps;
 
 const { menus, groupAction } = Astro.props;
 const { site, leftbar } = siteConfig;
-const hitokoto = leftbar.subtitle === '--hitokoto--';
+const hitokoto = leftbar.subtitle === placeholders.hitokoto;
 const searchPlaceholder = translateDefault(leftbar.searchPlaceholder, '搜索什么...');
 ---
 

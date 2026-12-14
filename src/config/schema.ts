@@ -4,7 +4,7 @@ import { codePalettes, legacyCodeThemes, legacyPalettes } from './code-theme-set
 import { articleIdPattern } from '../content-sources/article-id.ts';
 
 import { parseHttpUrl, siteHref, tryParseUrl } from '../utils/url.ts';
-import { bingPlaceholder } from '../utils/bing.js';
+import { placeholders } from './placeholders.ts';
 import { colorModes, fontOptions, layoutOptions, maxCardRadius, postListOptions, shadowOptions } from './preferences.ts';
 
 function validLocale(value: string) {
@@ -311,7 +311,7 @@ export const siteConfigSchema = z.strictObject({
     enableTyping: z.boolean(),
     height: z.number().int().min(200).max(800).optional(),
     // 在 siteHref 为相对路径添加斜杠之前识别横幅专用的每日一图。
-    coverImage: z.string().trim().pipe(z.literal(bingPlaceholder)).or(optionalImage),
+    coverImage: z.string().trim().pipe(z.literal(placeholders.bing)).or(optionalImage),
   }),
 
   navbar: z.strictObject({

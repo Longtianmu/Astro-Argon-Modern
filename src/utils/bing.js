@@ -1,6 +1,4 @@
 // @ts-check
-/** 只有横幅背景图使用此占位符。 */
-export const bingPlaceholder = '--bing--';
 export const bingRoute = '/_argon/bing.json';
 const wallpaper = 'https://bingwallpaper.microsoft.com/api/BWC/getHPImages';
 const archive = 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=';

@@ -2,9 +2,10 @@
 const approved = new Set();
 const fields = new Map();
 let bingPreview = '';
+let bingPlaceholder;
 
-function isBingBanner(key, value) {
-  return key === 'banner.coverImage' && value === '--bing--';
+function isBingBanner(key, value, marker = bingPlaceholder) {
+  return key === 'banner.coverImage' && value === marker;
 }
 
 function remoteUrl(value) {
@@ -17,10 +18,10 @@ function remoteUrl(value) {
   }
 }
 
-export function imagePreviewUrl(value = '', key = '') {
+export function imagePreviewUrl(value = '', key = '', marker = bingPlaceholder) {
   const path = value.trim();
   if (!path) return '';
-  if (isBingBanner(key, path)) return bingPreview;
+  if (isBingBanner(key, path, marker)) return bingPreview;
   if (/^data:image\//i.test(path)) return path;
   if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(path)) {
     const url = remoteUrl(path);
@@ -102,8 +103,9 @@ function createPicker() {
   };
 }
 
-export function setupImages(bingSettings) {
+export function setupImages(bingSettings, marker) {
   if (fields.size) return;
+  bingPlaceholder = marker;
   const pick = createPicker();
   for (const key of ['banner.coverImage', 'theme.dayBgImage', 'theme.nightBgImage', 'navbar.logo', 'site.author.avatar', 'posts.donation.qrCode']) {
     const input = document.querySelector('input[name="' + key + '"]');

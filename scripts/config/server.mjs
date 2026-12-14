@@ -11,6 +11,7 @@ import { articleIdPattern } from '../../src/content-sources/article-id.ts';
 import { siteConfigSchema } from '../../src/config/schema.ts';
 import { codeThemeOptions } from '../../src/config/code-theme-catalog.ts';
 import { codePalettes } from '../../src/config/code-theme-settings.ts';
+import { placeholders } from '../../src/config/placeholders.ts';
 import { gradients } from '../../src/config/gradients.ts';
 import { bingUrl, requestBingImage } from '../../src/utils/bing.js';
 import { devVarsFile, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
@@ -137,7 +138,7 @@ export function createConfigServer({
       const overrides = { source: source.success ? source.data : 'invalid', cacheTtl: Boolean(WP_CACHE_TTL) };
       function sendConfig(text, config) {
         res.setHeader('ETag', revision(text));
-        json(200, { config, overrides, codeThemeOptions, gradients, colorModes, layoutOptions, postListOptions, maxCardRadius, articleIdPattern: articleIdPattern.source });
+        json(200, { apiVersion: 1, config, overrides, placeholders, codeThemeOptions, gradients, colorModes, layoutOptions, postListOptions, maxCardRadius, articleIdPattern: articleIdPattern.source });
       }
       if (req.method === 'GET') {
         const { text } = readSiteFile(file);
