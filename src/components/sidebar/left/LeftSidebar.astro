@@ -1,5 +1,4 @@
 ---
-import { publicHtml } from '@/content-sources/pipeline/public-links';
 import siteConfig from '@/config';
 import type { MarkdownHeading } from 'astro';
 import type { SidebarData } from '@/content-sources';
@@ -10,9 +9,10 @@ import MenuCard from './MenuCard.astro';
 import OverviewTab from './OverviewTab.astro';
 import TaxonomyDialog from './TaxonomyDialog.astro';
 import TocTab from './TocTab.astro';
-import CategoryCard from '../right/CategoryCard.astro';
-import TagCloudCard from '../right/TagCloudCard.astro';
-import RecentPostsCard from '../right/RecentPostsCard.astro';
+import AnnouncementCard from '../widgets/AnnouncementCard.astro';
+import CategoryCard from '../widgets/CategoryCard.astro';
+import TagCloudCard from '../widgets/TagCloudCard.astro';
+import RecentPostsCard from '../widgets/RecentPostsCard.astro';
 
 export interface Props {
   data: SidebarData;
@@ -22,8 +22,6 @@ export interface Props {
 }
 
 const { data, tocHeadings = [] } = Astro.props;
-const { rightbar } = siteConfig;
-const { title, content } = rightbar.announcement;
 const hasToc = tocHeadings.length > 0;
 const tools = siteConfig.leftbar.tools.filter((tool) => data[tool].length > 0);
 const tabs = [
@@ -40,16 +38,7 @@ const tabs = [
   class="argon-leftbar argon-thin-scrollbar space-y-2.5"
   aria-label={t('左侧边栏')}
 >
-  {rightbar.showAnnouncement && rightbar.announcementPosition !== 'right' && (
-    <section id="leftbar_announcement" data-placement={rightbar.announcementPosition} class="argon-card">
-      <div class="leftbar-announcement-body">
-        <h3 class="text-[18px]">{title && title !== '站点公告' ? title : t('公告')}</h3>
-        {rightbar.announcement.html
-          ? <div class="pt-2 text-[15px] leading-[1.8] opacity-90" set:html={publicHtml(content)} />
-          : <p class="pt-2 text-[15px] leading-[1.8] whitespace-pre-line opacity-90">{content}</p>}
-      </div>
-    </section>
-  )}
+  <AnnouncementCard side="left" />
   <MenuCard menus={data.menus.leftbar} groupAction={Astro.props.groupAction} />
 
   <div id="leftbar_part2" class="argon-card argon-thin-scrollbar overflow-y-auto p-5 pb-[30px]">

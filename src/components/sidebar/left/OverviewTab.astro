@@ -96,7 +96,7 @@ const PostCount = leftbar.archiveUrl ? 'a' : 'span';
   }
   {leftbar.friendLinks.length > 0 && (
     <div class="site-friend-links mt-[25px] border-t border-dotted border-[var(--argon-border-strong)] pt-[15px]">
-      <div class="site-friend-links-title"><Icon name="fa fa-link" class="mr-1 size-4" />Links</div>
+      <div class="site-friend-links-title"><Icon name="fa fa-link" class="mr-1 size-4" />{t('友情链接')}</div>
       <ul class="mt-2 space-y-[3px] pt-[3px]">
         {leftbar.friendLinks.map((link) => (
           <li>

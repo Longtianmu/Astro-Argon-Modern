@@ -6,10 +6,10 @@ import siteConfig from '@/config';
 import type { SidebarData } from '@/content-sources';
 
 import { t } from '@/utils/i18n';
-import AnnouncementCard from './AnnouncementCard.astro';
-import CategoryCard from './CategoryCard.astro';
-import TagCloudCard from './TagCloudCard.astro';
-import RecentPostsCard from './RecentPostsCard.astro';
+import AnnouncementCard from '../widgets/AnnouncementCard.astro';
+import CategoryCard from '../widgets/CategoryCard.astro';
+import TagCloudCard from '../widgets/TagCloudCard.astro';
+import RecentPostsCard from '../widgets/RecentPostsCard.astro';
 
 export interface Props {
   /** 侧边栏所需的聚合数据 */
@@ -22,7 +22,7 @@ const { categories, tags, recentPosts } = data;
 ---
 
 <aside id="rightbar" class="argon-rightbar space-y-5" aria-label={t('右侧边栏')}>
-  {rightbar.showAnnouncement && rightbar.announcementPosition !== 'left' && <AnnouncementCard {...rightbar.announcement} />}
+  <AnnouncementCard side="right" />
 
   {rightbar.showCategories && categories.length > 0 && <CategoryCard categories={categories} />}
 
