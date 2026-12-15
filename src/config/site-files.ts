@@ -1,4 +1,4 @@
-/** Node 端读取配置，仅在本机配置文件不存在时回退到仓库默认值。 */
+/** Node 端文件入口。保留原文供配置服务检查并发修改。 */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,11 +15,11 @@ export function devVarsFile(root: string, environment?: string) {
   if (existsSync(file)) return file;
 }
 
-export function readSiteFile(file = settingsFile) {
+export function readSiteFile(file = settingsFile, fallback = defaultsFile) {
   try {
     return { path: file, text: readFileSync(file, 'utf8') };
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || file === defaultsFile) throw error;
-    return { path: defaultsFile, text: readFileSync(defaultsFile, 'utf8') };
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || file === fallback) throw error;
+    return { path: fallback, text: readFileSync(fallback, 'utf8') };
   }
 }

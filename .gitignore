@@ -26,9 +26,10 @@ pnpm-debug.log*
 *.pfx
 /secrets.json
 
-# The editor writes local settings and an atomic-save temporary file.
+# Personal settings, local backups and atomic-save temporary files.
 /site.local.json
 /src/config/site.settings.json
+/src/config/site.settings.json.bak
 /src/config/site.settings.json.*.tmp
 
 # Local reports may include absolute paths or references to private history.

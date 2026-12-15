@@ -178,7 +178,7 @@
     "size": "full",
     "showShapes": true,
     "typingInterval": 100,
-    "title": "Argon Blog",
+    "title": "",
     "subtitles": [],
     "enableTyping": false
   },
@@ -191,7 +191,6 @@
     "groupAction": "expand",
     "collapseSearch": true,
     "mode": "fixed",
-    "brandText": "Argon Blog",
     "enableSearch": true,
     "searchPlaceholder": "搜索什么...",
     "menus": [
@@ -237,8 +236,7 @@
     "announcement": {
       "html": false,
       "title": "站点公告",
-      "content": "Argon Blog – 记录与分享",
-      "icon": "ni ni-bell-55"
+      "content": "Argon Blog – 记录与分享"
     },
     "showCategories": true,
     "showTags": true,

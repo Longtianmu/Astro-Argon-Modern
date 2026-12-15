@@ -17,7 +17,7 @@ import { resolveSiteConfig, siteConfigPlugin } from './integrations/site-config.
 import { postChecks } from './integrations/check-posts.ts';
 import { bingInitScript, themeInitScript } from './integrations/theme-init.ts';
 import { siteConfig as fileConfig } from './src/config/index.ts';
-import { devVarsFile, projectRoot, settingsFile } from './src/config/site-files.ts';
+import { defaultsFile, devVarsFile, projectRoot, settingsFile } from './src/config/site-files.ts';
 import { codeThemes } from '#argon/code-themes';
 import { placeholders } from './src/config/placeholders.ts';
 import { bingRoute, wordpressMediaRoute } from './src/routes.ts';
@@ -56,6 +56,7 @@ export default defineConfig({
     hooks: {
       // 首次保存也要重新选择配置文件、内容源和适配器。
       'astro:config:setup': ({ addWatchFile, command, updateConfig }) => {
+        addWatchFile(defaultsFile);
         addWatchFile(settingsFile);
         if (command === 'dev') {
           for (const file of [...themeInit.watchFiles, ...bingInit.watchFiles]) addWatchFile(file);
