@@ -320,7 +320,10 @@ textarea:focus, select:focus, .radius-field:focus-within, .color-field:focus-wit
   border-color: #f5365c;
   box-shadow: 0 0 0 3px #f5365c1a;
 }
-#error { margin: 0 0 16px; padding: 15px 20px; color: #98263b; background: #ffebed; border-radius: var(--control-radius); overflow-wrap: anywhere; }
+#error, #config-warnings { margin: 0 0 16px; padding: 15px 20px; border-radius: var(--control-radius); overflow-wrap: anywhere; }
+#error { color: #98263b; background: #ffebed; }
+#config-warnings { color: #78400b; background: #fff5de; }
+#config-warnings ul { padding-inline-start: 1.4em; margin: 6px 0; }
 
 /* 开关和选项组 */
 .toggle {

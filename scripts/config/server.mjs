@@ -126,14 +126,14 @@ export function createConfigServer({
       const preview = req.method === 'POST' && (req.url === '/api/code-preview' || req.url === '/api/bing-preview');
       if (!preview && req.url !== '/api/config') return json(404, { error: '找不到页面。' });
       const env = readEnv();
-      function sendConfig(defaults, text, config, storage) {
+      function sendConfig(defaults, text, { config, storage, warnings = [] }) {
         res.setHeader('ETag', revision(defaults, text));
-        json(200, editorPayload(config, env, storage));
+        json(200, { ...editorPayload(config, env, storage), warnings });
       }
       if (req.method === 'GET') {
         const { defaults, text } = snapshot(file, baseFile);
         const checked = loadConfig(JSON.parse(text ?? '{}'), JSON.parse(defaults));
-        return checked.error ? json(422, checked) : sendConfig(defaults, text, checked.config, checked.storage);
+        return checked.error ? json(422, checked) : sendConfig(defaults, text, checked);
       }
       if (!preview && req.method !== 'PUT') return json(405, { error: '不支持该请求。' });
       if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
@@ -187,7 +187,7 @@ export function createConfigServer({
       const values = storage === 'overrides' ? configDiff(checked.config, siteConfigSchema.parse(base)) : checked.config;
       const next = JSON.stringify(values, null, 2) + '\n';
       if (next !== text) replaceFile(file, next);
-      sendConfig(defaults, next, checked.config, storage);
+      sendConfig(defaults, next, { config: checked.config, storage });
     } catch {
       json(500, { error: '无法读写配置，请检查 site.settings.json 的格式和文件权限。' });
     }

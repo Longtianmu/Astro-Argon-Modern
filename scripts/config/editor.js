@@ -18,6 +18,7 @@ const save = $('#save');
 const saveLabel = $('#save span');
 const discard = $('#discard');
 const storage = $('#config-storage');
+const warnings = $('#config-warnings');
 const preview = $('#preview');
 const themePresets = document.querySelectorAll('#theme-presets button');
 const subtitle = $('#banner-subtitle');
@@ -373,13 +374,16 @@ function updateVisibility(editing) {
   }
 }
 
-function hasChanges() {
-  return storage.value !== savedStorage || JSON.stringify(draft) !== JSON.stringify(saved);
+function updateActions() {
+  const changed = storage.value !== savedStorage || JSON.stringify(draft) !== JSON.stringify(saved);
+  discard.disabled = saving || !changed;
+  // 允许直接保存以清理旧配置，警告本身不算未保存的修改。
+  save.disabled = saving || (!changed && warnings.hidden);
 }
 
 function update(editing = null) {
   $('#error').hidden = true;
-  save.disabled = discard.disabled = saving || !hasChanges();
+  updateActions();
   clearTimeout(savedTimer);
   saveLabel.textContent = saving ? '保存中' : '保存配置';
 
@@ -430,7 +434,7 @@ discard.onclick = () => {
   }
 };
 window.addEventListener('beforeunload', (event) => {
-  if (!save.disabled || saving) {
+  if (!discard.disabled || saving) {
     event.preventDefault();
   }
 });
@@ -458,6 +462,13 @@ async function request(options) {
   }
   saved = data.config;
   savedStorage = data.storage;
+  const messages = data.warnings ?? [];
+  warnings.querySelector('ul').replaceChildren(...messages.map((message) => {
+    const item = document.createElement('li');
+    item.textContent = message;
+    return item;
+  }));
+  warnings.hidden = !messages.length;
   version = response.headers.get('etag');
   overrides = data.overrides;
   return data;
@@ -493,7 +504,7 @@ form.addEventListener('submit', async (event) => {
     showError('保存结果未知，请检查本机配置服务是否仍在运行。');
   } finally {
     saving = form.inert = false;
-    save.disabled = discard.disabled = !hasChanges();
+    updateActions();
     if (!save.disabled) saveLabel.textContent = '保存配置';
   }
 });

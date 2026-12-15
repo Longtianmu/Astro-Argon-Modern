@@ -9,7 +9,7 @@ import { runnerImport } from 'vite';
 
 import { createConfigServer } from '../../scripts/config/server.mjs';
 import { readingOptions } from '../../src/config/reading-options.ts';
-import { siteConfigSchema } from '../../src/config/schema.ts';
+import { siteConfigSchema, siteFileSchema } from '../../src/config/schema.ts';
 import { defaultsFile, readSiteFile } from '../../src/config/site-files.ts';
 import rawSiteConfig from '../../src/config/site.defaults.json' with { type: 'json' };
 import { appPassword, wordpressOrigin } from '../fixtures/config.mjs';
@@ -37,7 +37,7 @@ async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false, baseF
   assert.deepEqual(options, readingOptions);
   assert.equal(apiVersion, 1);
   assert.deepEqual(placeholders, { bing: '--bing--', hitokoto: '--hitokoto--' });
-  assert.deepEqual(config, siteConfigSchema.parse(initial));
+  assert.deepEqual(config, siteFileSchema.parse(initial));
   if (fresh) assert.equal(existsSync(file), false);
   else assert.equal(read(), JSON.stringify(initial));
   const save = (value, headers = {}) => fetch(url, {
@@ -258,16 +258,37 @@ test('保存后可重新读取配置，旧标签页不能覆盖新版本', async
   assert.deepEqual((await reopened.json()).config, next);
 });
 
-test('兼容旧测试面板和卡片动画开关，读取不改原文件，保存时移除旧字段', async (t) => {
+test('旧完整配置中的废弃字段不阻断站点和配置页，只有保存时才清理原文件', async (t) => {
   const initial = structuredClone(rawSiteConfig);
   initial.dev = { enableTestSwitcher: true };
   initial.posts.entryAnimation = true;
-  const { config, save, read } = await setup(t, { initial });
-  assert.equal('dev' in config, false);
-  assert.equal('entryAnimation' in config.posts, false);
+  initial.posts.readingSpeed.oldSpeed = 100;
+  initial.removed = { ignored: '旧数据' };
+  initial.theme.smoothScroll = 'pulse';
+  const { config, storage, file, save, read, url } = await setup(t, { initial });
+  assert.equal(storage, 'full');
+  assert.deepEqual(config, siteConfigSchema.parse(rawSiteConfig));
+  const { warnings } = await (await fetch(url)).json();
+  assert.equal(warnings.length, 5);
+  assert.ok(warnings.some((message) => message.includes('posts.readingSpeed.oldSpeed')));
+  assert.doesNotMatch(warnings.join(' '), /旧数据/);
+  const log = t.mock.method(console, 'warn', () => {});
+  const { module: blog } = await runnerImport('./src/config/index.ts', {
+    configFile: false, envDir: false, resolve: { alias: { '#argon/site-input': file } },
+  });
+  assert.deepEqual(blog.default, config);
+  assert.equal(log.mock.callCount(), 1);
+  const [message] = log.mock.calls[0].arguments;
+  assert.match(message, /配置警告.*site\.settings\.json/);
+  for (const warning of warnings) assert.ok(message.includes(warning));
+  assert.doesNotMatch(message, /旧数据/);
   assert.deepEqual(JSON.parse(read()), initial);
-  assert.equal((await save({ ...initial, dev: { ...initial.dev, typo: true } })).status, 422);
-  assert.equal((await save(initial)).status, 200);
+  assert.equal((await save({ ...config, removed: true })).status, 422);
+  assert.deepEqual(JSON.parse(read()), initial);
+  const updated = await save(config);
+  assert.equal(updated.status, 200);
+  assert.deepEqual((await updated.json()).warnings, []);
+  assert.deepEqual((await (await fetch(url)).json()).warnings, []);
   assert.deepEqual(JSON.parse(read()), config);
 });
 
@@ -340,7 +361,7 @@ test('拒绝嵌套字段错误和关闭 AMOLED 时的纯黑默认模式', async 
     [{ posts: { metaOrder: Array(6).fill('author') } }, 'posts.metaOrder'],
     [{ theme: { ...config.theme, nightStart: '24:00' } }, 'theme.nightStart'],
     [{ theme: { ...config.theme, nightEnd: config.theme.nightStart } }, 'theme.nightEnd'],
-    [{ posts: { entryAnimation: 1 } }, 'posts.entryAnimation'],
+    [{ posts: { entryAnimation: 1 } }, 'posts'],
     [{ posts: { argonCounting: true } }, 'posts'],
     [{ posts: { imageWheel: 'invalid' } }, 'posts.imageWheel'],
     [{ articleOverrides: { 'wp/1': { outdatedDays: -1 } } }, 'articleOverrides.wp/1.outdatedDays'],

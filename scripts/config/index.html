@@ -86,6 +86,11 @@
     <main>
       <noscript>请启用 JavaScript 使用配置页。</noscript>
       <p id="error" role="alert" hidden></p>
+      <div id="config-warnings" role="status" hidden>
+        <strong>配置警告</strong>
+        <ul></ul>
+        <p>保存时会清除未识别的字段。若字段名拼写有误，请先修正原文件并刷新。</p>
+      </div>
       <form id="settings" novalidate autocomplete="off" hidden>
         <section id="site">
           <div class="fields site-cards">
