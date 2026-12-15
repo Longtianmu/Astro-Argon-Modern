@@ -7,7 +7,7 @@ import rehypeRaw from 'rehype-raw';
 import { runnerImport } from 'vite';
 
 import siteConfig from '../src/config/index.ts';
-import { readArticleMetadata } from '../src/content-sources/pipeline/article-metadata.ts';
+import { readArticleMetadata, rehypeArticleMetadata } from '../src/content-sources/pipeline/article-metadata.ts';
 import { createRenderContext } from '../src/content-sources/pipeline/render-settings.ts';
 import { articleSummary } from '../src/content-sources/pipeline/summary.ts';
 import { siteTimeZone } from '../src/config/site.config.ts';
@@ -22,7 +22,7 @@ const render = createRenderContext(siteConfig);
 const markdown = await createMarkdownProcessor({
   smartypants: false,
   remarkPlugins: [shortcodes.remarkArgonShortcodes],
-  rehypePlugins: [rehypeRaw, () => rehypeArticle(render)],
+  rehypePlugins: [rehypeRaw, () => rehypeArticle(render), () => rehypeArticleMetadata(render)],
 });
 const nativeMarkdown = await createMarkdownProcessor({ smartypants: false, rehypePlugins: [rehypeRaw] });
 const dates = { publishedAt: new Date('2025-12-31T16:00:00Z') };

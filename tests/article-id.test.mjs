@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,8 +9,10 @@ import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { runnerImport } from 'vite';
 
 import { postChecks } from '../integrations/check-posts.ts';
+import { siteConfigSchema } from '../src/config/schema.ts';
 import { checkPosts } from '../src/node/check-posts.ts';
 import { formatPosts } from '../scripts/format-posts.ts';
+import { prepareDocs } from '../scripts/prepare-docs.mjs';
 import { testAliases } from './fixtures/config.mjs';
 
 function posts(t) {
@@ -22,6 +24,58 @@ function posts(t) {
 const markdown = (fields) => '---\ntitle: 文章\npublishedAt: 2026-01-01\n' + fields + '\n---\n正文';
 const read = (file) => readFileSync(file, 'utf8');
 const id = (file) => parseFrontmatter(read(file)).frontmatter.articleId;
+
+function docsFixture(t) {
+  const root = posts(t);
+  const source = join(root, 'content/posts');
+  const output = join(root, 'site.settings.json');
+  const env = { SITE_URL: 'https://example.invalid/docs', GITHUB_REPOSITORY: 'example/demo' };
+  const files = [
+    'docs-getting-started-and-config.md', 'docs-appearance-and-reading.md', 'docs-content-and-wordpress.md',
+    'docs-build-and-deploy.md', 'argon-shortcodes-guide.md',
+  ];
+  mkdirSync(source, { recursive: true });
+  for (const file of files) copyFileSync(new URL('../content/posts/' + file, import.meta.url), join(source, file));
+  return { root, source, output, env, files };
+}
+
+test('文档站从选中的原文读取永久 ID，快速开始、目录和侧栏都指向实际复制的文章', (t) => {
+  const { root, source, output, env, files } = docsFixture(t);
+  const first = join(source, files[0]);
+  writeFileSync(first, read(first).replace(id(first), 'md/new-first'));
+  prepareDocs(root, output, env);
+  const config = siteConfigSchema.parse(JSON.parse(read(output)));
+  const directory = join(root, config.markdown.postsDir);
+  checkPosts(directory);
+  const ids = files.map((file) => {
+    assert.equal(read(join(directory, file)), read(join(source, file)));
+    return id(join(directory, file));
+  });
+  assert.equal(config.navbar.menus[0].post, 'md/new-first');
+  assert.deepEqual(config.navbar.menus[1].children.map((item) => item.post), ids);
+  assert.deepEqual(config.leftbar.menus.slice(0, -1).map((item) => item.post), ids);
+});
+
+test('文档站拒绝失效目标和错误配置，校验前不复制文章、不覆盖本机设置', (t) => {
+  const { root, source, output, env, files } = docsFixture(t);
+  const first = join(source, files[0]);
+  const original = read(first);
+  for (const [fields, expected] of [
+    ['', /articleId/], ['articleId: bad', /articleId/],
+    ['articleId: ' + id(join(source, files[1])), /重复/],
+    ['articleId: md/private\ndraft: true', /公开文档/],
+  ]) {
+    writeFileSync(first, markdown(fields));
+    assert.throws(() => prepareDocs(root, output, env), expected);
+  }
+  writeFileSync(first, original);
+  assert.throws(() => prepareDocs(root, output, { ...env, SITE_URL: 'not-a-url' }), /url/);
+  assert.equal(existsSync(output), false);
+  writeFileSync(output, 'personal');
+  assert.throws(() => prepareDocs(root, output, env), /保留现有本机配置/);
+  assert.equal(read(output), 'personal');
+  assert.equal(existsSync(join(root, 'content/docs')), false);
+});
 
 test('Astro 同步和构建均只读，缺少 ID 立即中止，开发预览保持原文', (t) => {
   const root = posts(t);

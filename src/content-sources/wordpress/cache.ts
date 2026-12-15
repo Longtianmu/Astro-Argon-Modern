@@ -4,20 +4,21 @@ import { absoluteUrl } from '@/server/site-url';
 import { mediaProxy } from './proxy';
 import { getRuntime } from './runtime';
 
-type CacheKey = 'metadata' | 'search' | `texts/${string}` | `body/${string}`;
+type CacheKey = 'metadata' | 'search/posts' | 'search/pages' | `texts/${string}` | `body/${string}`;
 
 function cacheKey(name: CacheKey) {
   const { origin, indexTtl, reuseBodies } = getRuntime();
   const key = absoluteUrl('/__argon/wordpress/v12/' + name);
   key.searchParams.set('source', origin.origin);
   key.searchParams.set('zone', siteConfig.site.timeZone);
-  // 空标题和短代码的缺省文案已写入目录或检索文本，切换语言后需重新提取。
-  if (!name.startsWith('body/')) key.searchParams.set('lang', siteConfig.site.lang);
+  const postBody = name.startsWith('body/') && name.includes('/post/');
+  // 只有独立页缓存不含本地生成的文案。
+  if (!name.startsWith('body/') || postBody) key.searchParams.set('lang', siteConfig.site.lang);
   key.searchParams.set('ttl', String(indexTtl));
   key.searchParams.set('mode', reuseBodies ? 'window' : 'strict');
-  if (name === 'search' || name.startsWith('texts/')) {
+  if (postBody || name.startsWith('search/') || name.startsWith('texts/')) {
     const { han, words, lines } = siteConfig.posts.readingSpeed;
-    // 统一阅读统计与公式清洗规则已更新，只刷新提取出的文本和统计。
+    // 正文槽位现在也可能包含预览。与搜索共用提取规则，并隔离旧的纯 HTML 缓存。
     key.searchParams.set('metrics', '3');
     key.searchParams.set('reading', [han, words, lines].join('-'));
     key.searchParams.set('excerpt', siteConfig.posts.excerptLength + '-' + siteConfig.posts.excerptShortcodes);
@@ -41,10 +42,11 @@ export async function readCache<T>(name: CacheKey, expiresAt = Infinity): Promis
     const cache = await caches.open('argon-wordpress');
     const response = await cache.match(cacheKey(name));
     if (!response) return;
-    const data = JSON.parse(await response.text(), (key, value) => {
+    // 只有路由目录要还原 Date，避免在大份检索文本上逐个字段运行 reviver。
+    const data = name === 'metadata' ? JSON.parse(await response.text(), (key, value) => {
       if ((key === 'publishedAt' || key === 'updatedAt') && typeof value === 'string') return new Date(value);
       return value;
-    });
+    }) : await response.json();
     if (Date.now() < expiresAt) return data;
   } catch (error) {
     console.warn('读取 WordPress 缓存失败', error);

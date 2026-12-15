@@ -1,10 +1,9 @@
 /** 首帧、站内换页和恢复时共用同一偏好快照。此入口由构建集成内联，不发起请求。 */
-import { previewKeys, SESSION_KEYS, STORAGE_KEYS } from './core/preference-keys';
+import { SESSION_KEYS, STORAGE_KEYS } from './core/preference-keys';
 import { hexToRgb } from '../utils/color.js';
 import type { ThemeDefaults } from '../config/theme-defaults.ts';
-import { resolvePreferences, type PreferenceInput } from './core/preferences';
+import { resolvePreferences } from './core/preferences';
 import { readLocalStorage } from './core/storage';
-import { readPreview } from './core/test-overrides';
 
 function initialize(cfg: ThemeDefaults) {
   const theme: NonNullable<Window['__argonTheme']> = window.__argonTheme ??= {};
@@ -17,7 +16,7 @@ function initialize(cfg: ThemeDefaults) {
         if (value === 'dark' || value === 'light') manual = value;
       } catch { /* 仅使用内存 */ }
     }
-    const input: PreferenceInput = {
+    return resolvePreferences(cfg, {
       manual, prefersDark: Boolean(system?.matches), clock: new Date().toTimeString().slice(0, 5),
       saved: {
         colorMode: readLocalStorage(STORAGE_KEYS.colorMode),
@@ -29,22 +28,16 @@ function initialize(cfg: ThemeDefaults) {
         floatingSide: cfg.showSideButton ? readLocalStorage(STORAGE_KEYS.floatingSide) : null,
         primaryColor: cfg.allowUserColorPicker ? readLocalStorage(STORAGE_KEYS.primaryColor) : null,
       },
-    };
-    if (import.meta.env.DEV_SERVER && cfg.enableTestSwitcher) input.overrides = readPreview();
-    return resolvePreferences(cfg, input);
+    });
   }
 
   function apply(doc = document) {
     const root = doc.documentElement;
     const state = theme.state = read();
-    root.dataset.layout = state.layoutMode;
-    root.dataset.postColumns = state.postColumns;
-    root.dataset.hideWave = String(state.hideWave);
     root.dataset.colorMode = state.colorMode;
     root.dataset.floatingSide = state.floatingSide;
     root.dataset.amoledPref = String(state.amoledPref);
     root.dataset.argonFilter = state.filter;
-    root.classList.toggle('frosted', state.frostedGlass);
     root.classList.toggle('darkmode', state.isDark);
     root.classList.toggle('amoled-dark', state.isDark && state.amoledPref);
     root.classList.toggle('use-serif', state.font === 'serif');
@@ -80,7 +73,6 @@ function initialize(cfg: ThemeDefaults) {
   document.addEventListener('visibilitychange', watchClock);
   watchClock();
   const keys = new Set<string>(Object.values(STORAGE_KEYS));
-  if (import.meta.env.DEV_SERVER && cfg.enableTestSwitcher) keys.add(previewKeys.primaryColor);
   window.addEventListener('storage', ({ key }) => {
     if (key === null || keys.has(key)) apply();
   });

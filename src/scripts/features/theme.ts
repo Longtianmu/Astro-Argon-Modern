@@ -3,15 +3,14 @@ import type Pickr from '@simonwep/pickr';
 
 import { t } from '../../utils/i18n.ts';
 import { preferenceIds } from '@/components/ui/ids';
-import { previewKeys, SESSION_KEYS, STORAGE_KEYS } from '../core/preference-keys';
+import { SESSION_KEYS, STORAGE_KEYS } from '../core/preference-keys';
 import type { EffectivePreferences } from '../core/preferences';
 import { hexToRgb } from '@/utils/color';
 import { byId, markElementBound, queryAll, setButtonActive } from '../core/dom';
 import { removeLocalStorage, writeLocalStorage } from '../core/storage';
-import { clearTestOverrideKeys } from '../core/test-overrides';
 
-export function applyPreferences(doc: Document = document): void {
-  window.__argonTheme?.apply?.(doc);
+function applyPreferences(): void {
+  window.__argonTheme?.apply?.();
 }
 
 let colorPicker: Pickr | undefined;
@@ -26,7 +25,6 @@ function syncPickerColor(color = window.__argonTheme?.state?.primaryColor): void
 function setPrimaryColor(color?: string): void {
   if (color) writeLocalStorage(STORAGE_KEYS.primaryColor, color);
   else removeLocalStorage(STORAGE_KEYS.primaryColor);
-  if (import.meta.env.DEV_SERVER) removeLocalStorage(previewKeys.primaryColor);
   applyPreferences();
 }
 
@@ -163,7 +161,6 @@ export function syncSettingsPopupUI(state: EffectivePreferences): void {
 }
 
 function setManualMode(mode: 'dark' | 'light' | null) {
-  if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('colorMode');
   // 受限存储环境仍在当前文档内生效。
   (window.__argonTheme ??= {}).manualMode = mode;
   try {
@@ -241,7 +238,6 @@ export function initSettingsPopup(): void {
     nightMode.addEventListener('change', () => {
       if (nightMode.value === 'amoled') {
         // 原版允许在日间预选夜间背景。只切换这项偏好，随后恢复当前模式的选中状态。
-        if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('colorMode');
         writeLocalStorage(STORAGE_KEYS.amoledDark, String(!window.__argonTheme?.state?.amoledPref));
       } else if (nightMode.value === 'manual') {
         setManualMode(window.__argonTheme?.state?.isDark ? 'dark' : 'light');
@@ -260,7 +256,6 @@ export function initSettingsPopup(): void {
   }
   if (markElementBound(radius)) {
     radius.addEventListener('input', () => {
-      if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('cardRadius');
       writeLocalStorage(STORAGE_KEYS.cardRadius, radius.value);
       applyPreferences();
     });
@@ -298,7 +293,6 @@ export function handleSettingsClick(target: HTMLElement): boolean {
   }
 
   if (target.closest('#argon-radius-reset')) {
-    if (import.meta.env.DEV_SERVER) clearTestOverrideKeys('cardRadius');
     removeLocalStorage(STORAGE_KEYS.cardRadius);
     applyPreferences();
     return true;
@@ -312,7 +306,6 @@ export function handleSettingsClick(target: HTMLElement): boolean {
   for (const [attr, key] of bindings) {
     const value = target.closest(`[${attr}]`)?.getAttribute(attr);
     if (value) {
-      if (import.meta.env.DEV_SERVER) clearTestOverrideKeys(key);
       writeLocalStorage(STORAGE_KEYS[key], value);
       applyPreferences();
       return true;

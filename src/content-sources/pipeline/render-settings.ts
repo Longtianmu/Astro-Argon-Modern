@@ -18,6 +18,9 @@ export function renderSettings({ site, posts }: SiteConfig) {
     lazyImages: posts.lazyImages,
     referenceTitle: posts.referenceTitle,
     autoCover: posts.autoCover,
+    readingSpeed: posts.readingSpeed,
+    excerptShortcodes: posts.excerptShortcodes,
+    excerptLength: posts.excerptLength,
   };
 }
 

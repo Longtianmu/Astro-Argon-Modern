@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import test from 'node:test';
@@ -12,6 +13,7 @@ import { resolveContentSource } from '../src/config/content-source.ts';
 import { devVarsFile } from '../src/config/site-files.ts';
 import { editorPayload } from '../scripts/config/config-data.mjs';
 import { appPassword, mediaSecret, wordpressOrigin } from './fixtures/config.mjs';
+import { testEnvironment } from './fixtures/vite.mjs';
 
 function temporaryDirectory(t) {
   const root = mkdtempSync(join(tmpdir(), 'argon-test-'));
@@ -46,6 +48,30 @@ test('开发绑定只查指定项目目录，优先使用命名环境文件', (t
   writeFileSync(named, '');
   assert.equal(devVarsFile(root, 'test'), named);
   assert.equal(devVarsFile(root), common);
+});
+
+test('配置加载结束、Vite 环境关闭后，构建钩子才通过 Node 请求诊断器', async (t) => {
+  const root = temporaryDirectory(t);
+  const environment = await testEnvironment();
+  const requested = new Error('请求 @astrojs/check');
+  const guard = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === '@astrojs/check') throw requested;
+      return next(specifier, context);
+    },
+  });
+  t.after(() => guard.deregister());
+  let hooks;
+  try {
+    await environment.init();
+    const integration = await environment.runner.import('./integrations/build-output.ts');
+    hooks = integration.buildOutputIntegration().hooks;
+  } finally {
+    await environment.close();
+  }
+  const config = { root: pathToFileURL(root + sep), publicDir: pathToFileURL(join(root, 'public') + sep) };
+  hooks['astro:config:done']({ config });
+  await assert.rejects(hooks['astro:build:start'](), (error) => error === requested);
 });
 
 test('静态和 Worker 构建在打包前阻断类型错误，普通检查不会触发构建', async (t) => {

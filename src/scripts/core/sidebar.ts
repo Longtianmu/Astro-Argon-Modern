@@ -6,7 +6,7 @@ import { byId } from './dom';
 export const desktopQuery = `(min-width: ${layoutBreakpoints.desktop}px)`;
 
 export function isDrawerModeActive(): boolean {
-  return !window.matchMedia(desktopQuery).matches || window.__argonTheme?.state?.layoutMode === 'single';
+  return !window.matchMedia(desktopQuery).matches || document.documentElement.dataset.layout === 'single';
 }
 
 export function isDrawerOpen(): boolean {

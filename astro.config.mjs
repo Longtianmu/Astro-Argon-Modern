@@ -6,7 +6,6 @@
 import { parseArgs } from 'node:util';
 import { basename } from 'node:path';
 
-import { check as checkTypes } from '@astrojs/check';
 import cloudflare from '@astrojs/cloudflare';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
@@ -35,7 +34,7 @@ const siteConfig = resolveSiteConfig(fileConfig, env);
 // 唯一的公开地址同时决定域名与部署目录，GitHub Pages 可直接传入完整 base_url。
 const publicUrl = new URL(siteConfig.site.url);
 const wordpress = siteConfig.contentSource === 'wordpress';
-const themeInit = await themeInitScript(cliCommand === 'dev');
+const themeInit = await themeInitScript();
 const bingEnabled = bannerImage(siteConfig.banner).image === placeholders.bing;
 const bingInit = bingEnabled ? await bingInitScript() : { code: '', watchFiles: [] };
 
@@ -61,7 +60,7 @@ export default defineConfig({
         if (command === 'dev') {
           for (const file of [...themeInit.watchFiles, ...bingInit.watchFiles]) addWatchFile(file);
         }
-        // 草稿和测试面板仅供开发服务器使用，构建时不受外部 NODE_ENV 影响。
+        // 草稿仅供开发服务器使用，构建时不受外部 NODE_ENV 影响。
         updateConfig({ vite: { define: { 'import.meta.env.DEV_SERVER': command === 'dev' } } });
       },
     },
@@ -89,7 +88,7 @@ export default defineConfig({
         });
       },
     },
-  }, buildOutputIntegration(checkTypes)],
+  }, buildOutputIntegration()],
   markdown: await markdownConfig(siteConfig, codeThemes),
   vite: {
     build: {

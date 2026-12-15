@@ -76,7 +76,6 @@
     "autoCover": false,
     "coverPosition": "card",
     "cardStyle": "overlay",
-    "entryAnimation": false,
     "excerptLength": 175,
     "excerptShortcodes": "text",
     "showPublished": true,
@@ -249,8 +248,5 @@
     "text": "",
     "customHtml": "",
     "hideThemeAuthor": false
-  },
-  "dev": {
-    "enableTestSwitcher": true
   }
 }

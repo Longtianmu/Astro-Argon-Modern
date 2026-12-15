@@ -1,5 +1,6 @@
 /** 仅缓存并复用本轮公开目录中的文章正文，避免将缓存版本暴露给路由、模板或客户端。 */
 import siteConfig from '@/config';
+import type { parsePreview } from './text';
 import type { FeaturedImage } from './media';
 import type { ContentIndex, ContentRoutes } from '../types';
 import { invalidateMetadata, readCache, writeCache } from './cache';
@@ -17,6 +18,8 @@ type Item = {
   sourceUrl?: string;
   [publication]?: { snapshot: Snapshot; kind: Kind; id: string | number; modified: number; sourceUrl?: string };
 };
+type Preview = ReturnType<typeof parsePreview>;
+type CachedBody = { html: string; preview?: Preview };
 type Body = { id: number; link: string; modified_gmt: string; content: { protected: boolean; rendered?: string } };
 export type WordPressContent = Body & {
   title: { rendered: string };
@@ -50,42 +53,61 @@ function matchesIndex(item: Item, body: Body) {
   return item.sourceUrl === body.link && item.updatedAt?.getTime() === Date.parse(body.modified_gmt + 'Z');
 }
 
-/** 只查询未命中的公开正文，不把撤稿、设密或版本不一致的结果写入旧目录。 */
-export async function loadBodies(posts: Item[]) {
-  const slots = posts.slice(0, maxCachedBodies).map((post) => bodySlot('post', post));
-  const hits = await Promise.all(slots.map((slot) => slot && readCache<string>(slot.key, slot.expiresAt)));
-  const bodies = new Map<string, string>();
+export function loadBodies<T extends Item>(posts: T[], preview?: (html: string, post: T) => Preview) {
+  return readBodies('posts', posts, (_, body) => body, preview);
+}
+
+/** 逐批核对公开状态与版本。检索只保留提取结果，列表和详情保留原文。 */
+export async function readBodies<T extends Item, R>(
+  resource: 'posts' | 'pages',
+  posts: T[],
+  select: (post: T, body: CachedBody) => R,
+  preview?: (html: string, post: T) => Preview,
+) {
+  // 独立页详情缓存包含标题和特色图等完整字段，检索不能用正文片段覆盖它。
+  const slots = resource === 'posts' ? posts.slice(0, maxCachedBodies).map((post) => bodySlot('post', post)) : [];
+  const hits = await Promise.all(slots.map((slot) => slot && readCache<CachedBody>(slot.key, slot.expiresAt)));
+  const bodies = new Map<string, R>();
+  const writes: Promise<void>[] = [];
+
+  // 详情或搜索先命中时，首次列表访问才补齐预览。正文与预览共用一次写入和原截止时间。
+  function accept(post: T, body: CachedBody, hit: boolean) {
+    if (!hit || (preview && !body.preview)) {
+      const slot = bodySlot('post', post);
+      if (slot && slots.some((candidate) => candidate?.key === slot.key)) {
+        if (preview) body.preview = preview(body.html, post);
+        writes.push(writeCache(slot.key, body, slot.expiresAt));
+      }
+    }
+    bodies.set(String(post.id), select(post, body));
+  }
+
   for (const [i, hit] of hits.entries()) {
-    if (hit !== undefined) bodies.set(String(posts[i].id), hit);
+    if (hit) accept(posts[i], hit, true);
   }
   const missing = posts.filter((post) => !bodies.has(String(post.id)));
 
-  async function fetchBatch(batch: Item[]) {
+  async function fetchBatch(batch: T[]) {
     const requested = new Map(batch.map((post) => [String(post.id), post]));
-    const { items } = await requestPublished<Body>('posts', {
+    const { items } = await requestPublished<Body>(resource, {
       include: [...requested.keys()].join(','),
       per_page: String(requested.size),
       _fields: 'id,link,modified_gmt,content',
     });
-    const writes: Promise<void>[] = [];
     for (const body of items) {
       const { content } = body;
       const key = String(body.id);
       const item = requested.get(key);
       if (!item || content.protected !== false || typeof content.rendered !== 'string') continue;
       if (!matchesIndex(item, body)) continue;
-      bodies.set(key, content.rendered);
-      const slot = bodySlot('post', item);
-      if (slot && slots.some((candidate) => candidate?.key === slot.key)) {
-        writes.push(writeCache(slot.key, content.rendered, slot.expiresAt));
-      }
+      accept(item, { html: content.rendered }, false);
     }
-    await Promise.all(writes);
   }
 
   for (let start = 0; start < missing.length; start += pageSize) {
     await fetchBatch(missing.slice(start, start + pageSize));
   }
+  await Promise.all(writes);
   // 等待缺项时可能已超过截止时间，只重新校验此前命中的文章，撤稿文章不能沿用旧缓存。
   const expired = posts.slice(0, hits.length).filter((_, i) =>
     hits[i] !== undefined && slots[i]!.expiresAt <= Date.now());

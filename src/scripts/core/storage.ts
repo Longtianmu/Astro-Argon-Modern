@@ -40,11 +40,3 @@ export function writeSessionStorage<T>(key: string, value: T): void {
     // 存储受限时静默忽略
   }
 }
-
-export function removeSessionStorage(key: string): void {
-  try {
-    sessionStorage.removeItem(key);
-  } catch {
-    // 存储受限时静默忽略
-  }
-}

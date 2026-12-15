@@ -10,8 +10,3 @@ export const preferenceIds = {
   settings: 'fabtn_blog_settings_popup',
   settingsToggle: 'fabtn_toggle_blog_settings_popup',
 } as const;
-
-export const previewIds = {
-  panel: 'argon-test-switcher-panel',
-  toggle: 'argon-test-switcher-btn',
-} as const;

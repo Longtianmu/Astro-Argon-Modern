@@ -4,10 +4,6 @@ import siteConfig from '@/config';
 import type { ThemeDefaults } from '@/config/theme-defaults';
 
 const runtimeConfig = {
-  layoutMode: siteConfig.layout.mode,
-  postColumns: `${siteConfig.layout.postListColumns}`,
-  showBannerWave: siteConfig.layout.showBannerWave,
-  frostedGlass: siteConfig.theme.frostedGlass,
   cardRadius: siteConfig.theme.cardRadius,
   primaryColor: siteConfig.theme.primaryColor,
   defaultColorMode: siteConfig.theme.defaultColorMode,
@@ -19,7 +15,6 @@ const runtimeConfig = {
   enableAmoledDark: siteConfig.theme.enableAmoledDark,
   defaultAmoled: siteConfig.theme.defaultAmoled,
   allowUserColorPicker: siteConfig.theme.allowUserColorPicker,
-  enableTestSwitcher: import.meta.env.DEV_SERVER ? siteConfig.dev.enableTestSwitcher : undefined,
 } satisfies ThemeDefaults;
 ---
 

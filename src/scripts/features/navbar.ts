@@ -53,7 +53,7 @@ export function initNavbarBreakpointWatcher(): void {
   mq.addEventListener('change', (event) => {
     if (!event.matches) return;
     setMobileMenuOpen(false);
-    if (window.__argonTheme?.state?.layoutMode !== 'single') setDrawerOpen(false);
+    if (document.documentElement.dataset.layout !== 'single') setDrawerOpen(false);
   });
 }
 

@@ -97,7 +97,7 @@ WP_ORIGIN=https://example.invalid
 | --- | --- | --- |
 | `WP_ORIGIN` | 是 | 仅协议、域名与可选端口，不带子目录或 `/wp-json`。公网使用 HTTPS；HTTP 仅限本机回环地址或绑定 `VPC_SERVICE` 的私网源站 |
 | `WP_CACHE_TTL` | 否 | Worker 数据缓存上限（非负整数秒），默认沿用 `wordpress.cacheTtl`（初始 `60`），`0` 关闭缓存 |
-| `WP_PUBLIC_WINDOW` | 否 | 默认 `0`（每次请求正文或搜索均向源站核对公开状态）。与 `WP_CACHE_TTL` 同为正值时，按较短时长复用正文 |
+| `WP_PUBLIC_WINDOW` | 否 | 默认 `0`（每次请求正文或搜索均向源站核对公开状态）。与 `WP_CACHE_TTL` 同为正值时，按较短时长复用正文及列表摘要、阅读统计和首图，命中缓存不续期 |
 | `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` | 否 | 源站启用 Cloudflare Access 时成对填写 |
 | `WP_USER` / `WP_APP_PASSWORD` | 否 | 默认匿名读取；REST 要求认证时填写用户名与应用密码（`WP_USER` 优先于旧名 `WP_USERNAME`；仅 `WP_USER` 非空且未设 `WP_APP_PASSWORD` 时回退 `WP_PASSWORD`） |
 | `WP_MEDIA_SECRET` | 视配置而定 | 未提供完整 Access 凭据时，`proxy` 模式或私网绑定下的 `auto` 模式需配置此签名密钥 |

@@ -140,6 +140,7 @@ function mockWordPress(t) {
   const posts = [entry(1), entry(2), entry(3)];
   const pages = [entry(11), entry(12)];
   const requests = [];
+  const fullBodies = [];
   const failures = new Set();
   const delays = new Map();
   t.mock.method(globalThis, 'fetch', async (url, init) => {
@@ -161,6 +162,7 @@ function mockWordPress(t) {
     delays.get(label)?.();
     if (failures.has(resource)) return new Response(null, { status: 503 });
     const fields = query.get('_fields').split(',');
+    if (fields.includes('content')) fullBodies.push(label);
     const embeds = query.get('_embed')?.split(',') ?? [];
     if (resource === 'posts' && fields.includes('excerpt')) assert.equal(query.get('excerpt_length'), '0');
     const selected = (resource === 'posts' ? posts : pages).filter((item) =>
@@ -175,7 +177,7 @@ function mockWordPress(t) {
       return result;
     }), { headers: { 'X-WP-Total': String(selected.length), 'X-WP-TotalPages': '1' } });
   });
-  return { posts, pages, requests, failures, delays };
+  return { posts, pages, requests, fullBodies, failures, delays };
 }
 
 function scenario(name, run, publicWindow = 30, ttl = 60, base = '/') {
@@ -187,7 +189,7 @@ function scenario(name, run, publicWindow = 30, ttl = 60, base = '/') {
     const source = mockWordPress(t);
     const env = { ...testBindings, WP_PUBLIC_WINDOW: String(publicWindow), WP_CACHE_TTL: String(ttl) };
 
-    await withWordPress({ base, env }, (wp, config, routes) => run(wp, { ...source, advance, config, routes, t }));
+    await withWordPress({ base, env }, (wp, config, routes, load) => run(wp, { ...source, advance, config, routes, load, t }));
   });
 }
 
@@ -532,6 +534,65 @@ scenario('列表批量读取当前页正文，后续详情和列表共享已取�
   assert.deepEqual(requests, ['posts:3']);
 });
 
+scenario('预览首次随正文写入，命中后跳过解析，封面按本次选项决定', async (wp, state) => {
+  const { posts, config, load, requests } = state;
+  const { loadBodies } = await load('content-sources/wordpress/bodies');
+  posts[0].content.rendered = '<p>导言[hidden]答案[/hidden]</p><img src="/first.jpg">';
+  config.articleOverrides['wp/1'] = { autoCover: false };
+  const index = await wp.loadIndex();
+  const [post] = index.posts;
+  requests.length = 0;
+  const [card] = await wp.loadPreviews([post]);
+  assert.equal(card.cover, undefined);
+  assert.equal(card.excerpt, '导言');
+  const { bodies } = await loadBodies([post], () => assert.fail('已缓存的预览不得再次解析'));
+  assert.deepEqual(bodies.get(post.id), {
+    html: posts[0].content.rendered,
+    preview: { excerpt: '导言', metrics: card.metrics, firstImage: '/first.jpg' },
+  });
+  config.articleOverrides['wp/1'] = { autoCover: true };
+  const [warm] = await wp.loadPreviews([post]);
+  assert.match(warm.cover, /\/first\.jpg$/);
+  assert.deepEqual(warm.metrics, card.metrics);
+  assert.equal('firstImage' in warm, false);
+  assert.match((await wp.renderPost(post, index)).html, /导言/);
+  assert.deepEqual(requests, ['posts:1']);
+});
+
+scenario('详情先缓存正文，列表按需补齐预览但不延长公开窗口', async (wp, state) => {
+  const { posts, load, advance, requests } = state;
+  const { loadBodies } = await load('content-sources/wordpress/bodies');
+  const index = await wp.loadIndex();
+  const [post] = index.posts;
+  await wp.renderPost(post, index);
+  requests.length = 0;
+  advance(29);
+  assert.equal((await wp.loadPreviews([post]))[0].excerpt, '正文 1');
+  await loadBodies([post], () => assert.fail('补齐预览后应复用'));
+  assert.deepEqual(requests, []);
+  advance(1);
+  posts[0].content.protected = true;
+  assert.deepEqual(await wp.loadPreviews([post]), []);
+  assert.deepEqual(requests, ['posts:1']);
+});
+
+scenario('摘要规则、阅读速度和语言变化后不复用旧预览', async (wp, { config, posts, requests }) => {
+  posts[0].content.rendered = '<p>测试正文</p>';
+  const [post] = (await wp.loadIndex()).posts;
+  const read = async () => (await wp.loadPreviews([post]))[0];
+  const first = await read();
+  assert.equal(first.excerpt, '测试正文');
+  config.posts.excerptLength = 2;
+  assert.equal((await read()).excerpt, '测试…');
+  config.posts.readingSpeed.han *= 2;
+  assert.equal((await read()).metrics.readingMinutes, first.metrics.readingMinutes / 2);
+  requests.length = 0;
+  config.site.lang = 'en';
+  await read();
+  await read();
+  assert.deepEqual(requests, ['posts:1']);
+});
+
 scenario('目录浅拷贝复用当版正文，改动来源或跨过截止时间后重新核验', async (wp, { requests, advance, posts }) => {
   const index = await wp.loadIndex();
   const original = index.posts[0];
@@ -621,6 +682,20 @@ scenario('部分命中时等待缺项越过截止时间，重新核验已命中�
   assert.deepEqual(cards.map((item) => item.id), ['2', '3']);
 });
 
+scenario('每批只缓存前十篇，超出预算的预览仍能生成摘要和首图', async (wp, { posts, requests, config }) => {
+  for (let id = 4; id <= 12; id++) posts.push(entry(id));
+  config.posts.autoCover = true;
+  posts[10].content.rendered = '<p>第十一篇</p><img src="/eleven.jpg">';
+  const index = await wp.loadIndex();
+  const first = await wp.loadPreviews(index.posts);
+  requests.length = 0;
+  const next = await wp.loadPreviews(index.posts);
+  assert.deepEqual(next, first);
+  assert.equal(next[10].excerpt, '第十一篇');
+  assert.match(next[10].cover, /\/eleven\.jpg$/);
+  assert.deepEqual(requests, ['posts:11,12']);
+});
+
 scenario('超出逐篇缓存预算的文章也要核对版本，避免检索正文匹配旧地址', async (wp, { posts, requests }) => {
   for (let id = 4; id <= 12; id++) posts.push(entry(id));
   await wp.loadIndex();
@@ -680,6 +755,42 @@ scenario('严格搜索重新使用源站当前摘要，过滤器更新不依赖�
   assert.equal((await wp.renderPost(index.posts[0], index)).excerpt, '新简介');
   posts[0].excerpt.rendered = '导言谜底';
   assert.equal((await wp.loadSearchPosts())[0].excerpt, '导言');
+}, 0);
+
+scenario('检索按公开版本复用文章与独立页文字，重新读取展示字段，只补取变动正文', async (_, state) => {
+  const { pages, requests, fullBodies, routes, config } = state;
+  pages[0].content.rendered = '<p>首页[hidden]答案[/hidden]</p><img src="/home.jpg">';
+  const first = await searchIndex(routes);
+  assert.deepEqual(fullBodies.splice(0).sort(), ['pages', 'posts']);
+  assert.equal(first[3].plainText, '首页');
+  requests.length = 0;
+  config.pages.showCover = config.posts.autoCover = true;
+  pages[0].title.rendered = '新标题';
+  const warm = await searchIndex(routes);
+  assert.deepEqual(requests.splice(0).sort(), ['pages', 'posts']);
+  assert.deepEqual(fullBodies, []);
+  assert.equal(warm[3].title, '新标题');
+  assert.match(warm[3].cover, /\/home\.jpg$/);
+  pages[0].modified_gmt = '2026-01-01T12:01:00';
+  pages[0].content.rendered = '<p>新正文</p>';
+  pages[1].content.protected = true;
+  const changed = await searchIndex(routes);
+  assert.deepEqual(changed.filter(({ type }) => type === 'page').map(({ plainText }) => plainText), ['新正文']);
+  assert.deepEqual(fullBodies.splice(0), ['pages:11']);
+  pages[0].status = 'draft';
+  assert.equal((await searchIndex(routes)).length, 3);
+  assert.deepEqual(fullBodies, []);
+}, 0);
+
+scenario('复核独立页与批量补取之间设密时重试公开集合，不暴露旧检索文字', async (wp, state) => {
+  const { pages, requests, delays } = state;
+  await wp.loadSearchPages();
+  requests.length = 0;
+  pages[1].excerpt.rendered = '插件更新的摘要';
+  delays.set('pages:12', () => { pages[1].content.protected = true; });
+  const result = await wp.loadSearchPages();
+  assert.deepEqual(requests, ['pages', 'pages:12', 'pages']);
+  assert.deepEqual(result.map(({ plainText }) => plainText), ['正文 11']);
 }, 0);
 
 scenario('独立页与文章共用作者、标题和摘要，搜索只展示公开页面并识别静态首页', async (wp, { posts, pages }) => {

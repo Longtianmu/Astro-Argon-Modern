@@ -331,9 +331,6 @@ function updateVisibility(editing) {
   }
   $('#code-palettes').dataset.mode = posts.codeThemeMode;
   $('#code-palettes').classList.toggle('transparent', posts.codeTransparent);
-  const canAnimate = theme.clientNavigation && theme.pageAnimation;
-  $('#entry-animation').hidden = !canAnimate;
-  $('#entry-hint').hidden = canAnimate;
   $('#cover-fallback').hidden = banner.size !== 'hide' || posts.coverPosition !== 'banner';
   $('#related-order').hidden = !posts.relatedCount || posts.relatedSort === 'random';
   $('#column-hint').textContent = columnHints[layout.postListColumns] || '';

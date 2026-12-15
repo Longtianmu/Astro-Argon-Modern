@@ -59,7 +59,6 @@ npm run dev -- --background
 - 横幅背景图、日夜背景图、顶栏标志、头像与赞赏收款码均支持点击「选择站内图片」从 `public/` 目录选取（自动排除 `public-loaders/`、隐藏文件与符号链接）；外链图片需先点击「预览外链」才会加载预览。
 - 横幅背景图填写 `--bing--` 可显示必应每日一图，左栏副标题填写 `--hitokoto--` 可显示一言。各字段的填写位置、示例及过时提醒、文末附言的变量见[配置占位符](./docs-appearance-and-reading.md#配置占位符)。
 - 配置页顶栏「预览」可查看布局、横幅、渐变、背景图、顶栏毛玻璃与配色组合；实际文章、菜单与高级 HTML/脚本效果请运行 `npm run dev` 或 `npm run preview` 查看。修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle`、`posts.codePalettes`、`posts.codeThemeMode` 或 `posts.codeWrap` 等构建期选项后，需重启开发服务。
-- 开发模式下默认在左下角显示外观测试面板（可在「站点信息 → 内容源与开发」通过 `dev.enableTestSwitcher` 关闭），用于临时测试布局、配色与亮暗模式。
 
 ---
 

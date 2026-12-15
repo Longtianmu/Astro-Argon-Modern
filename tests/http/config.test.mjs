@@ -186,6 +186,19 @@ test('保存后可重新读取配置，旧标签页不能覆盖新版本', async
   assert.deepEqual((await reopened.json()).config, next);
 });
 
+test('兼容旧测试面板和卡片动画开关，读取不改原文件，保存时移除旧字段', async (t) => {
+  const initial = structuredClone(rawSiteConfig);
+  initial.dev = { enableTestSwitcher: true };
+  initial.posts.entryAnimation = true;
+  const { config, save, read } = await setup(t, { initial });
+  assert.equal('dev' in config, false);
+  assert.equal('entryAnimation' in config.posts, false);
+  assert.deepEqual(JSON.parse(read()), initial);
+  assert.equal((await save({ ...initial, dev: { ...initial.dev, typo: true } })).status, 422);
+  assert.equal((await save(initial)).status, 200);
+  assert.deepEqual(JSON.parse(read()), config);
+});
+
 test('保存未启用的功能时保留其参数、首页排除项和逐篇偏好', async (t) => {
   const { config, read, save, url } = await setup(t);
   Object.assign(config.theme, { clientNavigation: false, pageAnimation: false, smoothScroll: 'instant' });
@@ -193,7 +206,7 @@ test('保存未启用的功能时保留其参数、首页排除项和逐篇偏�
   Object.assign(config.navbar, { mask: true, enableSearch: false, collapseSearch: false });
   Object.assign(config.layout, { postListColumns: 'masonry-auto', masonryGap: 0, wideWidth: 1800 });
   Object.assign(config.posts, {
-    entryAnimation: true, simpleMeta: false, simpleMetaScope: 'detail', relatedCount: 0, relatedOrder: 'asc',
+    simpleMeta: false, simpleMetaScope: 'detail', relatedCount: 0, relatedOrder: 'asc',
     imageViewer: false, imageMode: 'zoom', imageIdle: 0, imageZoom: 'double', zoomScale: 0.875,
     lazyImages: false, lazyPlaceholder: 'pulse', lazyThreshold: 0, pangu: true,
     excludeCategories: ['生活', 'photo, notes'], excludeTags: ['demo'], archiveView: 'cards',
@@ -226,9 +239,7 @@ test('保存按永久 ID 的关闭选项、定时时间、信息顺序和分享�
   const next = structuredClone(config);
   next.theme.defaultColorMode = 'schedule';
   next.theme.nightStart = '21:30';
-  assert.equal(next.posts.entryAnimation, false);
   assert.equal(next.posts.imageWheel, 'navigate');
-  next.posts.entryAnimation = true;
   next.posts.imageWheel = 'zoom';
   next.posts.outdatedDays = 30;
   next.posts.metaOrder.reverse();

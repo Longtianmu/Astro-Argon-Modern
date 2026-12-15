@@ -1,5 +1,5 @@
 /** 注册一次全局监听，路由切换后只初始化新页面的组件。 */
-import { preferenceIds, previewIds } from '@/components/ui/ids';
+import { preferenceIds } from '@/components/ui/ids';
 import { byId } from './core/dom';
 import { expandArticleAnchor, initArticleReferences } from './features/article-anchor';
 import { initArchive } from './features/archive';
@@ -25,12 +25,6 @@ import {
 } from './features/scroll-progress';
 import { destroySearch, initSearchAndFilter } from './features/search';
 import { initShortcodes } from './features/shortcodes';
-import {
-  handleTestPanelClick,
-  initTestPanel,
-  setTestPanelOpen,
-  syncTestPanelUI,
-} from './features/test-panel';
 import {
   destroyColorPicker,
   handleSettingsClick,
@@ -67,16 +61,10 @@ function scheduleScrollUI(): void {
   });
 }
 
-function syncAllPreferenceUI(state = window.__argonTheme?.state): void {
-  if (!state) return;
-  syncSettingsPopupUI(state);
-  if (import.meta.env.DEV_SERVER) syncTestPanelUI(state);
-}
-
 /** 在每次页面加载或视图过渡完成后初始化当前页面的交互组件 */
 function initPageFeatures(restoredScrollY?: number): void {
   setDrawerOpen(false);
-  syncAllPreferenceUI();
+  if (window.__argonTheme?.state) syncSettingsPopupUI(window.__argonTheme.state);
   initBingBanner();
   void initBannerTyping();
   initPost();
@@ -93,25 +81,7 @@ function initPageFeatures(restoredScrollY?: number): void {
   initSidebarTabs();
   void initSidebarQuotation();
   initSettingsPopup();
-  if (import.meta.env.DEV_SERVER) initTestPanel();
   scheduleScrollUI();
-}
-
-/** 关闭菜单或开发测试面板，设置面板由原生 popover 处理 */
-function closePopupsOnOutsideClick(target: HTMLElement): void {
-  closeDesktopMenu(target);
-  if (target.id === 'navbar-mobile-panel') {
-    setMobileMenuOpen(false);
-  }
-
-  if (!import.meta.env.DEV_SERVER) return;
-  const testPanel = byId(previewIds.panel);
-  if (
-    testPanel?.getAttribute('data-open') === 'true' &&
-    !target.closest(`#${previewIds.panel}, #${previewIds.toggle}`)
-  ) {
-    setTestPanelOpen(false);
-  }
 }
 
 function bootstrapClient(): void {
@@ -132,7 +102,7 @@ function bootstrapClient(): void {
   window.addEventListener('scroll', scheduleScrollUI, { passive: true });
   window.addEventListener('resize', scheduleScrollUI);
   window.addEventListener('argon:state-change', (event) => {
-    syncAllPreferenceUI(event.detail);
+    syncSettingsPopupUI(event.detail);
     scheduleScrollUI();
   });
 
@@ -157,7 +127,6 @@ function bootstrapClient(): void {
     setMobileMenuOpen(false);
     setDrawerOpen(false);
     byId(preferenceIds.settings)?.hidePopover();
-    if (import.meta.env.DEV_SERVER) setTestPanelOpen(false);
   });
   const onLoad = () => {
     initPageFeatures(restoredScrollY);
@@ -171,7 +140,8 @@ function bootstrapClient(): void {
     const target = event.target as HTMLElement | null;
     if (!target) return;
 
-    closePopupsOnOutsideClick(target);
+    closeDesktopMenu(target);
+    if (target.id === 'navbar-mobile-panel') setMobileMenuOpen(false);
 
     // 原生 commandfor 不可用时补上弹窗触发行为。
     const trigger = target.closest<HTMLButtonElement>('button[command="show-modal"]');
@@ -181,7 +151,6 @@ function bootstrapClient(): void {
     if (target instanceof HTMLDialogElement && target.matches('.argon-modal')) target.close();
 
     if (handleSettingsClick(target)) return;
-    if (import.meta.env.DEV_SERVER && handleTestPanelClick(target)) return;
     if (handleDrawerClick(target)) return;
     handleBackToTopClick(target);
   });
@@ -191,7 +160,6 @@ function bootstrapClient(): void {
       document.querySelector('dialog[open], :popover-open')) return;
     closeDesktopMenu();
     setDrawerOpen(false);
-    if (import.meta.env.DEV_SERVER) setTestPanelOpen(false);
   });
 }
 

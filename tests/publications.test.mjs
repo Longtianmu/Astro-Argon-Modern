@@ -12,11 +12,16 @@ async function publish(wordpress, base = '/') {
     'cloudflare:workers': 'export const env = ' + JSON.stringify({ WP_ORIGIN: wordpressOrigin, WP_CACHE_TTL: '0' }),
     'astro:assets': 'export function getImage() {}',
     'astro:content': `
+      import { rehypeArticleMetadata } from '@/content-sources/pipeline/article-metadata';
+      import siteConfig from '@/config';
+      const file = { data: { astro: {} } };
+      rehypeArticleMetadata(siteConfig.posts)({ type: 'root', children: [] }, file);
       export function getEntry() {}
       export function render() {}
       export function getCollection(name, visible) {
         return [true, false].map(draft => ({
           id: draft ? 'draft' : 'hello',
+          rendered: { html: '', metadata: file.data.astro },
           data: {
             draft, articleId: draft ? 'md/draft' : 'wp/42', title: 'A & B <🌱>\\u0001', slug: null,
             excerpt: '示例 ]]> <b> &', publishedAt: new Date('2026-01-01Z'),

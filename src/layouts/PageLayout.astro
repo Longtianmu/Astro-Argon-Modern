@@ -15,7 +15,6 @@ import ImageViewer from '@/components/ui/ImageViewer.astro';
 import LeftSidebar from '@/components/sidebar/left/LeftSidebar.astro';
 import RightSidebar from '@/components/sidebar/right/RightSidebar.astro';
 import FloatingButtons from '@/components/floating/FloatingButtons.astro';
-import TestPanel from '@/components/dev-panel/TestPanel.astro';
 
 export interface Props {
   title?: string;
@@ -34,7 +33,7 @@ const isArticle = kind === 'article';
 const { tocDepth, imageViewer } = siteConfig.posts;
 const { groupAction } = siteConfig.navbar;
 const announcement = announcementSettings(siteConfig);
-const showRightbar = import.meta.env.DEV_SERVER || siteConfig.layout.mode === 'triple';
+const showRightbar = siteConfig.layout.mode === 'triple';
 const hasCustomHtml = Boolean(siteConfig.footer.customHtml.trim() ||
   (announcement.html && (announcement.left || (showRightbar && announcement.right)) && announcement.content.trim()));
 const showToc = Astro.props.showToc ?? siteConfig.posts.showToc;
@@ -73,7 +72,6 @@ const headings = kind === 'archive' ? tocHeadings
 
   <FloatingButtons isArticle={isArticle} />
   {isArticle && imageViewer && <ImageViewer />}
-  <TestPanel />
   <script>
     import '@/scripts/main';
   </script>

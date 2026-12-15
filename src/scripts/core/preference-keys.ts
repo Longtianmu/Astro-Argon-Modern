@@ -1,4 +1,4 @@
-/** 同源标签页共享的外观偏好，开发预览色与访客选色分别保存。 */
+/** 同源标签页共享的外观偏好。 */
 export const STORAGE_KEYS = {
   colorMode: 'argon-color-mode',
   amoledDark: 'argon-amoled-dark',
@@ -14,10 +14,4 @@ export const STORAGE_KEYS = {
 export const SESSION_KEYS = {
   manualMode: 'argon-manual-mode',
   collapsed: 'argon-buttons-collapsed',
-} as const;
-
-// 开发预览单独编译，生产环境的跨标签页监听不收集这些键。
-export const previewKeys = {
-  primaryColor: 'argon-dev-primary-color',
-  overrides: 'argon-dev-test-overrides',
 } as const;

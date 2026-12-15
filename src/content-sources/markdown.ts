@@ -4,25 +4,23 @@ import { dirname, resolve } from 'node:path';
 
 import { getImage } from 'astro:assets';
 import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
-import { fromHtml } from 'hast-util-from-html';
 
 import siteConfig from '@/config';
 import { slugify } from '@/utils/slug';
-import { buildExcerptFromPlain } from '@/utils/text';
 import { pageHref } from '@/routes';
 import { decodeSegment, routeHref, withBase, withBaseSrcset } from '@/utils/url';
 
 import { displayTitle, hasCover, pageOptions } from './display';
 import { searchCard } from './post-meta';
-import { articleSummary } from './pipeline/summary';
+import { readArticleMetadata } from './pipeline/article-metadata';
 import { publicHtml } from '@/server/public-html';
 import { resolvePosts } from './taxonomy';
 import type { ContentIndex, ContentRoutes, PageItem, PostItem, SearchPage, SourcePost } from './types';
 
-function summary(entry: CollectionEntry<'posts' | 'pages'>, includeCode = false) {
-  const html = entry.rendered?.html ?? '';
-  const { excerptText, plainText, metrics } = articleSummary(fromHtml(html, { fragment: true }), siteConfig.posts, includeCode);
-  return { excerpt: entry.data.excerpt ?? buildExcerptFromPlain(excerptText, siteConfig.posts.excerptLength), plainText, metrics };
+function summary(entry: CollectionEntry<'posts' | 'pages'>) {
+  const article = readArticleMetadata(entry.rendered?.metadata);
+  if (!article) throw new Error(`Markdown 文件 "${entry.filePath ?? entry.id}" 缺少正文渲染元数据。`);
+  return { excerpt: entry.data.excerpt ?? article.excerpt, plainText: article.plainText, metrics: article.metrics };
 }
 
 async function coverInfo({ cover, coverSrcset }: CollectionEntry<'posts' | 'pages'>['data']) {
@@ -52,7 +50,7 @@ async function toPost(entry: CollectionEntry<'posts'>): Promise<SourcePost> {
     ...await coverInfo(data),
     categories: data.categories.map((name) => ({ name })),
     tags: data.tags.map((name) => ({ name })),
-    ...summary(entry, true),
+    ...summary(entry),
   };
 }
 
@@ -125,7 +123,7 @@ export async function loadSearchPages(pages: PageItem[]): Promise<SearchPage[]> 
     if (!entry) throw new Error('找不到 Markdown 页面：' + id);
     const image = await pageCover(entry.data);
     const { title, author, publishedAt, updatedAt, display } = entry.data;
-    const { metrics, excerpt, plainText } = summary(entry, true);
+    const { metrics, excerpt, plainText } = summary(entry);
     const card = searchCard({ href, title, metrics, author, publishedAt, updatedAt, display }, pageOptions(display));
     return { href, title: displayTitle(title), excerpt, plainText, card, cover: image?.cover };
   }));

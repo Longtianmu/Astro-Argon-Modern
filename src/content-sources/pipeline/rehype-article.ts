@@ -1,9 +1,8 @@
-/** Markdown 正文短代码展开、遮罩脚注可见性整理与封面首图提取。 */
+/** Markdown 正文短代码展开与遮罩脚注可见性整理。 */
 import type { Root } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 
-import { withArticleMetadata } from './article-metadata.ts';
-import { firstArticleImage, skipInText } from './hast.ts';
+import { skipInText } from './hast.ts';
 import type { ShortcodeOptions, Translate } from './render-settings.ts';
 import { expandArgonShortcodes, prepareMarkdownShortcodes, type ShortcodeDates } from './shortcodes/index.ts';
 import { renderHiddenHast } from './shortcodes/renderers.ts';
@@ -38,14 +37,8 @@ function prepareFootnotes(root: Root, t: Translate) {
 
 export function rehypeArticle(options: ShortcodeOptions) {
   return (root: Root, file?: MarkdownFile): void => {
-    const astro = file?.data?.astro;
-    const fields = astro?.frontmatter;
     prepareMarkdownShortcodes(root, typeof file?.value === 'string' ? file.value : '');
-    expandArgonShortcodes(root, fields ?? {}, options);
+    expandArgonShortcodes(root, file?.data?.astro?.frontmatter ?? {}, options);
     prepareFootnotes(root, options.t);
-    // Astro 即将把本地图像路径替换为内部标记，先记录原始 src。
-    if (astro && fields) {
-      astro.frontmatter = withArticleMetadata(fields, { firstImage: firstArticleImage(root) });
-    }
   };
 }

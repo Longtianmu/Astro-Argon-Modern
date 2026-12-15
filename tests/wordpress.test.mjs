@@ -100,6 +100,32 @@ test('翻页时总数变化只重读一次，不混合旧页、受保护文章�
   assert.deepEqual(pages, [1, 2, 1, 2]);
 });
 
+test('冷搜索在下一批请求前处理本页公开正文，分页重试不混入旧检索文字', async (t) => {
+  const { wp } = await setup(t);
+  const reads = [];
+  let attempt = 0;
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const page = Number(url.searchParams.get('page'));
+    if (page === 1) attempt++;
+    const id = page === 1 ? attempt : 3;
+    const item = post(id);
+    Object.defineProperty(item.content, 'rendered', {
+      get() { reads.push(id); return '<p>正文 ' + id + '</p>'; },
+    });
+    if (page === 2) assert.ok(reads.includes(attempt), '第一批应在翻页前完成文字提取');
+    const total = page === 1 && attempt === 1 ? '2' : '3';
+    const items = page === 1 ? [item] : [item, { id: 4, content: { protected: true } }];
+    return {
+      ok: true,
+      headers: new Headers({ 'content-type': 'application/json', 'X-WP-TotalPages': '2', 'X-WP-Total': total }),
+      async json() { return items; },
+    };
+  });
+  const result = await wp.loadSearchPosts();
+  assert.equal(attempt, 2);
+  assert.deepEqual(result.map(({ plainText }) => plainText), ['正文 2', '正文 3']);
+});
+
 test('WordPress 文章换网址后沿用永久 ID，正文继续按数字 ID 回读', async (t) => {
   const { wp, posts, requests } = await setup(t, 0);
   const original = (await wp.loadIndex()).posts[0];

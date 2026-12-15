@@ -114,7 +114,7 @@ test('旧主题的遮罩在摘要、搜索、标题、字数和首图提取前�
     '<h2>谜底</h2><img src="/secret.jpg">[ref]注释[/ref]</div>' +
     '<img class="wp-smiley" src="/emoji.png"><img src="/article.jpg">';
   const info = { ...dates, excerpt: '导言谜底…' };
-  const card = text.parsePreview(body, info, true);
+  const card = text.parsePreview(body, info);
   const search = text.searchFields(body, info);
   const detail = wordpress.parseArticle(body, wordpressOrigin + '/post/', info, { posts: [] },
     undefined, undefined, undefined, true);
@@ -123,6 +123,7 @@ test('旧主题的遮罩在摘要、搜索、标题、字数和首图提取前�
     assert.equal(result.metrics.wordCount, 2);
   }
   assert.equal(card.firstImage, '/article.jpg');
+  assert.equal(text.parsePreview(body, info, false).firstImage, undefined);
   assert.equal(search.firstImage, card.firstImage);
   assert.equal(detail.firstImage, wordpressOrigin + card.firstImage);
   assert.equal(search.plainText, '导言');

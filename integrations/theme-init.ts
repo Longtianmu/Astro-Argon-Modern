@@ -3,20 +3,19 @@ import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
-export function themeInitScript(development: boolean) {
-  return inlineScript(new URL('../src/scripts/theme-init.ts', import.meta.url), development);
+export function themeInitScript() {
+  return inlineScript(new URL('../src/scripts/theme-init.ts', import.meta.url));
 }
 
 export function bingInitScript() {
   return inlineScript(new URL('../src/scripts/bing-init.ts', import.meta.url));
 }
 
-async function inlineScript(entry: URL, development = false) {
+async function inlineScript(entry: URL) {
   const nodeEnv = process.env.NODE_ENV;
   try {
     const result = await build({
       configFile: false, envDir: false, envPrefix: [], publicDir: false, logLevel: 'warn',
-      define: { 'import.meta.env.DEV_SERVER': JSON.stringify(development) },
       build: {
         write: false, emptyOutDir: false,
         lib: { entry: fileURLToPath(entry), name: 'argonInit', formats: ['iife'] },

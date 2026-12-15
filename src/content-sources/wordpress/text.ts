@@ -38,7 +38,8 @@ const moreMarker = /\s*[\[【]\s*(?:…+|\.{3,})\s*[\]】]$/;
 
 /** excerpt_length=0 时，WordPress 仍可能为未填写摘要的文章返回一个空的 […]。 */
 export function renderedExcerpt(html: string | undefined, dates: PostDates) {
-  if (!html) return '';
+  // 未手写摘要时整个目录可能都是同一占位段落，直接跳过 HTML 和短代码解析。
+  if (!html || /^\s*<p>\s*\[(?:&hellip;|&#8230;|…)\]\s*<\/p>\s*$/.test(html)) return '';
   const tree = articleTree(html, dates);
   visit(tree, 'element', (node) => {
     if (skipInText(node)) {
@@ -131,7 +132,9 @@ export function searchFields(html: string, post: ArticleInfo) {
   return { plainText, excerpt, metrics, ...(firstImage && { firstImage }) };
 }
 
-export function parsePreview(html: string, post: ArticleInfo, autoCover = false) {
+export function parsePreview(html: string, post: ArticleInfo, includeFirstImage = true) {
   const tree = articleTree(html, post);
-  return { ...wordpressSummary(tree, post.excerpt), firstImage: autoCover ? firstArticleImage(tree) : undefined };
+  const { excerpt, metrics } = wordpressSummary(tree, post.excerpt);
+  const firstImage = includeFirstImage ? firstArticleImage(tree) : undefined;
+  return { excerpt, metrics, ...(firstImage && { firstImage }) };
 }

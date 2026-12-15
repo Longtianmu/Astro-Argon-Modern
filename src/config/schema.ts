@@ -219,7 +219,7 @@ export const siteConfigSchema = z.strictObject({
     showToc: z.boolean().default(true),
     tocNumbered: z.boolean().default(false),
     tocDepth: z.number().int().min(1).max(readingOptions.maxTocDepth).default(6),
-    entryAnimation: z.boolean().default(false),
+    entryAnimation: z.boolean().optional(),
     imageViewer: z.boolean().default(true),
     imageWheel: z.enum(['navigate', 'zoom']).default('navigate'),
     readingProgress: z.boolean().default(true),
@@ -359,7 +359,12 @@ export const siteConfigSchema = z.strictObject({
     hideThemeAuthor: z.boolean(),
   }),
 
-  dev: z.strictObject({ enableTestSwitcher: z.boolean() }),
+  dev: z.strictObject({ enableTestSwitcher: z.boolean() }).optional(),
+}).overwrite((config) => {
+  // 兼容旧配置，仍校验字段类型。下次保存时不再写回已移除的选项。
+  delete config.dev;
+  delete config.posts.entryAnimation;
+  return config;
 });
 
 export type SiteConfig = z.infer<typeof siteConfigSchema>;

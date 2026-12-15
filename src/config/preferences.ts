@@ -1,4 +1,4 @@
-/** 访客设置与测试面板共用的显示选项。 */
+/** 访客设置与站点配置器共用的显示选项。 */
 export const colorModes = [
   { value: 'light', label: '日间' },
   { value: 'dark', label: '夜间' },
@@ -42,5 +42,4 @@ export const postListOptions = [
 
 export const maxCardRadius = 30;
 
-export type LayoutMode = (typeof layoutOptions)[number]['value'];
 export type ColorMode = (typeof colorModes)[number]['value'];

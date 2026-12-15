@@ -38,6 +38,7 @@
     "@simonwep/pickr": "^1.10.3",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
+    "github-slugger": "^2.0.0",
     "hast-util-from-html": "^2.1.0",
     "hast-util-sanitize": "^5.0.2",
     "hast-util-to-html": "^9.0.7",

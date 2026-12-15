@@ -20,7 +20,7 @@ function markdownFiles(base: string) {
   const files = glob({
     pattern: '**/*.md',
     base,
-    // 摘要、搜索和正文使用同一份预渲染 HTML，无需额外保留 Markdown 原文。
+    // 正文与检索字段一起预渲染，无需额外保留 Markdown 原文。
     retainBody: false,
     generateId: ({ entry }) => entry.replace(/\.md$/i, ''),
   });
@@ -38,10 +38,10 @@ function markdownFiles(base: string) {
         context.store.clear();
         context.meta.set('base', directory.href);
       }
-      // 时间短代码与首图候选均在集合加载时确定，配置切换时需重新解析缓存条目。
+      // 时间短代码、首图、摘要、阅读统计和检索文本均在集合加载时确定。
       // 解析规则更新后旧的正文 HTML 也须重建，即使原文和设置均未改变。
       const render = markdownSettings(siteConfig);
-      const settings = context.generateDigest({ renderer: 6, settings: render });
+      const settings = context.generateDigest({ renderer: 7, settings: render });
       return files.load({
         ...context,
         generateDigest: (contents) => context.generateDigest({ contents, settings }),
