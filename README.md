@@ -23,6 +23,8 @@ npm run config
 
 在浏览器中填写博客标题、站点地址与作者并保存。新站默认只把改动写入 `src/config/site.settings.json`，未设置的字段继承[仓库默认值](src/config/site.defaults.json)。也可以在「站点信息 → 配置文件」选择保存完整配置，或[直接编写局部配置](content/posts/docs-getting-started-and-config.md#配置文件与环境变量)。个人文件已被 Git 忽略。
 
+升级后可沿用旧配置。构建日志和配置页会提示哪些字段已被忽略，确认后可直接保存以清理旧字段。
+
 回到终端按 `Ctrl+C` 停止配置服务，运行以下命令启动开发服务器。跳过配置也可以直接预览默认效果。
 
 ```bash
