@@ -7,7 +7,7 @@
 - **两种内容源**：既可以读取本地 Markdown 构建纯静态站点（可部署到 Cloudflare Pages、Vercel、GitHub Pages），也可以接入 WordPress REST API 部署到 Cloudflare Workers 动态渲染，WordPress 源站无需安装 Argon 主题。
 - **还原 Argon 体验**：延续 Argon 的视觉风格和无刷新切页，支持单栏/双栏/三栏与瀑布流布局，以及日间、夜间和 AMOLED 纯黑模式。
 - **本机可视化配置**：运行 `npm run config` 即可在浏览器里完成站点信息、菜单、侧栏、横幅和代码高亮等设置，并能实时预览布局效果，不用手改配置文件。
-- **写作与阅读支持**　两种内容源共用 [Argon 短代码与本站扩展](content/posts/argon-shortcodes-guide.md)，支持 KaTeX 数学公式、Shiki 代码高亮、文章目录跟随、图片灯箱以及单篇文章的独立显示设置。
+- **写作与阅读支持**：两种内容源共用 [Argon 短代码与本站扩展](content/posts/argon-shortcodes-guide.md)，支持 KaTeX 数学公式、Shiki 代码高亮、文章目录跟随、图片灯箱以及单篇文章的独立显示设置。
 - **搜索、订阅与多语言**：两种内容源共用 JSON 全文搜索索引，并提供 RSS、Atom、站点地图和 `robots.txt`，界面支持简繁中文、英语与俄语。
 
 ---
@@ -21,7 +21,9 @@ npm ci
 npm run config
 ```
 
-在打开的浏览器页面中填写博客标题、站点地址与作者并保存（生成的 `src/config/site.settings.json` 已被 Git 忽略；未保存时回退读取 `src/config/site.defaults.json`），回到终端按 `Ctrl+C` 停止配置服务，然后启动开发服务器（也可跳过配置直接预览默认效果）：
+在浏览器中填写博客标题、站点地址与作者并保存。新站默认只把改动写入 `src/config/site.settings.json`，未设置的字段继承[仓库默认值](src/config/site.defaults.json)。也可以在「站点信息 → 配置文件」选择保存完整配置，或[直接编写局部配置](content/posts/docs-getting-started-and-config.md#配置文件与环境变量)。个人文件已被 Git 忽略。
+
+回到终端按 `Ctrl+C` 停止配置服务，运行以下命令启动开发服务器。跳过配置也可以直接预览默认效果。
 
 ```bash
 npm run dev -- --background
@@ -34,14 +36,14 @@ npm run dev -- --background
 | 命令 | 说明 |
 | --- | --- |
 | `npm run config` | 启动本机配置页（支持 `-- --no-open`、`-- --port <端口>`；macOS 也可双击 [配置博客.command](配置博客.command)） |
-| `npm run format` 或 `npm run format:posts` | 显式为待发布的 Markdown 文章补写永久 `articleId`，加 `-- --check` 仅校验 |
+| `npm run format` 或 `npm run format:posts` | 为待发布的 Markdown 文章补写永久 `articleId`，加 `-- --check` 仅校验 |
 | `npm run dev -- --background` | 后台启动开发服务器；用 `npm run astro -- dev status` / `logs` / `stop` 管理 |
 | `npm run check` | 检查 Astro 与 TypeScript，在 Markdown 模式下同时校验文章永久 ID，不改写文章 |
 | `npm test` | 运行所有单元与集成测试，含配置服务 HTTP 测试 |
 | `npm run test:unit` | 无需监听端口的测试，含配置校验和构建产物校验 |
 | `npm run test:http` | 仅运行本机配置服务集成测试，临时监听 `127.0.0.1` |
 | `npm run build` | 先校验文章与 Astro、TypeScript 类型，发现错误即停止。通过后构建到 `dist/`，不改写文章 |
-| `npm run preview` | 本地预览最近一次构建产物（Markdown 走 Astro，WordPress 走本地 Wrangler） |
+| `npm run preview` | 本地预览最近一次构建产物（Markdown 使用 Astro 预览，WordPress 使用本地 Wrangler） |
 | `npm run deploy:plan` | 输出当前内容源对应的部署平台与本地检查命令 |
 | `npm run deploy:pages:check` | 仅在本地执行 Markdown 静态构建与产物完整性校验 |
 | `npm run deploy:pages` | 上传 Markdown 静态产物到 Cloudflare Pages |
@@ -52,7 +54,7 @@ npm run dev -- --background
 
 ## 文档
 
-本项目的 [GitHub Pages](https://longtianmu.github.io/Astro-Argon-Modern/) 就是使用文档，源文件位于 `content/posts/` 目录下：
+本项目的在线演示与使用文档托管在 [GitHub Pages](https://longtianmu.github.io/Astro-Argon-Modern/)，源文件位于 `content/posts/` 目录下：
 
 - [快速开始与站点配置指南](content/posts/docs-getting-started-and-config.md) — 本机配置页、配置文件优先级、环境变量与 RSS / 站点地图
 - [外观主题、布局与阅读体验配置](content/posts/docs-appearance-and-reading.md) — 布局、横幅、配色、搜索、灯箱、代码块、配置占位符与逐篇覆盖

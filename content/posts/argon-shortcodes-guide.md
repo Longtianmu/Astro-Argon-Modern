@@ -13,19 +13,19 @@ tags:
 pinned: false
 ---
 
-Markdown 和 WordPress 正文中的文本短代码共用一套写法。WordPress 已经生成的 Argon 和 Gutenberg 区块由 WordPress 适配器处理。Markdown 中可以直接插入 HTML，旧主题类名不会触发组件转换。
+Markdown 和 WordPress 正文中的文本短代码共用一套写法。在 WordPress 模式下，适配器还会直接还原原版 Argon 与 Gutenberg 区块。
 
-如果从旧站复制带有 `argon-hidden-text` 类名的 HTML 到 Markdown，请把需要遮罩的正文改写为 `[hidden]内容[/hidden]`，避免它直接出现在文章、摘要和搜索结果中。
+如果从旧站复制带有 `argon-hidden-text` 类名的 HTML 到 Markdown，建议将需要遮罩的正文改写为 `[hidden]内容[/hidden]`，这样会自动启用遮罩样式并从摘要和搜索结果中排除。
 
-新文章建议用 `[collapse]`、`[hidden]` 和 `[checkbox]`。Argon 原版也提供 `[fold]` 和 `[spoiler]`，本站另支持 `[hide]` 和 `[todo]`。成对标签的名称须一致，例如 `[fold]正文[/fold]`。
+新文章推荐使用 `[collapse]`、`[hidden]` 与 `[checkbox]`，同时兼容 Argon 原版别名 `[fold]`、`[spoiler]` 以及本站简写 `[hide]`、`[todo]`（成对标签的前后名称需保持一致，如 `[fold]正文[/fold]`）。
 
-写 Markdown 时，可用原生任务列表、脚注和分隔线。需要选项卡、音频、单张友链或分条编写时间轴时，可用本站扩展 `[tabs]` / `[tab]`、`[audio]`、`[friend]` 和 `[timeline_item]`。`[warning]` 是带警告标题和图标的提示框预设。
+写 Markdown 时，既可以用原生任务列表、脚注和分隔线，也可以配合本站扩展的 `[tabs]`/`[tab]`、`[audio]`、`[friend]` 和 `[timeline_item]` 实现更丰富的排版。`[warning]` 是自带警告标题与图标的提示框预设。
 
 > **通用书写规则**：
-> - 所有短代码均支持标准双引号、单引号，也兼容中文弯引号、无引号值及布尔简写（如 `active`；布尔值支持 `true`/`1`/`yes`/`on` 与 `false`/`0`/`no`/`off`）。
+> - 所有短代码均支持标准双引号、单引号，也兼容中文弯引号、无引号值及布尔简写（如 `active`、`open`；布尔值支持 `true`/`1`/`yes`/`on` 与 `false`/`0`/`no`/`off`）。
 > - `[collapse]`、`[alert]`、`[tabs]`、`[timeline]`、`[friendlinks]`、`[noshortcode]` 等跨段落短代码，建议各自独占一行并保持同级配对。
-> - 在 Markdown 正文中书写短代码，代码块、链接文字和手写 HTML 内的标记会原样显示。标题中使用行内短代码即可。
-> - 颜色参数通用语义值：`indigo`（`primary`/`purple`）、`green`（`success`）、`blue`（`info`）、`orange`（`warning`）、`red`（`danger`）、`black`（`dark`）。
+> - 在 Markdown 正文中书写短代码时，代码块、链接文字和手写 HTML 内的标记会原样显示；标题中支持使用行内短代码。
+> - 颜色参数通用语义值：`indigo`（别名 `primary`、`purple`）、`green`（别名 `success`）、`blue`（别名 `info`）、`orange`（别名 `warning`）、`red`（别名 `danger`）、`black`（别名 `dark`）。
 
 ### 短代码速查表
 
@@ -178,9 +178,7 @@ export function getPipelineOrder(): string[] {
 
 ### 分组友链列表（`[friendlinks]` / `[sfriendlinks]`）
 
-WordPress 原版的 `[friendlinks/]` 由源站读取书签并生成卡片。Markdown 不读取源站书签，请使用下方的成对标签并直接填写站点信息。
-
-在标签内按行使用 `category|分组名称` 和 `link|网址|站名|简介|头像地址` 声明分组与站点，头像后还可成对追加 `|fa-图标名|附加链接`：
+在成对标签内按行使用 `category|分组名称` 和 `link|网址|站名|简介|头像地址` 声明分组与站点，头像后还可继续成对追加多个 `|fa-图标名|附加链接`（例如 GitHub 仓库或订阅地址）：
 
 - 不指定 `style` 时使用紧凑自适应网格，缺少头像的站点会自动生成首字母圆形徽章；
 - 指定 `style="1"`、`1-square`、`2` 或 `2-big` 时切换为对应卡片样式。
@@ -209,7 +207,7 @@ link|https://tailwindcss.com|Tailwind CSS|现代 CSS 工具库|/covers/argon-gra
 
 ## 7. 脚注引用（`[ref]`）
 
-使用 `[ref]注释内容[/ref]` 插入行内上标，构建时会自动编号并在文末汇总生成「参考文献」列表。如果多处引用同一份资料，可以指定相同的 `id`（多次引用会生成 `a`、`b`、`c` 等独立回跳锚点）；内容与格式完全一致的匿名 `[ref]` 也会自动合并。桌面端悬停或触屏轻点上标可弹出预览。
+使用 `[ref]注释内容[/ref]` 插入行内上标，构建时会自动编号并在文末汇总生成「参考文献」列表。如果多处引用同一份资料，可以指定相同的 `id`（多次引用会生成 `a`、`b`、`c` 等独立回跳锚点）；内容与格式完全一致的匿名 `[ref]` 也会自动合并。桌面端悬停或触屏轻点上标可弹出预览（写在 `[hidden]` 遮罩内的 `[ref]` 会随隐藏内容留在原处，不汇总到公开的参考文献区）。
 
 例如：Astro 内容集合提供了类型安全的数据校验[ref id="astro-content"]Astro 官方文档：Content Collections 指南[/ref]，同时保持极轻的前端交互开销[ref]仅按需加载轻量原生脚本[/ref]。在同一篇文章后续段落再次引用该文档时，只需写 `[ref id="astro-content"][/ref]` 即可复用编号[ref id="astro-content"][/ref]。
 

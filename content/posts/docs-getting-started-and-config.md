@@ -13,7 +13,7 @@ tags:
 pinned: true
 ---
 
-Astro Argon Modern 是基于 [Astro](https://astro.build/) 和 [Tailwind CSS v4](https://tailwindcss.com/) 构建的现代化博客主题，外观与交互参考自 [Argon](https://github.com/solstice23/argon-theme)。支持 **Markdown 静态构建**与 **WordPress 动态渲染**两种模式。
+Astro Argon Modern 是基于 [Astro](https://astro.build/) 和 [Tailwind CSS v4](https://tailwindcss.com/) 构建的博客主题，外观与交互参考自 [Argon](https://github.com/solstice23/argon-theme)。支持 **Markdown 静态构建**与 **WordPress 动态渲染**两种模式。
 
 ## 环境要求与快速启动
 
@@ -35,14 +35,14 @@ npm run dev -- --background
 | 命令 | 说明 |
 | --- | --- |
 | `npm run config` | 启动本机配置页（支持 `-- --no-open`、`-- --port <端口>`；macOS 也可双击 `配置博客.command`） |
-| `npm run format` 或 `npm run format:posts` | 显式为待发布的 Markdown 文章补写永久 `articleId`，加 `-- --check` 仅校验 |
+| `npm run format` 或 `npm run format:posts` | 为待发布的 Markdown 文章补写永久 `articleId`，加 `-- --check` 仅校验 |
 | `npm run dev -- --background` | 后台启动开发服务器；用 `npm run astro -- dev status` / `logs` / `stop` 管理 |
 | `npm run check` | 检查 Astro 与 TypeScript，在 Markdown 模式下同时校验文章永久 ID，不改写文章 |
 | `npm test` | 运行所有单元与集成测试，含配置服务 HTTP 测试 |
 | `npm run test:unit` | 无需监听端口的测试，含配置校验和构建产物校验 |
 | `npm run test:http` | 仅运行本机配置服务集成测试，临时监听 `127.0.0.1` |
 | `npm run build` | 先校验文章与 Astro、TypeScript 类型，发现错误即停止。通过后构建到 `dist/`，不改写文章 |
-| `npm run preview` | 本地预览最近一次构建产物（Markdown 走 Astro，WordPress 走本地 Wrangler） |
+| `npm run preview` | 本地预览最近一次构建产物（Markdown 使用 Astro 预览，WordPress 使用本地 Wrangler） |
 | `npm run deploy:plan` | 输出当前内容源对应的部署平台与本地检查命令 |
 | `npm run deploy:pages:check` | 仅在本地执行 Markdown 静态构建与产物完整性校验 |
 | `npm run deploy:pages` | 上传 Markdown 静态产物到 Cloudflare Pages |
@@ -55,7 +55,7 @@ npm run dev -- --background
 
 运行 `npm run config` 会启动只监听 `127.0.0.1` 的本机配置页，包含六个分类：**站点信息**、**主题外观**、**布局与横幅**、**文章与阅读**、**导航菜单**、**侧栏与页脚**。
 
-- 首次打开读取仓库默认配置 `src/config/site.defaults.json`，保存后生成被 Git 忽略的 `src/config/site.settings.json`（自动检查配置版本，防止旧标签页覆盖新保存的内容，并由 `src/config/schema.ts` 校验字段）。
+- 首次打开读取仓库默认配置，保存后才生成个人配置文件。保存时会检查个人文件与默认文件的版本，防止旧标签页覆盖新设置。
 - 横幅背景图、日夜背景图、顶栏标志、头像与赞赏收款码均支持点击「选择站内图片」从 `public/` 目录选取（自动排除 `public-loaders/`、隐藏文件与符号链接）；外链图片需先点击「预览外链」才会加载预览。
 - 横幅背景图填写 `--bing--` 可显示必应每日一图，左栏副标题填写 `--hitokoto--` 可显示一言。各字段的填写位置、示例及过时提醒、文末附言的变量见[配置占位符](./docs-appearance-and-reading.md#配置占位符)。
 - 配置页顶栏「预览」可查看布局、横幅、渐变、背景图、顶栏毛玻璃与配色组合；实际文章、菜单与高级 HTML/脚本效果请运行 `npm run dev` 或 `npm run preview` 查看。修改 `contentSource`、`posts.math`、`posts.codeHighlight`、`posts.codeStyle`、`posts.codePalettes`、`posts.codeThemeMode` 或 `posts.codeWrap` 等构建期选项后，需重启开发服务。
@@ -67,11 +67,35 @@ npm run dev -- --background
 | 文件 | 说明 |
 | --- | --- |
 | `src/config/site.defaults.json` | 随仓库发布的默认配置 |
-| `src/config/site.settings.json` | 本机个人配置，由配置页生成，已被 Git 忽略 |
+| `src/config/site.settings.json` | 本机个人配置，可手写或由配置页生成，已被 Git 忽略 |
 | `.env`（参考 `.env.example`） | 公开地址覆盖 `SITE_URL`、内容源覆盖、WordPress 源站地址与认证凭据 |
 | `wrangler.jsonc` | Cloudflare Worker 名称、兼容性与运行时绑定配置 |
 
-内容源优先级：**进程环境变量 `CONTENT_SOURCE` > Vite 环境文件 > 站点配置**（默认 `markdown`）。若需通过配置页切换内容源，请移除环境变量中的 `CONTENT_SOURCE`（切勿设为空字符串）。配置页与 `astro dev` 读取 `development` 环境，构建与部署脚本读取 `production` 环境，可通过 `npm run deploy:plan` 核对生产构建的实际内容源。
+### 只写需要修改的设置
+
+个人文件可以只写几个字段。下面的示例会修改站名、作者、主题色和中文阅读速度，关闭分享，并清空左侧菜单。作者头像、其他阅读速度和顶栏菜单仍沿用仓库默认值。
+
+```json
+{
+  "site": { "title": "山间笔记", "author": { "name": "小林" } },
+  "theme": { "primaryColor": "#286663" },
+  "posts": { "readingSpeed": { "han": 420 }, "showShare": false },
+  "leftbar": { "menus": [] }
+}
+```
+
+对象逐层合并，菜单、色板、分享渠道等数组整体替换。允许为空的列表可用 `[]` 清空。合法的 `false`、`0` 和 `""` 都会生效。删除某个字段即可重新继承该项默认值，空对象 `{}` 表示全部继承。合并后仍会校验字段名、类型和联动条件。格式错误的文件需要先修正。
+
+「站点信息 → 配置文件 → 保存方式」提供两种选择，切换后点击「保存配置」即可转换现有文件。
+
+- **仅保存差异**是新站的默认方式。与仓库默认值相同的字段会从个人文件移除，以后随默认值更新。
+- **保存完整配置**会写入当前表单的全部设置。旧版完整文件默认沿用这种方式，适合固定当前取值。
+
+配置页总是显示合并后的设置。旧版平滑滚动值 `ease` 和 `pulse` 会按 `native` 读取，旧的 `posts.argonCounting` 开关不再生效。读取不会改写原文件。
+
+### 环境变量优先级
+
+内容源依次采用**进程环境变量 `CONTENT_SOURCE`、Vite 环境文件、个人配置、仓库默认值**（默认 `markdown`）。若需通过配置页切换内容源，请移除环境变量中的 `CONTENT_SOURCE`（切勿设为空字符串）。配置页与 `astro dev` 读取 `development` 环境，构建与部署脚本读取 `production` 环境，可通过 `npm run deploy:plan` 核对生产构建的实际内容源。环境变量覆盖不会写入个人文件。
 
 WordPress 开发服务会优先从 `.dev.vars.<环境名>` 或 `.dev.vars` 读取源站连接配置；存在该文件时请将相关变量集中放在其中，否则沿用 Vite 环境变量。`WP_CACHE_TTL` 会覆盖配置页保存的缓存时长。
 

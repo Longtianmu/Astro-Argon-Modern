@@ -2,7 +2,7 @@
 
 ## 本机配置
 
-用户需要打开配置页、调整博客外观或排查保存效果时，使用 [`configure-blog`](.agents/skills/configure-blog/SKILL.md)，在仓库根目录运行 `npm run config`（自动化场景可加 `-- --no-open`）。若仅要求打开配置页，保持服务运行并提供本机地址即可。配置页只编辑被 Git 忽略的 `src/config/site.settings.json`，不存在时回退读取[仓库默认值](src/config/site.defaults.json)，切勿将个人配置提交到 Git。WordPress 仅作为内容源，配置页只调整 Astro 侧的读取与展示方式。
+用户需要打开配置页、调整博客外观或排查保存效果时，使用 [`configure-blog`](.agents/skills/configure-blog/SKILL.md)，在仓库根目录运行 `npm run config`（自动化场景可加 `-- --no-open`）。若仅要求打开配置页，保持服务运行并提供本机地址即可。配置页只编辑被 Git 忽略的 `src/config/site.settings.json`，可保存差异或完整配置。个人设置按字段继承[仓库默认值](src/config/site.defaults.json)，数组整体替换，合并规则见 [site-settings.ts](src/config/site-settings.ts)。切勿将个人配置提交到 Git。WordPress 仅作为内容源，配置页只调整 Astro 侧的读取与展示方式。
 
 ## 发布技能
 
@@ -36,7 +36,7 @@
 
 只改动静态站时，运行 `CONTENT_SOURCE=markdown npm run check` 与 `CONTENT_SOURCE=markdown npm run build`。需要时用 `npm run preview` 核对首页、搜索页、`/search-index.json` 及[订阅与站点地图](content/posts/docs-getting-started-and-config.md#订阅与站点地图)。本地静态验证无需 Cloudflare 登录或 WordPress 凭据。
 
-两种模式的构建都在内容同步后执行 Astro 和 TypeScript 诊断，发现错误即停止打包。Markdown 的 `check` 和 `build`（含 `deploy:pages:check`）只读校验[永久 ID](content/posts/docs-content-and-wordpress.md#文章永久-id)，非草稿文章缺少 ID、格式错误或冲突时直接失败，不改写原文。仅校验 ID 可运行 `npm run format:posts -- --check`。仅显式运行 `npm run format` 或 `npm run format:posts` 才会补写缺失的 ID。
+两种模式的构建都在内容同步后执行 Astro 和 TypeScript 诊断，发现错误即停止打包。Markdown 的 `check` 和 `build`（含 `deploy:pages:check`）只读校验[永久 ID](content/posts/docs-content-and-wordpress.md#文章永久-id)，非草稿文章缺少 ID、格式错误或冲突时直接失败，不改写原文。仅校验 ID 可运行 `npm run format:posts -- --check`。仅运行 `npm run format` 或 `npm run format:posts` 才会补写缺失的 ID。
 
 修改共享逻辑时，在不含真实凭据、`.env` 与 `.dev.vars` 的干净副本中运行[测试](tests/)并依次验证两种模式：
 
@@ -53,7 +53,7 @@
 
 `npm run build`、`deploy:pages:check` 与 `deploy:check` 均只在本地执行，不会上传产物。示例源站仅用于打包校验，真实请求行为请用模拟源站测试，覆盖撤稿、设密、搜索与媒体代理等场景。
 
-`npm run preview` 用于本地预览最近一次构建：Markdown 模式走 Astro，WordPress 模式通过本地 Wrangler 读取根目录环境文件，访问动态页面时会请求配置的源站。
+`npm run preview` 用于本地预览最近一次构建：Markdown 模式使用 Astro 预览，WordPress 模式通过本地 Wrangler 读取根目录环境文件，访问动态页面时会请求配置的源站。
 
 ## 发布前核对
 
