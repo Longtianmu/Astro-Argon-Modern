@@ -1,6 +1,8 @@
 /** 配置服务的校验与响应数据，不读取磁盘或启动 HTTP 服务。 */
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'astro/zod';
 import { siteConfigSchema } from '../../src/config/schema.ts';
+import { migrateSiteSettings, withSiteDefaults } from '../../src/config/site-settings.ts';
 import { contentSourceOverride } from '../../src/config/content-source.ts';
 import { articleIdPattern } from '../../src/utils/article-id.ts';
 import { codeThemeOptions } from '../../src/config/code-theme-catalog.ts';
@@ -35,17 +37,37 @@ export function validateConfig(input) {
     if (issue.code === 'unrecognized_keys') return { path, error: '配置中有无法识别的字段。' };
     if (issue.code === 'custom') return { path, error: issue.message };
     if (path === 'site.url') return { path, error: '请填写 HTTP 或 HTTPS 站点地址。' };
-    return { path, error: '请检查 ' + path + ' 的格式或取值范围。' };
+    return { path, error: path ? '请检查 ' + path + ' 的格式或取值范围。' : '配置文件的顶层必须是 JSON 对象。' };
   }
 
   return { config: result.data };
 }
 
-export function editorPayload(config, { CONTENT_SOURCE, WP_CACHE_TTL }) {
+// 旧版完整文件可能缺少后来新增的可选字段。原本就能单独通过校验时，保留完整保存方式。
+export function loadConfig(input, defaults) {
+  const settings = migrateSiteSettings(input);
+  const checked = validateConfig(withSiteDefaults(settings, defaults));
+  if (checked.error) return checked;
+  return { ...checked, storage: siteConfigSchema.safeParse(settings).success ? 'full' : 'overrides' };
+}
+
+// 仅比较通过校验的配置。数组顺序属于配置的一部分，空数组、false、0、空字符串都可覆盖默认值。
+export function configDiff(config, defaults) {
+  const diff = {};
+  for (const [key, value] of Object.entries(config)) {
+    const original = defaults[key];
+    if (isDeepStrictEqual(value, original)) continue;
+    diff[key] = original && typeof original === 'object' && !Array.isArray(original)
+      ? configDiff(value, original) : value;
+  }
+  return diff;
+}
+
+export function editorPayload(config, { CONTENT_SOURCE, WP_CACHE_TTL }, storage = 'full') {
   const source = contentSourceOverride.safeParse(CONTENT_SOURCE);
   const overrides = { source: source.success ? source.data : 'invalid', cacheTtl: Boolean(WP_CACHE_TTL) };
   return {
-    apiVersion: 1, config, overrides, placeholders, readingOptions, codeThemeOptions, gradients,
+    apiVersion: 1, config, storage, overrides, placeholders, readingOptions, codeThemeOptions, gradients,
     colorModes, layoutOptions, postListOptions, shadowOptions, numberLimits, articleIdPattern: articleIdPattern.source,
   };
 }

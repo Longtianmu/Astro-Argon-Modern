@@ -17,6 +17,7 @@ const jump = $('#post-jump');
 const save = $('#save');
 const saveLabel = $('#save span');
 const discard = $('#discard');
+const storage = $('#config-storage');
 const preview = $('#preview');
 const themePresets = document.querySelectorAll('#theme-presets button');
 const subtitle = $('#banner-subtitle');
@@ -25,6 +26,7 @@ let gradients;
 let placeholders;
 let codeThemeOptions;
 let saved;
+let savedStorage;
 let draft;
 let version;
 let overrides;
@@ -174,6 +176,7 @@ function renderPalette() {
 
 function populate() {
   draft = structuredClone(saved);
+  storage.value = savedStorage;
   for (const input of form.querySelectorAll('[name]')) {
     const value = read(input.name);
     if (input.type === 'checkbox') input.checked = value;
@@ -370,10 +373,13 @@ function updateVisibility(editing) {
   }
 }
 
+function hasChanges() {
+  return storage.value !== savedStorage || JSON.stringify(draft) !== JSON.stringify(saved);
+}
+
 function update(editing = null) {
   $('#error').hidden = true;
-  const changed = JSON.stringify(draft) !== JSON.stringify(saved);
-  save.disabled = discard.disabled = !changed || saving;
+  save.disabled = discard.disabled = saving || !hasChanges();
   clearTimeout(savedTimer);
   saveLabel.textContent = saving ? '保存中' : '保存配置';
 
@@ -385,6 +391,7 @@ function update(editing = null) {
 form.addEventListener('input', (event) => {
   if (event.target.name) edit(event.target);
 });
+storage.addEventListener('change', () => update());
 subtitle.oninput = extraSubtitles.oninput = (event) => {
   const first = subtitle.value.trim();
   const extra = extraSubtitles.value.split('\n').map((text) => text.trim()).filter(Boolean);
@@ -443,12 +450,14 @@ async function request(options) {
     showError(data.error, data.path);
     return;
   }
-  if (data.apiVersion !== 1 || !data.config?.posts || !data.codeThemeOptions?.length || !data.gradients ||
+  if (data.apiVersion !== 1 || !['overrides', 'full'].includes(data.storage) ||
+      !data.config?.posts || !data.codeThemeOptions?.length || !data.gradients ||
       !data.placeholders?.bing || !data.placeholders.hitokoto || !data.articleIdPattern || !data.readingOptions?.choices || !data.numberLimits || !data.shadowOptions) {
     showError('配置服务版本不匹配或缺少必要选项。请重启 npm run config 并刷新页面。');
     return;
   }
   saved = data.config;
+  savedStorage = data.storage;
   version = response.headers.get('etag');
   overrides = data.overrides;
   return data;
@@ -472,7 +481,7 @@ form.addEventListener('submit', async (event) => {
   try {
     const data = await request({
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'If-Match': version },
+      headers: { 'Content-Type': 'application/json', 'If-Match': version, 'X-Config-Storage': storage.value },
       body: JSON.stringify(draft),
     });
     if (data) {
@@ -484,7 +493,7 @@ form.addEventListener('submit', async (event) => {
     showError('保存结果未知，请检查本机配置服务是否仍在运行。');
   } finally {
     saving = form.inert = false;
-    save.disabled = discard.disabled = JSON.stringify(draft) === JSON.stringify(saved);
+    save.disabled = discard.disabled = !hasChanges();
     if (!save.disabled) saveLabel.textContent = '保存配置';
   }
 });

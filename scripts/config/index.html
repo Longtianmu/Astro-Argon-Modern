@@ -133,6 +133,14 @@
               <label id="cache-ttl">Astro 缓存时长（秒）<input type="number" name="wordpress.cacheTtl" required></label>
             </div>
           </details>
+          <details class="panel">
+            <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v5h5M9 12h6M9 16h6"/></svg>配置文件</summary>
+            <label class="half">保存方式<select id="config-storage" aria-describedby="config-storage-hint">
+              <option value="overrides">仅保存差异</option>
+              <option value="full">保存完整配置</option>
+            </select></label>
+            <p class="hint" id="config-storage-hint">仅保存差异时，未设置或已恢复默认值的选项会跟随仓库默认值更新。菜单、色板等列表按整组替换。保存完整配置会保留当前全部设置。</p>
+          </details>
         </section>
 
         <section id="theme" hidden>

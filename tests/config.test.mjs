@@ -3,13 +3,74 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
-import { editorPayload, validateConfig } from '../scripts/config/config-data.mjs';
+import { configDiff, editorPayload, loadConfig, validateConfig } from '../scripts/config/config-data.mjs';
 import { readingOptions } from '../src/config/reading-options.ts';
 import { displaySchema, siteConfigSchema } from '../src/config/schema.ts';
 import { resolveSiteConfig, siteConfigPlugin } from '../integrations/site-config.ts';
 import { defaultMessages } from '../src/utils/default-messages.ts';
 import { themeMessages } from '../src/utils/i18n-messages.ts';
 import rawSiteConfig from '../src/config/site.defaults.json' with { type: 'json' };
+
+test('局部配置按字段继承，菜单整组替换，关闭、清空和逐篇规则可往返', () => {
+  const patch = {
+    site: { title: '测试站', subtitle: '', author: { name: '作者' } },
+    theme: { cardRadius: 0, enableAmoledDark: false, presetColors: ['#345678'] },
+    navbar: { menus: [{ label: '目录', children: [{ label: '笔记', href: '/notes' }] }] },
+    leftbar: { menus: [] },
+    posts: {
+      readingSpeed: { words: 180 }, showShare: false,
+      codePalettes: { dark: { colors: { comment: '#abc123' } } },
+    },
+    articleOverrides: { 'wp/42': { showToc: false, footerNote: '', outdatedDays: 0 }, 'md/example': {} },
+  };
+  const original = structuredClone(rawSiteConfig);
+  const defaults = siteConfigSchema.parse(rawSiteConfig);
+  const { config, storage } = loadConfig(patch);
+  assert.equal(storage, 'overrides');
+  assert.deepEqual(config.site.author, { ...defaults.site.author, name: '作者' });
+  assert.deepEqual(config.posts.readingSpeed, { ...defaults.posts.readingSpeed, words: 180 });
+  assert.equal(config.posts.codePalettes.dark.theme, defaults.posts.codePalettes.dark.theme);
+  assert.deepEqual(config.posts.codePalettes.light, defaults.posts.codePalettes.light);
+  assert.deepEqual(config.navbar.menus, patch.navbar.menus);
+  assert.deepEqual(config.leftbar.menus, []);
+  assert.deepEqual(configDiff(config, defaults), patch);
+  assert.deepEqual(configDiff(defaults, defaults), {});
+  config.site.author.avatar = '/new.svg';
+  config.posts.codePalettes.light.colors.keyword = '#555555';
+  assert.deepEqual(rawSiteConfig, original);
+});
+
+test('局部覆盖也必须通过字段、对象类型和合并后的联动校验', () => {
+  for (const [input, path] of [
+    [null, ''], [[], ''], [{ theme: [] }, 'theme'], [{ site: { author: null } }, 'site.author'],
+    [{ theme: { primaryColour: '#123456' } }, 'theme'],
+    [{ posts: { readingSpeed: { han: 0 } } }, 'posts.readingSpeed.han'],
+    [{ theme: { nightStart: rawSiteConfig.theme.nightEnd } }, 'theme.nightEnd'],
+    [{ posts: { codePalettes: { dark: { theme: 'custom' } } } }, 'posts.codePalettes.dark.theme'],
+    [JSON.parse('{"theme":{"__proto__":{"enabled":true}}}'), 'theme'],
+  ]) {
+    const result = loadConfig(input);
+    assert.ok(result.error);
+    assert.equal(result.path, path);
+  }
+});
+
+test('只读迁移历史滚动模式与字数选项，新提交仍按当前规则校验', () => {
+  for (const smoothScroll of ['pulse', 'ease']) {
+    const input = structuredClone(rawSiteConfig);
+    input.theme.smoothScroll = smoothScroll;
+    input.posts.argonCounting = false;
+    const { config, storage } = loadConfig(input);
+    assert.equal(storage, 'full');
+    assert.equal(config.theme.smoothScroll, 'native');
+    assert.ok(!('argonCounting' in config.posts));
+    assert.equal(input.theme.smoothScroll, smoothScroll);
+    assert.equal(input.posts.argonCounting, false);
+    assert.ok(validateConfig(input).error);
+  }
+  assert.ok(loadConfig({ posts: { argonCounting: 1 } }).error);
+  assert.ok(loadConfig({ theme: { smoothScroll: 'typo' } }).error);
+});
 
 test('构建采用环境覆盖后的完整地址与内容源，客户端仅获区域设置，文件值保持不变', async () => {
   const file = siteConfigSchema.parse(rawSiteConfig);

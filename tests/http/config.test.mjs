@@ -14,11 +14,11 @@ import { defaultsFile, readSiteFile } from '../../src/config/site-files.ts';
 import rawSiteConfig from '../../src/config/site.defaults.json' with { type: 'json' };
 import { appPassword, wordpressOrigin } from '../fixtures/config.mjs';
 
-async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false } = {}) {
+async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false, baseFile } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'argon-config-'));
   const file = join(dir, 'site.settings.json');
   if (!fresh) writeFileSync(file, JSON.stringify(initial));
-  const server = createConfigServer({ file, readEnv });
+  const server = createConfigServer({ file, baseFile, readEnv });
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
     rmSync(dir, { recursive: true, force: true });
@@ -33,7 +33,7 @@ async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false } = {}
   assert.equal(response.status, 200);
   const etag = response.headers.get('etag');
   assert.ok(etag);
-  const { config, apiVersion, placeholders, readingOptions: options } = await response.json();
+  const { config, storage, apiVersion, placeholders, readingOptions: options } = await response.json();
   assert.deepEqual(options, readingOptions);
   assert.equal(apiVersion, 1);
   assert.deepEqual(placeholders, { bing: '--bing--', hitokoto: '--hitokoto--' });
@@ -45,8 +45,80 @@ async function setup(t, { readEnv, initial = rawSiteConfig, fresh = false } = {}
     headers: { origin, 'content-type': 'application/json', 'if-match': etag, ...headers },
     body: typeof value === 'string' ? value : JSON.stringify(value),
   });
-  return { origin, url, dir, file, read, etag, config, save };
+  return { origin, url, dir, file, read, etag, config, storage, save };
 }
+
+test('首次只存差异，编辑器与构建入口读取同一份局部配置，恢复默认后清除差异', async (t) => {
+  const { file, config, storage, save, read, url } = await setup(t, { fresh: true });
+  assert.equal(storage, 'overrides');
+  const next = structuredClone(config);
+  next.site.author.name = '新作者';
+  next.posts.showToc = false;
+  next.navbar.menus = [];
+  const response = await save(next, { 'x-config-storage': 'overrides' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(read()), {
+    site: { author: { name: '新作者' } }, posts: { showToc: false }, navbar: { menus: [] },
+  });
+  const reopened = await fetch(url);
+  assert.equal(reopened.headers.get('etag'), response.headers.get('etag'));
+  const data = await reopened.json();
+  assert.equal(data.storage, 'overrides');
+  assert.deepEqual(data.config, next);
+  const { module: blog } = await runnerImport('./src/config/index.ts', {
+    configFile: false, envDir: false, resolve: { alias: { '#argon/site-input': file } },
+  });
+  assert.deepEqual(blog.default, next);
+  const restored = await save(config, { 'if-match': reopened.headers.get('etag') });
+  assert.equal(restored.status, 200);
+  assert.deepEqual(JSON.parse(read()), {});
+  assert.deepEqual((await (await fetch(url)).json()).config, config);
+});
+
+test('可在完整文件与差异文件之间切换，清空可选字段和删除逐篇规则不会复活旧值', async (t) => {
+  const initial = structuredClone(rawSiteConfig);
+  initial.navbar.brandText = '旧导航';
+  initial.rightbar.announcement.icon = 'fa fa-home';
+  initial.articleOverrides = { 'wp/12': { showToc: false } };
+  const { config, storage, save, read, url } = await setup(t, { initial });
+  assert.equal(storage, 'full');
+  assert.equal((await save(config, { 'x-config-storage': 'bad' })).status, 400);
+  assert.deepEqual(JSON.parse(read()), initial);
+  delete config.navbar.brandText;
+  delete config.rightbar.announcement.icon;
+  delete config.articleOverrides['wp/12'];
+  const compact = await save(config, { 'x-config-storage': 'overrides' });
+  assert.equal(compact.status, 200);
+  assert.deepEqual(JSON.parse(read()), {});
+  assert.deepEqual((await (await fetch(url)).json()).config, config);
+  const full = await save(config, { 'x-config-storage': 'full', 'if-match': compact.headers.get('etag') });
+  assert.equal(full.status, 200);
+  assert.deepEqual(JSON.parse(read()), config);
+  assert.equal((await (await fetch(url)).json()).storage, 'full');
+});
+
+test('默认文件改动会更新继承值，并阻止旧标签页固化过期的默认设置', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'argon-defaults-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const baseFile = join(dir, 'site.defaults.json');
+  const base = structuredClone(rawSiteConfig);
+  writeFileSync(baseFile, JSON.stringify(base));
+  const { config, save, file, read, url } = await setup(t, { baseFile, fresh: true });
+  const overrides = { theme: { cardRadius: 0 } };
+  writeFileSync(file, JSON.stringify(overrides));
+  const previous = await fetch(url);
+  const draft = (await previous.json()).config;
+  assert.equal(draft.site.title, config.site.title);
+  base.site.title = '改动后的默认名称';
+  base.theme.cardRadius = 10;
+  writeFileSync(baseFile, JSON.stringify(base));
+  const result = await save(draft, { 'if-match': previous.headers.get('etag'), 'x-config-storage': 'overrides' });
+  assert.equal(result.status, 412);
+  assert.deepEqual(JSON.parse(read()), overrides);
+  const changed = (await (await fetch(url)).json()).config;
+  assert.equal(changed.site.title, base.site.title);
+  assert.equal(changed.theme.cardRadius, 0);
+});
 
 test('首次读取仓库默认值，保存时才生成个人设置，不改动默认文件', async (t) => {
   const defaults = readFileSync(defaultsFile, 'utf8');

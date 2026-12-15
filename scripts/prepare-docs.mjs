@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 
 import { siteConfigSchema } from '../src/config/schema.ts';
-import defaults from '../src/config/site.defaults.json' with { type: 'json' };
+import { withSiteDefaults } from '../src/config/site-settings.ts';
 import { projectRoot, settingsFile } from '../src/config/site-files.ts';
 import { articleIdPattern } from '../src/utils/article-id.ts';
 
@@ -37,28 +37,20 @@ export function prepareDocs(root, output, { SITE_URL, GITHUB_REPOSITORY }) {
   });
 
   const github = { label: 'GitHub', icon: 'fa fa-github', href: 'https://github.com/' + GITHUB_REPOSITORY, external: true };
-  const settings = siteConfigSchema.parse({
-    ...defaults,
+  const settings = siteConfigSchema.parse(withSiteDefaults({
     site: {
-      ...defaults.site, url: SITE_URL, title, subtitle: '使用文档', description,
-      author: { ...defaults.site.author, name: GITHUB_REPOSITORY.split('/')[0], bio: description },
+      url: SITE_URL, title, subtitle: '使用文档', description,
+      author: { name: GITHUB_REPOSITORY.split('/')[0], bio: description },
     },
     markdown: { postsDir, pagesDir: './content/docs-pages' },
-    theme: { ...defaults.theme, defaultColorMode: 'system' },
-    layout: { ...defaults.layout, postListColumns: 'masonry', showBannerWave: true },
-    posts: {
-      ...defaults.posts,
-      codeThemeMode: 'dark',
-      codePalettes: {
-        ...defaults.posts.codePalettes,
-        dark: { ...defaults.posts.codePalettes.dark, theme: 'darcula' },
-      },
-    },
-    banner: { ...defaults.banner, title, subtitles: ['使用文档与主题演示'] },
-    navbar: { ...defaults.navbar, brandText: title, menus: [menus[0], { label: '文档目录', children: menus }, github] },
-    leftbar: { ...defaults.leftbar, menus: [...menus, github] },
-    rightbar: { ...defaults.rightbar, showAnnouncement: false },
-  });
+    theme: { defaultColorMode: 'system' },
+    layout: { postListColumns: 'masonry', showBannerWave: true },
+    posts: { codeThemeMode: 'dark', codePalettes: { dark: { theme: 'darcula' } } },
+    banner: { title, subtitles: ['使用文档与主题演示'] },
+    navbar: { brandText: title, menus: [menus[0], { label: '文档目录', children: menus }, github] },
+    leftbar: { menus: [...menus, github] },
+    rightbar: { showAnnouncement: false },
+  }));
 
   const directory = join(root, postsDir);
   mkdirSync(directory);

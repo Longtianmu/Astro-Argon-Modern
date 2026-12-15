@@ -7,11 +7,11 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, parseEnv } from 'node:util';
 import { loadEnv } from 'vite';
-import { editorPayload, validateConfig } from './config-data.mjs';
+import { configDiff, editorPayload, loadConfig, validateConfig } from './config-data.mjs';
 import { siteConfigSchema } from '../../src/config/schema.ts';
 import { codePalettes } from '../../src/config/code-theme-settings.ts';
 import { bingUrl, requestBingImage } from '../../src/utils/bing.js';
-import { devVarsFile, projectRoot, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
+import { defaultsFile, devVarsFile, projectRoot, readSiteFile, settingsFile } from '../../src/config/site-files.ts';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
@@ -63,8 +63,16 @@ function imageFile(dir, path) {
   if (stat?.isFile()) return dir;
 }
 
-function revision(text) {
-  return '"' + createHash('sha256').update(text).digest('hex') + '"';
+function revision(defaults, text) {
+  // 两个文件都会影响表单。文件不存在和手写空对象也应是不同版本。
+  return '"' + createHash('sha256').update(JSON.stringify([defaults, text])).digest('hex') + '"';
+}
+
+function snapshot(file, baseFile) {
+  const current = readSiteFile(file, baseFile);
+  const text = current.path === file ? current.text : null;
+  const defaults = text === null ? current.text : readFileSync(baseFile, 'utf8');
+  return { defaults, text };
 }
 
 function replaceFile(file, text) {
@@ -79,7 +87,7 @@ function replaceFile(file, text) {
 }
 
 export function createConfigServer({
-  file = settingsFile, readEnv = () => ({}), publicDir = fileURLToPath(new URL('../../public/', import.meta.url)),
+  file = settingsFile, baseFile = defaultsFile, readEnv = () => ({}), publicDir = fileURLToPath(new URL('../../public/', import.meta.url)),
 } = {}) {
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -118,14 +126,14 @@ export function createConfigServer({
       const preview = req.method === 'POST' && (req.url === '/api/code-preview' || req.url === '/api/bing-preview');
       if (!preview && req.url !== '/api/config') return json(404, { error: '找不到页面。' });
       const env = readEnv();
-      function sendConfig(text, config) {
-        res.setHeader('ETag', revision(text));
-        json(200, editorPayload(config, env));
+      function sendConfig(defaults, text, config, storage) {
+        res.setHeader('ETag', revision(defaults, text));
+        json(200, editorPayload(config, env, storage));
       }
       if (req.method === 'GET') {
-        const { text } = readSiteFile(file);
-        const checked = validateConfig(JSON.parse(text));
-        return checked.error ? json(422, checked) : sendConfig(text, checked.config);
+        const { defaults, text } = snapshot(file, baseFile);
+        const checked = loadConfig(JSON.parse(text ?? '{}'), JSON.parse(defaults));
+        return checked.error ? json(422, checked) : sendConfig(defaults, text, checked.config, checked.storage);
       }
       if (!preview && req.method !== 'PUT') return json(405, { error: '不支持该请求。' });
       if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
@@ -163,17 +171,23 @@ export function createConfigServer({
           return json(422, { error: 'Shiki 无法解析这个主题，请检查主题的颜色和语法规则。' });
         }
       }
+      // PUT 仍提交完整草稿，不能与旧配置合并，否则已经删除的条目会重新出现。
+      const mode = req.headers['x-config-storage'];
+      if (mode !== undefined && mode !== 'full' && mode !== 'overrides') return json(400, { error: '未知的配置保存方式。' });
       const checked = validateConfig(input);
       if (checked.error) return json(422, checked);
 
       // 在同一事件循环中完成版本比对和原子替换，防止并发保存或写入不完整。
-      const current = readSiteFile(file);
-      if (req.headers['if-match'] !== revision(current.text)) {
-        return json(412, { error: '其他窗口已修改配置。本次未保存，请复制需要保留的更改后刷新。' });
+      const { defaults, text } = snapshot(file, baseFile);
+      if (req.headers['if-match'] !== revision(defaults, text)) {
+        return json(412, { error: '配置文件已变更。本次未保存，请复制需要保留的更改后刷新。' });
       }
-      const next = JSON.stringify(checked.config, null, 2) + '\n';
-      if (current.path !== file || next !== current.text) replaceFile(file, next);
-      sendConfig(next, checked.config);
+      const base = JSON.parse(defaults);
+      const storage = mode ?? loadConfig(JSON.parse(text ?? '{}'), base).storage;
+      const values = storage === 'overrides' ? configDiff(checked.config, siteConfigSchema.parse(base)) : checked.config;
+      const next = JSON.stringify(values, null, 2) + '\n';
+      if (next !== text) replaceFile(file, next);
+      sendConfig(defaults, next, checked.config, storage);
     } catch {
       json(500, { error: '无法读写配置，请检查 site.settings.json 的格式和文件权限。' });
     }
