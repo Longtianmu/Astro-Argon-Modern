@@ -12,11 +12,11 @@ export const codeColorScopes = {
 
 const color = z.string().regex(/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i, '请输入十六进制颜色。');
 const override = z.string().regex(/^#[\da-f]{6}$/i).optional();
-const palette = z.strictObject({
+const palette = {
   foreground: override, background: override, keyword: override, string: override,
   variable: override, function: override, comment: override,
   commentStyle: z.enum(['normal', 'italic']).optional(),
-});
+};
 
 // 只保留渲染代码所需的 VS Code 字段。主题不能指定外部文件、任意 CSS 或加载脚本。
 const tokenRule = z.object({
@@ -34,15 +34,16 @@ const importedTheme = z.object({
   include: z.never().optional(),
 });
 
-function side(type: 'light' | 'dark') {
-  return z.strictObject({
+export function createCodePalettes(object: typeof z.object | typeof z.strictObject) {
+  const side = (type: 'light' | 'dark') => object({
     theme: z.string().refine((id) => id === 'custom' || codeThemeOptions.some((t) => t.type === type && t.id === id),
       '请选择对应明暗模式的代码主题。'),
     custom: importedTheme.optional(),
-    colors: palette.default({}),
+    colors: object(palette).default({}),
   }).refine((value) => value.theme !== 'custom' || value.custom, {
     path: ['theme'], message: '请先导入 VS Code JSON 主题。',
   });
+  return object({ light: side('light'), dark: side('dark') });
 }
-export const codePalettes = z.strictObject({ light: side('light'), dark: side('dark') });
+export const codePalettes = createCodePalettes(z.strictObject);
 export type CodePalettes = z.infer<typeof codePalettes>;

@@ -1,7 +1,7 @@
 /** 站点配置在构建阶段校验，输入与解析结果的类型均从这里推导。 */
 import { z } from 'astro/zod';
 import { defaultMessages } from '../utils/default-messages.ts';
-import { codePalettes } from './code-theme-settings.ts';
+import { createCodePalettes } from './code-theme-settings.ts';
 import { articleIdPattern } from '../utils/article-id.ts';
 
 import { parseHttpUrl, siteHref, tryParseUrl } from '../utils/url.ts';
@@ -70,8 +70,20 @@ const menuItemSchema: z.ZodType<NavMenuItem, NavMenuItem> = z.union([
   }),
 ]);
 
+// 先按所有菜单分支的字段过滤，再严格判断目标。逐个分支直接忽略多余键会把带链接的分组误认成普通链接。
+const menuKeys = new Set(['children', ...menuLeaf.options.flatMap((item) => Object.keys(item.shape))]);
+function cleanMenuItem(input: unknown): unknown {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
+  const item = Object.fromEntries(Object.entries(input).filter(([key]) => menuKeys.has(key)));
+  if (Array.isArray(item.children)) item.children = item.children.map(cleanMenuItem);
+  return item;
+}
+const storedMenuItem = z.preprocess(cleanMenuItem, menuItemSchema);
+const smoothScroll = z.enum(['native', 'instant']);
+const storedScroll = z.preprocess((value) => value === 'ease' || value === 'pulse' ? 'native' : value, smoothScroll);
+
 // 原版概览中的作者链接、友链均为单层链接，图标可选。
-const sidebarLink = z.strictObject({ ...menuLabel, href: navigationLink });
+const sidebarLink = { ...menuLabel, href: navigationLink };
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -108,8 +120,13 @@ export const displaySchema = z.strictObject({
 }).partial();
 export type DisplayOptions = z.infer<typeof displaySchema>;
 
-export const siteConfigSchema = z.strictObject({
-  site: z.strictObject({
+// 读取文件时忽略旧版本的多余字段，编辑器提交与仓库内生成的配置仍严格校验。
+const createSiteSchema = (
+  object: typeof z.object | typeof z.strictObject,
+  menu: typeof menuItemSchema | typeof storedMenuItem,
+  scroll: typeof smoothScroll | typeof storedScroll,
+) => object({
+  site: object({
     keywords: z.string().default(''),
     headHtml: z.string().default(''),
     bodyEndHtml: z.string().default(''),
@@ -126,7 +143,7 @@ export const siteConfigSchema = z.strictObject({
     }, '站点地址可包含部署目录，请去掉查询参数、锚点和重复的路径斜杠。'),
     lang: z.string().min(1).refine(validLocale, '请填写有效的语言代码，例如 zh-CN。'),
     timeZone: z.string().min(1).refine(validTimeZone, '请填写有效的时区，例如 Asia/Taipei。'),
-    author: z.strictObject({
+    author: object({
       name: z.string().min(1),
       avatar: webLink,
       bio: z.string(),
@@ -135,25 +152,25 @@ export const siteConfigSchema = z.strictObject({
   }),
 
   contentSource: z.enum(['markdown', 'wordpress']),
-  markdown: z.strictObject({
+  markdown: object({
     postsDir: z.string().min(1),
     pagesDir: z.string().min(1),
   }),
-  search: z.strictObject({
+  search: object({
     showFilters: z.boolean().default(true),
     pageFirst: z.boolean().default(false),
     defaultType: z.enum(['all', 'post', 'page']).default('all'),
     includePages: z.boolean().default(true),
   }).prefault({}),
-  wordpress: z.strictObject({
+  wordpress: object({
     homepage: z.enum(['source', 'posts']).default('source'),
     navigation: z.enum(['source', 'local']),
     media: z.enum(['auto', 'direct', 'proxy']),
     cacheTtl: z.number().int().min(0),
   }),
-  pagination: z.strictObject({ pageSize: z.number().int().min(1) }),
+  pagination: object({ pageSize: z.number().int().min(1) }),
 
-  posts: z.strictObject({
+  posts: object({
     footerHtml: z.string().default(''),
     math: z.boolean().default(true),
     codeHighlight: z.boolean().default(true),
@@ -183,7 +200,7 @@ export const siteConfigSchema = z.strictObject({
     lazyThreshold: z.number().int().min(0).max(5000).default(800),
     lazyEffect: z.enum(['fade', 'slideDown', 'none']).default('fade'),
     lazyPlaceholder: z.enum(['none', 'color', 'pulse', 'loader1', 'loader2', 'loader3', 'loader4', 'loader5', 'loader6', 'loader7', 'loader8', 'loader9', 'loader10', 'loader11']).default('none'),
-    codePalettes: codePalettes.prefault({
+    codePalettes: createCodePalettes(object).prefault({
       light: { theme: 'github-light' },
       dark: { theme: 'github-dark' },
     }),
@@ -211,7 +228,7 @@ export const siteConfigSchema = z.strictObject({
     showUpdated: z.boolean().default(true),
     showWordCount: z.boolean().default(true),
     showReadingTime: z.boolean().default(true),
-    readingSpeed: z.strictObject({
+    readingSpeed: object({
       han: z.number().int().positive().default(300),
       words: z.number().int().positive().default(160),
       lines: z.number().int().positive().default(20),
@@ -219,7 +236,6 @@ export const siteConfigSchema = z.strictObject({
     showToc: z.boolean().default(true),
     tocNumbered: z.boolean().default(false),
     tocDepth: z.number().int().min(1).max(readingOptions.maxTocDepth).default(6),
-    entryAnimation: z.boolean().optional(),
     imageViewer: z.boolean().default(true),
     imageWheel: z.enum(['navigate', 'zoom']).default('navigate'),
     readingProgress: z.boolean().default(true),
@@ -234,7 +250,7 @@ export const siteConfigSchema = z.strictObject({
     showDonation: z.boolean().default(true),
     shareChannels: z.array(z.enum(channelIds)).min(1).refine(unique, '分享渠道不能重复。').default([...channelIds]),
     showShare: z.boolean().default(true),
-    donation: z.strictObject({
+    donation: object({
       qrCode: webLink.or(z.literal('')).default(''),
       url: webLink.or(z.literal('')).default(''),
       message: z.string().trim().default(defaultMessages.donation),
@@ -242,7 +258,7 @@ export const siteConfigSchema = z.strictObject({
     footerNote: z.string().default(''),
   }).prefault({}),
 
-  pages: z.strictObject({
+  pages: object({
     showCover: z.boolean().default(false),
     showShare: z.boolean().default(false),
     showPublished: z.boolean().default(false),
@@ -250,15 +266,15 @@ export const siteConfigSchema = z.strictObject({
     showWordCount: z.boolean().default(false),
     showReadingTime: z.boolean().default(false),
   }).prefault({}),
-  articleOverrides: z.record(z.string().regex(articleIdPattern), displaySchema).default({}),
+  articleOverrides: z.record(z.string().regex(articleIdPattern), object(displaySchema.shape)).default({}),
 
-  theme: z.strictObject({
+  theme: object({
     backgroundOpacity: z.number().min(0).max(1).default(0.25),
     defaultAmoled: z.boolean().default(false),
     scrollAfterNavigation: z.boolean().default(false),
     clientNavigation: z.boolean().default(true),
     pageAnimation: z.boolean().default(true),
-    smoothScroll: z.enum(['native', 'instant']).default('native'),
+    smoothScroll: scroll.default('native'),
     collapseButtons: z.boolean().default(false),
     nightStart: clockTime.default('22:00'),
     nightEnd: clockTime.default('07:00'),
@@ -285,7 +301,7 @@ export const siteConfigSchema = z.strictObject({
     message: '默认使用纯黑模式时需要开启 AMOLED。',
   }),
 
-  layout: z.strictObject({
+  layout: object({
     masonryGap: z.number().int().min(0).max(80).default(10),
     wideWidth: z.number().int().min(1200).max(2400).default(1500),
     mode: z.enum(layoutOptions.map(({ value }) => value)),
@@ -293,7 +309,7 @@ export const siteConfigSchema = z.strictObject({
     showBannerWave: z.boolean(),
   }),
 
-  banner: z.strictObject({
+  banner: object({
     gradient: z.enum(['primary', 'default', 'dark', 'success', 'info', 'warning', 'danger']).default('primary'),
     transparent: z.boolean().default(false),
     textShadow: z.boolean().default(false),
@@ -308,7 +324,7 @@ export const siteConfigSchema = z.strictObject({
     coverImage: z.string().trim().pipe(z.literal(placeholders.bing)).or(optionalImage),
   }),
 
-  navbar: z.strictObject({
+  navbar: object({
     blur: z.boolean().default(true),
     brandDisplay: z.enum(['auto', 'both', 'text', 'logo', 'none']).default('auto'),
     logo: webLink.or(z.literal('')).default(''),
@@ -320,10 +336,10 @@ export const siteConfigSchema = z.strictObject({
     brandText: z.string().min(1).optional(),
     enableSearch: z.boolean(),
     searchPlaceholder: z.string(),
-    menus: z.array(menuItemSchema),
+    menus: z.array(menu),
   }),
 
-  leftbar: z.strictObject({
+  leftbar: object({
     authorName: z.string().default(''),
     title: z.string().trim().default(''),
     subtitle: z.string().trim().default(''),
@@ -332,17 +348,17 @@ export const siteConfigSchema = z.strictObject({
     searchPlaceholder: z.string(),
     /** 配置归档时间轴后，站点概览中的文章数才可点击。 */
     archiveUrl: webLink.optional(),
-    menus: z.array(menuItemSchema),
-    socialLinks: z.array(sidebarLink),
-    friendLinks: z.array(sidebarLink).default([]),
+    menus: z.array(menu),
+    socialLinks: z.array(object(sidebarLink)),
+    friendLinks: z.array(object(sidebarLink)).default([]),
     tools: z.array(z.enum(['categories', 'tags', 'recentPosts'])).refine(unique, '侧栏功能不能重复。').default([]),
   }),
 
-  rightbar: z.strictObject({
+  rightbar: object({
     announcementPosition: z.enum(['auto', 'left', 'right']).default('auto'),
     showAnnouncement: z.boolean().default(true),
     recentPostsCount: z.number().int().min(1).max(20).default(5),
-    announcement: z.strictObject({
+    announcement: object({
       html: z.boolean().default(false),
       title: z.string().min(1),
       content: z.string().min(1),
@@ -353,19 +369,14 @@ export const siteConfigSchema = z.strictObject({
     showRecentPosts: z.boolean(),
   }),
 
-  footer: z.strictObject({
+  footer: object({
     text: z.string().default(''),
     customHtml: z.string(),
     hideThemeAuthor: z.boolean(),
   }),
-
-  dev: z.strictObject({ enableTestSwitcher: z.boolean() }).optional(),
-}).overwrite((config) => {
-  // 兼容旧配置，仍校验字段类型。下次保存时不再写回已移除的选项。
-  delete config.dev;
-  delete config.posts.entryAnimation;
-  return config;
 });
 
+export const siteConfigSchema = createSiteSchema(z.strictObject, menuItemSchema, smoothScroll);
+export const siteFileSchema = createSiteSchema(z.object, storedMenuItem, storedScroll);
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
 export type SiteConfigInput = z.input<typeof siteConfigSchema>;

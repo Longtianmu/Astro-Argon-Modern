@@ -1,8 +1,8 @@
 /** 配置服务的校验与响应数据，不读取磁盘或启动 HTTP 服务。 */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'astro/zod';
-import { siteConfigSchema } from '../../src/config/schema.ts';
-import { migrateSiteSettings, withSiteDefaults } from '../../src/config/site-settings.ts';
+import { siteConfigSchema, siteFileSchema } from '../../src/config/schema.ts';
+import { siteConfigWarnings, withSiteDefaults } from '../../src/config/site-settings.ts';
 import { contentSourceOverride } from '../../src/config/content-source.ts';
 import { articleIdPattern } from '../../src/utils/article-id.ts';
 import { codeThemeOptions } from '../../src/config/code-theme-catalog.ts';
@@ -28,9 +28,9 @@ function collectLimits(schema, prefix = '') {
 }
 collectLimits(z.toJSONSchema(siteConfigSchema, { io: 'input' }));
 
-// 仅保留通过 Schema 校验的字段，遇到未知字段时直接报错。
-export function validateConfig(input) {
-  const result = siteConfigSchema.safeParse(input);
+// 写入默认使用严格校验，只有读取旧文件时才忽略已移除的字段。
+export function validateConfig(input, schema = siteConfigSchema) {
+  const result = schema.safeParse(input);
   if (!result.success) {
     const issue = result.error.issues[0];
     const path = issue.path.join('.');
@@ -45,10 +45,10 @@ export function validateConfig(input) {
 
 // 旧版完整文件可能缺少后来新增的可选字段。原本就能单独通过校验时，保留完整保存方式。
 export function loadConfig(input, defaults) {
-  const settings = migrateSiteSettings(input);
-  const checked = validateConfig(withSiteDefaults(settings, defaults));
+  const checked = validateConfig(withSiteDefaults(input, defaults), siteFileSchema);
   if (checked.error) return checked;
-  return { ...checked, storage: siteConfigSchema.safeParse(settings).success ? 'full' : 'overrides' };
+  const storage = siteFileSchema.safeParse(input).success ? 'full' : 'overrides';
+  return { ...checked, storage, warnings: siteConfigWarnings(input, checked.config) };
 }
 
 // 仅比较通过校验的配置。数组顺序属于配置的一部分，空数组、false、0、空字符串都可覆盖默认值。

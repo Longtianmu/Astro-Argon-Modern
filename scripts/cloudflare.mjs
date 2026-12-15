@@ -24,7 +24,9 @@ function run(name, args, options = {}) {
   const manifest = new URL(import.meta.resolve(`${name}/package.json`));
   const { bin } = JSON.parse(readFileSync(manifest, 'utf8'));
   const cli = fileURLToPath(new URL(bin[name], manifest));
-  return execFileSync(process.execPath, [cli, ...args], { stdio: 'inherit', ...options });
+  // 本进程读取配置时已经打印过警告，避免 Astro 子进程再次输出。
+  const env = name === 'astro' ? { ...process.env, ARGON_CONFIG_REPORTED: '1' } : process.env;
+  return execFileSync(process.execPath, [cli, ...args], { stdio: 'inherit', env, ...options });
 }
 
 function contentSource() {

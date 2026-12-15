@@ -25,7 +25,8 @@ test('局部配置按字段继承，菜单整组替换，关闭、清空和逐�
   };
   const original = structuredClone(rawSiteConfig);
   const defaults = siteConfigSchema.parse(rawSiteConfig);
-  const { config, storage } = loadConfig(patch);
+  const { config, storage, warnings } = loadConfig(patch);
+  assert.deepEqual(warnings, []);
   assert.equal(storage, 'overrides');
   assert.deepEqual(config.site.author, { ...defaults.site.author, name: '作者' });
   assert.deepEqual(config.posts.readingSpeed, { ...defaults.posts.readingSpeed, words: 180 });
@@ -40,14 +41,52 @@ test('局部配置按字段继承，菜单整组替换，关闭、清空和逐�
   assert.deepEqual(rawSiteConfig, original);
 });
 
-test('局部覆盖也必须通过字段、对象类型和合并后的联动校验', () => {
+test('读取旧文件自动忽略已移除的字段，包括嵌套设置和逐篇规则', () => {
+  const input = {
+    oldSection: { old: true },
+    theme: { primaryColour: '#123456', cardRadius: 7 },
+    posts: {
+      argonCounting: 1, readingSpeed: { words: 170, old: 100 },
+      codePalettes: { dark: { colors: { old: '#abc', keyword: '#123456' } } },
+    },
+    articleOverrides: { 'wp/42': { old: true, showToc: false } },
+  };
+  const { config, warnings } = loadConfig(input);
+  assert.deepEqual(warnings, [
+    'oldSection', 'theme.primaryColour', 'posts.argonCounting', 'posts.readingSpeed.old',
+    'posts.codePalettes.dark.colors.old', 'articleOverrides.wp/42.old',
+  ].map((path) => `未识别字段 ${path}，已忽略。`));
+  assert.deepEqual(configDiff(config, rawSiteConfig), {
+    theme: { cardRadius: 7 },
+    posts: { readingSpeed: { words: 170 }, codePalettes: { dark: { colors: { keyword: '#123456' } } } },
+    articleOverrides: { 'wp/42': { showToc: false } },
+  });
+  const extra = JSON.parse('{"theme":{"__proto__":{"enabled":true}}}');
+  assert.deepEqual(loadConfig(extra).config.theme, rawSiteConfig.theme);
+  assert.ok(validateConfig({ ...config, ...extra }).error);
+});
+
+test('忽略旧菜单属性时保留分组链接和子项，仍拒绝目标冲突及无效子项', () => {
+  const group = { label: '分组', href: '/group', old: true };
+  const child = { label: '文章', post: 'wp/42', obsolete: 1 };
+  const load = (item) => loadConfig({ navbar: { menus: [{ ...group, children: [item] }] } });
+  const { config, warnings } = load(child);
+  assert.deepEqual(warnings, [
+    '未识别字段 navbar.menus[0].old，已忽略。', '未识别字段 navbar.menus[0].children[0].obsolete，已忽略。',
+  ]);
+  assert.deepEqual(config.navbar.menus, [
+    { label: '分组', href: '/group', children: [{ label: '文章', post: 'wp/42' }] },
+  ]);
+  assert.ok(load({ ...child, href: '/' }).error);
+  assert.ok(load({ ...child, post: 'wp/0' }).error);
+});
+
+test('局部覆盖仍须通过对象类型、当前值和合并后的联动校验', () => {
   for (const [input, path] of [
     [null, ''], [[], ''], [{ theme: [] }, 'theme'], [{ site: { author: null } }, 'site.author'],
-    [{ theme: { primaryColour: '#123456' } }, 'theme'],
-    [{ posts: { readingSpeed: { han: 0 } } }, 'posts.readingSpeed.han'],
+    [{ posts: { old: 1, readingSpeed: { han: 0 } } }, 'posts.readingSpeed.han'],
     [{ theme: { nightStart: rawSiteConfig.theme.nightEnd } }, 'theme.nightEnd'],
     [{ posts: { codePalettes: { dark: { theme: 'custom' } } } }, 'posts.codePalettes.dark.theme'],
-    [JSON.parse('{"theme":{"__proto__":{"enabled":true}}}'), 'theme'],
   ]) {
     const result = loadConfig(input);
     assert.ok(result.error);
@@ -60,7 +99,8 @@ test('只读迁移历史滚动模式与字数选项，新提交仍按当前规�
     const input = structuredClone(rawSiteConfig);
     input.theme.smoothScroll = smoothScroll;
     input.posts.argonCounting = false;
-    const { config, storage } = loadConfig(input);
+    const { config, storage, warnings } = loadConfig(input);
+    assert.ok(warnings.some((text) => text.includes('theme.smoothScroll') && text.includes('native')));
     assert.equal(storage, 'full');
     assert.equal(config.theme.smoothScroll, 'native');
     assert.ok(!('argonCounting' in config.posts));
@@ -68,8 +108,23 @@ test('只读迁移历史滚动模式与字数选项，新提交仍按当前规�
     assert.equal(input.posts.argonCounting, false);
     assert.ok(validateConfig(input).error);
   }
-  assert.ok(loadConfig({ posts: { argonCounting: 1 } }).error);
   assert.ok(loadConfig({ theme: { smoothScroll: 'typo' } }).error);
+});
+
+test('正常的路径规范化和导入配色中的额外元数据不会触发配置警告', () => {
+  const custom = {
+    name: 'Example', type: 'dark', colors: { 'editor.background': '#112233', 'activityBar.background': '#223344' },
+    tokenColors: [{ name: 'Example', scope: 'string', settings: { foreground: '#abc' } }],
+  };
+  const result = loadConfig({
+    site: { author: { avatar: 'photo.jpg' } },
+    posts: { codePalettes: { dark: { theme: 'custom', custom } } },
+  });
+  assert.equal(result.config.site.author.avatar, '/photo.jpg');
+  assert.deepEqual(result.warnings, []);
+  const { warnings } = loadConfig({ 'removed\nfield': { key: 'sensitive-value' } });
+  assert.equal(warnings.length, 1);
+  assert.doesNotMatch(warnings[0], /sensitive-value|\n/);
 });
 
 test('构建采用环境覆盖后的完整地址与内容源，客户端仅获区域设置，文件值保持不变', async () => {
